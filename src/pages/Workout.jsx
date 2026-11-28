@@ -28,7 +28,7 @@ export default function Workout() {
   const [filter, setFilter] = useState("all")
   const { recommendedIntake } = useIntake()
   const intake = recommendedIntake || getDefaultIntake()
-  const { exercises, dayExercises, balance, weightKg, added, remove } = useExerciseDay({ date, history, intake })
+  const { exercises, dayExercises, balance, weightKg, added } = useExerciseDay({ date, history, intake })
 
   useEffect(() => {
     const unsubscribe = onAuthStateChanged(auth, () => {
@@ -70,8 +70,6 @@ export default function Workout() {
     }
   }
 
-  const removeCard = (card) => card.ids.forEach((id) => remove(id))
-
   return (
     <Layout>
       <div className="space-y-4 pb-28">
@@ -97,7 +95,7 @@ export default function Workout() {
 
         <MuscleStrip week={week} filter={filter} onFilter={setFilter} />
 
-        <ExerciseFeed cards={cards} entries={exercises} filter={filter} onAddSet={addSet} onRemove={removeCard} onAdd={(c) => openSheet(c)} />
+        <ExerciseFeed cards={cards} entries={exercises} filter={filter} onAddSet={addSet} onAdd={(c) => openSheet(c)} />
 
         <WorkoutWeekChart entries={exercises} selectedDate={date} onSelectDate={setDate} />
 

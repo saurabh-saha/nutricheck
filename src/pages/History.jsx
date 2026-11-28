@@ -1,14 +1,17 @@
 import { useEffect, useMemo, useState } from "react";
 import { useAuthState } from "react-firebase-hooks/auth";
+import { useSearchParams } from "react-router-dom";
 import { onAuthStateChanged } from "firebase/auth";
-import { Pencil, Trash2, Check, X, Search, Star, Utensils, CalendarDays, ChevronDown } from "lucide-react";
+import { Pencil, Trash2, Check, X, Search, Star, Utensils } from "lucide-react";
 import Layout from "../components/Layout";
 import { auth } from "../utils/firebaseConfig";
 import GuestBanner from "../components/GuestBanner";
 import { cleanDishLabel } from "../utils/units";
 import { getFavorites, addFavorite, removeFavorite, favoriteKey } from "../utils/favorites";
-import { getAllEntries, updateEntry, deleteEntry, nutrientMap, MEALS, mealOrder, getTodayDate, formatDate } from "../utils/nutritionTracker";
+import { getAllEntries, updateEntry, deleteEntry, nutrientMap, MEALS, mealOrder } from "../utils/nutritionTracker";
 import { fuzzyScore } from "../utils/fuzzy";
+import DayChip from "../components/DayChip";
+import ExerciseHistory from "../components/ExerciseHistory";
 
 const PAGE_SIZE = 50;
 
@@ -148,39 +151,7 @@ function EntryRow({ entry, onEdit, onDelete, onToggleFavorite, isFavorite, busy 
   );
 }
 
-// "All dates ▾" / "Today ▾" chip: tap to pick a day from the calendar.
-function DayChip({ value, onChange }) {
-  const today = getTodayDate();
-  const y = new Date(); y.setDate(y.getDate() - 1);
-  const label = !value ? "All dates" : value === today ? "Today" : value === formatDate(y) ? "Yesterday"
-    : new Date(`${value}T00:00:00`).toLocaleDateString(undefined, { weekday: "short", day: "numeric", month: "short" });
-  return (
-    <div className="flex items-center gap-1">
-      <div className="relative flex items-center gap-1.5 overflow-hidden rounded-full border border-gray-200 bg-white px-3 py-1.5 text-sm font-medium text-gray-700 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-200">
-        <CalendarDays size={15} className="text-blue-600" />
-        {label}
-        <ChevronDown size={14} className="text-gray-400" />
-        <input
-          type="date"
-          value={value || ""}
-          max={today}
-          onChange={(e) => onChange(e.target.value || null)}
-          onClick={(e) => e.currentTarget.showPicker?.()}
-          aria-label="Show entries for a date"
-          className="absolute inset-0 h-full w-full min-w-0 cursor-pointer appearance-none opacity-0"
-        />
-      </div>
-      {value && (
-        <button type="button" onClick={() => onChange(null)} aria-label="Show all dates"
-          className="grid h-8 w-8 place-items-center rounded-full text-gray-500 hover:bg-gray-100 dark:hover:bg-gray-800">
-          <X size={16} />
-        </button>
-      )}
-    </div>
-  );
-}
-
-export default function History() {
+function FoodHistory({ switcher }) {
   const [user, authLoading] = useAuthState(auth);
   const [entries, setEntries] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -283,7 +254,10 @@ export default function History() {
       <div className="space-y-4">
         <div className="flex items-center justify-between gap-2">
           <div>
-            <h1 className="text-xl font-semibold">History</h1>
+            <div className="flex items-center gap-2">
+              <h1 className="text-xl font-semibold">History</h1>
+              {switcher}
+            </div>
             {!loading && (
               <span className="text-sm text-gray-500 dark:text-gray-400">
                 {filtered.length} {filtered.length === 1 ? "entry" : "entries"}
@@ -367,4 +341,19 @@ export default function History() {
       </div>
     </Layout>
   );
+}
+
+// Food or exercise: one History page, a dropdown to switch (?type=exercise opens the exercise log).
+export default function History() {
+  const [params, setParams] = useSearchParams();
+  const type = params.get("type") === "exercise" ? "exercise" : "food";
+  const switcher = (
+    <select value={type} aria-label="What to show"
+      onChange={(e) => setParams(e.target.value === "exercise" ? { type: "exercise" } : {}, { replace: true })}
+      className="rounded-full border border-gray-200 bg-white py-1 pl-3 pr-7 text-sm font-medium text-gray-700 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-200">
+      <option value="food">Food</option>
+      <option value="exercise">Exercise</option>
+    </select>
+  );
+  return type === "exercise" ? <ExerciseHistory switcher={switcher} /> : <FoodHistory switcher={switcher} />;
 }

@@ -1,4 +1,5 @@
-import { Plus, X } from "lucide-react"
+import { Link } from "react-router-dom"
+import { Plus } from "lucide-react"
 import ExerciseIcon from "./ExerciseIcon"
 import { CATEGORIES, describeAmount, exerciseById } from "../utils/exercises"
 import { WEEKLY_SET_TARGET, lastTime, progressFor, setsSummary } from "../utils/workoutStats"
@@ -77,14 +78,14 @@ export function MuscleStrip({ week, filter, onFilter }) {
 }
 
 /** The day's exercises as cards: last time, progress, every set, and a one-tap + Set. */
-export function ExerciseFeed({ cards, entries, filter, onAddSet, onRemove, onAdd }) {
+export function ExerciseFeed({ cards, entries, filter, onAddSet, onAdd }) {
   const shown = filter === "all" ? cards : cards.filter((c) => c.category === filter)
   const name = filter === "all" ? "Logged exercises" : `${labelOf(filter)} exercises`
   return (
     <section aria-label="Logged exercises" className="space-y-3">
       <div className="flex items-center justify-between">
         <h2 className="text-xs font-bold uppercase tracking-wider text-gray-600 dark:text-gray-300">{name} ({shown.length})</h2>
-        <span className="text-[11px] text-gray-500 dark:text-gray-400">Tap <b>+ Set</b> to log the next</span>
+        <Link to="/history?type=exercise" className="text-[11px] font-medium text-blue-600 dark:text-blue-400">Edit or remove in History</Link>
       </div>
 
       {shown.length === 0 ? (
@@ -100,7 +101,7 @@ export function ExerciseFeed({ cards, entries, filter, onAddSet, onRemove, onAdd
         </div>
       ) : (
         <>
-          {shown.map((c) => <Card key={c.key} card={c} entries={entries} onAddSet={onAddSet} onRemove={onRemove} />)}
+          {shown.map((c) => <Card key={c.key} card={c} entries={entries} onAddSet={onAddSet} />)}
           {filter !== "all" && (
             <button type="button" onClick={() => onAdd(filter)} className="flex w-full items-center justify-center gap-1 rounded-2xl border border-dashed border-gray-300 py-2.5 text-sm font-semibold text-orange-600 dark:border-gray-600 dark:text-orange-400">
               <Plus size={15} /> Add to {labelOf(filter)}
@@ -112,7 +113,7 @@ export function ExerciseFeed({ cards, entries, filter, onAddSet, onRemove, onAdd
   )
 }
 
-function Card({ card, entries, onAddSet, onRemove }) {
+function Card({ card, entries, onAddSet }) {
   const strength = card.kind === "reps"
   const progress = progressFor(entries, card)
   const last = strength ? lastTime(entries, card) : null
@@ -133,8 +134,6 @@ function Card({ card, entries, onAddSet, onRemove }) {
         </div>
         <span className="flex shrink-0 items-center gap-1">
           {strength && <span className={`rounded-full px-2.5 py-1 text-[11px] font-bold ${BADGE[progress.type]}`}>{progress.text}</span>}
-          <button type="button" aria-label={`Remove ${card.name}`} onClick={() => onRemove(card)}
-            className="grid h-7 w-7 place-items-center rounded-full text-gray-400 hover:text-gray-700 dark:hover:text-gray-200"><X size={15} /></button>
         </span>
       </div>
 
