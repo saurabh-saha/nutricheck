@@ -92,8 +92,9 @@ export default function DishInput({ onSelect, onSelectMany = null, onClose, sele
     const latestRequestRef = useRef(0);
 
     useEffect(() => {
-      // Desktop only, and not when we arrive with a ready example/search.
-      if (!initial && window.matchMedia?.("(pointer: fine)").matches) textInputRef.current?.focus();
+      // Desktop only, and not when we arrive with a ready example/search. Not on the home page (compact) either:
+      // focusing the box there opens the Recent list every time you come back to Home.
+      if (!initial && !compact && window.matchMedia?.("(pointer: fine)").matches) textInputRef.current?.focus();
     }, []);
 
     // Example photo: load it into the first photo slot (as a real File).

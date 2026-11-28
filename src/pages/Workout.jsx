@@ -1,18 +1,14 @@
-import { useEffect, useMemo, useState } from "react"
+import { useMemo, useState } from "react"
 import { Plus } from "lucide-react"
-import { onAuthStateChanged } from "firebase/auth"
 import Layout from "../components/Layout"
 import DateChip from "../components/DateChip"
-import BalanceCard from "../components/BalanceCard"
 import { KpiStrip, MuscleStrip, ExerciseFeed } from "../components/WorkoutToday"
 import MuscleProgress from "../components/MuscleProgress"
 import { WorkoutWeekChart, ExerciseProgress } from "../components/WorkoutInsights"
 import AddExerciseDialog from "../components/AddExerciseDialog"
 import { Link } from "react-router-dom"
 import { toast } from "../hooks/use-toast"
-import { useIntake } from "../context/ProfileContext"
-import { auth } from "../utils/firebaseConfig"
-import { getTodayDate, refreshTrackerState, getDefaultIntake } from "../utils/nutritionTracker"
+import { getTodayDate } from "../utils/nutritionTracker"
 import { useExerciseDay } from "../utils/useExerciseDay"
 import { logExercise } from "../utils/exerciseTracker"
 import { caloriesBurned, exerciseById } from "../utils/exercises"
@@ -24,21 +20,11 @@ const GROUPS = ["chest", "back", "shoulders", "arms", "legs", "glutes"]
 // Workout: like Track, for the gym. The day's numbers, the week by muscle, then the exercises done.
 export default function Workout() {
   const [date, setDate] = useState(getTodayDate())
-  const [history, setHistory] = useState([])
   const [open, setOpen] = useState(false)
   const [prefill, setPrefill] = useState(null)
   const [group, setGroup] = useState(null)
   const [filter, setFilter] = useState("all")
-  const { recommendedIntake } = useIntake()
-  const intake = recommendedIntake || getDefaultIntake()
-  const { profile, exercises, dayExercises, balance, weightKg, added } = useExerciseDay({ date, history, intake })
-
-  useEffect(() => {
-    const unsubscribe = onAuthStateChanged(auth, () => {
-      refreshTrackerState({ setHistory }).catch((err) => console.error("Couldn't load your log:", err))
-    })
-    return () => unsubscribe()
-  }, [])
+  const { profile, exercises, dayExercises, weightKg, added } = useExerciseDay({ date })
 
   // The plan from the profile (as you edited it, or the suggestion): it feeds the week-by-body-part tracker.
   // A two-week plan alternates its weeks, counting from the day it was made.
@@ -106,8 +92,6 @@ export default function Workout() {
         </div>
 
         <KpiStrip totals={totals} cards={cards} entries={exercises} />
-
-        <BalanceCard balance={balance} onPickWay={(w) => openSheet(null, { exerciseId: w.exercise.id, minutes: w.minutes, intensity: w.intensity })} />
 
         {plan?.sessions.length
           ? <MuscleProgress plan={plan} week={partsWeek} volumes={volumes} filter={filter} onFilter={setFilter} weekLabel={weekLabel} />
