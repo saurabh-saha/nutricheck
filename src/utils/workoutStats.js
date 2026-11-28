@@ -246,18 +246,26 @@ export function sessionName(cards) {
  * Pass only entries from before the session being planned, so a half-done session never moves the numbers.
  */
 export function nextWorkingWeight(entries, exerciseId) {
-  const last = groupLogs(entries.filter((e) => e.exerciseId === exerciseId && e.kind === "reps" && e.planned?.length))[0];
-  if (!last) return null;
-  const items = last.planned.filter(Boolean);
-  const n = items[0]?.n;
-  if (!n || last.planned.length < n) return null;
-  const topIndex = n === 4 ? 2 : n - 1;
-  const W = last.planned[topIndex]?.kg;
+  const r = lastPlannedResult(entries, exerciseId);
+  if (!r) return null;
+  const W = r.last.planned[r.n === 4 ? 2 : r.n - 1]?.kg;
   if (!W) return null;
-  const hit = last.planned.slice(0, n).every((p, i) => p && last.sets[i] && last.sets[i].reps >= p.reps && (!p.kg || last.sets[i].kg >= p.kg));
-  return { kg: hit ? W + 2.5 : W, up: hit, date: last.date };
+  return { kg: r.hit ? W + 2.5 : W, up: r.hit, date: r.last.date };
 }
 
+/**
+ * How the last fully-logged planned session of an exercise went: { hit, date } or null.
+ * `hit`: every planned set was done at or above its target. Used for plans you edited yourself,
+ * where each set has its own weight: all of them go up 2.5 kg after a clean session.
+ */
+export function lastPlannedResult(entries, exerciseId) {
+  const last = groupLogs(entries.filter((e) => e.exerciseId === exerciseId && e.kind === "reps" && e.planned?.length))[0];
+  if (!last) return null;
+  const n = last.planned.find(Boolean)?.n;
+  if (!n || last.planned.length < n) return null;
+  const hit = last.planned.slice(0, n).every((p, i) => p && last.sets[i] && last.sets[i].reps >= p.reps && (!p.kg || last.sets[i].kg >= p.kg));
+  return { hit, date: last.date, last, n };
+}
 
 /** Per body part, this Monday-to-Sunday week: { days, sets, volume } done so far. */
 export function partWeek(entries, parts, today = new Date()) {

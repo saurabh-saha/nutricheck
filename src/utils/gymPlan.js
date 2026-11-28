@@ -176,3 +176,78 @@ export function plannedVolume(plan) {
   }));
   return Object.fromEntries(Object.entries(out).map(([k, v]) => [k, Math.round(v)]));
 }
+
+// ---- A plan you edit yourself ----
+// Stored in the profile as { sessions: [{ name, exercises: [{ id, sets: [{ reps, kg }] }] }] }, the same
+// shape whether it started as a suggestion or from scratch. `hydratePlan` turns it back into what the
+// Workout page and the plan view use.
+
+export const MAX_DAYS = 7;
+
+/** A built plan -> the stored, editable form. */
+export function dehydratePlan(plan) {
+  return {
+    sessions: (plan?.sessions || []).map((s) => ({
+      name: s.name,
+      exercises: s.exercises.map((e) => ({ id: e.id, sets: e.setsDetail.map((x) => ({ reps: x.reps, kg: x.kg ?? null })) })),
+    })),
+  };
+}
+
+/** Stored plan -> { sessions, weeklySets, days, unmet, unused } like buildPlan, skipping exercises we no longer know. */
+export function hydratePlan(stored) {
+  const weeklySets = {};
+  const days = {};
+  const sessions = (stored?.sessions || []).map((s, i) => {
+    const exercises = (s.exercises || []).map((e) => {
+      const ex = exerciseById(e.id);
+      if (!ex || ex.kind !== "reps") return null;
+      const setsDetail = (e.sets?.length ? e.sets : [{ reps: 10, kg: null }]).map((x) => ({ reps: Math.max(1, Math.round(Number(x.reps)) || 10), kg: Number(x.kg) > 0 ? Number(x.kg) : x.kg === 0 ? 0 : null }));
+      const uniform = setsDetail.every((x) => x.reps === setsDetail[0].reps && x.kg === setsDetail[0].kg);
+      return { id: ex.id, name: ex.name, part: PARTS.includes(ex.category) ? ex.category : "other", sets: setsDetail.length, reps: setsDetail[0].reps, kg: setsDetail[0].kg, setsDetail, pyramid: !uniform };
+    }).filter(Boolean);
+    exercises.forEach((e) => { weeklySets[e.part] = (weeklySets[e.part] || 0) + e.sets; });
+    const parts = [...new Set(exercises.map((e) => e.part))].filter((p) => PARTS.includes(p));
+    parts.forEach((p) => { days[p] = (days[p] || 0) + 1; });
+    return { name: String(s.name || `Day ${i + 1}`).slice(0, 40), parts, exercises };
+  }).filter((s) => s.exercises.length);
+  return { sessions, weeklySets, days, unmet: {}, unused: 0 };
+}
+
+const copy = (plan) => ({ sessions: plan.sessions.map((s) => ({ ...s, exercises: s.exercises.map((e) => ({ ...e, sets: e.sets.map((x) => ({ ...x })) })) })) });
+const move = (list, i, by) => {
+  const j = i + by;
+  if (j < 0 || j >= list.length) return list;
+  const out = [...list];
+  [out[i], out[j]] = [out[j], out[i]];
+  return out;
+};
+
+/** Pure edits on the stored form. Each returns a new plan. */
+export const planEdit = {
+  addDay: (plan, name) => (plan.sessions.length >= MAX_DAYS ? plan : { sessions: [...plan.sessions, { name: name || `Day ${plan.sessions.length + 1}`, exercises: [] }] }),
+  removeDay: (plan, i) => ({ sessions: plan.sessions.filter((_, j) => j !== i) }),
+  moveDay: (plan, i, by) => ({ sessions: move(plan.sessions, i, by) }),
+  renameDay: (plan, i, name) => { const p = copy(plan); p.sessions[i].name = name; return p; },
+  addExercise: (plan, i, id) => {
+    const p = copy(plan);
+    if (p.sessions[i].exercises.some((e) => e.id === id)) return p;
+    p.sessions[i].exercises.push({ id, sets: [0, 1, 2].map(() => ({ reps: 10, kg: null })) });
+    return p;
+  },
+  removeExercise: (plan, i, j) => { const p = copy(plan); p.sessions[i].exercises.splice(j, 1); return p; },
+  moveExercise: (plan, i, j, by) => { const p = copy(plan); p.sessions[i].exercises = move(p.sessions[i].exercises, j, by); return p; },
+  setSet: (plan, i, j, k, patch) => { const p = copy(plan); Object.assign(p.sessions[i].exercises[j].sets[k], patch); return p; },
+  addSet: (plan, i, j) => {
+    const p = copy(plan);
+    const sets = p.sessions[i].exercises[j].sets;
+    if (sets.length < 8) sets.push({ ...(sets[sets.length - 1] || { reps: 10, kg: null }) });
+    return p;
+  },
+  removeSet: (plan, i, j, k) => {
+    const p = copy(plan);
+    const sets = p.sessions[i].exercises[j].sets;
+    if (sets.length > 1) sets.splice(k, 1);
+    return p;
+  },
+};

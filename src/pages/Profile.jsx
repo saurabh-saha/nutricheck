@@ -6,8 +6,9 @@ import Layout from "../components/Layout";
 import { useIntake } from "../context/ProfileContext";
 import { auth } from "../utils/firebaseConfig";
 import { loadProfile, saveProfile } from "../utils/profile";
-import { PARTS, PART_LABEL, LEVELS, FOCUSES, suggestDays, buildPlan, mainLiftOf } from "../utils/gymPlan";
+import { PARTS, PART_LABEL, LEVELS, FOCUSES, suggestDays, buildPlan, mainLiftOf, dehydratePlan } from "../utils/gymPlan";
 import GymPlanView from "../components/GymPlanView";
+import PlanEditor from "../components/PlanEditor";
 import { safetyFlags } from "../utils/nutritionHistory";
 import {
   PACES, planFor, goalWeightRange, recommendedTargets, withCarbs, macroSplit, targetNotes, toIntake, daysSince, bmiOf,
@@ -94,6 +95,7 @@ export default function Profile() {
   const [workouts, setWorkouts] = useState(3); // planned workout days a week
   const [gymLevel, setGymLevel] = useState("some");
   const [gymFocus, setGymFocus] = useState("balanced");
+  const [customPlan, setCustomPlan] = useState(null); // the plan as you edited it (null: use the suggestion)
   const [parts, setParts] = useState(() => Object.fromEntries(PARTS.map((p) => [p, { days: suggestDays({ perWeek: 3 })[p], kg: "" }]))); // days a week + weight now, per body part
   const [goalWeight, setGoalWeight] = useState("");
   const [pace, setPace] = useState("steady");
@@ -113,6 +115,7 @@ export default function Profile() {
         setWorkouts(perWeek);
         setGymLevel(p.gym?.level || "some");
         setGymFocus(p.gym?.focus || "balanced");
+        setCustomPlan(p.gym?.plan?.sessions?.length ? p.gym.plan : null);
         const days = suggestDays({ perWeek, focus: p.gym?.focus || "balanced" });
         setParts(Object.fromEntries(PARTS.map((k) => [k, { days: p.gym?.parts?.[k]?.days ?? days[k], kg: p.gym?.parts?.[k]?.kg ?? "" }])));
         const gw = p.goalWeight ?? (p.goal === "lose" ? Number(p.weight) - 5 : p.goal === "gain" ? Number(p.weight) + 3 : p.weight);
@@ -166,7 +169,7 @@ export default function Profile() {
     const updatedAt = weightChanged || !weightUpdatedAt ? new Date().toISOString() : weightUpdatedAt;
     const data = {
       ...profile, goal: plan.goal, goalWeight: gw, pace, weightUpdatedAt: updatedAt, workoutsPerWeek: workouts,
-      gym: { level: gymLevel, focus: gymFocus, parts: Object.fromEntries(PARTS.map((k) => [k, { days: parts[k].days, kg: Number(parts[k].kg) > 0 ? Number(parts[k].kg) : null }])) },
+      gym: { level: gymLevel, focus: gymFocus, plan: customPlan, parts: Object.fromEntries(PARTS.map((k) => [k, { days: parts[k].days, kg: Number(parts[k].kg) > 0 ? Number(parts[k].kg) : null }])) },
       targets: { calories: targets.calories, protein: targets.protein, fat: targets.fat, fiber: targets.fiber }, customTargets: custom,
     };
     try {
@@ -184,6 +187,8 @@ export default function Profile() {
   };
 
   const planPreview = useMemo(() => buildPlan({ perWeek: workouts, level: gymLevel, focus: gymFocus, parts }), [workouts, gymLevel, gymFocus, parts]);
+  // Edits keep the training days in step with the plan: add a day and "days a week" follows.
+  const changePlan = (plan) => { setCustomPlan(plan); setDirty(true); setWorkouts(Math.min(7, Math.max(1, plan.sessions.length))); };
 
   const delta = complete ? Math.round((gw - profile.weight) * 10) / 10 : 0;
 
@@ -399,8 +404,21 @@ export default function Profile() {
                 })}
               </ul>
 
-              <p className="mb-2 mt-4 text-sm font-medium">Your suggested week</p>
-              {planPreview ? <GymPlanView plan={planPreview} /> : <p className="text-xs text-gray-500 dark:text-gray-400">Give at least one body part a day to see a plan.</p>}
+              <p className="mb-2 mt-4 text-sm font-medium">{customPlan ? "Your plan" : "Your suggested week"}</p>
+              {customPlan ? (
+                <>
+                  <p className="mb-2 text-xs text-gray-500 dark:text-gray-400">This is your own plan. Changing the answers above won't change it.</p>
+                  <PlanEditor plan={customPlan} onChange={changePlan} />
+                  <button type="button" onClick={() => { if (window.confirm("Go back to the suggested plan? Your edits will be replaced.")) edit(setCustomPlan)(null); }}
+                    className="mt-3 text-xs font-semibold text-blue-600 dark:text-blue-400">Back to the suggested plan</button>
+                </>
+              ) : planPreview ? (
+                <>
+                  <GymPlanView plan={planPreview} />
+                  <button type="button" onClick={() => edit(setCustomPlan)(dehydratePlan(planPreview))}
+                    className="mt-3 flex w-full items-center justify-center gap-1.5 rounded-2xl border border-orange-300 py-2.5 text-sm font-semibold text-orange-700 dark:border-orange-700 dark:text-orange-300">Edit this plan: days, exercises, sets</button>
+                </>
+              ) : <p className="text-xs text-gray-500 dark:text-gray-400">Give at least one body part a day to see a plan.</p>}
             </>
           )}
         </Card>

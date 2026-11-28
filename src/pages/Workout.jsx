@@ -17,8 +17,8 @@ import { getTodayDate, refreshTrackerState, getDefaultIntake } from "../utils/nu
 import { useExerciseDay } from "../utils/useExerciseDay"
 import { logExercise } from "../utils/exerciseTracker"
 import { caloriesBurned, exerciseById } from "../utils/exercises"
-import { buildPlan, plannedVolume, mainLiftOf, PARTS } from "../utils/gymPlan"
-import { dayTotals, workoutDaysInWeek, groupLogs, muscleWeek, partWeek, nextWorkingWeight, dayStreak, sessionName, recordsBroken } from "../utils/workoutStats"
+import { buildPlan, hydratePlan, plannedVolume, mainLiftOf, PARTS } from "../utils/gymPlan"
+import { dayTotals, workoutDaysInWeek, groupLogs, muscleWeek, partWeek, nextWorkingWeight, lastPlannedResult, dayStreak, sessionName, recordsBroken } from "../utils/workoutStats"
 
 const GROUPS = ["chest", "back", "shoulders", "arms", "legs", "glutes"]
 
@@ -47,6 +47,21 @@ export default function Workout() {
     if (!profile?.gym) return { plan: null, notes: {} }
     const before = exercises.filter((e) => e.date < date)
     const notes = {}
+    // A plan you edited yourself is used as written; every set of an exercise goes up 2.5 kg after a clean session of it.
+    if (profile.gym.plan?.sessions?.length) {
+      const own = hydratePlan(profile.gym.plan)
+      own.sessions.forEach((sess) => sess.exercises.forEach((e) => {
+        const r = lastPlannedResult(before, e.id)
+        if (!r) return
+        if (r.hit) {
+          e.setsDetail = e.setsDetail.map((x) => (x.kg > 0 ? { ...x, kg: x.kg + 2.5 } : x))
+          e.kg = e.setsDetail[0].kg
+          const top = Math.max(...e.setsDetail.map((x) => x.kg || 0))
+          notes[e.id] = { kg: top, up: true }
+        } else notes[e.id] = { kg: 0, up: false }
+      }))
+      return { plan: own, notes }
+    }
     const parts = Object.fromEntries(PARTS.map((p) => {
       const mine = profile.gym.parts?.[p] || { days: 0, kg: "" }
       const main = mainLiftOf(p)?.id
@@ -150,7 +165,7 @@ export default function Workout() {
           <section className="rounded-3xl border border-orange-200 bg-orange-50/60 p-4 dark:border-orange-900/50 dark:bg-orange-900/10">
             <div className="mb-2 flex items-baseline justify-between gap-2">
               <h2 className="text-sm font-bold">Today's plan · {plan.sessions[sessionIndex].name}</h2>
-              <Link to="/profile" className="text-[11px] font-medium text-blue-600 dark:text-blue-400">Change plan</Link>
+              <Link to="/profile" className="text-[11px] font-medium text-blue-600 dark:text-blue-400">Edit plan</Link>
             </div>
             {plan.sessions.length > 1 && (
               <div className="-mx-1 mb-3 flex gap-1.5 overflow-x-auto px-1" role="tablist" aria-label="Workout in your plan">
