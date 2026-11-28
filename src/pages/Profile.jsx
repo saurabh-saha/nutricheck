@@ -103,7 +103,7 @@ export default function Profile() {
   const [aiStatus, setAiStatus] = useState("idle"); // "idle" | "loading" | "error"
   const [aiError, setAiError] = useState("");
   const [aiNote, setAiNote] = useState("");
-  const [genTick, setGenTick] = useState(0); // bumped whenever the plan should be made again
+  const [answersChanged, setAnswersChanged] = useState(false); // an answer changed since the plan was made: Generate is how to update it
   const [weekTab, setWeekTab] = useState(0);
   const [customPlan, setCustomPlan] = useState(null); // the plan after you edited it (the AI won't overwrite it)
   const [goalWeight, setGoalWeight] = useState("");
@@ -216,7 +216,7 @@ export default function Profile() {
   // The AI makes the plan from the three answers plus the weights in the log. It retries by itself;
   // if it still can't, we say so and keep showing the standard split.
   const generate = async () => {
-    setAiStatus("loading"); setAiError("");
+    setAiStatus("loading"); setAiError(""); setAnswersChanged(false);
     try {
       const one = await suggestPlanWithAI({
         level: gymLevel, focus: gymFocus, perWeek: workouts, weekNo: 1,
@@ -239,13 +239,8 @@ export default function Profile() {
     setCustomPlan(null);
     generate();
   };
-  // Any of the three answers changing makes a new plan (unless you edited the plan: that stays).
-  const regenerate = () => setGenTick((t) => t + 1);
-  useEffect(() => {
-    if (!genTick || customPlan) return undefined;
-    const t = setTimeout(generate, 600);
-    return () => clearTimeout(t);
-  }, [genTick]); // eslint-disable-line react-hooks/exhaustive-deps
+  // Changing an answer only flags the plan as out of date; the person taps Generate when they want a new one.
+  const regenerate = () => setAnswersChanged(true);
 
   const delta = complete ? Math.round((gw - profile.weight) * 10) / 10 : 0;
 
@@ -426,7 +421,10 @@ export default function Profile() {
                 {aiStatus === "loading" ? <><Loader2 size={16} className="animate-spin" /> Building your week…</> : <><Sparkles size={16} /> Generate with AI</>}
               </button>
               {!aiPlan && !customPlan && aiStatus === "idle" && (
-                <p className="mb-3 text-xs text-gray-500 dark:text-gray-400">This is our standard week. Tap Generate and the AI will build one from your answers and your log. It also updates when you change an answer.</p>
+                <p className="mb-3 text-xs text-gray-500 dark:text-gray-400">This is our standard week. Tap Generate and the AI will build one from your answers and your log.</p>
+              )}
+              {answersChanged && aiStatus !== "loading" && (
+                <p className="mb-3 text-xs font-medium text-orange-700 dark:text-orange-300">You changed your answers. Tap Generate to update the plan.</p>
               )}
               {aiStatus === "error" && (
                 <p role="alert" className="mb-3 rounded-2xl bg-amber-50 p-3 text-sm text-amber-900 dark:bg-amber-900/20 dark:text-amber-100">
