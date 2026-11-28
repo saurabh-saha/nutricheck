@@ -25,12 +25,12 @@ export const FOCUSES = [
 // Per body part: the lift whose weight you tell us ("main"), then the rest, each with the share
 // of the main lift's weight to start from. 0 = bodyweight. Dumbbell moves are per hand.
 const LIB = {
-  chest: { main: "bench", rest: [["bench-incline", 0.35], ["fly", 0.2], ["pushup", 0], ["cable-cross", 0.25]] },
+  chest: { main: "chest-press", rest: [["bench", 1.1], ["bench-incline", 0.35], ["fly", 0.2], ["pushup", 0], ["cable-cross", 0.25]] },
   back: { main: "lat-pull", rest: [["cable-row", 0.9], ["bent-row", 0.8], ["db-row", 0.4], ["pullup", 0]] },
-  shoulders: { main: "ohp", rest: [["lateral", 0.2], ["rear-delt", 0.15], ["front-raise", 0.2]] },
+  shoulders: { main: "shoulder-press", rest: [["ohp", 1.1], ["lateral", 0.2], ["rear-delt", 0.15], ["reverse-pec", 0.15], ["front-raise", 0.2]] },
   arms: { main: "curl", rest: [["pushdown", 1.2], ["hammer", 0.9], ["skull", 0.8]] },
   legs: { main: "leg-press", rest: [["squat", 0.55], ["rdl", 0.5], ["leg-curl", 0.3], ["lunge", 0.2], ["calf", 0.6]] },
-  glutes: { main: "hip-thrust", rest: [["glute-bridge", 0.8], ["cable-kickback", 0.2], ["hip-abduction", 0.8]] },
+  glutes: { main: "hip-thrust-machine", rest: [["hip-thrust", 1], ["glute-bridge", 0.8], ["cable-kickback", 0.2], ["hip-abduction", 0.8]] },
 };
 export const mainLiftOf = (part) => exerciseById(LIB[part].main);
 
@@ -105,9 +105,10 @@ const nameSession = (parts) => {
  * `unmet` = body parts that could not get all their days because a day holds at most MAX_EXERCISES exercises: { part: days short }.
  * `kg` is the weight you use now for the part's main lift (or empty); the rest follow from it.
  */
-export function buildPlan({ perWeek, level = "some", focus = "balanced", parts = {} }) {
+export function buildPlan({ perWeek, level = "some", focus = "balanced", parts = {}, style = "twice" }) {
   const N = clamp(Math.round(perWeek) || 0, 0, 7);
   if (!N) return null;
+  if (style === "split") return splitPlan({ perWeek: N, parts });
   const target = weeklySets({ level, focus });
   const wanted = Object.fromEntries(PARTS.map((p) => [p, clamp(Math.round(Number(parts[p]?.days) || 0), 0, N)]));
   // Everyone gets a first day before anyone gets a second, so a crowded week shortchanges nobody.
@@ -258,3 +259,70 @@ export const planEdit = {
     return p;
   },
 };
+
+
+// ---- The split: one day per muscle group, up to six exercises a day ----
+// Day 1 chest and arms, day 2 back and shoulders, day 3 legs, day 4 glutes. With fewer days they fold together.
+// Each entry: [exercise id, share of the weight you gave for `from`, from]. The first of each body part
+// is the pyramid (4 sets); the rest are 3 straight sets at the exercise's usual reps.
+export const SPLIT_MAX = 6;
+const DAYS_4 = [
+  { name: "Chest & arms", items: [["chest-press", 1, "chest", true], ["fly", 0.2, "chest"], ["bench-incline", 0.35, "chest"], ["hammer", 0.9, "arms"], ["curl", 1, "arms"], ["pushdown", 1.2, "arms"]] },
+  { name: "Back & shoulders", items: [["lat-pull", 1, "back", true], ["cable-row", 0.9, "back"], ["db-row", 0.4, "back"], ["shoulder-press", 1, "shoulders", true], ["reverse-pec", 0.15, "shoulders"], ["lateral", 0.2, "shoulders"]] },
+  { name: "Legs", items: [["leg-press", 1, "legs", true], ["squat", 0.55, "legs"], ["leg-curl", 0.3, "legs"], ["leg-ext", 0.35, "legs"], ["lunge", 0.2, "legs"], ["calf", 0.6, "legs"]] },
+  { name: "Glutes", items: [["hip-abduction", 0.8, "glutes"], ["hip-thrust-machine", 1, "glutes", true], ["leg-press-glute", 0.7, "legs"], ["back-ext", 0, "back"], ["face-pull", 0.15, "back"]] },
+];
+const DAYS_3_LOWER = { name: "Legs & glutes", items: [["leg-press", 1, "legs", true], ["squat", 0.55, "legs"], ["leg-curl", 0.3, "legs"], ["hip-thrust-machine", 1, "glutes", true], ["hip-abduction", 0.8, "glutes"], ["calf", 0.6, "legs"]] };
+const DAYS_2 = [
+  { name: "Upper body", items: [["chest-press", 1, "chest", true], ["bench-incline", 0.35, "chest"], ["lat-pull", 1, "back", true], ["cable-row", 0.9, "back"], ["shoulder-press", 1, "shoulders", true], ["curl", 1, "arms"]] },
+  { name: "Lower body", items: [["leg-press", 1, "legs", true], ["squat", 0.55, "legs"], ["leg-curl", 0.3, "legs"], ["hip-thrust-machine", 1, "glutes", true], ["hip-abduction", 0.8, "glutes"], ["calf", 0.6, "legs"]] },
+];
+const DAY_1 = [{ name: "Full body", items: [["chest-press", 1, "chest", true], ["lat-pull", 1, "back", true], ["shoulder-press", 1, "shoulders", true], ["leg-press", 1, "legs", true], ["hip-thrust-machine", 1, "glutes", true], ["curl", 1, "arms"]] }];
+
+export function splitPlan({ perWeek, parts = {} }) {
+  const N = clamp(Math.round(perWeek) || 0, 1, 7);
+  const template = N >= 4 ? DAYS_4 : N === 3 ? [DAYS_4[0], DAYS_4[1], DAYS_3_LOWER] : N === 2 ? DAYS_2 : DAY_1;
+  const base = (part) => (Number(parts[part]?.kg) > 0 ? Number(parts[part].kg) : null);
+  const stored = {
+    sessions: template.map((day) => ({
+      name: day.name,
+      exercises: day.items.slice(0, SPLIT_MAX).map(([id, ratio, from, main]) => {
+        const ex = exerciseById(id);
+        const kg = ratio === 0 ? 0 : base(from) ? Math.max(2.5, round25(base(from) * ratio)) : null;
+        const sets = main ? pyramid(4, kg) : Array.from({ length: 3 }, () => ({ reps: ex?.defaults?.reps ?? 12, kg }));
+        return { id, sets };
+      }),
+    })),
+  };
+  const plan = hydratePlan(stored);
+  return { ...plan, unused: N - plan.sessions.length };
+}
+
+// ---- A two-week plan ----
+// Stored as { sessions, weeks?: [{ sessions }, { sessions }], start? }. `sessions` is always week 1 (so
+// one-week plans stay the plain shape); `weeks` is there only for a longer plan, and `start` is the day
+// it began, so week 1 and week 2 alternate from then.
+
+/** The weeks of a stored plan, always at least one: [{ sessions }]. */
+export const planWeeks = (stored) => (stored?.weeks?.length ? stored.weeks : [{ sessions: stored?.sessions || [] }]);
+
+/** Which week of the plan today falls in (0-based), counting 7-day blocks from `start`. */
+export function weekIndexFor(stored, today = new Date()) {
+  const n = planWeeks(stored).length;
+  if (n < 2 || !stored.start) return 0;
+  const from = new Date(`${stored.start}T00:00:00`);
+  const days = Math.floor((new Date(today.getFullYear(), today.getMonth(), today.getDate()) - from) / 86400000);
+  return days < 0 ? 0 : Math.floor(days / 7) % n;
+}
+
+/** A stored plan with week `i` replaced (week 1 is mirrored into `sessions`). */
+export function withWeek(stored, i, sessions) {
+  const weeks = planWeeks(stored).map((w, j) => (j === i ? { ...w, sessions } : w));
+  return { ...stored, sessions: weeks[0].sessions, ...(weeks.length > 1 ? { weeks } : {}) };
+}
+
+/** Build a stored plan from weekly answers: one week -> plain, more -> weeks + a start date. */
+export function planFromWeeks(weeks, start) {
+  const list = weeks.map((sessions) => ({ sessions }));
+  return list.length > 1 ? { sessions: list[0].sessions, weeks: list, start } : { sessions: list[0].sessions };
+}

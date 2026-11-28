@@ -22,7 +22,7 @@ const imageToBase64Jpeg = async (file) => {
   return { data: dataUrl.split(',')[1], mimeType: 'image/jpeg' };
 };
 
-const callGemini = async (payload) => {
+const callGemini = async (payload, timeoutMs = CLIENT_TIMEOUT_MS) => {
   // Logged-in users get a higher daily limit; the server verifies this token.
   const token = await auth.currentUser?.getIdToken().catch(() => null);
   const res = await fetch(GEMINI_ENDPOINT, {
@@ -32,7 +32,7 @@ const callGemini = async (payload) => {
       ...(token ? { Authorization: `Bearer ${token}` } : {}),
     },
     body: JSON.stringify(payload),
-    signal: AbortSignal.timeout(CLIENT_TIMEOUT_MS),
+    signal: AbortSignal.timeout(timeoutMs),
   });
   const data = await res.json().catch(() => ({}));
   if (!res.ok) {
@@ -119,6 +119,21 @@ export const matchExerciseWithAI = async (text, known, { onAttempt } = {}) => {
     console.error('Gemini error:', err);
     const transient = isTransient(err);
     const out = new Error(transient ? 'The AI is busy right now. Please try again in a moment.' : err.message);
+    out.transient = transient;
+    throw out;
+  }
+};
+
+// One week of a gym plan from the person's goal, weights and current plan (the AI fills the profile's inputs).
+// payload: { motive, level, focus, perWeek, weekNo, parts: { chest: { days, kg }, ... }, current: [{ name, exercises: [{ id, sets: [[reps, kg]] }] }] }
+// -> { note, perWeek, parts: { part: { days } }, sessions: [{ name, exercises: [{ id, sets: [{ reps, kg }] }] }] }
+export const suggestPlanWithAI = async (payload, { onAttempt } = {}) => {
+  try {
+    return await withRetries(() => callGemini({ kind: 'plan', ...payload }, 20000), onAttempt);
+  } catch (err) {
+    console.error('Gemini error:', err);
+    const transient = isTransient(err);
+    const out = new Error(transient ? 'The AI took too long. Please try again in a moment.' : err.message);
     out.transient = transient;
     throw out;
   }
