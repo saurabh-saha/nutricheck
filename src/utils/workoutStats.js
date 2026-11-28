@@ -221,16 +221,16 @@ export function dayStreak(entries, today = new Date()) {
 
 /** "Push Day", "Pull Day", "Leg Day"… from the muscle groups trained, with the groups as the subtitle. */
 export function sessionName(cards) {
-  const order = ["chest", "back", "shoulders", "arms", "legs", "other"];
+  const order = ["chest", "back", "shoulders", "arms", "legs", "glutes", "other"];
   const cats = [...new Set(cards.map((c) => c.category))].sort((a, b) => order.indexOf(a) - order.indexOf(b));
-  const labels = { chest: "Chest", back: "Back", shoulders: "Shoulders", arms: "Arms", legs: "Legs & glutes", other: "Cardio" };
+  const labels = { chest: "Chest", back: "Back", shoulders: "Shoulders", arms: "Arms", legs: "Legs", glutes: "Glutes", other: "Cardio" };
   const subtitle = cats.map((c) => labels[c] || c).join(" · ");
   const set = new Set(cats.filter((c) => c !== "other"));
   let title = "Workout";
   if (!cats.length) title = "Rest day";
   else if (!set.size) title = "Cardio day";
-  else if (set.has("legs") && set.size > 1 && (set.has("chest") || set.has("back"))) title = "Full body";
-  else if (set.size === 1 && set.has("legs")) title = "Leg day";
+  else if ((set.has("legs") || set.has("glutes")) && (set.has("chest") || set.has("back"))) title = "Full body";
+  else if ([...set].every((c) => c === "legs" || c === "glutes")) title = "Leg day";
   else if ([...set].every((c) => c === "back" || c === "arms") && set.has("back")) title = "Pull day";
   else if ([...set].every((c) => ["chest", "shoulders", "arms"].includes(c))) title = "Push day";
   return { title, subtitle };

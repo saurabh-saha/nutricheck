@@ -1,5 +1,5 @@
-import { useEffect, useMemo, useState } from "react"
-import { Check, ChevronLeft, Dumbbell, Minus, Plus, Search } from "lucide-react"
+import { useEffect, useMemo, useRef, useState } from "react"
+import { Check, ChevronLeft, Dumbbell, Loader2, Minus, Plus, Search, Sparkles } from "lucide-react"
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "./ui/dialog"
 import DateChip from "./DateChip"
 import ExerciseIcon from "./ExerciseIcon"
@@ -7,10 +7,12 @@ import { toast } from "../hooks/use-toast"
 import { fuzzyFilter } from "../utils/fuzzy"
 import { logExercise } from "../utils/exerciseTracker"
 import { getTodayDate } from "../utils/nutritionTracker"
+import { matchExerciseWithAI } from "../utils/gemini"
+import { makeCustomExercise, saveCustomExercise } from "../utils/customExercise"
 import { lastSession, recordsBroken, parseDate } from "../utils/workoutStats"
 import {
   CATEGORIES, EXERCISES, INTENSITIES, DEFAULT_WEIGHT_KG,
-  exerciseById, categoryLabel, caloriesBurned, describeAmount, setsOf,
+  exerciseById, categoryLabel, caloriesBurned, describeAmount, setsOf, customExercises,
 } from "../utils/exercises"
 
 const HINT = { reps: "sets × reps × kg", time: "minutes", distance: "kilometres", steps: "steps" }
@@ -61,6 +63,9 @@ export default function AddExerciseDialog({ open, onOpenChange, date = null, wei
   const [picked, setPicked] = useState(null) // exercise id
   const [amount, setAmount] = useState({})
   const [saving, setSaving] = useState(false)
+  const [ai, setAi] = useState(null) // { status: "loading" | "new" | "error", text, exercise?, message? }
+  const [customTick, setCustomTick] = useState(0) // a new custom exercise was saved
+  const askedFor = useRef("")
   const [lastTime, setLastTime] = useState(null) // the previous log of the picked exercise
   const [session, setSession] = useState([]) // what went in during this visit
 
@@ -93,11 +98,46 @@ export default function AddExerciseDialog({ open, onOpenChange, date = null, wei
   // The picker is for gym work: chest, back, shoulders, arms, legs. Walking, running and the
   // rest stay out of it (they only open from the "even it out" suggestions).
   const list = useMemo(() => {
-    const gym = EXERCISES.filter((e) => e.category !== "other")
+    const gym = [...EXERCISES.filter((e) => e.category !== "other"), ...customExercises()]
     const inCategory = category === "all" ? gym : gym.filter((e) => e.category === category)
     const q = query.trim()
     return q.length >= 2 ? fuzzyFilter(q, gym, (e) => e.name) : inCategory
-  }, [category, query])
+  }, [category, query, customTick]) // eslint-disable-line react-hooks/exhaustive-deps
+
+  // Not in the list: ask the AI whether it's one we have under another name, or a new one.
+  const askAI = async (text) => {
+    askedFor.current = text.toLowerCase()
+    setAi({ status: "loading", text })
+    try {
+      const known = [...EXERCISES, ...customExercises()].map((e) => ({ id: e.id, name: e.name }))
+      const res = await matchExerciseWithAI(text, known)
+      if (res.match) {
+        const found = exerciseById(res.match)
+        setAi(null); setQuery(""); choose(res.match)
+        toast({ title: "Matched", description: `${text} → ${found?.name ?? res.match}` })
+      } else {
+        setAi({ status: "new", text, exercise: res.exercise })
+      }
+    } catch (err) {
+      setAi({ status: "error", text, message: err.message })
+    }
+  }
+  const createFromAI = () => {
+    const ex = makeCustomExercise({ ...ai.exercise, name: ai.exercise.name.trim() || ai.text })
+    saveCustomExercise(ex)
+    setCustomTick((n) => n + 1)
+    setAi(null); setQuery(""); choose(ex.id)
+  }
+  const editAi = (p) => setAi((a) => ({ ...a, exercise: { ...a.exercise, ...p } }))
+
+  // Nothing matched what was typed: go and ask without needing another tap.
+  useEffect(() => {
+    const q = query.trim()
+    if (!open || exercise || ai || q.length < 3 || list.length > 0 || askedFor.current === q.toLowerCase()) return undefined
+    const t = setTimeout(() => askAI(q), 700)
+    return () => clearTimeout(t)
+  }, [query, list.length, open]) // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { if (query.trim().length < 3) { askedFor.current = ""; setAi(null) } }, [query])
 
   const exercise = picked ? exerciseById(picked) : null
   const kcal = exercise ? caloriesBurned(exercise, amount, weightKg) : 0
@@ -115,6 +155,8 @@ export default function AddExerciseDialog({ open, onOpenChange, date = null, wei
       const saved = await logExercise({
         exerciseId: exercise.id, name: exercise.name, category: exercise.category,
         kind: exercise.kind, amount, calories: kcal, date: selectedDate,
+        // A custom exercise carries its own numbers, so any device can read the log.
+        ...(exercise.custom ? { def: exercise } : {}),
       })
       const rec = recordsBroken(entries, saved)
       onAdded?.(saved)
@@ -173,23 +215,69 @@ export default function AddExerciseDialog({ open, onOpenChange, date = null, wei
               ))}
             </div>
 
-            {list.length === 0 ? (
-              <p className="rounded-2xl bg-gray-100 p-4 text-center text-sm text-gray-600 dark:bg-gray-800 dark:text-gray-300">No match. Try another word, or pick a muscle group above.</p>
+            {ai ? (
+              <div className="space-y-3 rounded-2xl border border-gray-200 bg-white p-4 dark:border-gray-700 dark:bg-gray-800">
+                {ai.status === "loading" && (
+                  <p className="flex items-center gap-2 text-sm text-gray-600 dark:text-gray-300"><Loader2 size={16} className="animate-spin" /> Checking “{ai.text}”…</p>
+                )}
+                {ai.status === "error" && (
+                  <>
+                    <p className="text-sm text-gray-700 dark:text-gray-200">{ai.message}</p>
+                    <button type="button" onClick={() => askAI(ai.text)} className="rounded-full bg-blue-600 px-4 py-2 text-sm font-semibold text-white">Try again</button>
+                  </>
+                )}
+                {ai.status === "new" && (
+                  <>
+                    <p className="flex items-center gap-1.5 text-xs font-medium text-gray-500"><Sparkles size={13} className="text-orange-500" /> Not in the list, so here is a new one. Fix anything that's off.</p>
+                    <div className="flex items-center gap-3">
+                      <ExerciseIcon id="" category={ai.exercise.category} size={44} />
+                      <input value={ai.exercise.name} onChange={(e) => editAi({ name: e.target.value })} aria-label="Exercise name" maxLength={60}
+                        className="min-w-0 flex-1 rounded-xl bg-gray-100 px-3 py-2 text-base font-semibold outline-none focus:ring-2 focus:ring-blue-500 dark:bg-gray-700" />
+                    </div>
+                    <div>
+                      <p className="mb-1 text-xs text-gray-500">Works</p>
+                      <div className="flex flex-wrap gap-1.5" role="radiogroup" aria-label="Muscle group">
+                        {CATEGORIES.map((c) => (
+                          <button key={c.key} type="button" role="radio" aria-checked={ai.exercise.category === c.key}
+                            onClick={() => editAi({ category: c.key })}
+                            className={`rounded-full px-3 py-1.5 text-sm font-medium ${ai.exercise.category === c.key ? "bg-blue-600 text-white" : "bg-gray-100 text-gray-700 dark:bg-gray-700 dark:text-gray-200"}`}>{c.key === "other" ? "Other" : c.label}</button>
+                        ))}
+                      </div>
+                    </div>
+                    <div className="flex gap-2">
+                      <button type="button" onClick={createFromAI} className="flex flex-1 items-center justify-center gap-1.5 rounded-2xl bg-orange-500 px-4 py-3 font-semibold text-white active:scale-[0.98]"><Plus size={17} /> Add “{ai.exercise.name.trim() || ai.text}”</button>
+                      <button type="button" onClick={() => { setAi(null); setQuery("") }} className="rounded-2xl bg-gray-100 px-4 py-3 text-sm font-medium text-gray-700 dark:bg-gray-700 dark:text-gray-200">Cancel</button>
+                    </div>
+                  </>
+                )}
+              </div>
             ) : (
-              <ul className="max-h-[46dvh] divide-y divide-gray-100 overflow-y-auto rounded-2xl border border-gray-200 bg-white dark:divide-gray-700 dark:border-gray-700 dark:bg-gray-800">
-                {list.map((e) => (
-                  <li key={e.id}>
-                    <button type="button" onClick={() => choose(e.id)} className="flex w-full items-center gap-3 px-4 py-3 text-left active:bg-gray-50 dark:active:bg-gray-700">
-                      <ExerciseIcon id={e.id} category={e.category} />
-                      <span className="min-w-0 flex-1">
-                        <span className="block truncate font-medium text-gray-900 dark:text-gray-100">{e.name}</span>
-                        <span className="block text-xs text-gray-500">{categoryLabel(e.category)} · {HINT[e.kind]}</span>
-                      </span>
-                      <Plus size={18} className="shrink-0 text-blue-600" />
-                    </button>
-                  </li>
-                ))}
-              </ul>
+              <>
+                {list.length === 0 ? (
+                  <p className="rounded-2xl bg-gray-100 p-4 text-center text-sm text-gray-600 dark:bg-gray-800 dark:text-gray-300">No match. Try another word, or pick a muscle group above.</p>
+                ) : (
+                  <ul className="max-h-[46dvh] divide-y divide-gray-100 overflow-y-auto rounded-2xl border border-gray-200 bg-white dark:divide-gray-700 dark:border-gray-700 dark:bg-gray-800">
+                    {list.map((e) => (
+                      <li key={e.id}>
+                        <button type="button" onClick={() => choose(e.id)} className="flex w-full items-center gap-3 px-4 py-3 text-left active:bg-gray-50 dark:active:bg-gray-700">
+                          <ExerciseIcon id={e.id} category={e.category} />
+                          <span className="min-w-0 flex-1">
+                            <span className="block truncate font-medium text-gray-900 dark:text-gray-100">{e.name}</span>
+                            <span className="block text-xs text-gray-500">{categoryLabel(e.category)} · {HINT[e.kind]}</span>
+                          </span>
+                          <Plus size={18} className="shrink-0 text-blue-600" />
+                        </button>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+                {query.trim().length >= 3 && list.length > 0 && (
+                  <button type="button" onClick={() => askAI(query.trim())}
+                    className="flex w-full items-center justify-center gap-1.5 rounded-2xl border border-dashed border-gray-300 py-3 text-sm font-semibold text-orange-600 dark:border-gray-600 dark:text-orange-400">
+                    <Sparkles size={15} /> Not here? Ask AI about “{query.trim()}”
+                  </button>
+                )}
+              </>
             )}
           </>
         ) : (
