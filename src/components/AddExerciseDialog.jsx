@@ -149,7 +149,7 @@ export default function AddExerciseDialog({ open, onOpenChange, date = null, wei
             </div>
 
             <div className="-mx-4 flex gap-1.5 overflow-x-auto px-4 pb-1 sm:-mx-6 sm:px-6" role="group" aria-label="Part of the body">
-              {[{ key: "all", label: "All" }, ...CATEGORIES].map((c) => (
+              {[{ key: "all", label: "All" }, ...CATEGORIES.filter((c) => c.key !== "other")].map((c) => (
                 <button key={c.key} type="button" aria-pressed={category === c.key && query.trim().length < 2}
                   onClick={() => { setCategory(c.key); setQuery("") }}
                   className={`shrink-0 rounded-full px-3 py-1.5 text-sm font-medium ${category === c.key && query.trim().length < 2 ? "bg-blue-600 text-white" : "bg-white text-gray-700 ring-1 ring-gray-200 dark:bg-gray-800 dark:text-gray-200 dark:ring-gray-700"}`}>
