@@ -11,10 +11,11 @@ import { landingSearchFrom } from '../utils/landingSearch'
 import DishInput from '../components/DishInput'
 import DateChip from '../components/DateChip'
 import DayCard from '../components/DayCard'
-import { Link } from 'react-router-dom'
-import { Dumbbell, Flame } from 'lucide-react'
 import NutritionResult from '../components/NutritionResult'
-import WeekChart from '../components/WeekChart'
+import { BodyPartWeekChart } from '../components/WorkoutInsights'
+import { currentPlan } from '../utils/currentPlan'
+import { partWeek } from '../utils/workoutStats'
+import { PARTS } from '../utils/gymPlan'
 import WeightNudge from '../components/WeightNudge'
 import MealIdeas from '../components/MealIdeas'
 import { loadProfile } from '../utils/profile'
@@ -57,7 +58,9 @@ export default function CalorieFinder() {
   const daySummary = useMemo(() => computeSummary(dayEntries), [dayEntries])
   const streak = useMemo(() => streakOf(history), [history])
 
-  const { burned } = useExerciseDay({ date: selectedDate })
+  const { burned, exercises, profile: gymProfile } = useExerciseDay({ date: selectedDate })
+  const { plan } = useMemo(() => currentPlan(gymProfile, exercises), [gymProfile, exercises])
+  const partsWeek = useMemo(() => partWeek(exercises, PARTS), [exercises])
 
   const scrollToResult = () =>
     setTimeout(() => resultRef.current?.scrollIntoView({ behavior: 'smooth', block: 'nearest' }), 50)
@@ -182,15 +185,7 @@ export default function CalorieFinder() {
         burned={burned}
       />
 
-      <Link to="/workout" className="flex items-center justify-between gap-3 rounded-2xl border border-gray-200 bg-white px-4 py-3 text-sm dark:border-gray-700 dark:bg-gray-800">
-        <span className="flex items-center gap-2 font-semibold text-gray-900 dark:text-white">
-          <Dumbbell size={17} className="text-orange-500" />
-          {burned > 0 ? <>{Math.round(burned)} kcal burned <Flame size={13} className="text-orange-500" /></> : 'Log exercise'}
-        </span>
-        <span className="text-gray-500 dark:text-gray-400">Workout →</span>
-      </Link>
-
-      <WeekChart history={history} intake={intake} selectedDate={selectedDate} onSelectDate={setSelectedDate} />
+      <BodyPartWeekChart week={partsWeek} targets={plan?.weeklySets} />
 
       <WeightNudge profile={profile} />
     </Layout>
