@@ -16,7 +16,8 @@ export const CATEGORIES = [
   { key: "back", label: "Back" },
   { key: "shoulders", label: "Shoulders" },
   { key: "arms", label: "Arms" },
-  { key: "legs", label: "Legs & glutes" },
+  { key: "legs", label: "Legs" },
+  { key: "glutes", label: "Glutes" },
   { key: "other", label: "Cardio & other" },
 ];
 
@@ -105,7 +106,7 @@ export const EXERCISES = [
   reps("oh-tri", "Overhead tricep extension", "arms", 3.5, 3.5),
   reps("close-pushup", "Close-grip push-ups", "arms", 4.0, 3, { reps: 10 }),
 
-  // ---- Legs & glutes ----
+  // ---- Legs ----
   reps("squat", "Squats", "legs", 5.0, 3.5, { reps: 15 }),
   reps("goblet", "Goblet squats", "legs", 5.0, 3.5),
   reps("jump-squat", "Jump squats", "legs", 6.0, 2.5, { reps: 12 }),
@@ -115,14 +116,23 @@ export const EXERCISES = [
   reps("leg-press", "Leg press", "legs", 5.0, 3.5),
   reps("leg-ext", "Leg extension", "legs", 3.8, 3),
   reps("leg-curl", "Leg curl", "legs", 3.8, 3),
-  reps("hip-abduction", "Seated hip abduction", "legs", 3.5, 3, { reps: 15 }),
   reps("rdl", "Romanian deadlift", "legs", 5.0, 4, { reps: 10 }),
   reps("calf", "Calf raises", "legs", 3.5, 2, { reps: 20 }),
-  reps("glute-bridge", "Glute bridge", "legs", 3.5, 3, { reps: 15 }),
-  reps("hip-thrust", "Hip thrust", "legs", 4.5, 3.5, { reps: 12 }),
   reps("step-up", "Step-ups", "legs", 5.0, 3, { reps: 12 }),
   reps("box-jump", "Box jumps", "legs", 7.0, 3.5, { reps: 10 }),
   time("wall-sit", "Wall sit", "legs", [3.0, 3.5, 4.0], { minutes: 2 }),
+
+  // ---- Glutes ----
+  reps("hip-thrust", "Hip thrust", "glutes", 4.5, 3.5, { reps: 12 }),
+  reps("glute-bridge", "Glute bridge", "glutes", 3.5, 3, { reps: 15 }),
+  reps("single-bridge", "Single-leg glute bridge", "glutes", 3.8, 3, { reps: 12 }),
+  reps("hip-abduction", "Seated hip abduction", "glutes", 3.5, 3, { reps: 15 }),
+  reps("cable-kickback", "Cable glute kickback", "glutes", 3.8, 3, { reps: 12 }),
+  reps("donkey", "Donkey kicks", "glutes", 3.5, 3, { reps: 15 }),
+  reps("hydrant", "Fire hydrants", "glutes", 3.3, 3, { reps: 15 }),
+  reps("frog-pump", "Frog pumps", "glutes", 3.5, 2.5, { reps: 20 }),
+  reps("sumo", "Sumo squat", "glutes", 5.0, 3.5, { reps: 12 }),
+  reps("good-morning", "Good mornings", "glutes", 4.0, 4, { reps: 12 }),
 
   // ---- Core ----
   reps("crunch", "Crunches", "other", 3.8, 2.5, { reps: 20 }),

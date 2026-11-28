@@ -36,13 +36,14 @@ const BY_ID = [
   [/^(deadlift|rdl|kb-swing|clean-press|thruster)/, Weight],
   [/^(cable-row|bent-row|db-row|face-pull)/, Hand],
 ]
-const BY_CATEGORY = { chest: Dumbbell, back: ArrowUpFromLine, shoulders: ArrowBigUp, arms: BicepsFlexed, legs: Footprints, other: Activity }
+const BY_CATEGORY = { chest: Dumbbell, back: ArrowUpFromLine, shoulders: ArrowBigUp, arms: BicepsFlexed, legs: Footprints, glutes: Footprints, other: Activity }
 const TONE = {
   chest: "bg-rose-100 text-rose-700 dark:bg-rose-500/15 dark:text-rose-300",
   back: "bg-sky-100 text-sky-700 dark:bg-sky-500/15 dark:text-sky-300",
   shoulders: "bg-violet-100 text-violet-700 dark:bg-violet-500/15 dark:text-violet-300",
   arms: "bg-amber-100 text-amber-700 dark:bg-amber-500/15 dark:text-amber-300",
   legs: "bg-emerald-100 text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-300",
+  glutes: "bg-pink-100 text-pink-700 dark:bg-pink-500/15 dark:text-pink-300",
   other: "bg-orange-100 text-orange-700 dark:bg-orange-500/15 dark:text-orange-300",
 }
 

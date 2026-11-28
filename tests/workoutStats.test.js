@@ -118,6 +118,7 @@ describe('workout cards', () => {
     expect(sessionName(cards('chest', 'shoulders', 'arms')).title).toBe('Push day')
     expect(sessionName(cards('back', 'arms')).title).toBe('Pull day')
     expect(sessionName(cards('legs')).title).toBe('Leg day')
+    expect(sessionName(cards('legs', 'glutes')).title).toBe('Leg day')
     expect(sessionName(cards('legs', 'chest')).title).toBe('Full body')
     expect(sessionName(cards()).title).toBe('Rest day')
     expect(sessionName(cards('chest', 'shoulders')).subtitle).toBe('Chest · Shoulders')
