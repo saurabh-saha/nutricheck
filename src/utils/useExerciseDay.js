@@ -59,5 +59,5 @@ export function useExerciseDay({ date, history, intake }) {
     }
   }
 
-  return { exercises, dayExercises, burned, balance, weightKg, added, remove }
+  return { profile, exercises, dayExercises, burned, balance, weightKg, added, remove }
 }

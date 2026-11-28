@@ -92,7 +92,11 @@ export default function AddExerciseDialog({ open, onOpenChange, date = null, wei
   }
 
   useEffect(() => {
-    if (open && prefill?.exerciseId) choose(prefill.exerciseId, { ...(prefill.minutes ? { minutes: prefill.minutes } : {}), ...(prefill.intensity ? { intensity: prefill.intensity } : {}) })
+    if (open && prefill?.exerciseId) {
+      choose(prefill.exerciseId, { ...(prefill.minutes ? { minutes: prefill.minutes } : {}), ...(prefill.intensity ? { intensity: prefill.intensity } : {}) })
+      // A planned lift: its sets, reps and weight come filled in.
+      if (prefill.sets?.length) setAmount((a) => ({ ...a, sets: prefill.sets.map((x) => ({ reps: x.reps, kg: x.kg || 0 })) }))
+    }
   }, [prefill?.nonce, open]) // eslint-disable-line react-hooks/exhaustive-deps
 
   // The picker is for gym work: chest, back, shoulders, arms, legs. Walking, running and the
