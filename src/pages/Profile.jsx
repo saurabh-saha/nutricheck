@@ -89,6 +89,7 @@ export default function Profile() {
   const [savedWeight, setSavedWeight] = useState(null);
   const [weightUpdatedAt, setWeightUpdatedAt] = useState(null);
   const [activityLevel, setActivityLevel] = useState(1.375);
+  const [workouts, setWorkouts] = useState(3); // planned workout days a week
   const [goalWeight, setGoalWeight] = useState("");
   const [pace, setPace] = useState("steady");
   const [targets, setTargets] = useState(null); // { calories, protein, fat, fiber, carbs }
@@ -103,6 +104,7 @@ export default function Profile() {
         setAge(p.age ?? ""); setSex(p.sex || "female"); setHeight(p.height ?? ""); setWeight(p.weight ?? "");
         setSavedWeight(p.weight ?? null); setWeightUpdatedAt(p.weightUpdatedAt || null);
         setActivityLevel(Number(p.activityLevel) || 1.375);
+        setWorkouts(Number.isInteger(p.workoutsPerWeek) ? p.workoutsPerWeek : 3);
         const gw = p.goalWeight ?? (p.goal === "lose" ? Number(p.weight) - 5 : p.goal === "gain" ? Number(p.weight) + 3 : p.weight);
         setGoalWeight(gw ?? "");
         setPace(p.pace || "steady");
@@ -153,7 +155,7 @@ export default function Profile() {
     const weightChanged = String(weight) !== String(savedWeight ?? "");
     const updatedAt = weightChanged || !weightUpdatedAt ? new Date().toISOString() : weightUpdatedAt;
     const data = {
-      ...profile, goal: plan.goal, goalWeight: gw, pace, weightUpdatedAt: updatedAt,
+      ...profile, goal: plan.goal, goalWeight: gw, pace, weightUpdatedAt: updatedAt, workoutsPerWeek: workouts,
       targets: { calories: targets.calories, protein: targets.protein, fat: targets.fat, fiber: targets.fiber }, customTargets: custom,
     };
     try {
@@ -215,6 +217,20 @@ export default function Profile() {
               );
             })}
           </div>
+        </Card>
+
+        {/* Exercise goal */}
+        <Card title="Exercise goal" Icon={Dumbbell}>
+          <p className="mb-2 text-sm font-medium">How many days a week do you want to work out?</p>
+          <div className="grid grid-cols-8 gap-1.5" role="radiogroup" aria-label="Workout days per week">
+            {[0, 1, 2, 3, 4, 5, 6, 7].map((n) => (
+              <button key={n} type="button" role="radio" aria-checked={workouts === n} onClick={() => edit(setWorkouts)(n)}
+                className={`rounded-xl py-2.5 text-sm font-bold ${workouts === n ? "bg-orange-500 text-white" : "bg-white text-gray-700 dark:bg-gray-900 dark:text-gray-200"}`}>{n}</button>
+            ))}
+          </div>
+          <p className="mt-2 text-xs text-gray-500 dark:text-gray-400">
+            {workouts === 0 ? "No target: log exercise whenever you do it." : `Aim for ${workouts} ${workouts === 1 ? "day" : "days"} a week. Any day you log exercise counts.`}
+          </p>
         </Card>
 
         {!complete && loaded && (

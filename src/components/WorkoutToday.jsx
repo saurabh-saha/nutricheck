@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react"
-import { Minus, Plus, X, Clock } from "lucide-react"
+import { Plus, X, Clock } from "lucide-react"
 import ExerciseIcon from "./ExerciseIcon"
 import { CATEGORIES, describeAmount, exerciseById } from "../utils/exercises"
 import { WEEKLY_SET_TARGET, lastTime, progressFor, setsSummary } from "../utils/workoutStats"
@@ -183,27 +183,5 @@ export function RestTimer({ nonce, seconds = 90 }) {
         <button type="button" aria-label="Dismiss timer" onClick={() => setLeft(null)} className="grid h-8 w-8 place-items-center rounded-xl bg-gray-100 text-gray-500 dark:bg-gray-800"><X size={15} /></button>
       </span>
     </div>
-  )
-}
-
-/** The weekly target: workout days this week, and a streak of weeks that hit it. */
-export function WeeklyGoal({ weekDays, goal, onGoal, streak }) {
-  const done = Math.min(weekDays, goal)
-  return (
-    <section className="rounded-2xl border border-gray-200 bg-white p-3 dark:border-gray-700 dark:bg-gray-800">
-      <div className="flex items-center justify-between gap-3">
-        <p className="text-sm font-semibold">This week: {weekDays} of {goal} workouts{weekDays >= goal ? " ✅" : ""}</p>
-        <span className="flex items-center gap-1.5">
-          <button type="button" aria-label="Fewer workouts per week" onClick={() => onGoal(Math.max(1, goal - 1))} className="grid h-7 w-7 place-items-center rounded-full bg-gray-100 dark:bg-gray-700"><Minus size={14} /></button>
-          <button type="button" aria-label="More workouts per week" onClick={() => onGoal(Math.min(7, goal + 1))} className="grid h-7 w-7 place-items-center rounded-full bg-gray-100 dark:bg-gray-700"><Plus size={14} /></button>
-        </span>
-      </div>
-      <div className="mt-2 flex gap-1.5" aria-hidden>
-        {Array.from({ length: goal }, (_, i) => <span key={i} className={`h-2 flex-1 rounded-full ${i < done ? "bg-orange-500" : "bg-gray-200 dark:bg-gray-700"}`} />)}
-      </div>
-      <p className="mt-2 text-xs text-gray-500 dark:text-gray-400">
-        {streak > 0 ? `🔥 ${streak}-week streak of hitting your target` : `Target: ${goal} workouts a week. Any day with exercise counts.`}
-      </p>
-    </section>
   )
 }
