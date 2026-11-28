@@ -1,6 +1,7 @@
 // Gym numbers worked out from the logged exercises. Nothing here is stored:
 // log sets, reps and weight, and everything else is calculated.
 import { setsOf } from "./exercises.js";
+import { PARTS, mainEquivalent } from "./gymPlan.js";
 
 const pad = (n) => String(n).padStart(2, "0");
 export const ymd = (d) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
@@ -292,4 +293,29 @@ export function partStatus({ doneSets, plannedSets }, today = new Date()) {
   if (!toGo) return { state: "done", toGo };
   const pace = (((today.getDay() + 6) % 7) + 1) / 7;
   return { state: doneSets < plannedSets * pace - 1 ? "behind" : "ontrack", toGo };
+}
+
+
+/**
+ * The weight a person lifts now for about 10 reps, per body part, from their own log: the best set of the
+ * last `weeks` weeks for that part's usual lifts, turned into the part's main lift and into a 10-rep weight.
+ * null where nothing weighted was logged: those parts start light until they have a history.
+ */
+export function deriveBaseWeights(entries, today = new Date(), weeks = 8) {
+  const from = ymd(addDays(today, -7 * weeks));
+  const to = ymd(today);
+  const out = Object.fromEntries(PARTS.map((p) => [p, null]));
+  entries.forEach((e) => {
+    if (e.kind !== "reps" || e.date < from || e.date > to) return;
+    const part = PARTS.find((p) => mainEquivalent(p, e.exerciseId) !== null);
+    if (!part) return;
+    const ratio = mainEquivalent(part, e.exerciseId);
+    setsOf(e.amount).forEach((x) => {
+      if (!(x.kg > 0) || x.reps < 1 || x.reps > 12) return;
+      const ten = epley(x.kg, x.reps) / ratio / (1 + 10 / 30); // main-lift 1RM, then what that is for 10 reps
+      const rounded = Math.max(2.5, Math.round(ten / 2.5) * 2.5);
+      if (rounded > (out[part] || 0)) out[part] = rounded;
+    });
+  });
+  return out;
 }
