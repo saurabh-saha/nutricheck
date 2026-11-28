@@ -37,6 +37,18 @@ export const mainLiftOf = (part) => exerciseById(LIB[part].main);
 const clamp = (n, lo, hi) => Math.min(hi, Math.max(lo, n));
 const round25 = (n) => Math.round(n / 2.5) * 2.5;
 
+export const MAX_SETS = 4; // per exercise, per day
+
+// The main lift as a pyramid: start a little under what you use now, add weight each set, drop the reps.
+// 4 sets, 40 kg now: 30 x 12, 35 x 10, 40 x 8, 45 x 6. Fewer sets stop earlier, so they never top your weight.
+const PYRAMID = [
+  { reps: 12, w: 0.75 }, { reps: 10, w: 0.875 }, { reps: 8, w: 1 }, { reps: 6, w: 1.125 },
+];
+export function pyramid(n, kg) {
+  const steps = n === 4 ? PYRAMID : n === 3 ? PYRAMID.slice(0, 3) : n === 2 ? PYRAMID.slice(1, 3) : [PYRAMID[2]];
+  return steps.map((st) => ({ reps: st.reps, kg: kg ? Math.max(2.5, round25(kg * st.w)) : null }));
+}
+
 /** Days a week for each body part: about twice each; the focus gets one more, the rest drops to one. */
 export function suggestDays({ perWeek, focus = "balanced" }) {
   const N = clamp(Math.round(perWeek) || 0, 0, 7);
@@ -89,7 +101,7 @@ const nameSession = (parts) => {
 
 /**
  * { perWeek, level, focus, parts: { chest: { days, kg }, ... } } -> the week:
- * { sessions: [{ name, parts, exercises: [{ id, name, part, sets, reps, kg }] }], weeklySets: {part: n}, unused } or null.
+ * { sessions: [{ name, parts, exercises: [{ id, name, part, sets, reps, kg, setsDetail: [{ reps, kg }], pyramid }] }], weeklySets: {part: n}, unused } or null.
  * `unused` = training days the body-part days did not need (the plan then has fewer sessions than perWeek).
  * `kg` is the weight you use now for the part's main lift (or empty); the rest follow from it.
  */
@@ -117,18 +129,20 @@ export function buildPlan({ perWeek, level = "some", focus = "balanced", parts =
       const { k, f } = s.parts.find((x) => x.part === p);
       const sets = clamp(Math.round(target[p] / f), 2, 8);
       // A day with four or more body parts keeps to one exercise each, so it stays a workout, not a marathon.
-      const n = s.parts.length >= 4 ? 1 : sets <= 3 ? 1 : sets <= 6 ? 2 : 3;
+      const n = s.parts.length >= 4 ? 1 : Math.min(3, Math.ceil(sets / MAX_SETS));
       const lib = LIB[p];
       const others = lib.rest.map((r, i) => lib.rest[(i + k) % lib.rest.length]); // rotate between sessions for variety
       const chosen = [[lib.main, 1], ...others.slice(0, n - 1)];
       const kg = Number(parts[p]?.kg) > 0 ? Number(parts[p].kg) : null;
       chosen.forEach(([id, ratio], i) => {
         const ex = exerciseById(id);
-        const mine = Math.floor(sets / chosen.length) + (i < sets % chosen.length ? 1 : 0);
-        exercises.push({
-          id, name: ex?.name ?? id, part: p, sets: mine, reps: i === 0 ? 10 : 12,
-          kg: ratio === 0 ? 0 : kg ? Math.max(2.5, round25(kg * ratio)) : null,
-        });
+        const mine = Math.min(MAX_SETS, Math.floor(sets / chosen.length) + (i < sets % chosen.length ? 1 : 0));
+        const working = ratio === 0 ? 0 : kg ? Math.max(2.5, round25(kg * ratio)) : null;
+        // The main lift pyramids; the rest are straight sets at their own weight.
+        const detail = i === 0
+          ? pyramid(mine, working)
+          : Array.from({ length: mine }, () => ({ reps: 12, kg: working }));
+        exercises.push({ id, name: ex?.name ?? id, part: p, sets: mine, reps: i === 0 ? 10 : 12, kg: working, setsDetail: detail, pyramid: i === 0 && mine > 1 });
         total[p] = (total[p] || 0) + mine;
       });
     });

@@ -112,7 +112,7 @@ export default function Workout() {
               <Link to="/profile" className="text-[11px] font-medium text-blue-600 dark:text-blue-400">Change plan</Link>
             </div>
             <GymPlanView compact plan={{ ...plan, sessions: [upNext.session] }}
-              onPick={(e) => openSheet(e.part, { exerciseId: e.id, sets: Array.from({ length: e.sets }, () => ({ reps: e.reps, kg: e.kg || 0 })) })} />
+              onPick={(e) => openSheet(e.part, { exerciseId: e.id, sets: e.setsDetail.map((x) => ({ reps: x.reps, kg: x.kg || 0 })) })} />
             <p className="mt-2 text-[11px] text-gray-500 dark:text-gray-400">Tap an exercise to log it with the planned sets and weight.</p>
           </section>
         ) : (

@@ -232,89 +232,6 @@ export default function Profile() {
           </div>
         </Card>
 
-        {/* Exercise goal: training days, then each body part, then the plan that follows */}
-        <Card title="Exercise goal" Icon={Dumbbell}>
-          <p className="mb-2 text-sm font-medium">How many days a week do you want to work out?</p>
-          <div className="grid grid-cols-8 gap-1.5" role="radiogroup" aria-label="Workout days per week">
-            {[0, 1, 2, 3, 4, 5, 6, 7].map((n) => (
-              <button key={n} type="button" role="radio" aria-checked={workouts === n} onClick={() => {
-                  edit(setWorkouts)(n)
-                  // Body-part days can't exceed the training days; if none were set yet, suggest them.
-                  edit(setParts)((cur) => {
-                    const d = suggestDays({ perWeek: n, focus: gymFocus })
-                    const none = PARTS.every((k) => !cur[k].days)
-                    return Object.fromEntries(PARTS.map((k) => [k, { ...cur[k], days: none ? d[k] : Math.min(cur[k].days, Math.max(n, 1)) }]))
-                  })
-                }}
-                className={`rounded-xl py-2.5 text-sm font-bold ${workouts === n ? "bg-orange-500 text-white" : "bg-white text-gray-700 dark:bg-gray-900 dark:text-gray-200"}`}>{n}</button>
-            ))}
-          </div>
-          <p className="mt-2 text-xs text-gray-500 dark:text-gray-400">
-            {workouts === 0 ? "No target: log exercise whenever you do it." : `Aim for ${workouts} ${workouts === 1 ? "day" : "days"} a week. Any day you log exercise counts.`}
-          </p>
-
-          {workouts > 0 && (
-            <>
-              <p className="mb-2 mt-4 text-sm font-medium">How long have you been lifting?</p>
-              <div className="-mx-1 flex gap-2 overflow-x-auto px-1 pb-1">
-                {LEVELS.map((l) => (
-                  <button key={l.key} type="button" aria-pressed={gymLevel === l.key} onClick={() => edit(setGymLevel)(l.key)}
-                    className={`flex w-32 shrink-0 flex-col rounded-2xl border p-2.5 text-left transition ${gymLevel === l.key ? "border-orange-500 bg-orange-50 text-orange-800 dark:bg-orange-900/20 dark:text-orange-200" : "border-transparent bg-white text-gray-600 dark:bg-gray-900 dark:text-gray-300"}`}>
-                    <span className="text-sm font-semibold">{l.label}</span>
-                    <span className="text-[10px] text-gray-500 dark:text-gray-400">{l.sub}</span>
-                  </button>
-                ))}
-              </div>
-
-              <p className="mb-2 mt-4 text-sm font-medium">What do you want to grow?</p>
-              <div className="grid grid-cols-3 gap-1 rounded-xl bg-gray-100 p-1 dark:bg-gray-800" role="radiogroup" aria-label="Focus">
-                {FOCUSES.map((f) => (
-                  <button key={f.key} type="button" role="radio" aria-checked={gymFocus === f.key}
-                    onClick={() => { edit(setGymFocus)(f.key); const d = suggestDays({ perWeek: workouts, focus: f.key }); edit(setParts)((cur) => Object.fromEntries(PARTS.map((k) => [k, { ...cur[k], days: d[k] }]))); }}
-                    className={`rounded-lg px-1 py-2 text-xs font-medium leading-tight ${gymFocus === f.key ? "bg-white text-orange-700 shadow-sm dark:bg-gray-700 dark:text-white" : "text-gray-600 dark:text-gray-300"}`}>{f.label}</button>
-                ))}
-              </div>
-
-              <div className="mb-2 mt-4 flex items-center justify-between gap-2">
-                <p className="text-sm font-medium">Each body part</p>
-                <button type="button" onClick={() => { const d = suggestDays({ perWeek: workouts, focus: gymFocus }); edit(setParts)((cur) => Object.fromEntries(PARTS.map((k) => [k, { ...cur[k], days: d[k] }]))); }}
-                  className="text-xs font-semibold text-blue-600 dark:text-blue-400">Suggest days for me</button>
-              </div>
-              <ul className="space-y-2">
-                {PARTS.map((k) => {
-                  const lift = mainLiftOf(k);
-                  return (
-                    <li key={k} className="rounded-2xl bg-white p-3 dark:bg-gray-900">
-                      <div className="flex items-center justify-between gap-3">
-                        <span className="text-sm font-semibold">{PART_LABEL[k]}</span>
-                        <span className="flex items-center gap-1" role="radiogroup" aria-label={`${PART_LABEL[k]} days a week`}>
-                          {Array.from({ length: Math.min(4, Math.max(workouts, 1)) + 1 }, (_, n) => n).map((n) => (
-                            <button key={n} type="button" role="radio" aria-checked={parts[k].days === n} aria-label={`${n} days`} onClick={() => edit(setParts)((cur) => ({ ...cur, [k]: { ...cur[k], days: n } }))}
-                              className={`h-8 w-8 rounded-full text-sm font-bold ${parts[k].days === n ? "bg-orange-500 text-white" : "bg-gray-100 text-gray-600 dark:bg-gray-800 dark:text-gray-300"}`}>{n}</button>
-                          ))}
-                          <span className="ml-0.5 text-xs text-gray-500">days</span>
-                        </span>
-                      </div>
-                      <label className="mt-2 flex items-center justify-between gap-3 text-xs text-gray-500 dark:text-gray-400">
-                        <span>{lift?.name} now (about 10 reps)</span>
-                        <span className="flex items-center gap-1">
-                          <input type="number" inputMode="decimal" min={0} step={2.5} max={500} placeholder="optional" aria-label={`${PART_LABEL[k]}: ${lift?.name} weight in kg`} value={parts[k].kg}
-                            onChange={(e) => edit(setParts)((cur) => ({ ...cur, [k]: { ...cur[k], kg: e.target.value === "" ? "" : Math.min(500, Math.max(0, Number(e.target.value))) } }))}
-                            className="w-20 rounded-lg bg-gray-100 px-2 py-1.5 text-center text-sm font-semibold text-gray-900 outline-none focus:ring-2 focus:ring-orange-500 dark:bg-gray-800 dark:text-white" />
-                          kg
-                        </span>
-                      </label>
-                    </li>
-                  )
-                })}
-              </ul>
-
-              <p className="mb-2 mt-4 text-sm font-medium">Your suggested week</p>
-              {planPreview ? <GymPlanView plan={planPreview} /> : <p className="text-xs text-gray-500 dark:text-gray-400">Give at least one body part a day to see a plan.</p>}
-            </>
-          )}
-        </Card>
-
         {!complete && loaded && (
           <p className="rounded-2xl bg-blue-50 p-4 text-sm text-blue-900 dark:bg-blue-900/30 dark:text-blue-100">
             Fill in your weight, height and age to see your plan.
@@ -404,6 +321,89 @@ export default function Profile() {
             )}
           </Card>
         )}
+
+        {/* Exercise goal: training days, then each body part, then the plan that follows */}
+        <Card title="Exercise goal" Icon={Dumbbell}>
+          <p className="mb-2 text-sm font-medium">How many days a week do you want to work out?</p>
+          <div className="grid grid-cols-8 gap-1.5" role="radiogroup" aria-label="Workout days per week">
+            {[0, 1, 2, 3, 4, 5, 6, 7].map((n) => (
+              <button key={n} type="button" role="radio" aria-checked={workouts === n} onClick={() => {
+                  edit(setWorkouts)(n)
+                  // Body-part days can't exceed the training days; if none were set yet, suggest them.
+                  edit(setParts)((cur) => {
+                    const d = suggestDays({ perWeek: n, focus: gymFocus })
+                    const none = PARTS.every((k) => !cur[k].days)
+                    return Object.fromEntries(PARTS.map((k) => [k, { ...cur[k], days: none ? d[k] : Math.min(cur[k].days, Math.max(n, 1)) }]))
+                  })
+                }}
+                className={`rounded-xl py-2.5 text-sm font-bold ${workouts === n ? "bg-orange-500 text-white" : "bg-white text-gray-700 dark:bg-gray-900 dark:text-gray-200"}`}>{n}</button>
+            ))}
+          </div>
+          <p className="mt-2 text-xs text-gray-500 dark:text-gray-400">
+            {workouts === 0 ? "No target: log exercise whenever you do it." : `Aim for ${workouts} ${workouts === 1 ? "day" : "days"} a week. Any day you log exercise counts.`}
+          </p>
+
+          {workouts > 0 && (
+            <>
+              <p className="mb-2 mt-4 text-sm font-medium">How long have you been lifting?</p>
+              <div className="-mx-1 flex gap-2 overflow-x-auto px-1 pb-1">
+                {LEVELS.map((l) => (
+                  <button key={l.key} type="button" aria-pressed={gymLevel === l.key} onClick={() => edit(setGymLevel)(l.key)}
+                    className={`flex w-32 shrink-0 flex-col rounded-2xl border p-2.5 text-left transition ${gymLevel === l.key ? "border-orange-500 bg-orange-50 text-orange-800 dark:bg-orange-900/20 dark:text-orange-200" : "border-transparent bg-white text-gray-600 dark:bg-gray-900 dark:text-gray-300"}`}>
+                    <span className="text-sm font-semibold">{l.label}</span>
+                    <span className="text-[10px] text-gray-500 dark:text-gray-400">{l.sub}</span>
+                  </button>
+                ))}
+              </div>
+
+              <p className="mb-2 mt-4 text-sm font-medium">What do you want to grow?</p>
+              <div className="grid grid-cols-3 gap-1 rounded-xl bg-gray-100 p-1 dark:bg-gray-800" role="radiogroup" aria-label="Focus">
+                {FOCUSES.map((f) => (
+                  <button key={f.key} type="button" role="radio" aria-checked={gymFocus === f.key}
+                    onClick={() => { edit(setGymFocus)(f.key); const d = suggestDays({ perWeek: workouts, focus: f.key }); edit(setParts)((cur) => Object.fromEntries(PARTS.map((k) => [k, { ...cur[k], days: d[k] }]))); }}
+                    className={`rounded-lg px-1 py-2 text-xs font-medium leading-tight ${gymFocus === f.key ? "bg-white text-orange-700 shadow-sm dark:bg-gray-700 dark:text-white" : "text-gray-600 dark:text-gray-300"}`}>{f.label}</button>
+                ))}
+              </div>
+
+              <div className="mb-2 mt-4 flex items-center justify-between gap-2">
+                <p className="text-sm font-medium">Each body part</p>
+                <button type="button" onClick={() => { const d = suggestDays({ perWeek: workouts, focus: gymFocus }); edit(setParts)((cur) => Object.fromEntries(PARTS.map((k) => [k, { ...cur[k], days: d[k] }]))); }}
+                  className="text-xs font-semibold text-blue-600 dark:text-blue-400">Suggest days for me</button>
+              </div>
+              <ul className="space-y-2">
+                {PARTS.map((k) => {
+                  const lift = mainLiftOf(k);
+                  return (
+                    <li key={k} className="rounded-2xl bg-white p-3 dark:bg-gray-900">
+                      <div className="flex items-center justify-between gap-3">
+                        <span className="text-sm font-semibold">{PART_LABEL[k]}</span>
+                        <span className="flex items-center gap-1" role="radiogroup" aria-label={`${PART_LABEL[k]} days a week`}>
+                          {Array.from({ length: Math.min(4, Math.max(workouts, 1)) + 1 }, (_, n) => n).map((n) => (
+                            <button key={n} type="button" role="radio" aria-checked={parts[k].days === n} aria-label={`${n} days`} onClick={() => edit(setParts)((cur) => ({ ...cur, [k]: { ...cur[k], days: n } }))}
+                              className={`h-8 w-8 rounded-full text-sm font-bold ${parts[k].days === n ? "bg-orange-500 text-white" : "bg-gray-100 text-gray-600 dark:bg-gray-800 dark:text-gray-300"}`}>{n}</button>
+                          ))}
+                          <span className="ml-0.5 text-xs text-gray-500">days</span>
+                        </span>
+                      </div>
+                      <label className="mt-2 flex items-center justify-between gap-3 text-xs text-gray-500 dark:text-gray-400">
+                        <span>{lift?.name} now (about 10 reps)</span>
+                        <span className="flex items-center gap-1">
+                          <input type="number" inputMode="decimal" min={0} step={2.5} max={500} placeholder="optional" aria-label={`${PART_LABEL[k]}: ${lift?.name} weight in kg`} value={parts[k].kg}
+                            onChange={(e) => edit(setParts)((cur) => ({ ...cur, [k]: { ...cur[k], kg: e.target.value === "" ? "" : Math.min(500, Math.max(0, Number(e.target.value))) } }))}
+                            className="w-20 rounded-lg bg-gray-100 px-2 py-1.5 text-center text-sm font-semibold text-gray-900 outline-none focus:ring-2 focus:ring-orange-500 dark:bg-gray-800 dark:text-white" />
+                          kg
+                        </span>
+                      </label>
+                    </li>
+                  )
+                })}
+              </ul>
+
+              <p className="mb-2 mt-4 text-sm font-medium">Your suggested week</p>
+              {planPreview ? <GymPlanView plan={planPreview} /> : <p className="text-xs text-gray-500 dark:text-gray-400">Give at least one body part a day to see a plan.</p>}
+            </>
+          )}
+        </Card>
 
         <p className="px-1 text-xs text-gray-500 dark:text-gray-400">
           Estimates for general guidance, not medical advice. Talk to a doctor before big changes to your diet.
