@@ -115,6 +115,7 @@ export const EXERCISES = [
   reps("leg-press", "Leg press", "legs", 5.0, 3.5),
   reps("leg-ext", "Leg extension", "legs", 3.8, 3),
   reps("leg-curl", "Leg curl", "legs", 3.8, 3),
+  reps("hip-abduction", "Seated hip abduction", "legs", 3.5, 3, { reps: 15 }),
   reps("rdl", "Romanian deadlift", "legs", 5.0, 4, { reps: 10 }),
   reps("calf", "Calf raises", "legs", 3.5, 2, { reps: 20 }),
   reps("glute-bridge", "Glute bridge", "legs", 3.5, 3, { reps: 15 }),
