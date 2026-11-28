@@ -1,5 +1,5 @@
 import { describe, test, expect } from 'vitest'
-import { suggestDays, weeklySets, buildPlan, PARTS, UPPER, LOWER } from '../src/utils/gymPlan.js'
+import { suggestDays, weeklySets, buildPlan, pyramid, MAX_SETS, PARTS, UPPER, LOWER } from '../src/utils/gymPlan.js'
 
 const parts = (days, kg = {}) => Object.fromEntries(PARTS.map((p) => [p, { days: days[p] ?? 0, kg: kg[p] ?? '' }]))
 
@@ -91,5 +91,35 @@ describe('gym plan', () => {
     expect(pull.sessions[0].name).toBe('Pull')
     const lower = buildPlan({ perWeek: 1, parts: parts({ legs: 1, glutes: 1 }) })
     expect(lower.sessions[0].name).toBe('Lower body')
+  })
+
+  test('the main lift pyramids: a little under your weight, up each set, reps down', () => {
+    expect(pyramid(4, 40)).toEqual([{ reps: 12, kg: 30 }, { reps: 10, kg: 35 }, { reps: 8, kg: 40 }, { reps: 6, kg: 45 }])
+    // fewer sets stop at your weight, never above it
+    expect(pyramid(3, 40).map((s) => s.kg)).toEqual([30, 35, 40])
+    expect(pyramid(2, 40).map((s) => s.kg)).toEqual([35, 40])
+    expect(pyramid(1, 40)).toEqual([{ reps: 8, kg: 40 }])
+    // no weight given: reps only
+    expect(pyramid(4, null).map((s) => s.kg)).toEqual([null, null, null, null])
+    expect(pyramid(4, null).map((s) => s.reps)).toEqual([12, 10, 8, 6])
+  })
+
+  test('never more than 4 sets of an exercise in a day; accessories are straight sets', () => {
+    for (const perWeek of [1, 2, 3, 4, 5, 6]) {
+      for (const level of ['new', 'some', 'regular']) {
+        for (const focus of ['balanced', 'upper', 'lower']) {
+          const plan = buildPlan({ perWeek, level, focus, parts: parts(suggestDays({ perWeek, focus }), { chest: 40 }) })
+          plan.sessions.forEach((s) => s.exercises.forEach((e) => {
+            expect(e.sets).toBeLessThanOrEqual(MAX_SETS)
+            expect(e.setsDetail).toHaveLength(e.sets)
+          }))
+        }
+      }
+    }
+    const plan = buildPlan({ perWeek: 1, level: 'regular', parts: parts({ chest: 1 }, { chest: 40 }) })
+    const [main, ...rest] = plan.sessions[0].exercises
+    expect(main.pyramid).toBe(true)
+    expect(main.setsDetail.map((s) => s.kg)).toEqual([30, 35, 40, 45])
+    rest.forEach((e) => { expect(e.pyramid).toBe(false); expect(new Set(e.setsDetail.map((x) => x.reps)).size).toBe(1) })
   })
 })
