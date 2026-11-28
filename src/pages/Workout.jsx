@@ -5,7 +5,7 @@ import Layout from "../components/Layout"
 import DateChip from "../components/DateChip"
 import BalanceCard from "../components/BalanceCard"
 import { KpiStrip, MuscleStrip, ExerciseFeed, RestTimer, WeeklyGoal } from "../components/WorkoutToday"
-import { WorkoutWeekChart, WorkoutCalendar, ExerciseProgress } from "../components/WorkoutInsights"
+import { WorkoutWeekChart, ExerciseProgress } from "../components/WorkoutInsights"
 import AddExerciseDialog from "../components/AddExerciseDialog"
 import { toast } from "../hooks/use-toast"
 import { useIntake } from "../context/ProfileContext"
@@ -118,7 +118,6 @@ export default function Workout() {
 
         <ExerciseProgress entries={exercises} />
 
-        <WorkoutCalendar entries={exercises} selectedDate={date} onSelectDate={(d) => { setDate(d); window.scrollTo({ top: 0, behavior: "smooth" }) }} />
       </div>
 
       <RestTimer nonce={rest} />

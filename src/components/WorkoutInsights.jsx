@@ -1,7 +1,8 @@
 import { useMemo, useState } from "react"
-import { ChevronLeft, ChevronRight, Trophy } from "lucide-react"
-import { weekSeries, monthGrid, exerciseSummaries, parseDate } from "../utils/workoutStats"
+import { Trophy } from "lucide-react"
+import { weekSeries, exerciseSummaries, parseDate } from "../utils/workoutStats"
 import { categoryLabel } from "../utils/exercises"
+import ExerciseIcon from "./ExerciseIcon"
 
 const H = 110
 const METRICS = [
@@ -52,35 +53,6 @@ export function WorkoutWeekChart({ entries, selectedDate, onSelectDate }) {
   )
 }
 
-/** A month of workout days: how consistent you have been. Tap a day to open it. */
-export function WorkoutCalendar({ entries, selectedDate, onSelectDate }) {
-  const now = new Date()
-  const [cursor, setCursor] = useState({ y: now.getFullYear(), m: now.getMonth() })
-  const cells = useMemo(() => monthGrid(entries, cursor.y, cursor.m), [entries, cursor])
-  const days = cells.filter((c) => c?.count).length
-  const move = (n) => setCursor(({ y, m }) => { const d = new Date(y, m + n, 1); return { y: d.getFullYear(), m: d.getMonth() } })
-  const isCurrent = cursor.y === now.getFullYear() && cursor.m === now.getMonth()
-  return (
-    <section className="rounded-3xl border border-gray-200 bg-white p-4 dark:border-gray-700 dark:bg-gray-800">
-      <div className="flex items-center justify-between">
-        <h2 className="font-semibold">{new Date(cursor.y, cursor.m, 1).toLocaleDateString(undefined, { month: "long", year: "numeric" })}</h2>
-        <span className="flex items-center gap-1">
-          <button type="button" aria-label="Previous month" onClick={() => move(-1)} className="grid h-8 w-8 place-items-center rounded-full text-gray-600 dark:text-gray-300"><ChevronLeft size={18} /></button>
-          <button type="button" aria-label="Next month" onClick={() => move(1)} disabled={isCurrent} className="grid h-8 w-8 place-items-center rounded-full text-gray-600 disabled:opacity-30 dark:text-gray-300"><ChevronRight size={18} /></button>
-        </span>
-      </div>
-      <div className="mt-2 grid grid-cols-7 gap-y-1 text-center text-[11px] text-gray-500">
-        {["M", "T", "W", "T", "F", "S", "S"].map((d, i) => <span key={i}>{d}</span>)}
-        {cells.map((c, i) => c === null ? <span key={i} /> : (
-          <button key={c.date} type="button" onClick={() => onSelectDate(c.date)} aria-label={`${c.date}${c.count ? `, ${c.count} exercises` : ""}`}
-            className={`mx-auto h-8 w-8 rounded-full text-xs tabular-nums ${c.count ? "bg-orange-500 font-semibold text-white" : "text-gray-700 dark:text-gray-300"} ${c.date === selectedDate ? "ring-2 ring-gray-900 dark:ring-white" : ""}`}>{c.day}</button>
-        ))}
-      </div>
-      <p className="mt-2 text-xs text-gray-500 dark:text-gray-400">{days ? `${days} workout ${days === 1 ? "day" : "days"} this month` : "No workouts this month yet."}</p>
-    </section>
-  )
-}
-
 const trend = (history) => {
   const pts = history.map((h) => h.e1rm).filter(Boolean)
   if (pts.length < 2) return null
@@ -103,6 +75,7 @@ export function ExerciseProgress({ entries }) {
           const t = trend(s.history)
           return (
             <li key={s.exerciseId} className="flex items-center gap-3 py-2.5">
+              <ExerciseIcon id={s.exerciseId} category={s.category} size={36} />
               <span className="min-w-0 flex-1">
                 <span className="block truncate text-sm font-medium text-gray-900 dark:text-gray-100">{s.name}</span>
                 <span className="block text-xs text-gray-500 dark:text-gray-400">

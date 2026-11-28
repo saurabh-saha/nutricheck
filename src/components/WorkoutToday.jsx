@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react"
 import { Minus, Plus, X, Clock } from "lucide-react"
+import ExerciseIcon from "./ExerciseIcon"
 import { CATEGORIES, describeAmount, exerciseById } from "../utils/exercises"
 import { WEEKLY_SET_TARGET, lastTime, progressFor, setsSummary } from "../utils/workoutStats"
 
@@ -119,7 +120,8 @@ function Card({ card, entries, onAddSet, onRemove }) {
   return (
     <article className="space-y-3 rounded-2xl border border-gray-200 bg-white p-3.5 dark:border-gray-700 dark:bg-gray-800">
       <div className="flex items-start justify-between gap-2">
-        <div className="min-w-0">
+        <ExerciseIcon id={card.exerciseId} category={card.category} />
+        <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-2">
             <h3 className="text-[15px] font-bold leading-snug">{card.name}</h3>
             <span className="rounded-md bg-gray-100 px-2 py-0.5 text-[10px] font-semibold text-gray-600 dark:bg-gray-700 dark:text-gray-300">{labelOf(card.category)}</span>

@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from "react"
 import { Check, ChevronLeft, Dumbbell, Minus, Plus, Search } from "lucide-react"
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "./ui/dialog"
 import DateChip from "./DateChip"
+import ExerciseIcon from "./ExerciseIcon"
 import { toast } from "../hooks/use-toast"
 import { fuzzyFilter } from "../utils/fuzzy"
 import { logExercise } from "../utils/exerciseTracker"
@@ -175,8 +176,9 @@ export default function AddExerciseDialog({ open, onOpenChange, date = null, wei
               <ul className="max-h-[46dvh] divide-y divide-gray-100 overflow-y-auto rounded-2xl border border-gray-200 bg-white dark:divide-gray-700 dark:border-gray-700 dark:bg-gray-800">
                 {list.map((e) => (
                   <li key={e.id}>
-                    <button type="button" onClick={() => choose(e.id)} className="flex w-full items-center justify-between gap-3 px-4 py-3 text-left active:bg-gray-50 dark:active:bg-gray-700">
-                      <span className="min-w-0">
+                    <button type="button" onClick={() => choose(e.id)} className="flex w-full items-center gap-3 px-4 py-3 text-left active:bg-gray-50 dark:active:bg-gray-700">
+                      <ExerciseIcon id={e.id} category={e.category} />
+                      <span className="min-w-0 flex-1">
                         <span className="block truncate font-medium text-gray-900 dark:text-gray-100">{e.name}</span>
                         <span className="block text-xs text-gray-500">{categoryLabel(e.category)} · {HINT[e.kind]}</span>
                       </span>
@@ -192,9 +194,12 @@ export default function AddExerciseDialog({ open, onOpenChange, date = null, wei
             <button type="button" onClick={() => setPicked(null)} className="flex items-center gap-1 text-sm font-medium text-blue-600 dark:text-blue-400">
               <ChevronLeft size={16} /> All exercises
             </button>
-            <div>
-              <p className="text-xl font-bold text-gray-900 dark:text-white">{exercise.name}</p>
-              <p className="text-sm text-gray-500">{categoryLabel(exercise.category)}</p>
+            <div className="flex items-center gap-3">
+              <ExerciseIcon id={exercise.id} category={exercise.category} size={48} />
+              <div>
+                <p className="text-xl font-bold text-gray-900 dark:text-white">{exercise.name}</p>
+                <p className="text-sm text-gray-500">{categoryLabel(exercise.category)}</p>
+              </div>
             </div>
 
             {exercise.kind === "reps" && lastTime && (
