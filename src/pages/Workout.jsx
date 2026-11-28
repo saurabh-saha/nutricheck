@@ -5,7 +5,6 @@ import Layout from "../components/Layout"
 import DateChip from "../components/DateChip"
 import BalanceCard from "../components/BalanceCard"
 import { KpiStrip, MuscleStrip, ExerciseFeed } from "../components/WorkoutToday"
-import PlanTracker from "../components/PlanTracker"
 import MuscleProgress from "../components/MuscleProgress"
 import { WorkoutWeekChart, ExerciseProgress } from "../components/WorkoutInsights"
 import AddExerciseDialog from "../components/AddExerciseDialog"
@@ -17,8 +16,8 @@ import { getTodayDate, refreshTrackerState, getDefaultIntake } from "../utils/nu
 import { useExerciseDay } from "../utils/useExerciseDay"
 import { logExercise } from "../utils/exerciseTracker"
 import { caloriesBurned, exerciseById } from "../utils/exercises"
-import { buildPlan, hydratePlan, plannedVolume, mainLiftOf, PARTS } from "../utils/gymPlan"
-import { dayTotals, workoutDaysInWeek, groupLogs, muscleWeek, partWeek, nextWorkingWeight, lastPlannedResult, dayStreak, sessionName, recordsBroken } from "../utils/workoutStats"
+import { buildPlan, hydratePlan, plannedVolume } from "../utils/gymPlan"
+import { dayTotals, groupLogs, muscleWeek, partWeek, dayStreak, sessionName, recordsBroken } from "../utils/workoutStats"
 
 const GROUPS = ["chest", "back", "shoulders", "arms", "legs", "glutes"]
 
@@ -41,46 +40,12 @@ export default function Workout() {
     return () => unsubscribe()
   }, [])
 
-  // The plan from the profile's goals. The weight of each body part's main lift moves up 2.5 kg once a
-  // finished planned session hit every set (only sessions before this day count, so a half-done one never shifts it).
-  const { plan, notes } = useMemo(() => {
-    if (!profile?.gym) return { plan: null, notes: {} }
-    const before = exercises.filter((e) => e.date < date)
-    const notes = {}
-    // A plan you edited yourself is used as written; every set of an exercise goes up 2.5 kg after a clean session of it.
-    if (profile.gym.plan?.sessions?.length) {
-      const own = hydratePlan(profile.gym.plan)
-      own.sessions.forEach((sess) => sess.exercises.forEach((e) => {
-        const r = lastPlannedResult(before, e.id)
-        if (!r) return
-        if (r.hit) {
-          e.setsDetail = e.setsDetail.map((x) => (x.kg > 0 ? { ...x, kg: x.kg + 2.5 } : x))
-          e.kg = e.setsDetail[0].kg
-          const top = Math.max(...e.setsDetail.map((x) => x.kg || 0))
-          notes[e.id] = { kg: top, up: true }
-        } else notes[e.id] = { kg: 0, up: false }
-      }))
-      return { plan: own, notes }
-    }
-    const parts = Object.fromEntries(PARTS.map((p) => {
-      const mine = profile.gym.parts?.[p] || { days: 0, kg: "" }
-      const main = mainLiftOf(p)?.id
-      const next = main ? nextWorkingWeight(before, main) : null
-      if (next) notes[main] = next
-      return [p, next ? { ...mine, kg: next.kg } : mine]
-    }))
-    return { plan: buildPlan({ perWeek: profile.workoutsPerWeek, level: profile.gym.level, focus: profile.gym.focus, parts }), notes }
-  }, [profile, exercises, date])
-  const [pick, setPick] = useState(null)
-  // Today's workout: the one you've started, otherwise the next one not done this week.
-  const sessionIndex = useMemo(() => {
-    if (!plan?.sessions.length) return 0
-    if (pick !== null && pick < plan.sessions.length) return pick
-    const loggedIds = new Set(dayExercises.map((e) => e.exerciseId))
-    const overlap = plan.sessions.map((sess) => sess.exercises.filter((e) => loggedIds.has(e.id)).length)
-    if (Math.max(...overlap) > 0) return overlap.indexOf(Math.max(...overlap))
-    return workoutDaysInWeek(exercises.filter((e) => e.date !== getTodayDate())) % plan.sessions.length
-  }, [plan, pick, dayExercises, exercises])
+  // The plan from the profile (as you edited it, or the suggestion): it only feeds the week-by-body-part tracker.
+  const plan = useMemo(() => {
+    if (!profile?.gym) return null
+    if (profile.gym.plan?.sessions?.length) return hydratePlan(profile.gym.plan)
+    return buildPlan({ perWeek: profile.workoutsPerWeek, level: profile.gym.level, focus: profile.gym.focus, parts: profile.gym.parts })
+  }, [profile])
   const partsWeek = useMemo(() => partWeek(exercises, GROUPS), [exercises])
   const volumes = useMemo(() => plannedVolume(plan), [plan])
 
@@ -117,27 +82,6 @@ export default function Workout() {
     }
   }
 
-  // Tick a planned set: it is logged with what was typed, against its target (the target travels with it).
-  const logPlanned = async (ex, i, { reps, kg }) => {
-    const def = exerciseById(ex.id)
-    if (!def) return
-    const amount = { sets: [{ reps, kg }] }
-    try {
-      const saved = await logExercise({
-        exerciseId: def.id, name: def.name, category: def.category, kind: "reps", amount,
-        planned: [{ reps: ex.setsDetail[i].reps, kg: ex.setsDetail[i].kg || 0, i, n: ex.sets }],
-        calories: caloriesBurned(def, amount, weightKg), date,
-      })
-      const rec = recordsBroken(exercises, saved)
-      added(saved)
-      setPick((p) => p ?? sessionIndex) // stay on this workout once started (Upper A and B share exercises)
-      if (rec.heaviest || rec.e1rm) toast({ title: "🏆 New personal best!", description: `${def.name} · ${reps} × ${kg ? `${kg} kg` : "BW"}` })
-    } catch (err) {
-      console.error("Couldn't log set:", err)
-      toast({ title: "Couldn't add that", description: "Please try again.", variant: "destructive" })
-    }
-  }
-
   return (
     <Layout>
       <div className="space-y-4 pb-28">
@@ -160,16 +104,6 @@ export default function Workout() {
         <KpiStrip totals={totals} cards={cards} entries={exercises} />
 
         <BalanceCard balance={balance} onPickWay={(w) => openSheet(null, { exerciseId: w.exercise.id, minutes: w.minutes, intensity: w.intensity })} />
-
-        {isToday && (plan?.sessions.length ? (
-          <section className="rounded-3xl border border-orange-200 bg-orange-50/60 p-4 dark:border-orange-900/50 dark:bg-orange-900/10">
-            <h2 className="mb-2 text-sm font-bold">Today's plan · {plan.sessions[sessionIndex].name}</h2>
-            <PlanTracker key={sessionIndex} session={plan.sessions[sessionIndex]} cards={cards} notes={notes} onLogSet={logPlanned} />
-            <p className="mt-2 text-[11px] text-gray-500 dark:text-gray-400">Type what you did and tick the set. Anything extra goes in with + Set below.</p>
-          </section>
-        ) : (
-          <Link to="/profile" className="block rounded-2xl border border-dashed border-gray-300 p-3 text-center text-sm font-medium text-orange-600 dark:border-gray-600 dark:text-orange-400">Set your exercise goals to get a weekly plan →</Link>
-        ))}
 
         {plan?.sessions.length
           ? <MuscleProgress plan={plan} week={partsWeek} volumes={volumes} filter={filter} onFilter={setFilter} />
