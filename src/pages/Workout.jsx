@@ -7,6 +7,8 @@ import BalanceCard from "../components/BalanceCard"
 import { KpiStrip, MuscleStrip, ExerciseFeed } from "../components/WorkoutToday"
 import { WorkoutWeekChart, ExerciseProgress } from "../components/WorkoutInsights"
 import AddExerciseDialog from "../components/AddExerciseDialog"
+import GymPlanView from "../components/GymPlanView"
+import { Link } from "react-router-dom"
 import { toast } from "../hooks/use-toast"
 import { useIntake } from "../context/ProfileContext"
 import { auth } from "../utils/firebaseConfig"
@@ -14,7 +16,8 @@ import { getTodayDate, refreshTrackerState, getDefaultIntake } from "../utils/nu
 import { useExerciseDay } from "../utils/useExerciseDay"
 import { logExercise } from "../utils/exerciseTracker"
 import { caloriesBurned, exerciseById } from "../utils/exercises"
-import { dayTotals, groupLogs, muscleWeek, dayStreak, sessionName, recordsBroken } from "../utils/workoutStats"
+import { buildPlan } from "../utils/gymPlan"
+import { dayTotals, workoutDaysInWeek, groupLogs, muscleWeek, dayStreak, sessionName, recordsBroken } from "../utils/workoutStats"
 
 const GROUPS = ["chest", "back", "shoulders", "arms", "legs", "glutes"]
 
@@ -28,7 +31,7 @@ export default function Workout() {
   const [filter, setFilter] = useState("all")
   const { recommendedIntake } = useIntake()
   const intake = recommendedIntake || getDefaultIntake()
-  const { exercises, dayExercises, balance, weightKg, added } = useExerciseDay({ date, history, intake })
+  const { profile, exercises, dayExercises, balance, weightKg, added } = useExerciseDay({ date, history, intake })
 
   useEffect(() => {
     const unsubscribe = onAuthStateChanged(auth, () => {
@@ -36,6 +39,15 @@ export default function Workout() {
     })
     return () => unsubscribe()
   }, [])
+
+  // The plan from the profile's goals: today's workout is the next one not done this week.
+  const plan = useMemo(() => (profile?.gym ? buildPlan({ perWeek: profile.workoutsPerWeek, level: profile.gym.level, focus: profile.gym.focus, parts: profile.gym.parts }) : null), [profile])
+  const upNext = useMemo(() => {
+    if (!plan?.sessions.length) return null
+    const today = getTodayDate()
+    const doneBefore = workoutDaysInWeek(exercises.filter((e) => e.date !== today))
+    return { index: doneBefore % plan.sessions.length, session: plan.sessions[doneBefore % plan.sessions.length], total: plan.sessions.length }
+  }, [plan, exercises])
 
   const isToday = date === getTodayDate()
   const cards = useMemo(() => groupLogs(dayExercises), [dayExercises])
@@ -92,6 +104,20 @@ export default function Workout() {
         <KpiStrip totals={totals} cards={cards} entries={exercises} />
 
         <BalanceCard balance={balance} onPickWay={(w) => openSheet(null, { exerciseId: w.exercise.id, minutes: w.minutes, intensity: w.intensity })} />
+
+        {isToday && (upNext ? (
+          <section className="rounded-3xl border border-orange-200 bg-orange-50/60 p-4 dark:border-orange-900/50 dark:bg-orange-900/10">
+            <div className="mb-2 flex items-baseline justify-between gap-2">
+              <h2 className="text-sm font-bold">Up next · {upNext.session.name}</h2>
+              <Link to="/profile" className="text-[11px] font-medium text-blue-600 dark:text-blue-400">Change plan</Link>
+            </div>
+            <GymPlanView compact plan={{ ...plan, sessions: [upNext.session] }}
+              onPick={(e) => openSheet(e.part, { exerciseId: e.id, sets: Array.from({ length: e.sets }, () => ({ reps: e.reps, kg: e.kg || 0 })) })} />
+            <p className="mt-2 text-[11px] text-gray-500 dark:text-gray-400">Tap an exercise to log it with the planned sets and weight.</p>
+          </section>
+        ) : (
+          <Link to="/profile" className="block rounded-2xl border border-dashed border-gray-300 p-3 text-center text-sm font-medium text-orange-600 dark:border-gray-600 dark:text-orange-400">Set your exercise goals to get a weekly plan →</Link>
+        ))}
 
         <MuscleStrip week={week} filter={filter} onFilter={setFilter} />
 

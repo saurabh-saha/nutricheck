@@ -1,0 +1,47 @@
+import { PART_LABEL } from "../utils/gymPlan"
+
+const kgText = (e) => (e.kg === 0 ? "bodyweight" : e.kg ? `${e.kg} kg` : "start light")
+
+/** A week of workouts: each day, its exercises, sets × reps and a starting weight. */
+export default function GymPlanView({ plan, onPick, compact = false }) {
+  if (!plan) return null
+  return (
+    <div className="space-y-3">
+      {plan.sessions.map((s, i) => (
+        <div key={i} className="rounded-2xl bg-white p-3 dark:bg-gray-900">
+          {!compact && (
+            <div className="flex items-baseline justify-between gap-2">
+              <p className="font-semibold">Day {i + 1} · {s.name}</p>
+              <p className="text-xs text-gray-500 dark:text-gray-400">{s.parts.map((p) => PART_LABEL[p]).join(" · ")}</p>
+            </div>
+          )}
+          <ul className={`${compact ? "" : "mt-2 "}divide-y divide-gray-100 dark:divide-gray-800`}>
+            {s.exercises.map((e, j) => {
+              const row = (
+                <>
+                  <span className="min-w-0 flex-1 truncate text-sm">{e.name}</span>
+                  <span className="shrink-0 text-xs font-semibold tabular-nums text-gray-700 dark:text-gray-200">{e.sets} × {e.reps}</span>
+                  <span className="w-20 shrink-0 text-right text-xs text-gray-500 dark:text-gray-400">{kgText(e)}</span>
+                </>
+              )
+              return (
+                <li key={j}>
+                  {onPick
+                    ? <button type="button" onClick={() => onPick(e)} className="flex w-full items-center gap-2 py-2 text-left active:bg-gray-50 dark:active:bg-gray-800">{row}</button>
+                    : <div className="flex items-center gap-2 py-1.5">{row}</div>}
+                </li>
+              )
+            })}
+          </ul>
+        </div>
+      ))}
+      {!compact && (
+        <p className="text-xs text-gray-500 dark:text-gray-400">
+          Weekly hard sets: {Object.entries(plan.weeklySets).map(([p, n]) => `${PART_LABEL[p]} ${n}`).join(" · ")}.
+          {plan.unused > 0 && ` Your body-part days fit into ${plan.sessions.length} workouts, so ${plan.unused} of your training days ${plan.unused === 1 ? "isn't" : "aren't"} needed.`}
+          {" "}Add 2.5 kg once you finish every set with good form.
+        </p>
+      )}
+    </div>
+  )
+}
