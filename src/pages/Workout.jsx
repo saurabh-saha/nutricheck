@@ -101,9 +101,9 @@ export default function Workout() {
             </div>
             <p className="text-xs text-gray-500 dark:text-gray-400">{session.subtitle || (isToday ? "Chest · Back · Shoulders · Arms · Legs" : "Nothing logged")}</p>
           </div>
+          {/* Same place as on Track: the right of the title */}
+          <DateChip value={date} onChange={setDate} />
         </div>
-
-        <DateChip value={date} onChange={setDate} />
 
         <KpiStrip totals={totals} cards={cards} entries={exercises} />
 
