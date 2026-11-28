@@ -90,10 +90,13 @@ export default function AddExerciseDialog({ open, onOpenChange, date = null, wei
     if (open && prefill?.exerciseId) choose(prefill.exerciseId, { ...(prefill.minutes ? { minutes: prefill.minutes } : {}), ...(prefill.intensity ? { intensity: prefill.intensity } : {}) })
   }, [prefill?.nonce, open]) // eslint-disable-line react-hooks/exhaustive-deps
 
+  // The picker is for gym work: chest, back, shoulders, arms, legs. Walking, running and the
+  // rest stay out of it (they only open from the "even it out" suggestions).
   const list = useMemo(() => {
-    const inCategory = category === "all" ? EXERCISES : EXERCISES.filter((e) => e.category === category)
+    const gym = EXERCISES.filter((e) => e.category !== "other")
+    const inCategory = category === "all" ? gym : gym.filter((e) => e.category === category)
     const q = query.trim()
-    return q.length >= 2 ? fuzzyFilter(q, EXERCISES, (e) => e.name) : inCategory
+    return q.length >= 2 ? fuzzyFilter(q, gym, (e) => e.name) : inCategory
   }, [category, query])
 
   const exercise = picked ? exerciseById(picked) : null
@@ -156,7 +159,7 @@ export default function AddExerciseDialog({ open, onOpenChange, date = null, wei
           <>
             <div className="relative">
               <Search size={16} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" />
-              <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search: pull-ups, badminton, yoga…" aria-label="Search exercises"
+              <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search: bench press, pull-ups, squats…" aria-label="Search exercises"
                 className="w-full rounded-2xl border border-gray-200 bg-white py-3 pl-9 pr-3 text-base outline-none focus:ring-2 focus:ring-blue-500 dark:border-gray-700 dark:bg-gray-800" />
             </div>
 
@@ -171,7 +174,7 @@ export default function AddExerciseDialog({ open, onOpenChange, date = null, wei
             </div>
 
             {list.length === 0 ? (
-              <p className="rounded-2xl bg-gray-100 p-4 text-center text-sm text-gray-600 dark:bg-gray-800 dark:text-gray-300">No match. Try another word, or pick a part of the body above.</p>
+              <p className="rounded-2xl bg-gray-100 p-4 text-center text-sm text-gray-600 dark:bg-gray-800 dark:text-gray-300">No match. Try another word, or pick a muscle group above.</p>
             ) : (
               <ul className="max-h-[46dvh] divide-y divide-gray-100 overflow-y-auto rounded-2xl border border-gray-200 bg-white dark:divide-gray-700 dark:border-gray-700 dark:bg-gray-800">
                 {list.map((e) => (
