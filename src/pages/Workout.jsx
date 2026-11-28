@@ -163,18 +163,7 @@ export default function Workout() {
 
         {isToday && (plan?.sessions.length ? (
           <section className="rounded-3xl border border-orange-200 bg-orange-50/60 p-4 dark:border-orange-900/50 dark:bg-orange-900/10">
-            <div className="mb-2 flex items-baseline justify-between gap-2">
-              <h2 className="text-sm font-bold">Today's plan · {plan.sessions[sessionIndex].name}</h2>
-              <Link to="/profile" className="text-[11px] font-medium text-blue-600 dark:text-blue-400">Edit plan</Link>
-            </div>
-            {plan.sessions.length > 1 && (
-              <div className="-mx-1 mb-3 flex gap-1.5 overflow-x-auto px-1" role="tablist" aria-label="Workout in your plan">
-                {plan.sessions.map((sess, i) => (
-                  <button key={i} type="button" role="tab" aria-selected={i === sessionIndex} onClick={() => setPick(i)}
-                    className={`shrink-0 rounded-full px-3 py-1 text-xs font-medium ${i === sessionIndex ? "bg-orange-500 text-white" : "bg-white text-gray-600 dark:bg-gray-800 dark:text-gray-300"}`}>Day {i + 1} · {sess.name}</button>
-                ))}
-              </div>
-            )}
+            <h2 className="mb-2 text-sm font-bold">Today's plan · {plan.sessions[sessionIndex].name}</h2>
             <PlanTracker key={sessionIndex} session={plan.sessions[sessionIndex]} cards={cards} notes={notes} onLogSet={logPlanned} />
             <p className="mt-2 text-[11px] text-gray-500 dark:text-gray-400">Type what you did and tick the set. Anything extra goes in with + Set below.</p>
           </section>
