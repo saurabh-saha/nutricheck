@@ -104,8 +104,8 @@ You are a strength coach writing ONE week of a gym plan for an app. Be practical
 The person
 - Goal in their words: ${r.motive || 'not given'}
 - Experience: ${{ new: 'just starting (under 3 months of lifting)', some: 'some months (3 to 12 months)', regular: 'a regular lifter (a year or more)' }[r.level]}. Focus: ${{ balanced: 'balanced', upper: 'grow the upper body', lower: 'grow the lower body' }[r.focus]}. Training days a week: ${r.perWeek}.
-- Body parts: days per week they want, and the weight (kg) they use now for about 10 reps of the main lift:
-${PARTS.map((p) => `  ${PART_LABEL[p]}: ${r.parts[p].days} day(s), ${r.parts[p].kg ? r.parts[p].kg + ' kg' : 'weight not given'}`).join('\n')}
+- Weight (kg) they lift now for about 10 reps of each body part's main lift, taken from their own workout log (not given means they have no history yet):
+${PARTS.map((p) => `  ${PART_LABEL[p]}: ${r.parts[p].kg ? r.parts[p].kg + ' kg' : 'not given'}`).join('\n')}
 ${r.current.length ? `- Their current plan (reps x kg per set):\n${r.current.map((d) => `  ${d.name}: ${d.exercises.map((e) => `${e.id} ${e.sets.map((x) => x.join('x')).join(',')}`).join('; ')}`).join('\n')}` : '- They have no plan yet.'}
 ${r.weekNo === 2 ? '\nThis is WEEK 2. Week 1 is the current plan above. Progress it: add about 2.5 kg to the main lifts or one rep per set, and swap one or two accessory exercises for variety. Keep the same days.' : ''}
 
@@ -113,7 +113,8 @@ Rules
 - Use ONLY these exercise ids (id: name, body part):
 ${GYM_LIFTS.map((e) => `${e.id}: ${e.name}, ${e.category}`).join('\n')}
 - At most ${AI_MAX_EXERCISES} exercises a day and at most ${AI_MAX_SETS} sets of any exercise. Exactly ${r.perWeek} days unless fewer are needed.
-- Respect the days per body part they asked for as closely as the week allows.
+- Default layout is a body-part split, one day each when there are four days: Chest & arms (chest press, dumbbell fly, incline dumbbell press, hammer curls, bicep curls, tricep pushdown); Back & shoulders (lat pulldown, seated cable row, one-arm dumbbell row, shoulder press, reverse pec deck, lateral raise); Legs (leg press, squats, leg curl, leg extension, lunges, calf raises); Glutes (seated hip abduction, hip thrust machine, leg press (glute focus), back extension, face pulls). With three days fold legs and glutes together; with two days do upper and lower body; with one day do full body.
+- Bend the default to their focus: to grow the upper body give the upper-body days more volume and keep the lower body lighter, and the other way round for the lower body. Balanced follows the default.
 - The first big lift of each body part is a pyramid: about 25% under their weight on the first set, climbing each set while reps fall (for example 12, 10, 8, 6 reps at 30, 35, 40, 45 kg for someone on 40 kg). Other exercises are straight sets of 10-15 with a sensible lighter weight. Bodyweight moves have kg 0. If no weight is known use null.
 - Give the plan a short name for each day (like "Chest & arms").
 - note: one or two plain sentences on why the plan fits their goal.

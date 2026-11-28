@@ -135,6 +135,7 @@ export const suggestPlanWithAI = async (payload, { onAttempt } = {}) => {
     const transient = isTransient(err);
     const out = new Error(transient ? 'The AI took too long. Please try again in a moment.' : err.message);
     out.transient = transient;
+    out.status = err.status;
     throw out;
   }
 };

@@ -1,14 +1,15 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useLocation } from "react-router-dom";
 import { onAuthStateChanged } from "firebase/auth";
-import { Armchair, Footprints, Bike, Dumbbell, Flame, Scale, Target, RotateCcw, Info, Sparkles } from "lucide-react";
+import { Armchair, Footprints, Bike, Dumbbell, Flame, Scale, Target, RotateCcw, Info, Sparkles, Loader2 } from "lucide-react";
 import Layout from "../components/Layout";
 import { useIntake } from "../context/ProfileContext";
 import { auth } from "../utils/firebaseConfig";
 import { loadProfile, saveProfile } from "../utils/profile";
-import { PARTS, PART_LABEL, LEVELS, FOCUSES, suggestDays, buildPlan, mainLiftOf, dehydratePlan, planWeeks, withWeek, planFromWeeks } from "../utils/gymPlan";
+import { PARTS, LEVELS, FOCUSES, buildPlan, dehydratePlan, hydratePlan, planWeeks, withWeek } from "../utils/gymPlan";
 import { suggestPlanWithAI } from "../utils/gemini";
-import { getTodayDate } from "../utils/nutritionTracker";
+import { getExerciseEntries } from "../utils/exerciseTracker";
+import { deriveBaseWeights } from "../utils/workoutStats";
 import GymPlanView from "../components/GymPlanView";
 import PlanEditor from "../components/PlanEditor";
 import { safetyFlags } from "../utils/nutritionHistory";
@@ -97,15 +98,14 @@ export default function Profile() {
   const [workouts, setWorkouts] = useState(3); // planned workout days a week
   const [gymLevel, setGymLevel] = useState("some");
   const [gymFocus, setGymFocus] = useState("balanced");
-  const [gymStyle, setGymStyle] = useState("split"); // "split": one day per muscle group; "twice": each muscle twice a week
-  const [aiMotive, setAiMotive] = useState("");
-  const [aiTwoWeeks, setAiTwoWeeks] = useState(false);
-  const [aiBusy, setAiBusy] = useState(false);
-  const [aiNote, setAiNote] = useState("");
+  const [log, setLog] = useState([]); // the exercise log: the weights come from it
+  const [aiPlan, setAiPlan] = useState(null); // the plan the AI made (stored shape)
+  const [aiStatus, setAiStatus] = useState("idle"); // "idle" | "loading" | "error"
   const [aiError, setAiError] = useState("");
+  const [aiNote, setAiNote] = useState("");
+  const [genTick, setGenTick] = useState(0); // bumped whenever the plan should be made again
   const [weekTab, setWeekTab] = useState(0);
-  const [customPlan, setCustomPlan] = useState(null); // the plan as you edited it (null: use the suggestion)
-  const [parts, setParts] = useState(() => Object.fromEntries(PARTS.map((p) => [p, { days: suggestDays({ perWeek: 3 })[p], kg: "" }]))); // days a week + weight now, per body part
+  const [customPlan, setCustomPlan] = useState(null); // the plan after you edited it (the AI won't overwrite it)
   const [goalWeight, setGoalWeight] = useState("");
   const [pace, setPace] = useState("steady");
   const [targets, setTargets] = useState(null); // { calories, protein, fat, fiber, carbs }
@@ -115,6 +115,7 @@ export default function Profile() {
 
   useEffect(() => {
     const unsubscribe = onAuthStateChanged(auth, async () => {
+      getExerciseEntries().then(setLog).catch(() => {});
       const p = await loadProfile();
       if (p) {
         setAge(p.age ?? ""); setSex(p.sex || "female"); setHeight(p.height ?? ""); setWeight(p.weight ?? "");
@@ -124,11 +125,9 @@ export default function Profile() {
         setWorkouts(perWeek);
         setGymLevel(p.gym?.level || "some");
         setGymFocus(p.gym?.focus || "balanced");
-        setGymStyle(p.gym?.style || "split");
-        setAiMotive(p.gym?.motive || "");
-        setCustomPlan(p.gym?.plan?.sessions?.length ? p.gym.plan : null);
-        const days = suggestDays({ perWeek, focus: p.gym?.focus || "balanced" });
-        setParts(Object.fromEntries(PARTS.map((k) => [k, { days: p.gym?.parts?.[k]?.days ?? days[k], kg: p.gym?.parts?.[k]?.kg ?? "" }])));
+        const saved = p.gym?.plan?.sessions?.length ? p.gym.plan : null;
+        setCustomPlan(saved?.edited ? saved : null);
+        setAiPlan(saved && !saved.edited ? saved : null);
         const gw = p.goalWeight ?? (p.goal === "lose" ? Number(p.weight) - 5 : p.goal === "gain" ? Number(p.weight) + 3 : p.weight);
         setGoalWeight(gw ?? "");
         setPace(p.pace || "steady");
@@ -180,7 +179,7 @@ export default function Profile() {
     const updatedAt = weightChanged || !weightUpdatedAt ? new Date().toISOString() : weightUpdatedAt;
     const data = {
       ...profile, goal: plan.goal, goalWeight: gw, pace, weightUpdatedAt: updatedAt, workoutsPerWeek: workouts,
-      gym: { level: gymLevel, focus: gymFocus, style: gymStyle, motive: aiMotive.trim() || null, plan: customPlan, parts: Object.fromEntries(PARTS.map((k) => [k, { days: parts[k].days, kg: Number(parts[k].kg) > 0 ? Number(parts[k].kg) : null }])) },
+      gym: { level: gymLevel, focus: gymFocus, plan: customPlan || aiPlan || null },
       targets: { calories: targets.calories, protein: targets.protein, fat: targets.fat, fiber: targets.fiber }, customTargets: custom,
     };
     try {
@@ -197,42 +196,52 @@ export default function Profile() {
     setSaving(false);
   };
 
-  const planPreview = useMemo(() => buildPlan({ perWeek: workouts, level: gymLevel, focus: gymFocus, parts, style: gymStyle }), [workouts, gymLevel, gymFocus, parts, gymStyle]);
-  // Edits keep the training days in step with the plan: add a day and "days a week" follows.
+  // Weights come from the log: your best recent set on each body part's main lift, as a 10-rep weight.
+  const baseKg = useMemo(() => deriveBaseWeights(log), [log]);
+  // The plan we always have: the standard split at those weights. It shows while the AI works and if the AI is down.
+  const fallbackPlan = useMemo(
+    () => buildPlan({ perWeek: workouts, style: "split", parts: Object.fromEntries(PARTS.map((k) => [k, { days: 1, kg: baseKg[k] }])) }),
+    [workouts, baseKg],
+  );
+  const aiHydrated = useMemo(() => (aiPlan ? hydratePlan({ sessions: planWeeks(aiPlan)[0].sessions }) : null), [aiPlan]);
+  const shownPlan = aiHydrated?.sessions.length ? aiHydrated : fallbackPlan;
+
+  // Editing a generated plan makes it yours; the AI won't replace it unless you ask.
   const changePlan = (plan) => {
-    setCustomPlan((cur) => (planWeeks(cur).length > 1 ? withWeek(cur, weekTab, plan.sessions) : plan));
+    setCustomPlan((cur) => ({ ...(planWeeks(cur).length > 1 ? withWeek(cur, weekTab, plan.sessions) : plan), edited: true }));
     setDirty(true);
     setWorkouts(Math.min(7, Math.max(1, plan.sessions.length)));
   };
 
-  // Ask the AI: it gets the goal, level, days, weights and the current plan, and fills these inputs and the plan.
-  const askAI = async () => {
-    setAiBusy(true); setAiError(""); setAiNote("");
-    const payload = {
-      motive: aiMotive.trim(), level: gymLevel, focus: gymFocus, perWeek: workouts,
-      parts: Object.fromEntries(PARTS.map((k) => [k, { days: parts[k].days, kg: Number(parts[k].kg) > 0 ? Number(parts[k].kg) : null }])),
-    };
-    const summary = (sessions) => sessions.map((d) => ({ name: d.name, exercises: d.exercises.map((e) => ({ id: e.id, sets: e.sets.map((x) => [x.reps, x.kg ?? 0]) })) }));
+  // The AI makes the plan from the three answers plus the weights in the log. It retries by itself;
+  // if it still can't, we say so and keep showing the standard split.
+  const generate = async () => {
+    setAiStatus("loading"); setAiError("");
     try {
-      const current = customPlan ? planWeeks(customPlan)[0].sessions : planPreview ? dehydratePlan(planPreview).sessions : [];
-      const one = await suggestPlanWithAI({ ...payload, weekNo: 1, current: summary(current) });
-      const weeks = [one.sessions];
-      if (aiTwoWeeks) {
-        // Week 2 is asked for separately, with week 1 in front of it, so each answer stays short enough to finish.
-        const two = await suggestPlanWithAI({ ...payload, weekNo: 2, perWeek: one.perWeek, current: summary(one.sessions) });
-        weeks.push(two.sessions);
-      }
-      edit(setWorkouts)(Math.min(7, Math.max(1, one.perWeek)));
-      edit(setParts)((cur) => Object.fromEntries(PARTS.map((k) => [k, { ...cur[k], days: one.parts[k].days }])));
-      edit(setCustomPlan)(planFromWeeks(weeks, getTodayDate()));
-      setWeekTab(0);
+      const one = await suggestPlanWithAI({
+        level: gymLevel, focus: gymFocus, perWeek: workouts, weekNo: 1,
+        parts: Object.fromEntries(PARTS.map((k) => [k, { days: 0, kg: baseKg[k] }])),
+        current: aiPlan ? planWeeks(aiPlan)[0].sessions.map((d) => ({ name: d.name, exercises: d.exercises.map((e) => ({ id: e.id, sets: e.sets.map((x) => [x.reps, x.kg ?? 0]) })) })) : [],
+      });
+      setAiPlan({ sessions: one.sessions });
       setAiNote(one.note);
+      setAiStatus("idle");
+      setDirty(true);
     } catch (err) {
-      setAiError(err.message || "The AI couldn't make a plan just now. Please try again.");
-    } finally {
-      setAiBusy(false);
+      setAiStatus("error");
+      // Only the daily-limit message is worth showing as it is; anything else is "we are down".
+      setAiError(err.status === 429 && err.message ? err.message : "Our planner is down right now.");
     }
   };
+  // Any of the three answers changing makes a new plan (unless you edited the plan: that stays).
+  const regenerate = () => setGenTick((t) => t + 1);
+  useEffect(() => {
+    if (!genTick || customPlan) return undefined;
+    const t = setTimeout(generate, 600);
+    return () => clearTimeout(t);
+  }, [genTick]); // eslint-disable-line react-hooks/exhaustive-deps
+  // First visit with no plan yet: make one.
+  useEffect(() => { if (loaded && !aiPlan && !customPlan) regenerate(); }, [loaded]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const delta = complete ? Math.round((gw - profile.weight) * 10) / 10 : 0;
 
@@ -371,20 +380,13 @@ export default function Profile() {
           </Card>
         )}
 
-        {/* Exercise goal: training days, then each body part, then the plan that follows */}
+        {/* Exercise goal: three questions; the AI makes the week from them and from the weights in the log */}
         <Card title="Exercise goal" Icon={Dumbbell}>
           <p className="mb-2 text-sm font-medium">How many days a week do you want to work out?</p>
           <div className="grid grid-cols-8 gap-1.5" role="radiogroup" aria-label="Workout days per week">
             {[0, 1, 2, 3, 4, 5, 6, 7].map((n) => (
-              <button key={n} type="button" role="radio" aria-checked={workouts === n} onClick={() => {
-                  edit(setWorkouts)(n)
-                  // Body-part days can't exceed the training days; if none were set yet, suggest them.
-                  edit(setParts)((cur) => {
-                    const d = suggestDays({ perWeek: n, focus: gymFocus })
-                    const none = PARTS.every((k) => !cur[k].days)
-                    return Object.fromEntries(PARTS.map((k) => [k, { ...cur[k], days: none ? d[k] : Math.min(cur[k].days, Math.max(n, 1)) }]))
-                  })
-                }}
+              <button key={n} type="button" role="radio" aria-checked={workouts === n}
+                onClick={() => { edit(setWorkouts)(n); regenerate(); }}
                 className={`rounded-xl py-2.5 text-sm font-bold ${workouts === n ? "bg-orange-500 text-white" : "bg-white text-gray-700 dark:bg-gray-900 dark:text-gray-200"}`}>{n}</button>
             ))}
           </div>
@@ -397,7 +399,7 @@ export default function Profile() {
               <p className="mb-2 mt-4 text-sm font-medium">How long have you been lifting?</p>
               <div className="-mx-1 flex gap-2 overflow-x-auto px-1 pb-1">
                 {LEVELS.map((l) => (
-                  <button key={l.key} type="button" aria-pressed={gymLevel === l.key} onClick={() => edit(setGymLevel)(l.key)}
+                  <button key={l.key} type="button" aria-pressed={gymLevel === l.key} onClick={() => { edit(setGymLevel)(l.key); regenerate(); }}
                     className={`flex w-32 shrink-0 flex-col rounded-2xl border p-2.5 text-left transition ${gymLevel === l.key ? "border-orange-500 bg-orange-50 text-orange-800 dark:bg-orange-900/20 dark:text-orange-200" : "border-transparent bg-white text-gray-600 dark:bg-gray-900 dark:text-gray-300"}`}>
                     <span className="text-sm font-semibold">{l.label}</span>
                     <span className="text-[10px] text-gray-500 dark:text-gray-400">{l.sub}</span>
@@ -405,87 +407,32 @@ export default function Profile() {
                 ))}
               </div>
 
-              <p className="mb-2 mt-4 text-sm font-medium">How do you want the week laid out?</p>
-              <div className="grid grid-cols-2 gap-1 rounded-xl bg-gray-100 p-1 dark:bg-gray-800" role="radiogroup" aria-label="Plan style">
-                {[["split", "Split by body part"], ["twice", "Each muscle twice a week"]].map(([key, label]) => (
-                  <button key={key} type="button" role="radio" aria-checked={gymStyle === key} onClick={() => edit(setGymStyle)(key)}
-                    className={`rounded-lg px-1 py-2 text-xs font-medium leading-tight ${gymStyle === key ? "bg-white text-orange-700 shadow-sm dark:bg-gray-700 dark:text-white" : "text-gray-600 dark:text-gray-300"}`}>{label}</button>
-                ))}
-              </div>
-              <p className="mt-1.5 text-xs text-gray-500 dark:text-gray-400">
-                {gymStyle === "split" ? "Chest & arms, back & shoulders, legs, glutes: each on its own day, up to 6 exercises a day." : "Upper and lower body days that hit every muscle about twice a week, up to 4 exercises a day."}
-              </p>
-
-              {gymStyle === "twice" && (<>
               <p className="mb-2 mt-4 text-sm font-medium">What do you want to grow?</p>
               <div className="grid grid-cols-3 gap-1 rounded-xl bg-gray-100 p-1 dark:bg-gray-800" role="radiogroup" aria-label="Focus">
                 {FOCUSES.map((f) => (
-                  <button key={f.key} type="button" role="radio" aria-checked={gymFocus === f.key}
-                    onClick={() => { edit(setGymFocus)(f.key); const d = suggestDays({ perWeek: workouts, focus: f.key }); edit(setParts)((cur) => Object.fromEntries(PARTS.map((k) => [k, { ...cur[k], days: d[k] }]))); }}
+                  <button key={f.key} type="button" role="radio" aria-checked={gymFocus === f.key} onClick={() => { edit(setGymFocus)(f.key); regenerate(); }}
                     className={`rounded-lg px-1 py-2 text-xs font-medium leading-tight ${gymFocus === f.key ? "bg-white text-orange-700 shadow-sm dark:bg-gray-700 dark:text-white" : "text-gray-600 dark:text-gray-300"}`}>{f.label}</button>
                 ))}
               </div>
-              </>)}
 
-              <div className="mb-2 mt-4 flex items-center justify-between gap-2">
-                <p className="text-sm font-medium">{gymStyle === "split" ? "Your weights" : "Each body part"}</p>
-                {gymStyle === "twice" && (
-                  <button type="button" onClick={() => { const d = suggestDays({ perWeek: workouts, focus: gymFocus }); edit(setParts)((cur) => Object.fromEntries(PARTS.map((k) => [k, { ...cur[k], days: d[k] }]))); }}
-                    className="text-xs font-semibold text-blue-600 dark:text-blue-400">Suggest days for me</button>
-                )}
-              </div>
-              <ul className="space-y-2">
-                {PARTS.map((k) => {
-                  const lift = mainLiftOf(k);
-                  return (
-                    <li key={k} className="rounded-2xl bg-white p-3 dark:bg-gray-900">
-                      <div className="flex items-center justify-between gap-3">
-                        <span className="text-sm font-semibold">{PART_LABEL[k]}</span>
-                        {gymStyle === "twice" && (<span className="flex items-center gap-1" role="radiogroup" aria-label={`${PART_LABEL[k]} days a week`}>
-                          {Array.from({ length: Math.min(4, Math.max(workouts, 1)) + 1 }, (_, n) => n).map((n) => (
-                            <button key={n} type="button" role="radio" aria-checked={parts[k].days === n} aria-label={`${n} days`} onClick={() => edit(setParts)((cur) => ({ ...cur, [k]: { ...cur[k], days: n } }))}
-                              className={`h-8 w-8 rounded-full text-sm font-bold ${parts[k].days === n ? "bg-orange-500 text-white" : "bg-gray-100 text-gray-600 dark:bg-gray-800 dark:text-gray-300"}`}>{n}</button>
-                          ))}
-                          <span className="ml-0.5 text-xs text-gray-500">days</span>
-                        </span>)}
-                      </div>
-                      <label className="mt-2 flex items-center justify-between gap-3 text-xs text-gray-500 dark:text-gray-400">
-                        <span>{lift?.name} now (about 10 reps)</span>
-                        <span className="flex items-center gap-1">
-                          <input type="number" inputMode="decimal" min={0} step={2.5} max={500} placeholder="optional" aria-label={`${PART_LABEL[k]}: ${lift?.name} weight in kg`} value={parts[k].kg}
-                            onChange={(e) => edit(setParts)((cur) => ({ ...cur, [k]: { ...cur[k], kg: e.target.value === "" ? "" : Math.min(500, Math.max(0, Number(e.target.value))) } }))}
-                            className="w-20 rounded-lg bg-gray-100 px-2 py-1.5 text-center text-sm font-semibold text-gray-900 outline-none focus:ring-2 focus:ring-orange-500 dark:bg-gray-800 dark:text-white" />
-                          kg
-                        </span>
-                      </label>
-                    </li>
-                  )
-                })}
-              </ul>
+              <p className="mb-2 mt-5 text-sm font-medium">{customPlan ? "Your plan" : "Your suggested week"}</p>
 
-              <div className="mt-4 rounded-2xl border border-orange-200 bg-orange-50/60 p-3 dark:border-orange-900/50 dark:bg-orange-900/10">
-                <label className="block text-sm font-medium" htmlFor="ai-motive">Your goal, in your words <span className="font-normal text-gray-500">(optional)</span></label>
-                <textarea id="ai-motive" rows={2} maxLength={280} value={aiMotive} onChange={(e) => edit(setAiMotive)(e.target.value)}
-                  placeholder="e.g. grow my upper body, I only have 45 minutes, sore knees"
-                  className="mt-1.5 w-full resize-none rounded-xl bg-white px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-orange-500 dark:bg-gray-900" />
-                <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-2">
-                  <button type="button" onClick={askAI} disabled={aiBusy}
-                    className="flex items-center gap-1.5 rounded-full bg-orange-500 px-4 py-2 text-sm font-semibold text-white active:scale-95 disabled:opacity-60">
-                    <Sparkles size={15} /> {aiBusy ? (aiTwoWeeks ? "Planning two weeks…" : "Planning…") : "Suggest with AI"}
-                  </button>
-                  <label className="flex items-center gap-1.5 text-sm text-gray-700 dark:text-gray-300">
-                    <input type="checkbox" checked={aiTwoWeeks} onChange={(e) => setAiTwoWeeks(e.target.checked)} disabled={aiBusy} className="h-4 w-4 accent-orange-500" /> 2-week plan
-                  </label>
+              {aiStatus === "loading" && (
+                <p role="status" className="mb-3 flex items-center gap-2 rounded-2xl bg-orange-50 p-3 text-sm text-orange-800 dark:bg-orange-900/20 dark:text-orange-200">
+                  <Loader2 size={16} className="animate-spin" /> Building your week…
+                </p>
+              )}
+              {aiStatus === "error" && (
+                <div role="alert" className="mb-3 rounded-2xl bg-amber-50 p-3 text-sm text-amber-900 dark:bg-amber-900/20 dark:text-amber-100">
+                  <p>{aiError} {aiHydrated?.sessions.length ? "Your last plan is still below." : "Here is our standard plan for now."}</p>
+                  <button type="button" onClick={generate} className="mt-1.5 text-xs font-semibold underline">Try again</button>
                 </div>
-                <p className="mt-1.5 text-xs text-gray-500 dark:text-gray-400">It reads your goal, experience, days, the weights above and your current plan, then fills in the plan. You can edit it after.</p>
-                {aiError && <p className="mt-2 text-sm text-red-600 dark:text-red-400">{aiError}</p>}
-                {aiNote && <p className="mt-2 text-sm text-gray-700 dark:text-gray-200">💡 {aiNote}</p>}
-              </div>
+              )}
+              {aiNote && aiStatus === "idle" && !customPlan && <p className="mb-3 text-sm text-gray-700 dark:text-gray-200">💡 {aiNote}</p>}
 
-              <p className="mb-2 mt-4 text-sm font-medium">{customPlan ? "Your plan" : "Your suggested week"}</p>
               {customPlan ? (
                 <>
-                  <p className="mb-2 text-xs text-gray-500 dark:text-gray-400">This is your own plan. Changing the answers above won't change it.</p>
+                  <p className="mb-2 text-xs text-gray-500 dark:text-gray-400">This is your own plan, so changing the answers above won't change it.</p>
                   {planWeeks(customPlan).length > 1 && (
                     <div className="mb-3 flex gap-1.5" role="tablist" aria-label="Week of the plan">
                       {planWeeks(customPlan).map((_, i) => (
@@ -496,23 +443,17 @@ export default function Profile() {
                     </div>
                   )}
                   <PlanEditor key={weekTab} plan={{ sessions: planWeeks(customPlan)[Math.min(weekTab, planWeeks(customPlan).length - 1)].sessions }} onChange={changePlan} />
-                  <button type="button" onClick={() => { if (window.confirm("Go back to the suggested plan? Your edits will be replaced.")) edit(setCustomPlan)(null); }}
-                    className="mt-3 text-xs font-semibold text-blue-600 dark:text-blue-400">Back to the suggested plan</button>
+                  <button type="button" onClick={() => { if (window.confirm("Make a new plan from your answers? Your edits will be replaced.")) { edit(setCustomPlan)(null); regenerate(); } }}
+                    className="mt-3 text-xs font-semibold text-blue-600 dark:text-blue-400">Replace with a new plan from my answers</button>
                 </>
-              ) : planPreview ? (
+              ) : shownPlan ? (
                 <>
-                  {planPreview.unused > 0 && gymStyle === "twice" && (
-                    <div className="mb-3 rounded-2xl bg-amber-50 p-3 text-sm text-amber-900 dark:bg-amber-900/20 dark:text-amber-100">
-                      <p>You chose {workouts} workouts a week, but with one day for each body part everything fits into {planPreview.sessions.length}. To get {workouts} workouts, give some body parts more days.</p>
-                      <button type="button" onClick={() => { const d = suggestDays({ perWeek: workouts, focus: gymFocus }); edit(setParts)((cur) => Object.fromEntries(PARTS.map((k) => [k, { ...cur[k], days: d[k] }]))); }}
-                        className="mt-1.5 text-xs font-semibold underline">Suggest days for me</button>
-                    </div>
-                  )}
-                  <GymPlanView plan={planPreview} />
-                  <button type="button" onClick={() => edit(setCustomPlan)(dehydratePlan(planPreview))}
+                  <GymPlanView plan={shownPlan} />
+                  <button type="button" onClick={() => edit(setCustomPlan)({ ...dehydratePlan(shownPlan), edited: true })}
                     className="mt-3 flex w-full items-center justify-center gap-1.5 rounded-2xl border border-orange-300 py-2.5 text-sm font-semibold text-orange-700 dark:border-orange-700 dark:text-orange-300">Edit this plan: days, exercises, sets</button>
+                  <button type="button" onClick={regenerate} disabled={aiStatus === "loading"} className="mt-2 flex items-center gap-1 text-xs font-semibold text-blue-600 disabled:opacity-50 dark:text-blue-400"><Sparkles size={12} /> Make a new plan</button>
                 </>
-              ) : <p className="text-xs text-gray-500 dark:text-gray-400">Give at least one body part a day to see a plan.</p>}
+              ) : null}
             </>
           )}
         </Card>

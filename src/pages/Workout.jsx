@@ -16,8 +16,8 @@ import { getTodayDate, refreshTrackerState, getDefaultIntake } from "../utils/nu
 import { useExerciseDay } from "../utils/useExerciseDay"
 import { logExercise } from "../utils/exerciseTracker"
 import { caloriesBurned, exerciseById } from "../utils/exercises"
-import { buildPlan, hydratePlan, plannedVolume, planWeeks, weekIndexFor } from "../utils/gymPlan"
-import { dayTotals, groupLogs, muscleWeek, partWeek, dayStreak, sessionName, recordsBroken } from "../utils/workoutStats"
+import { buildPlan, hydratePlan, plannedVolume, planWeeks, weekIndexFor, PARTS } from "../utils/gymPlan"
+import { dayTotals, groupLogs, muscleWeek, partWeek, deriveBaseWeights, dayStreak, sessionName, recordsBroken } from "../utils/workoutStats"
 
 const GROUPS = ["chest", "back", "shoulders", "arms", "legs", "glutes"]
 
@@ -50,8 +50,10 @@ export default function Workout() {
       const i = weekIndexFor(own)
       return { plan: hydratePlan({ sessions: weeks[i].sessions }), weekLabel: weeks.length > 1 ? `Week ${i + 1} of ${weeks.length}` : "" }
     }
-    return { plan: buildPlan({ perWeek: profile.workoutsPerWeek, level: profile.gym.level, focus: profile.gym.focus, parts: profile.gym.parts, style: profile.gym.style || "split" }), weekLabel: "" }
-  }, [profile])
+    // No saved plan: the standard split, at the weights from the log.
+    const kg = deriveBaseWeights(exercises)
+    return { plan: buildPlan({ perWeek: profile.workoutsPerWeek, style: "split", parts: Object.fromEntries(PARTS.map((p) => [p, { days: 1, kg: kg[p] }])) }), weekLabel: "" }
+  }, [profile, exercises])
   const partsWeek = useMemo(() => partWeek(exercises, GROUPS), [exercises])
   const volumes = useMemo(() => plannedVolume(plan), [plan])
 

@@ -326,3 +326,19 @@ export function planFromWeeks(weeks, start) {
   const list = weeks.map((sessions) => ({ sessions }));
   return list.length > 1 ? { sessions: list[0].sessions, weeks: list, start } : { sessions: list[0].sessions };
 }
+
+
+// ---- Weights from what you actually lift ----
+
+/**
+ * How an exercise compares to the lift a body part is measured by: 1 for that lift itself, 0.35 for an incline
+ * dumbbell press against the chest press, and so on. null when it isn't one of the body part's usual lifts
+ * (or is bodyweight, where a weight tells us nothing).
+ */
+export function mainEquivalent(part, exerciseId) {
+  const lib = LIB[part];
+  if (!lib) return null;
+  if (exerciseId === lib.main) return 1;
+  const found = lib.rest.find(([id, ratio]) => id === exerciseId && ratio > 0);
+  return found ? found[1] : null;
+}

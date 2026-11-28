@@ -195,3 +195,42 @@ describe('body parts this week', () => {
     expect(v.back).toBe(0) // no weight known
   })
 })
+
+import { deriveBaseWeights } from '../src/utils/workoutStats.js'
+import { mainEquivalent } from '../src/utils/gymPlan.js'
+
+describe('weights from the log', () => {
+  const today = new Date(2026, 10, 29)
+  const set = (id, date, sets, category = 'chest') => lift(id, date, sets, { category })
+
+  test('which lifts belong to which part, and how they compare', () => {
+    expect(mainEquivalent('chest', 'chest-press')).toBe(1)
+    expect(mainEquivalent('chest', 'bench-incline')).toBe(0.35)
+    expect(mainEquivalent('chest', 'pushup')).toBe(null) // bodyweight
+    expect(mainEquivalent('chest', 'squat')).toBe(null)
+    expect(mainEquivalent('legs', 'leg-press')).toBe(1)
+  })
+
+  test('the 10-rep weight comes from the best recent set', () => {
+    // 40 kg for 10 reps is 40 kg for 10 reps
+    const w = deriveBaseWeights([set('chest-press', '2026-11-25', [{ reps: 10, kg: 40 }])], today)
+    expect(w.chest).toBe(40)
+    expect(w.back).toBe(null)
+    // 50 kg for 6 reps is a bit more than 40 for 10: about 45
+    expect(deriveBaseWeights([set('chest-press', '2026-11-25', [{ reps: 6, kg: 50 }])], today).chest).toBe(45)
+  })
+
+  test('other lifts of the part count through their ratio; the best set wins', () => {
+    // incline dumbbell press is 0.35 of the chest press: 14 kg for 10 reps is a 40 kg chest press
+    expect(deriveBaseWeights([set('bench-incline', '2026-11-25', [{ reps: 10, kg: 14 }])], today).chest).toBe(40)
+    const both = deriveBaseWeights([set('chest-press', '2026-11-20', [{ reps: 10, kg: 30 }]), set('chest-press', '2026-11-25', [{ reps: 10, kg: 35 }])], today)
+    expect(both.chest).toBe(35)
+  })
+
+  test('old history, bodyweight sets and long sets are ignored', () => {
+    expect(deriveBaseWeights([set('chest-press', '2026-08-01', [{ reps: 10, kg: 40 }])], today).chest).toBe(null) // over 8 weeks ago
+    expect(deriveBaseWeights([set('chest-press', '2026-11-25', [{ reps: 10, kg: 0 }])], today).chest).toBe(null)
+    expect(deriveBaseWeights([set('chest-press', '2026-11-25', [{ reps: 25, kg: 20 }])], today).chest).toBe(null)
+    expect(deriveBaseWeights([], today)).toEqual({ chest: null, back: null, shoulders: null, arms: null, legs: null, glutes: null })
+  })
+})
