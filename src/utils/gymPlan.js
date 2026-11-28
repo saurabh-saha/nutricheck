@@ -29,7 +29,7 @@ const LIB = {
   back: { main: "lat-pull", rest: [["cable-row", 0.9], ["bent-row", 0.8], ["db-row", 0.4], ["pullup", 0]] },
   shoulders: { main: "ohp", rest: [["lateral", 0.2], ["rear-delt", 0.15], ["front-raise", 0.2]] },
   arms: { main: "curl", rest: [["pushdown", 1.2], ["hammer", 0.9], ["skull", 0.8]] },
-  legs: { main: "squat", rest: [["leg-press", 1.8], ["rdl", 0.9], ["leg-curl", 0.5], ["lunge", 0.4], ["calf", 1]] },
+  legs: { main: "leg-press", rest: [["squat", 0.55], ["rdl", 0.5], ["leg-curl", 0.3], ["lunge", 0.2], ["calf", 0.6]] },
   glutes: { main: "hip-thrust", rest: [["glute-bridge", 0.8], ["cable-kickback", 0.2], ["hip-abduction", 0.8]] },
 };
 export const mainLiftOf = (part) => exerciseById(LIB[part].main);
