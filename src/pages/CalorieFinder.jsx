@@ -14,6 +14,7 @@ import DayCard from '../components/DayCard'
 import { Link } from 'react-router-dom'
 import { Dumbbell, Flame } from 'lucide-react'
 import NutritionResult from '../components/NutritionResult'
+import WeekChart from '../components/WeekChart'
 import WeightNudge from '../components/WeightNudge'
 import MealIdeas from '../components/MealIdeas'
 import { loadProfile } from '../utils/profile'
@@ -56,7 +57,7 @@ export default function CalorieFinder() {
   const daySummary = useMemo(() => computeSummary(dayEntries), [dayEntries])
   const streak = useMemo(() => streakOf(history), [history])
 
-  const { burned, balance } = useExerciseDay({ date: selectedDate, history, intake })
+  const { burned } = useExerciseDay({ date: selectedDate })
 
   const scrollToResult = () =>
     setTimeout(() => resultRef.current?.scrollIntoView({ behavior: 'smooth', block: 'nearest' }), 50)
@@ -186,10 +187,10 @@ export default function CalorieFinder() {
           <Dumbbell size={17} className="text-orange-500" />
           {burned > 0 ? <>{Math.round(burned)} kcal burned <Flame size={13} className="text-orange-500" /></> : 'Log exercise'}
         </span>
-        <span className="text-gray-500 dark:text-gray-400">
-          {balance ? `${balance.when === 'today' ? 'Today' : 'Yesterday'} ran over · even it out →` : 'Workout →'}
-        </span>
+        <span className="text-gray-500 dark:text-gray-400">Workout →</span>
       </Link>
+
+      <WeekChart history={history} intake={intake} selectedDate={selectedDate} onSelectDate={setSelectedDate} />
 
       <WeightNudge profile={profile} />
     </Layout>
