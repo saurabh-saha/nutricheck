@@ -4,7 +4,7 @@ import { onAuthStateChanged } from "firebase/auth"
 import Layout from "../components/Layout"
 import DateChip from "../components/DateChip"
 import BalanceCard from "../components/BalanceCard"
-import { KpiStrip, MuscleStrip, ExerciseFeed, RestTimer } from "../components/WorkoutToday"
+import { KpiStrip, MuscleStrip, ExerciseFeed } from "../components/WorkoutToday"
 import { WorkoutWeekChart, ExerciseProgress } from "../components/WorkoutInsights"
 import AddExerciseDialog from "../components/AddExerciseDialog"
 import { toast } from "../hooks/use-toast"
@@ -26,7 +26,6 @@ export default function Workout() {
   const [prefill, setPrefill] = useState(null)
   const [group, setGroup] = useState(null)
   const [filter, setFilter] = useState("all")
-  const [rest, setRest] = useState(0)
   const { recommendedIntake } = useIntake()
   const intake = recommendedIntake || getDefaultIntake()
   const { exercises, dayExercises, balance, weightKg, added, remove } = useExerciseDay({ date, history, intake })
@@ -64,7 +63,6 @@ export default function Workout() {
       })
       const rec = recordsBroken(exercises, saved)
       added(saved)
-      setRest(Date.now())
       toast({ title: rec.heaviest || rec.e1rm ? "🏆 New personal best!" : `Set ${card.sets.length + 1} logged`, description: `${ex.name} · ${lastSet.reps} × ${lastSet.kg ? `${lastSet.kg} kg` : "BW"}` })
     } catch (err) {
       console.error("Couldn't add set:", err)
@@ -107,8 +105,6 @@ export default function Workout() {
 
       </div>
 
-      <RestTimer nonce={rest} />
-
       <AddExerciseDialog
         open={open}
         onOpenChange={setOpen}
@@ -117,7 +113,7 @@ export default function Workout() {
         prefill={prefill}
         category={group}
         entries={exercises}
-        onAdded={(e) => { added(e); if (e.kind === "reps") setRest(Date.now()) }}
+        onAdded={added}
       />
     </Layout>
   )

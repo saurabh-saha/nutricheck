@@ -1,5 +1,4 @@
-import { useEffect, useState } from "react"
-import { Plus, X, Clock } from "lucide-react"
+import { Plus, X } from "lucide-react"
 import ExerciseIcon from "./ExerciseIcon"
 import { CATEGORIES, describeAmount, exerciseById } from "../utils/exercises"
 import { WEEKLY_SET_TARGET, lastTime, progressFor, setsSummary } from "../utils/workoutStats"
@@ -155,33 +154,5 @@ function Card({ card, entries, onAddSet, onRemove }) {
         </div>
       )}
     </article>
-  )
-}
-
-/** Counts down after a set is logged. `nonce` changes each time one is. */
-export function RestTimer({ nonce, seconds = 90 }) {
-  const [left, setLeft] = useState(null) // null: hidden
-  useEffect(() => { if (nonce) setLeft(seconds) }, [nonce]) // eslint-disable-line react-hooks/exhaustive-deps
-  useEffect(() => {
-    if (left === null) return undefined
-    const t = setTimeout(() => setLeft((l) => (l === null ? null : l > 0 ? l - 1 : null)), left > 0 ? 1000 : 2500)
-    return () => clearTimeout(t)
-  }, [left])
-  if (left === null) return null
-  const mm = String(Math.floor(left / 60)).padStart(2, "0"), ss = String(left % 60).padStart(2, "0")
-  return (
-    <div role="timer" className="fixed inset-x-4 bottom-[calc(1rem+env(safe-area-inset-bottom))] z-30 mx-auto flex max-w-md items-center justify-between rounded-2xl border border-blue-300 bg-white/95 px-4 py-3 shadow-xl backdrop-blur dark:border-blue-500/40 dark:bg-gray-900/95">
-      <span className="flex items-center gap-3">
-        <span className="grid h-8 w-8 place-items-center rounded-xl bg-blue-100 text-blue-600 dark:bg-blue-500/20 dark:text-blue-300"><Clock size={16} /></span>
-        <span>
-          <span className="block text-[11px] font-medium text-gray-500 dark:text-gray-400">Rest</span>
-          <span className="block text-base font-extrabold tabular-nums">{left > 0 ? `${mm}:${ss}` : "Ready!"}</span>
-        </span>
-      </span>
-      <span className="flex items-center gap-1.5">
-        <button type="button" onClick={() => setLeft((l) => (l === null ? l : l + 30))} className="rounded-xl bg-gray-100 px-2.5 py-1.5 text-xs font-semibold dark:bg-gray-800">+30s</button>
-        <button type="button" aria-label="Dismiss timer" onClick={() => setLeft(null)} className="grid h-8 w-8 place-items-center rounded-xl bg-gray-100 text-gray-500 dark:bg-gray-800"><X size={15} /></button>
-      </span>
-    </div>
   )
 }
