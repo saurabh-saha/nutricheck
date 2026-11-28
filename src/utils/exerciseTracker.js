@@ -56,7 +56,7 @@ export async function getExerciseEntries() {
 
 /**
  * Save one exercise. `entry`: { exerciseId, name, category, kind, amount, calories, date }.
- * `amount` is what the kind counts ({ sets, reps } | { minutes, intensity } | { km } | { steps }).
+ * `amount` is what the kind counts ({ sets: [{ reps, kg }] } | { minutes, intensity } | { km } | { steps }).
  */
 export async function logExercise({ date, ...entry }) {
   const saved = { ...entry, date: date || getTodayDate(), createdAt: Date.now() };

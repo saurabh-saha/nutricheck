@@ -58,6 +58,17 @@ describe('calories burned (70 kg, extra burn only)', () => {
 })
 
 describe('describing and balancing', () => {
+  test('each set has its own weight; heavier burns a bit more', () => {
+    const squat = exerciseById('squat')
+    const bare = caloriesBurned(squat, { sets: [{ reps: 10, kg: 0 }, { reps: 10, kg: 0 }] })
+    const loaded = caloriesBurned(squat, { sets: [{ reps: 10, kg: 40 }, { reps: 10, kg: 60 }] })
+    expect(loaded).toBeGreaterThan(bare)
+    expect(loaded).toBeLessThan(bare * 1.5)
+    expect(caloriesBurned(squat, { sets: [{ reps: 0, kg: 40 }] })).toBe(0)
+    expect(describeAmount(squat, { sets: [{ reps: 10, kg: 40 }, { reps: 10, kg: 40 }] })).toBe('2 × 10 @ 40 kg')
+    expect(describeAmount(squat, { sets: [{ reps: 12, kg: 40 }, { reps: 10, kg: 45 }, { reps: 8, kg: 50 }] })).toBe('12×40, 10×45, 8×50 kg')
+  })
+
   test('amounts read naturally', () => {
     expect(describeAmount(exerciseById('squat'), { sets: 3, reps: 15 })).toBe('3 × 15')
     expect(describeAmount(exerciseById('run'), { minutes: 20, intensity: 'hard' })).toBe('20 min · hard')
