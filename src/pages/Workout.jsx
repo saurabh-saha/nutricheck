@@ -1,8 +1,10 @@
 import { useEffect, useState } from "react"
+import { Plus } from "lucide-react"
 import { onAuthStateChanged } from "firebase/auth"
 import Layout from "../components/Layout"
 import DateChip from "../components/DateChip"
 import ExerciseCard from "../components/ExerciseCard"
+import WorkoutWeek from "../components/WorkoutWeek"
 import AddExerciseDialog from "../components/AddExerciseDialog"
 import { useIntake } from "../context/ProfileContext"
 import { auth } from "../utils/firebaseConfig"
@@ -17,7 +19,7 @@ export default function Workout() {
   const [prefill, setPrefill] = useState(null)
   const { recommendedIntake } = useIntake()
   const intake = recommendedIntake || getDefaultIntake()
-  const { dayExercises, burned, balance, weightKg, added, remove } = useExerciseDay({ date, history, intake })
+  const { exercises, dayExercises, burned, balance, weightKg, added, remove } = useExerciseDay({ date, history, intake })
 
   useEffect(() => {
     const unsubscribe = onAuthStateChanged(auth, () => {
@@ -33,6 +35,7 @@ export default function Workout() {
 
   return (
     <Layout>
+      <div className="space-y-6 pb-24">
       <div className="flex items-center justify-between gap-3">
         <h1 className="text-2xl font-bold">Workout</h1>
         <DateChip value={date} onChange={setDate} />
@@ -47,6 +50,13 @@ export default function Workout() {
         onPickWay={(w) => openSheet({ exerciseId: w.exercise.id, minutes: w.minutes, intensity: w.intensity })}
       />
 
+      <WorkoutWeek exercises={exercises} selectedDate={date} onSelectDate={setDate} />
+
+      <button type="button" onClick={() => openSheet()}
+        className="fixed bottom-[calc(1.5rem+env(safe-area-inset-bottom))] right-4 z-30 flex items-center gap-2 rounded-full bg-orange-500 py-3.5 pl-4 pr-5 text-base font-semibold text-white shadow-lg active:scale-95">
+        <Plus size={20} /> Add exercise
+      </button>
+
       <AddExerciseDialog
         open={open}
         onOpenChange={setOpen}
@@ -55,6 +65,7 @@ export default function Workout() {
         prefill={prefill}
         onAdded={added}
       />
+      </div>
     </Layout>
   )
 }
