@@ -75,13 +75,13 @@ export const MAX_EXERCISES = 4; // per day: no more than four exercises, so a da
 // One more day for a body part: not one of its days already, a session with room (a day holds at most
 // MAX_EXERCISES body parts, one exercise each at minimum), as far from its other days as possible, then
 // with its own kind (upper with upper, lower with lower, so days read as Upper / Lower), then the quietest.
-function nextDay(N, have, count, kind, kinds) {
+function nextDay(N, have, count, kind, kinds, mix = false) {
   const other = kind === "upper" ? "lower" : "upper";
   let best = null;
   for (let d = 0; d < N; d++) {
     if (have.includes(d) || count[d] >= MAX_EXERCISES) continue;
     const spacing = have.length ? Math.min(...have.map((h) => Math.min(Math.abs(h - d), N - Math.abs(h - d)))) : 99;
-    const score = [spacing, (kinds[d][kind] || 0) - (kinds[d][other] || 0), -count[d]];
+    const score = [spacing, mix ? 0 : (kinds[d][kind] || 0) - (kinds[d][other] || 0), -count[d]];
     const better = !best || score.some((v, i) => best.score.slice(0, i).every((w, j) => w === score[j]) && v > best.score[i]);
     if (better) best = { d, score };
   }
@@ -110,21 +110,28 @@ export function buildPlan({ perWeek, level = "some", focus = "balanced", parts =
   if (!N) return null;
   const target = weeklySets({ level, focus });
   const wanted = Object.fromEntries(PARTS.map((p) => [p, clamp(Math.round(Number(parts[p]?.days) || 0), 0, N)]));
-  const sessions = Array.from({ length: N }, () => ({ parts: [] }));
-  const count = Array(N).fill(0);
-  const kinds = Array.from({ length: N }, () => ({ upper: 0, lower: 0 }));
-  const placed = Object.fromEntries(PARTS.map((p) => [p, []]));
   // Everyone gets a first day before anyone gets a second, so a crowded week shortchanges nobody.
+  // Days read best as Upper / Lower; if that leaves a body part short of the days it asked for, mix them instead.
   const order = [...PARTS].sort((a, b) => wanted[b] - wanted[a]);
-  for (let round = 1; round <= N; round++) {
-    order.filter((p) => wanted[p] >= round).forEach((p) => {
-      const kind = LOWER.includes(p) ? "lower" : "upper";
-      const d = nextDay(N, placed[p], count, kind, kinds);
-      if (d < 0) return;
-      placed[p].push(d); count[d] += 1; kinds[d][kind] += 1;
-      sessions[d].parts.push({ part: p });
-    });
-  }
+  const schedule = (mix) => {
+    const sessions = Array.from({ length: N }, () => ({ parts: [] }));
+    const count = Array(N).fill(0);
+    const kinds = Array.from({ length: N }, () => ({ upper: 0, lower: 0 }));
+    const placed = Object.fromEntries(PARTS.map((p) => [p, []]));
+    for (let round = 1; round <= N; round++) {
+      order.filter((p) => wanted[p] >= round).forEach((p) => {
+        const kind = LOWER.includes(p) ? "lower" : "upper";
+        const d = nextDay(N, placed[p], count, kind, kinds, mix);
+        if (d < 0) return;
+        placed[p].push(d); count[d] += 1; kinds[d][kind] += 1;
+        sessions[d].parts.push({ part: p });
+      });
+    }
+    const short = PARTS.reduce((t, p) => t + (wanted[p] - placed[p].length), 0);
+    return { sessions, placed, short };
+  };
+  const tidy = schedule(false);
+  const { sessions, placed } = tidy.short > 0 ? (() => { const m = schedule(true); return m.short < tidy.short ? m : tidy; })() : tidy;
   const days = Object.fromEntries(PARTS.filter((p) => placed[p].length).map((p) => [p, placed[p].length]));
   const unmet = Object.fromEntries(PARTS.filter((p) => wanted[p] > placed[p].length).map((p) => [p, wanted[p] - placed[p].length]));
 

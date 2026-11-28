@@ -148,4 +148,18 @@ describe('gym plan', () => {
     // and a roomy week has nothing unmet
     expect(buildPlan({ perWeek: 4, parts: parts(suggestDays({ perWeek: 4 })) }).unmet).toEqual({})
   })
+
+  test('three days with every part twice fits by mixing upper and lower, nothing short', () => {
+    const plan = buildPlan({ perWeek: 3, parts: parts(suggestDays({ perWeek: 3 })) })
+    expect(plan.sessions).toHaveLength(3)
+    expect(plan.unmet).toEqual({})
+    PARTS.forEach((p) => expect(plan.sessions.filter((s) => s.parts.includes(p))).toHaveLength(2))
+    plan.sessions.forEach((s) => expect(s.exercises.length).toBeLessThanOrEqual(4))
+  })
+
+  test('every part one day in a three-day week needs only two workouts, and says so', () => {
+    const plan = buildPlan({ perWeek: 3, parts: parts({ chest: 1, back: 1, shoulders: 1, arms: 1, legs: 1, glutes: 1 }) })
+    expect(plan.sessions).toHaveLength(2)
+    expect(plan.unused).toBe(1)
+  })
 })
