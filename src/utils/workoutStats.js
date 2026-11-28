@@ -143,24 +143,26 @@ export function setsSummary(sets) {
 /**
  * One card per exercise per day. Strength logs of the same exercise merge into one card
  * (each + Set is its own log underneath); cardio stays one card per log.
- * Card: { key, exerciseId, name, category, kind, date, sets, volume, ids, calories, entry }
+ * Card: { key, exerciseId, name, category, kind, date, sets, planned, volume, ids, calories, entry }
+ * `planned[i]` is the target set i was logged against ({ reps, kg, i, n }), or null.
  */
 export function groupLogs(entries) {
   const cards = [];
   const byKey = {};
   [...entries].sort((a, b) => (a.createdAt || 0) - (b.createdAt || 0)).forEach((e) => {
     if (e.kind !== "reps") {
-      cards.push({ key: e.id, exerciseId: e.exerciseId, name: e.name, category: e.category, kind: e.kind, date: e.date, sets: [], volume: 0, ids: [e.id], calories: Number(e.calories) || 0, entry: e });
+      cards.push({ key: e.id, exerciseId: e.exerciseId, name: e.name, category: e.category, kind: e.kind, date: e.date, sets: [], planned: [], volume: 0, ids: [e.id], calories: Number(e.calories) || 0, entry: e });
       return;
     }
     const key = `${e.date}|${e.exerciseId}`;
     let card = byKey[key];
     if (!card) {
-      card = byKey[key] = { key, exerciseId: e.exerciseId, name: e.name, category: e.category, kind: "reps", date: e.date, sets: [], volume: 0, ids: [], calories: 0, entry: e };
+      card = byKey[key] = { key, exerciseId: e.exerciseId, name: e.name, category: e.category, kind: "reps", date: e.date, sets: [], planned: [], volume: 0, ids: [], calories: 0, entry: e };
       cards.push(card);
     }
     const s = entryStats(e);
-    card.sets.push(...setsOf(e.amount).filter((x) => x.reps > 0));
+    const logged = setsOf(e.amount);
+    logged.forEach((x, i) => { if (x.reps > 0) { card.sets.push(x); card.planned.push(e.planned?.[i] ?? null); } });
     card.volume += s.volume;
     card.ids.push(e.id);
     card.calories += Number(e.calories) || 0;
@@ -234,4 +236,52 @@ export function sessionName(cards) {
   else if ([...set].every((c) => c === "back" || c === "arms") && set.has("back")) title = "Pull day";
   else if ([...set].every((c) => ["chest", "shoulders", "arms"].includes(c))) title = "Push day";
   return { title, subtitle };
+}
+
+
+/**
+ * What to lift next for an exercise that was done from the plan, from how the last planned session went.
+ * The weight of the plan's top set (the "weight you use now") goes up 2.5 kg once every planned set was
+ * done at or above its target; otherwise it stays. null when there is no finished planned session to go on.
+ * Pass only entries from before the session being planned, so a half-done session never moves the numbers.
+ */
+export function nextWorkingWeight(entries, exerciseId) {
+  const last = groupLogs(entries.filter((e) => e.exerciseId === exerciseId && e.kind === "reps" && e.planned?.length))[0];
+  if (!last) return null;
+  const items = last.planned.filter(Boolean);
+  const n = items[0]?.n;
+  if (!n || last.planned.length < n) return null;
+  const topIndex = n === 4 ? 2 : n - 1;
+  const W = last.planned[topIndex]?.kg;
+  if (!W) return null;
+  const hit = last.planned.slice(0, n).every((p, i) => p && last.sets[i] && last.sets[i].reps >= p.reps && (!p.kg || last.sets[i].kg >= p.kg));
+  return { kg: hit ? W + 2.5 : W, up: hit, date: last.date };
+}
+
+
+/** Per body part, this Monday-to-Sunday week: { days, sets, volume } done so far. */
+export function partWeek(entries, parts, today = new Date()) {
+  const start = weekStart(today);
+  const from = ymd(start), to = ymd(addDays(start, 6));
+  return Object.fromEntries(parts.map((p) => {
+    const mine = entries.filter((e) => e.category === p && e.kind === "reps" && e.date >= from && e.date <= to);
+    const stats = mine.map(entryStats);
+    return [p, {
+      days: new Set(mine.map((e) => e.date)).size,
+      sets: stats.reduce((t, x) => t + x.sets, 0),
+      volume: Math.round(stats.reduce((t, x) => t + x.volume, 0)),
+    }];
+  }));
+}
+
+/**
+ * Where a body part stands against its weekly sets: "done", "ontrack" or "behind" (with how many sets to go).
+ * Behind means fewer sets than the share of the week gone by (Monday a seventh, Sunday all of it), less a set of slack.
+ */
+export function partStatus({ doneSets, plannedSets }, today = new Date()) {
+  const toGo = Math.max(0, plannedSets - doneSets);
+  if (!plannedSets) return { state: "none", toGo: 0 };
+  if (!toGo) return { state: "done", toGo };
+  const pace = (((today.getDay() + 6) % 7) + 1) / 7;
+  return { state: doneSets < plannedSets * pace - 1 ? "behind" : "ontrack", toGo };
 }

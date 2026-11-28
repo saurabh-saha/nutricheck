@@ -5,9 +5,10 @@ import Layout from "../components/Layout"
 import DateChip from "../components/DateChip"
 import BalanceCard from "../components/BalanceCard"
 import { KpiStrip, MuscleStrip, ExerciseFeed } from "../components/WorkoutToday"
+import PlanTracker from "../components/PlanTracker"
+import MuscleProgress from "../components/MuscleProgress"
 import { WorkoutWeekChart, ExerciseProgress } from "../components/WorkoutInsights"
 import AddExerciseDialog from "../components/AddExerciseDialog"
-import GymPlanView from "../components/GymPlanView"
 import { Link } from "react-router-dom"
 import { toast } from "../hooks/use-toast"
 import { useIntake } from "../context/ProfileContext"
@@ -16,8 +17,8 @@ import { getTodayDate, refreshTrackerState, getDefaultIntake } from "../utils/nu
 import { useExerciseDay } from "../utils/useExerciseDay"
 import { logExercise } from "../utils/exerciseTracker"
 import { caloriesBurned, exerciseById } from "../utils/exercises"
-import { buildPlan } from "../utils/gymPlan"
-import { dayTotals, workoutDaysInWeek, groupLogs, muscleWeek, dayStreak, sessionName, recordsBroken } from "../utils/workoutStats"
+import { buildPlan, plannedVolume, mainLiftOf, PARTS } from "../utils/gymPlan"
+import { dayTotals, workoutDaysInWeek, groupLogs, muscleWeek, partWeek, nextWorkingWeight, dayStreak, sessionName, recordsBroken } from "../utils/workoutStats"
 
 const GROUPS = ["chest", "back", "shoulders", "arms", "legs", "glutes"]
 
@@ -40,14 +41,33 @@ export default function Workout() {
     return () => unsubscribe()
   }, [])
 
-  // The plan from the profile's goals: today's workout is the next one not done this week.
-  const plan = useMemo(() => (profile?.gym ? buildPlan({ perWeek: profile.workoutsPerWeek, level: profile.gym.level, focus: profile.gym.focus, parts: profile.gym.parts }) : null), [profile])
-  const upNext = useMemo(() => {
-    if (!plan?.sessions.length) return null
-    const today = getTodayDate()
-    const doneBefore = workoutDaysInWeek(exercises.filter((e) => e.date !== today))
-    return { index: doneBefore % plan.sessions.length, session: plan.sessions[doneBefore % plan.sessions.length], total: plan.sessions.length }
-  }, [plan, exercises])
+  // The plan from the profile's goals. The weight of each body part's main lift moves up 2.5 kg once a
+  // finished planned session hit every set (only sessions before this day count, so a half-done one never shifts it).
+  const { plan, notes } = useMemo(() => {
+    if (!profile?.gym) return { plan: null, notes: {} }
+    const before = exercises.filter((e) => e.date < date)
+    const notes = {}
+    const parts = Object.fromEntries(PARTS.map((p) => {
+      const mine = profile.gym.parts?.[p] || { days: 0, kg: "" }
+      const main = mainLiftOf(p)?.id
+      const next = main ? nextWorkingWeight(before, main) : null
+      if (next) notes[main] = next
+      return [p, next ? { ...mine, kg: next.kg } : mine]
+    }))
+    return { plan: buildPlan({ perWeek: profile.workoutsPerWeek, level: profile.gym.level, focus: profile.gym.focus, parts }), notes }
+  }, [profile, exercises, date])
+  const [pick, setPick] = useState(null)
+  // Today's workout: the one you've started, otherwise the next one not done this week.
+  const sessionIndex = useMemo(() => {
+    if (!plan?.sessions.length) return 0
+    if (pick !== null && pick < plan.sessions.length) return pick
+    const loggedIds = new Set(dayExercises.map((e) => e.exerciseId))
+    const overlap = plan.sessions.map((sess) => sess.exercises.filter((e) => loggedIds.has(e.id)).length)
+    if (Math.max(...overlap) > 0) return overlap.indexOf(Math.max(...overlap))
+    return workoutDaysInWeek(exercises.filter((e) => e.date !== getTodayDate())) % plan.sessions.length
+  }, [plan, pick, dayExercises, exercises])
+  const partsWeek = useMemo(() => partWeek(exercises, GROUPS), [exercises])
+  const volumes = useMemo(() => plannedVolume(plan), [plan])
 
   const isToday = date === getTodayDate()
   const cards = useMemo(() => groupLogs(dayExercises), [dayExercises])
@@ -82,6 +102,27 @@ export default function Workout() {
     }
   }
 
+  // Tick a planned set: it is logged with what was typed, against its target (the target travels with it).
+  const logPlanned = async (ex, i, { reps, kg }) => {
+    const def = exerciseById(ex.id)
+    if (!def) return
+    const amount = { sets: [{ reps, kg }] }
+    try {
+      const saved = await logExercise({
+        exerciseId: def.id, name: def.name, category: def.category, kind: "reps", amount,
+        planned: [{ reps: ex.setsDetail[i].reps, kg: ex.setsDetail[i].kg || 0, i, n: ex.sets }],
+        calories: caloriesBurned(def, amount, weightKg), date,
+      })
+      const rec = recordsBroken(exercises, saved)
+      added(saved)
+      setPick((p) => p ?? sessionIndex) // stay on this workout once started (Upper A and B share exercises)
+      if (rec.heaviest || rec.e1rm) toast({ title: "🏆 New personal best!", description: `${def.name} · ${reps} × ${kg ? `${kg} kg` : "BW"}` })
+    } catch (err) {
+      console.error("Couldn't log set:", err)
+      toast({ title: "Couldn't add that", description: "Please try again.", variant: "destructive" })
+    }
+  }
+
   return (
     <Layout>
       <div className="space-y-4 pb-28">
@@ -105,21 +146,30 @@ export default function Workout() {
 
         <BalanceCard balance={balance} onPickWay={(w) => openSheet(null, { exerciseId: w.exercise.id, minutes: w.minutes, intensity: w.intensity })} />
 
-        {isToday && (upNext ? (
+        {isToday && (plan?.sessions.length ? (
           <section className="rounded-3xl border border-orange-200 bg-orange-50/60 p-4 dark:border-orange-900/50 dark:bg-orange-900/10">
             <div className="mb-2 flex items-baseline justify-between gap-2">
-              <h2 className="text-sm font-bold">Up next · {upNext.session.name}</h2>
+              <h2 className="text-sm font-bold">Today's plan · {plan.sessions[sessionIndex].name}</h2>
               <Link to="/profile" className="text-[11px] font-medium text-blue-600 dark:text-blue-400">Change plan</Link>
             </div>
-            <GymPlanView compact plan={{ ...plan, sessions: [upNext.session] }}
-              onPick={(e) => openSheet(e.part, { exerciseId: e.id, sets: e.setsDetail.map((x) => ({ reps: x.reps, kg: x.kg || 0 })) })} />
-            <p className="mt-2 text-[11px] text-gray-500 dark:text-gray-400">Tap an exercise to log it with the planned sets and weight.</p>
+            {plan.sessions.length > 1 && (
+              <div className="-mx-1 mb-3 flex gap-1.5 overflow-x-auto px-1" role="tablist" aria-label="Workout in your plan">
+                {plan.sessions.map((sess, i) => (
+                  <button key={i} type="button" role="tab" aria-selected={i === sessionIndex} onClick={() => setPick(i)}
+                    className={`shrink-0 rounded-full px-3 py-1 text-xs font-medium ${i === sessionIndex ? "bg-orange-500 text-white" : "bg-white text-gray-600 dark:bg-gray-800 dark:text-gray-300"}`}>Day {i + 1} · {sess.name}</button>
+                ))}
+              </div>
+            )}
+            <PlanTracker key={sessionIndex} session={plan.sessions[sessionIndex]} cards={cards} notes={notes} onLogSet={logPlanned} />
+            <p className="mt-2 text-[11px] text-gray-500 dark:text-gray-400">Type what you did and tick the set. Anything extra goes in with + Set below.</p>
           </section>
         ) : (
           <Link to="/profile" className="block rounded-2xl border border-dashed border-gray-300 p-3 text-center text-sm font-medium text-orange-600 dark:border-gray-600 dark:text-orange-400">Set your exercise goals to get a weekly plan →</Link>
         ))}
 
-        <MuscleStrip week={week} filter={filter} onFilter={setFilter} />
+        {plan?.sessions.length
+          ? <MuscleProgress plan={plan} week={partsWeek} volumes={volumes} filter={filter} onFilter={setFilter} />
+          : <MuscleStrip week={week} filter={filter} onFilter={setFilter} />}
 
         <ExerciseFeed cards={cards} entries={exercises} filter={filter} onAddSet={addSet} onAdd={(c) => openSheet(c)} />
 

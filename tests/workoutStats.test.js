@@ -124,3 +124,74 @@ describe('workout cards', () => {
     expect(sessionName(cards('chest', 'shoulders')).subtitle).toBe('Chest · Shoulders')
   })
 })
+
+import { nextWorkingWeight } from '../src/utils/workoutStats.js'
+
+describe('progression from planned sets', () => {
+  const planned = [
+    { reps: 12, kg: 30, i: 0, n: 4 }, { reps: 10, kg: 35, i: 1, n: 4 }, { reps: 8, kg: 40, i: 2, n: 4 }, { reps: 6, kg: 45, i: 3, n: 4 },
+  ]
+  // one log per set, like tapping the tick on each row
+  const session = (date, sets, plan = planned) => sets.map((s, i) => lift('bench', date, [s], { planned: [plan[i]], createdAt: i }))
+
+  test('every planned set hit: the working weight goes up 2.5 kg', () => {
+    const hit = session('2026-11-20', [{ reps: 12, kg: 30 }, { reps: 10, kg: 35 }, { reps: 8, kg: 40 }, { reps: 6, kg: 45 }])
+    expect(nextWorkingWeight(hit, 'bench')).toEqual({ kg: 42.5, up: true, date: '2026-11-20' })
+  })
+
+  test('beating the target also counts; a miss keeps the weight', () => {
+    const better = session('2026-11-20', [{ reps: 12, kg: 30 }, { reps: 10, kg: 35 }, { reps: 9, kg: 40 }, { reps: 6, kg: 47.5 }])
+    expect(nextWorkingWeight(better, 'bench').up).toBe(true)
+    const miss = session('2026-11-20', [{ reps: 12, kg: 30 }, { reps: 10, kg: 35 }, { reps: 6, kg: 40 }, { reps: 6, kg: 45 }])
+    expect(nextWorkingWeight(miss, 'bench')).toEqual({ kg: 40, up: false, date: '2026-11-20' })
+  })
+
+  test('a half-done session, or no planned sets, gives nothing to go on', () => {
+    const half = session('2026-11-20', [{ reps: 12, kg: 30 }, { reps: 10, kg: 35 }])
+    expect(nextWorkingWeight(half, 'bench')).toBe(null)
+    expect(nextWorkingWeight([lift('bench', '2026-11-20', [{ reps: 10, kg: 40 }])], 'bench')).toBe(null)
+    expect(nextWorkingWeight([], 'bench')).toBe(null)
+  })
+
+  test('only the latest session counts, and the plan travels with the merged card', () => {
+    const old = session('2026-11-10', [{ reps: 12, kg: 30 }, { reps: 10, kg: 35 }, { reps: 8, kg: 40 }, { reps: 6, kg: 45 }])
+    const newer = session('2026-11-17', [{ reps: 12, kg: 32.5 }, { reps: 10, kg: 37.5 }, { reps: 5, kg: 42.5 }, { reps: 6, kg: 47.5 }], [
+      { reps: 12, kg: 32.5, i: 0, n: 4 }, { reps: 10, kg: 37.5, i: 1, n: 4 }, { reps: 8, kg: 42.5, i: 2, n: 4 }, { reps: 6, kg: 47.5, i: 3, n: 4 }])
+    expect(nextWorkingWeight([...old, ...newer], 'bench')).toEqual({ kg: 42.5, up: false, date: '2026-11-17' })
+    const card = groupLogs(newer)[0]
+    expect(card.sets).toHaveLength(4)
+    expect(card.planned.map((p) => p.kg)).toEqual([32.5, 37.5, 42.5, 47.5])
+  })
+})
+
+import { partWeek, partStatus } from '../src/utils/workoutStats.js'
+import { plannedVolume, buildPlan as buildPlanFor } from '../src/utils/gymPlan.js'
+
+describe('body parts this week', () => {
+  const wed = new Date(2026, 10, 25) // Wednesday; the week is Mon 23rd to Sun 29th
+  const chest = (date, sets) => lift('bench', date, sets, { category: 'chest' })
+
+  test('days, sets and volume per part, this week only', () => {
+    const e = [chest('2026-11-23', [{ reps: 10, kg: 40 }, { reps: 8, kg: 45 }]), chest('2026-11-25', [{ reps: 10, kg: 40 }]), chest('2026-11-20', [{ reps: 10, kg: 99 }])]
+    expect(partWeek(e, ['chest', 'back'], wed)).toEqual({ chest: { days: 2, sets: 3, volume: 1160 }, back: { days: 0, sets: 0, volume: 0 } })
+  })
+
+  test('status: done, on track, or behind by the share of the week gone', () => {
+    const wedPace = (3 / 7) * 8 // 3.4 sets expected of 8 by Wednesday
+    expect(partStatus({ doneSets: 8, plannedSets: 8 }, wed)).toEqual({ state: 'done', toGo: 0 })
+    expect(partStatus({ doneSets: 4, plannedSets: 8 }, wed).state).toBe('ontrack')
+    expect(partStatus({ doneSets: 1, plannedSets: 8 }, wed)).toEqual({ state: 'behind', toGo: 7 })
+    expect(wedPace).toBeGreaterThan(3)
+    expect(partStatus({ doneSets: 1, plannedSets: 8 }, new Date(2026, 10, 23)).state).toBe('ontrack') // Monday
+    expect(partStatus({ doneSets: 5, plannedSets: 8 }, new Date(2026, 10, 29)).state).toBe('behind') // Sunday
+    expect(partStatus({ doneSets: 0, plannedSets: 0 }, wed).state).toBe('none')
+  })
+
+  test('planned weekly volume from the plan', () => {
+    const parts = { chest: { days: 1, kg: 40 }, back: { days: 1, kg: '' }, shoulders: { days: 0 }, arms: { days: 0 }, legs: { days: 0 }, glutes: { days: 0 } }
+    const plan = buildPlanFor({ perWeek: 1, level: 'some', parts })
+    const v = plannedVolume(plan)
+    expect(v.chest).toBeGreaterThan(0)
+    expect(v.back).toBe(0) // no weight known
+  })
+})

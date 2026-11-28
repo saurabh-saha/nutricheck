@@ -155,3 +155,12 @@ export function buildPlan({ perWeek, level = "some", focus = "balanced", parts =
   out.forEach((s) => { if (seen[s.name] > 1) { idx[s.name] = (idx[s.name] || 0) + 1; s.name += ` ${String.fromCharCode(64 + idx[s.name])}`; } });
   return { sessions: out, weeklySets: total, days: placed, unused: N - out.length };
 }
+
+/** Planned total weight lifted (kg x reps over every set) per body part for the week. 0 where no weight is known. */
+export function plannedVolume(plan) {
+  const out = {};
+  (plan?.sessions || []).forEach((sess) => sess.exercises.forEach((e) => {
+    out[e.part] = (out[e.part] || 0) + e.setsDetail.reduce((t, x) => t + (x.kg || 0) * x.reps, 0);
+  }));
+  return Object.fromEntries(Object.entries(out).map(([k, v]) => [k, Math.round(v)]));
+}
