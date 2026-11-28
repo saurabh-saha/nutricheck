@@ -53,6 +53,7 @@ export default function GymPlanView({ plan, onPick, compact = false }) {
       {!compact && (
         <p className="text-xs text-gray-500 dark:text-gray-400">
           Weekly hard sets: {Object.entries(plan.weeklySets).map(([p, n]) => `${PART_LABEL[p]} ${n}`).join(" · ")}.
+          {Object.keys(plan.unmet || {}).length > 0 && ` A day holds at most 4 exercises, so ${Object.keys(plan.unmet).map((p) => PART_LABEL[p]).join(", ")} ${Object.keys(plan.unmet).length === 1 ? "got" : "got"} fewer days than you asked for. Add a training day or give another body part fewer days.`}
           {plan.unused > 0 && ` Your body-part days fit into ${plan.sessions.length} workouts, so ${plan.unused} of your training days ${plan.unused === 1 ? "isn't" : "aren't"} needed.`}
           {" "}Pyramids start a little under your weight and climb each set. Add 2.5 kg next time you finish every set with good form.
         </p>

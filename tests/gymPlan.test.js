@@ -1,5 +1,5 @@
 import { describe, test, expect } from 'vitest'
-import { suggestDays, weeklySets, buildPlan, pyramid, MAX_SETS, PARTS, UPPER, LOWER } from '../src/utils/gymPlan.js'
+import { suggestDays, weeklySets, buildPlan, pyramid, MAX_SETS, MAX_EXERCISES, PARTS, UPPER, LOWER } from '../src/utils/gymPlan.js'
 
 const parts = (days, kg = {}) => Object.fromEntries(PARTS.map((p) => [p, { days: days[p] ?? 0, kg: kg[p] ?? '' }]))
 
@@ -121,5 +121,31 @@ describe('gym plan', () => {
     expect(main.pyramid).toBe(true)
     expect(main.setsDetail.map((s) => s.kg)).toEqual([30, 35, 40, 45])
     rest.forEach((e) => { expect(e.pyramid).toBe(false); expect(new Set(e.setsDetail.map((x) => x.reps)).size).toBe(1) })
+  })
+
+  test('never more than 4 exercises in a day, whatever the setup', () => {
+    for (const perWeek of [1, 2, 3, 4, 5, 6, 7]) {
+      for (const level of ['new', 'some', 'regular']) {
+        for (const focus of ['balanced', 'upper', 'lower']) {
+          const days = suggestDays({ perWeek, focus })
+          const plan = buildPlan({ perWeek, level, focus, parts: parts(days, { chest: 40, legs: 100 }) })
+          plan.sessions.forEach((s) => {
+            expect(s.exercises.length).toBeLessThanOrEqual(MAX_EXERCISES)
+            expect(s.exercises.length).toBeGreaterThan(0)
+          })
+        }
+      }
+    }
+  })
+
+  test('a week too crowded for the cap gives fewer days, and says which parts', () => {
+    // every part twice in only two days would be 6 exercises a day
+    const plan = buildPlan({ perWeek: 2, parts: parts({ chest: 2, back: 2, shoulders: 2, arms: 2, legs: 2, glutes: 2 }) })
+    plan.sessions.forEach((s) => expect(s.exercises.length).toBeLessThanOrEqual(4))
+    expect(Object.keys(plan.unmet).length).toBeGreaterThan(0)
+    // but everyone still gets at least one day
+    PARTS.forEach((p) => expect(plan.days[p]).toBeGreaterThanOrEqual(1))
+    // and a roomy week has nothing unmet
+    expect(buildPlan({ perWeek: 4, parts: parts(suggestDays({ perWeek: 4 })) }).unmet).toEqual({})
   })
 })

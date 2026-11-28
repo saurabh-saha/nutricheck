@@ -70,23 +70,22 @@ export function weeklySets({ level = "some", focus = "balanced" }) {
   return Object.fromEntries(PARTS.map((p) => [p, focus === "balanced" ? base : emphasised.includes(p) ? base + 4 : Math.max(6, base - 3)]));
 }
 
-// Pick `f` of the `N` sessions for one body part: as far apart as possible, then with its own kind
-// (upper with upper, lower with lower, so days read as Upper / Lower), then the quietest ones.
-function pickDays(N, f, load, kind, kinds) {
+export const MAX_EXERCISES = 4; // per day: no more than four exercises, so a day never runs long
+
+// One more day for a body part: not one of its days already, a session with room (a day holds at most
+// MAX_EXERCISES body parts, one exercise each at minimum), as far from its other days as possible, then
+// with its own kind (upper with upper, lower with lower, so days read as Upper / Lower), then the quietest.
+function nextDay(N, have, count, kind, kinds) {
+  const other = kind === "upper" ? "lower" : "upper";
   let best = null;
-  const walk = (start, chosen) => {
-    if (chosen.length === f) {
-      const gaps = chosen.map((d, i) => (i === chosen.length - 1 ? chosen[0] + N - d : chosen[i + 1] - d));
-      const affinity = chosen.reduce((t, d) => t + (kinds[d][kind] || 0) - (kinds[d][kind === "upper" ? "lower" : "upper"] || 0), 0);
-      const score = [Math.min(...gaps), affinity, -chosen.reduce((t, d) => t + load[d], 0)];
-      const better = !best || score.some((v, i) => (best.score.slice(0, i).every((w, j) => w === score[j]) && v > best.score[i]));
-      if (better) best = { chosen: [...chosen], score };
-      return;
-    }
-    for (let d = start; d < N; d++) walk(d + 1, [...chosen, d]);
-  };
-  walk(0, []);
-  return best ? best.chosen : [];
+  for (let d = 0; d < N; d++) {
+    if (have.includes(d) || count[d] >= MAX_EXERCISES) continue;
+    const spacing = have.length ? Math.min(...have.map((h) => Math.min(Math.abs(h - d), N - Math.abs(h - d)))) : 99;
+    const score = [spacing, (kinds[d][kind] || 0) - (kinds[d][other] || 0), -count[d]];
+    const better = !best || score.some((v, i) => best.score.slice(0, i).every((w, j) => w === score[j]) && v > best.score[i]);
+    if (better) best = { d, score };
+  }
+  return best ? best.d : -1;
 }
 
 const nameSession = (parts) => {
@@ -103,55 +102,77 @@ const nameSession = (parts) => {
  * { perWeek, level, focus, parts: { chest: { days, kg }, ... } } -> the week:
  * { sessions: [{ name, parts, exercises: [{ id, name, part, sets, reps, kg, setsDetail: [{ reps, kg }], pyramid }] }], weeklySets: {part: n}, unused } or null.
  * `unused` = training days the body-part days did not need (the plan then has fewer sessions than perWeek).
+ * `unmet` = body parts that could not get all their days because a day holds at most MAX_EXERCISES exercises: { part: days short }.
  * `kg` is the weight you use now for the part's main lift (or empty); the rest follow from it.
  */
 export function buildPlan({ perWeek, level = "some", focus = "balanced", parts = {} }) {
   const N = clamp(Math.round(perWeek) || 0, 0, 7);
   if (!N) return null;
   const target = weeklySets({ level, focus });
+  const wanted = Object.fromEntries(PARTS.map((p) => [p, clamp(Math.round(Number(parts[p]?.days) || 0), 0, N)]));
   const sessions = Array.from({ length: N }, () => ({ parts: [] }));
-  const load = Array(N).fill(0);
+  const count = Array(N).fill(0);
   const kinds = Array.from({ length: N }, () => ({ upper: 0, lower: 0 }));
-  const placed = {};
-  [...PARTS].sort((a, b) => (Number(parts[b]?.days) || 0) - (Number(parts[a]?.days) || 0)).forEach((p) => {
-    const f = clamp(Math.round(Number(parts[p]?.days) || 0), 0, N);
-    if (!f) return;
-    const kind = LOWER.includes(p) ? "lower" : "upper";
-    pickDays(N, f, load, kind, kinds).forEach((d, k) => { sessions[d].parts.push({ part: p, k, f }); load[d] += 1; kinds[d][kind] += 1; });
-    placed[p] = f;
-  });
+  const placed = Object.fromEntries(PARTS.map((p) => [p, []]));
+  // Everyone gets a first day before anyone gets a second, so a crowded week shortchanges nobody.
+  const order = [...PARTS].sort((a, b) => wanted[b] - wanted[a]);
+  for (let round = 1; round <= N; round++) {
+    order.filter((p) => wanted[p] >= round).forEach((p) => {
+      const kind = LOWER.includes(p) ? "lower" : "upper";
+      const d = nextDay(N, placed[p], count, kind, kinds);
+      if (d < 0) return;
+      placed[p].push(d); count[d] += 1; kinds[d][kind] += 1;
+      sessions[d].parts.push({ part: p });
+    });
+  }
+  const days = Object.fromEntries(PARTS.filter((p) => placed[p].length).map((p) => [p, placed[p].length]));
+  const unmet = Object.fromEntries(PARTS.filter((p) => wanted[p] > placed[p].length).map((p) => [p, wanted[p] - placed[p].length]));
 
+  const seenCount = {};
   const total = {};
   // A training day nothing landed on isn't a workout: the plan is as long as the days that have work in them.
   const out = sessions.filter((s) => s.parts.length).map((s) => {
+    const inDay = PARTS.filter((p) => s.parts.some((x) => x.part === p));
+    const setsFor = Object.fromEntries(inDay.map((p) => [p, clamp(Math.round(target[p] / days[p]), 2, 8)]));
+    // One exercise per body part; spare room (up to MAX_EXERCISES) goes to whoever needs the most sets.
+    const n = Object.fromEntries(inDay.map((p) => [p, 1]));
+    for (let spare = MAX_EXERCISES - inDay.length; spare > 0; spare--) {
+      const need = inDay.filter((p) => setsFor[p] > MAX_SETS * n[p] && n[p] < 3).sort((a, b) => setsFor[b] / n[b] - setsFor[a] / n[a])[0];
+      if (!need) break;
+      n[need] += 1;
+    }
     const exercises = [];
-    PARTS.filter((p) => s.parts.some((x) => x.part === p)).forEach((p) => {
-      const { k, f } = s.parts.find((x) => x.part === p);
-      const sets = clamp(Math.round(target[p] / f), 2, 8);
-      // A day with four or more body parts keeps to one exercise each, so it stays a workout, not a marathon.
-      const n = s.parts.length >= 4 ? 1 : Math.min(3, Math.ceil(sets / MAX_SETS));
+    inDay.forEach((p) => {
+      const k = (seenCount[p] = (seenCount[p] ?? -1) + 1);
       const lib = LIB[p];
       const others = lib.rest.map((r, i) => lib.rest[(i + k) % lib.rest.length]); // rotate between sessions for variety
-      const chosen = [[lib.main, 1], ...others.slice(0, n - 1)];
+      const chosen = [[lib.main, 1], ...others.slice(0, n[p] - 1)];
       const kg = Number(parts[p]?.kg) > 0 ? Number(parts[p].kg) : null;
       chosen.forEach(([id, ratio], i) => {
         const ex = exerciseById(id);
-        const mine = Math.min(MAX_SETS, Math.floor(sets / chosen.length) + (i < sets % chosen.length ? 1 : 0));
+        const mine = Math.min(MAX_SETS, Math.floor(setsFor[p] / chosen.length) + (i < setsFor[p] % chosen.length ? 1 : 0));
         const working = ratio === 0 ? 0 : kg ? Math.max(2.5, round25(kg * ratio)) : null;
         // The main lift pyramids; the rest are straight sets at their own weight.
-        const detail = i === 0
-          ? pyramid(mine, working)
-          : Array.from({ length: mine }, () => ({ reps: 12, kg: working }));
+        const detail = i === 0 ? pyramid(mine, working) : Array.from({ length: mine }, () => ({ reps: 12, kg: working }));
         exercises.push({ id, name: ex?.name ?? id, part: p, sets: mine, reps: i === 0 ? 10 : 12, kg: working, setsDetail: detail, pyramid: i === 0 && mine > 1 });
         total[p] = (total[p] || 0) + mine;
       });
     });
-    return { name: nameSession(s.parts.map((x) => x.part)), parts: [...new Set(s.parts.map((x) => x.part))], exercises };
+    return { name: nameSession(inDay), parts: inDay, exercises };
   });
   // Same name twice (two "Lower body" days): A and B.
   const seen = {};
   out.forEach((s) => { seen[s.name] = (seen[s.name] || 0) + 1; });
   const idx = {};
   out.forEach((s) => { if (seen[s.name] > 1) { idx[s.name] = (idx[s.name] || 0) + 1; s.name += ` ${String.fromCharCode(64 + idx[s.name])}`; } });
-  return { sessions: out, weeklySets: total, days: placed, unused: N - out.length };
+  return { sessions: out, weeklySets: total, days, unmet, unused: N - out.length };
+}
+
+/** Planned total weight lifted (kg x reps over every set) per body part for the week. 0 where no weight is known. */
+export function plannedVolume(plan) {
+  const out = {};
+  (plan?.sessions || []).forEach((sess) => sess.exercises.forEach((e) => {
+    out[e.part] = (out[e.part] || 0) + e.setsDetail.reduce((t, x) => t + (x.kg || 0) * x.reps, 0);
+  }));
+  return Object.fromEntries(Object.entries(out).map(([k, v]) => [k, Math.round(v)]));
 }
