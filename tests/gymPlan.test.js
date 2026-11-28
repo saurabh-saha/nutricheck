@@ -57,7 +57,7 @@ describe('gym plan', () => {
   test('starting weights come from the main lift; bodyweight stays 0; unknown stays null', () => {
     const plan = buildPlan({ perWeek: 1, parts: parts({ chest: 1, legs: 1 }, { chest: 30 }), level: 'regular' })
     const ex = plan.sessions[0].exercises
-    const bench = ex.find((e) => e.id === 'bench')
+    const bench = ex.find((e) => e.id === 'chest-press')
     expect(bench.kg).toBe(30)
     expect(bench.reps).toBe(10)
     const withLegs = buildPlan({ perWeek: 1, level: 'regular', parts: parts({ legs: 1 }, { legs: 100 }) }).sessions[0].exercises
@@ -76,7 +76,7 @@ describe('gym plan', () => {
     expect(plan.weeklySets.chest).toBeLessThanOrEqual(12)
     plan.sessions.forEach((s) => {
       const chest = s.exercises.filter((e) => e.part === 'chest')
-      if (chest.length) expect(chest[0].id).toBe('bench')
+      if (chest.length) expect(chest[0].id).toBe('chest-press')
     })
   })
 

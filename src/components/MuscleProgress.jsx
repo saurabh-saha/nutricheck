@@ -12,12 +12,12 @@ const PILL = {
  * and whether you are behind. Tap one to show just that part below.
  *   plan: buildPlan(...)   week: partWeek(...)   volumes: plannedVolume(plan)
  */
-export default function MuscleProgress({ plan, week, volumes, filter, onFilter }) {
+export default function MuscleProgress({ plan, week, volumes, filter, onFilter, weekLabel = "" }) {
   const parts = Object.keys(plan.days).filter((p) => plan.days[p] > 0)
   return (
     <section aria-label="This week by body part" className="rounded-2xl border border-gray-200 bg-white p-3.5 dark:border-gray-700 dark:bg-gray-800">
       <div className="mb-2 flex items-center justify-between">
-        <h2 className="text-xs font-bold uppercase tracking-wider text-gray-600 dark:text-gray-300">This week by body part</h2>
+        <h2 className="text-xs font-bold uppercase tracking-wider text-gray-600 dark:text-gray-300">This week by body part{weekLabel ? ` · ${weekLabel}` : ""}</h2>
         {filter !== "all" && <button type="button" onClick={() => onFilter("all")} className="text-[11px] font-semibold text-blue-600 dark:text-blue-400">Show all</button>}
       </div>
       <ul className="space-y-2">

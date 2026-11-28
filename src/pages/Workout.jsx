@@ -41,46 +41,18 @@ export default function Workout() {
     return () => unsubscribe()
   }, [])
 
-  // The plan from the profile's goals. The weight of each body part's main lift moves up 2.5 kg once a
-  // finished planned session hit every set (only sessions before this day count, so a half-done one never shifts it).
-  const { plan, notes } = useMemo(() => {
-    if (!profile?.gym) return { plan: null, notes: {} }
-    const before = exercises.filter((e) => e.date < date)
-    const notes = {}
-    // A plan you edited yourself is used as written; every set of an exercise goes up 2.5 kg after a clean session of it.
-    if (profile.gym.plan?.sessions?.length) {
-      const own = hydratePlan(profile.gym.plan)
-      own.sessions.forEach((sess) => sess.exercises.forEach((e) => {
-        const r = lastPlannedResult(before, e.id)
-        if (!r) return
-        if (r.hit) {
-          e.setsDetail = e.setsDetail.map((x) => (x.kg > 0 ? { ...x, kg: x.kg + 2.5 } : x))
-          e.kg = e.setsDetail[0].kg
-          const top = Math.max(...e.setsDetail.map((x) => x.kg || 0))
-          notes[e.id] = { kg: top, up: true }
-        } else notes[e.id] = { kg: 0, up: false }
-      }))
-      return { plan: own, notes }
+  // The plan from the profile (as you edited it, or the suggestion): it feeds the week-by-body-part tracker.
+  // A two-week plan alternates its weeks, counting from the day it was made.
+  const { plan, weekLabel } = useMemo(() => {
+    if (!profile?.gym) return { plan: null, weekLabel: "" }
+    const own = profile.gym.plan
+    if (own?.sessions?.length) {
+      const weeks = planWeeks(own)
+      const i = weekIndexFor(own)
+      return { plan: hydratePlan({ sessions: weeks[i].sessions }), weekLabel: weeks.length > 1 ? `Week ${i + 1} of ${weeks.length}` : "" }
     }
-    const parts = Object.fromEntries(PARTS.map((p) => {
-      const mine = profile.gym.parts?.[p] || { days: 0, kg: "" }
-      const main = mainLiftOf(p)?.id
-      const next = main ? nextWorkingWeight(before, main) : null
-      if (next) notes[main] = next
-      return [p, next ? { ...mine, kg: next.kg } : mine]
-    }))
-    return { plan: buildPlan({ perWeek: profile.workoutsPerWeek, level: profile.gym.level, focus: profile.gym.focus, parts }), notes }
-  }, [profile, exercises, date])
-  const [pick, setPick] = useState(null)
-  // Today's workout: the one you've started, otherwise the next one not done this week.
-  const sessionIndex = useMemo(() => {
-    if (!plan?.sessions.length) return 0
-    if (pick !== null && pick < plan.sessions.length) return pick
-    const loggedIds = new Set(dayExercises.map((e) => e.exerciseId))
-    const overlap = plan.sessions.map((sess) => sess.exercises.filter((e) => loggedIds.has(e.id)).length)
-    if (Math.max(...overlap) > 0) return overlap.indexOf(Math.max(...overlap))
-    return workoutDaysInWeek(exercises.filter((e) => e.date !== getTodayDate())) % plan.sessions.length
-  }, [plan, pick, dayExercises, exercises])
+    return { plan: buildPlan({ perWeek: profile.workoutsPerWeek, level: profile.gym.level, focus: profile.gym.focus, parts: profile.gym.parts, style: profile.gym.style || "split" }), weekLabel: "" }
+  }, [profile])
   const partsWeek = useMemo(() => partWeek(exercises, GROUPS), [exercises])
   const volumes = useMemo(() => plannedVolume(plan), [plan])
 
@@ -172,7 +144,7 @@ export default function Workout() {
         ))}
 
         {plan?.sessions.length
-          ? <MuscleProgress plan={plan} week={partsWeek} volumes={volumes} filter={filter} onFilter={setFilter} />
+          ? <MuscleProgress plan={plan} week={partsWeek} volumes={volumes} filter={filter} onFilter={setFilter} weekLabel={weekLabel} />
           : <MuscleStrip week={week} filter={filter} onFilter={setFilter} />}
 
         <ExerciseFeed cards={cards} entries={exercises} filter={filter} onAddSet={addSet} onAdd={(c) => openSheet(c)} />

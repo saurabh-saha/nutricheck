@@ -67,6 +67,7 @@ export const EXERCISES = [
   reps("pushup-incline", "Incline push-ups", "chest", 3.5, 3),
   reps("pushup-decline", "Decline push-ups", "chest", 4.2, 3),
   reps("pushup-diamond", "Diamond push-ups", "chest", 4.0, 3, { reps: 10 }),
+  reps("chest-press", "Chest press", "chest", 4.5, 3.5, { reps: 10 }),
   reps("bench", "Bench press", "chest", 5.0, 4, { reps: 10 }),
   reps("bench-incline", "Incline dumbbell press", "chest", 5.0, 4, { reps: 10 }),
   reps("fly", "Dumbbell fly", "chest", 4.0, 4, { reps: 12 }),
@@ -87,6 +88,7 @@ export const EXERCISES = [
   reps("face-pull", "Face pulls", "back", 3.5, 3, { reps: 15 }),
 
   // ---- Shoulders ----
+  reps("shoulder-press", "Shoulder press", "shoulders", 4.5, 3.5, { reps: 10 }),
   reps("ohp", "Overhead press", "shoulders", 5.0, 3.5, { reps: 10 }),
   reps("lateral", "Lateral raise", "shoulders", 3.5, 3),
   reps("front-raise", "Front raise", "shoulders", 3.5, 3),
@@ -95,6 +97,7 @@ export const EXERCISES = [
   reps("shrug", "Shrugs", "shoulders", 3.5, 2.5, { reps: 15 }),
   reps("pike", "Pike push-ups", "shoulders", 4.2, 3.5, { reps: 10 }),
   reps("rear-delt", "Rear delt fly", "shoulders", 3.5, 3),
+  reps("reverse-pec", "Reverse pec deck", "shoulders", 3.5, 3, { reps: 12 }),
 
   // ---- Arms ----
   reps("curl", "Bicep curls", "arms", 3.5, 3),
@@ -124,6 +127,8 @@ export const EXERCISES = [
 
   // ---- Glutes ----
   reps("hip-thrust", "Hip thrust", "glutes", 4.5, 3.5, { reps: 12 }),
+  reps("hip-thrust-machine", "Hip thrust machine", "glutes", 4.5, 3.5, { reps: 12 }),
+  reps("leg-press-glute", "Leg press (glute focus)", "glutes", 5.0, 3.5, { reps: 12 }),
   reps("glute-bridge", "Glute bridge", "glutes", 3.5, 3, { reps: 15 }),
   reps("single-bridge", "Single-leg glute bridge", "glutes", 3.8, 3, { reps: 12 }),
   reps("hip-abduction", "Seated hip abduction", "glutes", 3.5, 3, { reps: 15 }),
