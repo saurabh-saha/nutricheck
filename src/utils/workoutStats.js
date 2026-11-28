@@ -33,6 +33,7 @@ const sum = (list, key) => list.reduce((t, e) => t + entryStats(e)[key], 0);
 export function dayTotals(entries) {
   return {
     sets: sum(entries, "sets"), reps: sum(entries, "reps"), volume: Math.round(sum(entries, "volume")),
+    bodyweightReps: entries.reduce((t, e) => t + (e.kind === "reps" ? setsOf(e.amount).filter((x) => x.kg === 0).reduce((r, x) => r + x.reps, 0) : 0), 0),
     exercises: entries.length, burned: Math.round(entries.reduce((t, e) => t + (Number(e.calories) || 0), 0)),
   };
 }
@@ -124,4 +125,113 @@ export function recordsBroken(entries, entry) {
     heaviest: mine.topKg > 0 && mine.topKg > Math.max(...before.map((s) => s.topKg)),
     e1rm: mine.e1rm > Math.max(...before.map((s) => s.e1rm)) + 0.01,
   };
+}
+
+// ---- The day as exercise cards, progress against last time, muscle sets, streak ----
+
+export const WEEKLY_SET_TARGET = 12; // sets per muscle per week; 10-20 is the usual range for growth
+
+/** Weighted sets show kg; sets with no weight show BW. */
+export function setsSummary(sets) {
+  if (!sets.length) return "";
+  const reps = sets.map((s) => s.reps).join(", ");
+  const kgs = [...new Set(sets.map((s) => s.kg))];
+  if (kgs.length === 1) return `${reps} × ${kgs[0] ? `${kgs[0]} kg` : "BW"}`;
+  return `${sets.map((s) => `${s.reps}×${s.kg || "BW"}`).join(", ")}${sets.some((s) => s.kg) ? " kg" : ""}`;
+}
+
+/**
+ * One card per exercise per day. Strength logs of the same exercise merge into one card
+ * (each + Set is its own log underneath); cardio stays one card per log.
+ * Card: { key, exerciseId, name, category, kind, date, sets, volume, ids, calories, entry }
+ */
+export function groupLogs(entries) {
+  const cards = [];
+  const byKey = {};
+  [...entries].sort((a, b) => (a.createdAt || 0) - (b.createdAt || 0)).forEach((e) => {
+    if (e.kind !== "reps") {
+      cards.push({ key: e.id, exerciseId: e.exerciseId, name: e.name, category: e.category, kind: e.kind, date: e.date, sets: [], volume: 0, ids: [e.id], calories: Number(e.calories) || 0, entry: e });
+      return;
+    }
+    const key = `${e.date}|${e.exerciseId}`;
+    let card = byKey[key];
+    if (!card) {
+      card = byKey[key] = { key, exerciseId: e.exerciseId, name: e.name, category: e.category, kind: "reps", date: e.date, sets: [], volume: 0, ids: [], calories: 0, entry: e };
+      cards.push(card);
+    }
+    const s = entryStats(e);
+    card.sets.push(...setsOf(e.amount).filter((x) => x.reps > 0));
+    card.volume += s.volume;
+    card.ids.push(e.id);
+    card.calories += Number(e.calories) || 0;
+  });
+  return cards.reverse(); // newest first
+}
+
+const maxKg = (sets) => sets.reduce((m, s) => Math.max(m, s.kg), 0);
+const totalReps = (sets) => sets.reduce((t, s) => t + s.reps, 0);
+
+/** What this card did the last time (an earlier day): { date, sets, volume } or null. */
+export function lastTime(allEntries, card) {
+  const prior = allEntries.filter((e) => e.exerciseId === card.exerciseId && e.kind === "reps" && e.date < card.date);
+  if (!prior.length) return null;
+  const date = prior.map((e) => e.date).sort().pop();
+  const [last] = groupLogs(prior.filter((e) => e.date === date));
+  return { date, sets: last.sets, volume: last.volume, allTimeKg: Math.max(...prior.map((e) => entryStats(e).topKg)) };
+}
+
+/** Badge for a strength card: a weight record, a beat of last time, a match, or just the set count. */
+export function progressFor(allEntries, card) {
+  const plain = { type: "standard", text: `${card.sets.length} ${card.sets.length === 1 ? "set" : "sets"} logged` };
+  if (card.kind !== "reps") return { type: "cardio", text: "" };
+  const last = lastTime(allEntries, card);
+  if (!last) return plain;
+  const kg = maxKg(card.sets);
+  if (kg > 0 && last.allTimeKg > 0 && kg > last.allTimeKg) return { type: "pr", text: `🏆 +${+(kg - last.allTimeKg).toFixed(1)} kg PR` };
+  const weighted = kg > 0 || maxKg(last.sets) > 0;
+  const now = weighted ? card.volume : totalReps(card.sets);
+  const then = weighted ? last.volume : totalReps(last.sets);
+  if (now > then) return { type: "beat", text: weighted ? `↑ +${Math.round(now - then).toLocaleString()} kg vs last` : `↑ +${now - then} reps vs last` };
+  if (now === then) return { type: "match", text: "Matched last time" };
+  return plain;
+}
+
+/** Last 7 days of sets per muscle group, and how long since it was trained. */
+export function muscleWeek(entries, groups, today = new Date()) {
+  const start = ymd(addDays(today, -6));
+  const todayStr = ymd(today);
+  return groups.map((g) => {
+    const mine = entries.filter((e) => e.category === g && e.kind === "reps");
+    const sets = mine.filter((e) => e.date >= start && e.date <= todayStr).reduce((t, e) => t + entryStats(e).sets, 0);
+    const lastDate = mine.map((e) => e.date).filter((d) => d <= todayStr).sort().pop();
+    const ago = lastDate ? Math.round((parseDate(todayStr) - parseDate(lastDate)) / 86400000) : null;
+    return { key: g, sets, lastLabel: ago === null ? "—" : ago === 0 ? "Today" : `${ago}d ago` };
+  });
+}
+
+/** Days in a row with exercise, counting back from today (or from yesterday while today is still empty). */
+export function dayStreak(entries, today = new Date()) {
+  const days = new Set(entries.map((e) => e.date));
+  let d = today;
+  if (!days.has(ymd(d))) d = addDays(d, -1);
+  let n = 0;
+  while (days.has(ymd(d))) { n += 1; d = addDays(d, -1); }
+  return n;
+}
+
+/** "Push Day", "Pull Day", "Leg Day"… from the muscle groups trained, with the groups as the subtitle. */
+export function sessionName(cards) {
+  const order = ["chest", "back", "shoulders", "arms", "legs", "other"];
+  const cats = [...new Set(cards.map((c) => c.category))].sort((a, b) => order.indexOf(a) - order.indexOf(b));
+  const labels = { chest: "Chest", back: "Back", shoulders: "Shoulders", arms: "Arms", legs: "Legs & glutes", other: "Cardio" };
+  const subtitle = cats.map((c) => labels[c] || c).join(" · ");
+  const set = new Set(cats.filter((c) => c !== "other"));
+  let title = "Workout";
+  if (!cats.length) title = "Rest day";
+  else if (!set.size) title = "Cardio day";
+  else if (set.has("legs") && set.size > 1 && (set.has("chest") || set.has("back"))) title = "Full body";
+  else if (set.size === 1 && set.has("legs")) title = "Leg day";
+  else if ([...set].every((c) => c === "back" || c === "arms") && set.has("back")) title = "Pull day";
+  else if ([...set].every((c) => ["chest", "shoulders", "arms"].includes(c))) title = "Push day";
+  return { title, subtitle };
 }

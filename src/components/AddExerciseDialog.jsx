@@ -98,6 +98,7 @@ export default function AddExerciseDialog({ open, onOpenChange, date = null, wei
   const exercise = picked ? exerciseById(picked) : null
   const kcal = exercise ? caloriesBurned(exercise, amount, weightKg) : 0
   const sets = exercise?.kind === "reps" ? setsOf(amount) : []
+  const liftVolume = Math.round(sets.reduce((t, x) => t + x.reps * x.kg, 0))
   const setSet = (i, p) => patch({ sets: sets.map((x, j) => (j === i ? { ...x, ...p } : x)) })
   const addSet = () => sets.length < 20 && patch({ sets: [...sets, { ...(sets[sets.length - 1] || { reps: 10, kg: 0 }) }] })
   const removeSet = (i) => sets.length > 1 && patch({ sets: sets.filter((_, j) => j !== i) })
@@ -115,7 +116,7 @@ export default function AddExerciseDialog({ open, onOpenChange, date = null, wei
       onAdded?.(saved)
       setSession((s) => [...s, { id: saved.id, text: `${exercise.name} ${describeAmount(exercise, amount)}`, kcal }])
       toast({
-        title: rec.heaviest ? "🏆 New personal best weight!" : rec.e1rm ? "🏆 New personal best!" : `🔥 ${kcal} kcal burned`,
+        title: rec.heaviest ? "🏆 New personal best weight!" : rec.e1rm ? "🏆 New personal best!" : exercise.kind === "reps" ? "✅ Logged" : `🔥 ${kcal} kcal burned`,
         description: `${exercise.name} · ${describeAmount(exercise, amount)}`,
       })
       setPicked(null)
@@ -252,7 +253,9 @@ export default function AddExerciseDialog({ open, onOpenChange, date = null, wei
 
             <button type="button" onClick={handleAdd} disabled={!kcal || saving}
               className="flex w-full items-center justify-center gap-1.5 rounded-2xl bg-orange-500 px-4 py-3.5 text-base font-semibold text-white active:scale-[0.98] disabled:opacity-50">
-              <Plus size={18} /> Add · {kcal} kcal burned
+              <Plus size={18} /> {exercise.kind === "reps"
+                ? `Log ${sets.length} ${sets.length === 1 ? "set" : "sets"} · ${liftVolume > 0 ? `${liftVolume.toLocaleString()} kg` : `${sets.reduce((t, x) => t + x.reps, 0)} reps`}`
+                : `Add · ${kcal} kcal burned`}
             </button>
           </>
         )}
