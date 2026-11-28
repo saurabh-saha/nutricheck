@@ -3,6 +3,13 @@ import react from '@vitejs/plugin-react'
 import { VitePWA } from 'vite-plugin-pwa'
 
 export default defineConfig({
+  // `npm run dev` has no Netlify functions, so the AI would always fail locally. Send those requests to the QA site
+  // (the server already allows localhost origins).
+  server: {
+    proxy: {
+      '/.netlify/functions': { target: 'https://qa--nutrichecks.netlify.app', changeOrigin: true, secure: true },
+    },
+  },
   plugins: [
     react(),
     VitePWA({

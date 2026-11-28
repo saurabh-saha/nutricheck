@@ -5,8 +5,10 @@ import Layout from "../components/Layout"
 import DateChip from "../components/DateChip"
 import BalanceCard from "../components/BalanceCard"
 import { KpiStrip, MuscleStrip, ExerciseFeed } from "../components/WorkoutToday"
+import MuscleProgress from "../components/MuscleProgress"
 import { WorkoutWeekChart, ExerciseProgress } from "../components/WorkoutInsights"
 import AddExerciseDialog from "../components/AddExerciseDialog"
+import { Link } from "react-router-dom"
 import { toast } from "../hooks/use-toast"
 import { useIntake } from "../context/ProfileContext"
 import { auth } from "../utils/firebaseConfig"
@@ -14,7 +16,8 @@ import { getTodayDate, refreshTrackerState, getDefaultIntake } from "../utils/nu
 import { useExerciseDay } from "../utils/useExerciseDay"
 import { logExercise } from "../utils/exerciseTracker"
 import { caloriesBurned, exerciseById } from "../utils/exercises"
-import { dayTotals, groupLogs, muscleWeek, dayStreak, sessionName, recordsBroken } from "../utils/workoutStats"
+import { buildPlan, hydratePlan, plannedVolume, planWeeks, weekIndexFor, PARTS } from "../utils/gymPlan"
+import { dayTotals, groupLogs, muscleWeek, partWeek, deriveBaseWeights, dayStreak, sessionName, recordsBroken } from "../utils/workoutStats"
 
 const GROUPS = ["chest", "back", "shoulders", "arms", "legs", "glutes"]
 
@@ -28,7 +31,7 @@ export default function Workout() {
   const [filter, setFilter] = useState("all")
   const { recommendedIntake } = useIntake()
   const intake = recommendedIntake || getDefaultIntake()
-  const { exercises, dayExercises, balance, weightKg, added, remove } = useExerciseDay({ date, history, intake })
+  const { profile, exercises, dayExercises, balance, weightKg, added } = useExerciseDay({ date, history, intake })
 
   useEffect(() => {
     const unsubscribe = onAuthStateChanged(auth, () => {
@@ -36,6 +39,23 @@ export default function Workout() {
     })
     return () => unsubscribe()
   }, [])
+
+  // The plan from the profile (as you edited it, or the suggestion): it feeds the week-by-body-part tracker.
+  // A two-week plan alternates its weeks, counting from the day it was made.
+  const { plan, weekLabel } = useMemo(() => {
+    if (!profile?.gym) return { plan: null, weekLabel: "" }
+    const own = profile.gym.plan
+    if (own?.sessions?.length) {
+      const weeks = planWeeks(own)
+      const i = weekIndexFor(own)
+      return { plan: hydratePlan({ sessions: weeks[i].sessions }), weekLabel: weeks.length > 1 ? `Week ${i + 1} of ${weeks.length}` : "" }
+    }
+    // No saved plan: the standard split, at the weights from the log.
+    const kg = deriveBaseWeights(exercises)
+    return { plan: buildPlan({ perWeek: profile.workoutsPerWeek, style: "split", parts: Object.fromEntries(PARTS.map((p) => [p, { days: 1, kg: kg[p] }])) }), weekLabel: "" }
+  }, [profile, exercises])
+  const partsWeek = useMemo(() => partWeek(exercises, GROUPS), [exercises])
+  const volumes = useMemo(() => plannedVolume(plan), [plan])
 
   const isToday = date === getTodayDate()
   const cards = useMemo(() => groupLogs(dayExercises), [dayExercises])
@@ -70,8 +90,6 @@ export default function Workout() {
     }
   }
 
-  const removeCard = (card) => card.ids.forEach((id) => remove(id))
-
   return (
     <Layout>
       <div className="space-y-4 pb-28">
@@ -83,10 +101,6 @@ export default function Workout() {
             </div>
             <p className="text-xs text-gray-500 dark:text-gray-400">{session.subtitle || (isToday ? "Chest · Back · Shoulders · Arms · Legs" : "Nothing logged")}</p>
           </div>
-          <button type="button" onClick={() => openSheet()}
-            className="flex shrink-0 items-center gap-1.5 rounded-full bg-orange-500 px-3.5 py-2.5 text-sm font-semibold text-white shadow-lg shadow-orange-500/25 active:scale-95">
-            <Plus size={16} /> Add exercise
-          </button>
         </div>
 
         <DateChip value={date} onChange={setDate} />
@@ -95,15 +109,23 @@ export default function Workout() {
 
         <BalanceCard balance={balance} onPickWay={(w) => openSheet(null, { exerciseId: w.exercise.id, minutes: w.minutes, intensity: w.intensity })} />
 
-        <MuscleStrip week={week} filter={filter} onFilter={setFilter} />
+        {plan?.sessions.length
+          ? <MuscleProgress plan={plan} week={partsWeek} volumes={volumes} filter={filter} onFilter={setFilter} weekLabel={weekLabel} />
+          : <MuscleStrip week={week} filter={filter} onFilter={setFilter} />}
 
-        <ExerciseFeed cards={cards} entries={exercises} filter={filter} onAddSet={addSet} onRemove={removeCard} onAdd={(c) => openSheet(c)} />
+        <ExerciseFeed cards={cards} entries={exercises} filter={filter} onAddSet={addSet} onAdd={(c) => openSheet(c)} />
 
         <WorkoutWeekChart entries={exercises} selectedDate={date} onSelectDate={setDate} />
 
         <ExerciseProgress entries={exercises} />
 
       </div>
+
+      {/* One clear way to log exercise, clear of the phone's bottom edge (same place as Add food on Track) */}
+      <button type="button" onClick={() => openSheet()}
+        className="fixed bottom-[calc(1.5rem+env(safe-area-inset-bottom))] right-4 z-30 flex items-center gap-2 rounded-full bg-orange-500 py-3.5 pl-4 pr-5 text-base font-semibold text-white shadow-xl shadow-orange-500/30 active:scale-95 sm:right-8">
+        <Plus size={20} /> Add exercise
+      </button>
 
       <AddExerciseDialog
         open={open}

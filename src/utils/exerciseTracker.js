@@ -3,7 +3,7 @@
 // - Logged in: Firestore users/{uid}/exercises.
 // - Guest: localStorage on this device, copied to the account on login
 //   (same ids, so retrying is safe).
-import { getFirestore, collection, addDoc, getDocs, doc, setDoc, deleteDoc } from "firebase/firestore";
+import { getFirestore, collection, addDoc, getDocs, doc, setDoc, updateDoc, deleteDoc } from "firebase/firestore";
 import { getAuth } from "firebase/auth";
 import { getTodayDate } from "./nutritionTracker";
 import { track } from "./track";
@@ -80,4 +80,14 @@ export async function deleteExercise(id) {
     return;
   }
   writeGuest(readGuest().filter((e) => e.id !== id));
+}
+
+/** Change a logged exercise (its amount, calories or date). */
+export async function updateExercise(id, changes) {
+  const user = auth.currentUser;
+  if (user) {
+    await updateDoc(doc(db, "users", user.uid, "exercises", id), changes);
+    return;
+  }
+  writeGuest(readGuest().map((e) => (e.id === id ? { ...e, ...changes } : e)));
 }

@@ -7,6 +7,9 @@ import { checkOrigin, verifyFirebaseUser, consumeQuota, readCache, writeCache, c
 import { generate, hasAI } from '../lib/ai.mjs';
 import { mealIdeas, missFixes, fixesRequest } from '../lib/advice.mjs';
 import { sanitizeAiExercise } from '../../src/utils/customExercise.js';
+import { sanitizeAiPlan, AI_MAX_EXERCISES, AI_MAX_SETS } from '../../src/utils/aiPlan.js';
+import { EXERCISES } from '../../src/utils/exercises.js';
+import { PARTS, PART_LABEL } from '../../src/utils/gymPlan.js';
 
 const MAX_IMAGES = 3;
 const MAX_ITEMS = 8; // foods in one search; longer lists are the AI guessing
@@ -93,6 +96,32 @@ Output: strictly one JSON object, no extra text.
 Matched: {"match": "<id from the list>"}
 New: {"match": null, "name": "Cable lateral raise", "category": "shoulders", "kind": "reps", "met": 3.5, "secPerRep": 3}`;
 
+// A gym plan for one week from the person's goal, level, days, weights and current plan.
+const GYM_LIFTS = EXERCISES.filter((e) => e.kind === 'reps' && PARTS.includes(e.category));
+const planPrompt = (r) => `
+You are a strength coach writing ONE week of a gym plan for an app. Be practical and conservative.
+
+The person
+- Goal in their words: ${r.motive || 'not given'}
+- Experience: ${{ new: 'just starting (under 3 months of lifting)', some: 'some months (3 to 12 months)', regular: 'a regular lifter (a year or more)' }[r.level]}. Focus: ${{ balanced: 'balanced', upper: 'grow the upper body', lower: 'grow the lower body' }[r.focus]}. Training days a week: ${r.perWeek}.
+- Weight (kg) they lift now for about 10 reps of each body part's main lift, taken from their own workout log (not given means they have no history yet):
+${PARTS.map((p) => `  ${PART_LABEL[p]}: ${r.parts[p].kg ? r.parts[p].kg + ' kg' : 'not given'}`).join('\n')}
+${r.current.length ? `- Their current plan (reps x kg per set):\n${r.current.map((d) => `  ${d.name}: ${d.exercises.map((e) => `${e.id} ${e.sets.map((x) => x.join('x')).join(',')}`).join('; ')}`).join('\n')}` : '- They have no plan yet.'}
+${r.weekNo === 2 ? '\nThis is WEEK 2. Week 1 is the current plan above. Progress it: add about 2.5 kg to the main lifts or one rep per set, and swap one or two accessory exercises for variety. Keep the same days.' : ''}
+
+Rules
+- Use ONLY these exercise ids (id: name, body part):
+${GYM_LIFTS.map((e) => `${e.id}: ${e.name}, ${e.category}`).join('\n')}
+- At most ${AI_MAX_EXERCISES} exercises a day and at most ${AI_MAX_SETS} sets of any exercise. Exactly ${r.perWeek} days unless fewer are needed.
+- Default layout is a body-part split, one day each when there are four days: Chest & arms (chest press, dumbbell fly, incline dumbbell press, hammer curls, bicep curls, tricep pushdown); Back & shoulders (lat pulldown, seated cable row, one-arm dumbbell row, shoulder press, reverse pec deck, lateral raise); Legs (leg press, squats, leg curl, leg extension, lunges, calf raises); Glutes (seated hip abduction, hip thrust machine, leg press (glute focus), back extension, face pulls). With three days fold legs and glutes together; with two days do upper and lower body; with one day do full body.
+- Bend the default to their focus: to grow the upper body give the upper-body days more volume and keep the lower body lighter, and the other way round for the lower body. Balanced follows the default.
+- The first big lift of each body part is a pyramid: about 25% under their weight on the first set, climbing each set while reps fall (for example 12, 10, 8, 6 reps at 30, 35, 40, 45 kg for someone on 40 kg). Other exercises are straight sets of 10-15 with a sensible lighter weight. Bodyweight moves have kg 0. If no weight is known use null.
+- Give the plan a short name for each day (like "Chest & arms").
+- note: one or two plain sentences on why the plan fits their goal.
+
+Output strictly one JSON object, no extra text:
+{"note": "...", "perWeek": ${r.perWeek}, "parts": {"chest": {"days": 1}, "back": {"days": 1}, "shoulders": {"days": 1}, "arms": {"days": 1}, "legs": {"days": 1}, "glutes": {"days": 1}}, "sessions": [{"name": "Chest & arms", "exercises": [{"id": "chest-press", "sets": [[12, 30], [10, 35], [8, 40], [6, 45]]}]}]}`;
+
 const nutritionPrompt = (serving) => `
 Give a nutrition breakdown for the following serving: "${serving}".
 Return strictly this JSON format:
@@ -130,6 +159,48 @@ export default async (req, context) => {
     const { result, cached, blocked } = await (kind === 'ideas' ? mealIdeas : missFixes)(body, { beforeAI });
     if (blocked) return json(429, { error: blocked });
     return result ? json(200, { result, ...(cached ? { cached } : {}) }) : json(502, { error: 'AI service unavailable, please try again' });
+  }
+  if (kind === 'plan') {
+    // Inputs are re-read and clamped here, so the prompt only ever holds short, plain values.
+    const num = (v, lo, hi, d) => (Number.isFinite(Number(v)) ? Math.min(hi, Math.max(lo, Number(v))) : d);
+    const req = {
+      motive: clean(body?.motive, 280),
+      level: ['new', 'some', 'regular'].includes(body?.level) ? body.level : 'some',
+      focus: ['balanced', 'upper', 'lower'].includes(body?.focus) ? body.focus : 'balanced',
+      perWeek: Math.round(num(body?.perWeek, 1, 7, 3)),
+      weekNo: body?.weekNo === 2 ? 2 : 1,
+      parts: Object.fromEntries(PARTS.map((p) => [p, {
+        days: Math.round(num(body?.parts?.[p]?.days, 0, 4, 0)),
+        kg: num(body?.parts?.[p]?.kg, 0, 300, 0) || null,
+      }])),
+      current: (Array.isArray(body?.current) ? body.current : []).slice(0, 7).map((d) => ({
+        name: clean(d?.name, 40) || 'Day',
+        exercises: (Array.isArray(d?.exercises) ? d.exercises : []).slice(0, 8).map((e) => ({
+          id: clean(e?.id, 40),
+          sets: (Array.isArray(e?.sets) ? e.sets : []).slice(0, 6).map((x) => {
+            const reps = Array.isArray(x) ? x[0] : x?.reps;
+            const kg = Array.isArray(x) ? x[1] : x?.kg;
+            return [Math.round(num(reps, 1, 30, 10)), kg == null ? 0 : num(kg, 0, 300, 0)];
+          }),
+        })).filter((e) => e.id),
+      })),
+    };
+    const ids = GYM_LIFTS.map((e) => e.id);
+    const key = ['v1', 'plan', JSON.stringify(req)];
+    try {
+      const cached = await readCache(key);
+      const hit = cached && sanitizeAiPlan(cached, ids);
+      if (hit) return json(200, { result: hit, cached: true });
+    } catch (err) {
+      console.warn('Cache read failed:', err.message);
+    }
+    const blocked = await beforeAI();
+    if (blocked) return json(429, { error: blocked });
+    const parsed = await generate({ parts: [{ text: planPrompt(req) }], parse: extractJsonFromText, label: 'plan', budgetMs: 9500 });
+    const result = parsed && sanitizeAiPlan(parsed, ids);
+    if (!result) return json(502, { error: 'AI service unavailable, please try again' });
+    await writeCache(key, parsed).catch((err) => console.warn('Cache write failed:', err.message));
+    return json(200, { result });
   }
   if (kind === 'exercise') {
     const text = clean(body?.text, 80);
