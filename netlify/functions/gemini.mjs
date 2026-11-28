@@ -6,6 +6,7 @@ import { describeServing, cleanPortionData } from '../../src/utils/units.js';
 import { checkOrigin, verifyFirebaseUser, consumeQuota, readCache, writeCache, catalogPut } from '../lib/guard.mjs';
 import { generate, hasAI } from '../lib/ai.mjs';
 import { mealIdeas, missFixes, fixesRequest } from '../lib/advice.mjs';
+import { sanitizeAiExercise } from '../../src/utils/customExercise.js';
 
 const MAX_IMAGES = 3;
 const MAX_ITEMS = 8; // foods in one search; longer lists are the AI guessing
@@ -74,6 +75,24 @@ ${jsonTemplate}
 
 Output: strictly a JSON array, one object per food, at most ${MAX_ITEMS}. All nutrition values must be integers. Use kcal for calories and grams (g) for everything else. JSON only, no extra text.`;
 
+// Is a typed exercise one the app has, or a new one? And which muscle group does it work?
+const exercisePrompt = (text, known) => `
+A gym app user typed an exercise name: "${text}".
+
+Exercises the app already has (id: name):
+${known.map((k) => `${k.id}: ${k.name}`).join('\n')}
+
+1. If the typed name is the SAME exercise as one in the list (a synonym, a different wording, or a spelling mistake), answer with that id.
+2. Otherwise it is a new exercise: give a clean name and classify it.
+   - category: one of chest, back, shoulders, arms, legs, glutes, other (other = cardio, sports, core, stretching, anything that is not one of the first six)
+   - kind: "reps" for lifting or bodyweight moves counted in sets and reps, "time" for anything counted in minutes
+   - for "reps": met = a number 2.5-8 (effort of the move), secPerRep = seconds per repetition, 1.5-5
+   - for "time": met = [light, moderate, hard], three increasing numbers
+
+Output: strictly one JSON object, no extra text.
+Matched: {"match": "<id from the list>"}
+New: {"match": null, "name": "Cable lateral raise", "category": "shoulders", "kind": "reps", "met": 3.5, "secPerRep": 3}`;
+
 const nutritionPrompt = (serving) => `
 Give a nutrition breakdown for the following serving: "${serving}".
 Return strictly this JSON format:
@@ -111,6 +130,28 @@ export default async (req, context) => {
     const { result, cached, blocked } = await (kind === 'ideas' ? mealIdeas : missFixes)(body, { beforeAI });
     if (blocked) return json(429, { error: blocked });
     return result ? json(200, { result, ...(cached ? { cached } : {}) }) : json(502, { error: 'AI service unavailable, please try again' });
+  }
+  if (kind === 'exercise') {
+    const text = clean(body?.text, 80);
+    if (text.length < 2) return json(400, { error: 'Provide an exercise name' });
+    const known = (Array.isArray(body?.known) ? body.known : []).slice(0, 200)
+      .map((k) => ({ id: clean(k?.id, 40), name: clean(k?.name, 60) })).filter((k) => k.id && k.name);
+    const key = ['v1', 'exercise', text.toLowerCase()];
+    const ids = known.map((k) => k.id);
+    try {
+      const cached = await readCache(key);
+      const hit = cached && sanitizeAiExercise(cached, ids);
+      if (hit) return json(200, { result: hit, cached: true });
+    } catch (err) {
+      console.warn('Cache read failed:', err.message);
+    }
+    const blocked = await beforeAI();
+    if (blocked) return json(429, { error: blocked });
+    const parsed = await generate({ parts: [{ text: exercisePrompt(text, known) }], parse: extractJsonFromText, label: 'exercise' });
+    const result = parsed && sanitizeAiExercise(parsed, ids);
+    if (!result) return json(502, { error: 'AI service unavailable, please try again' });
+    await writeCache(key, parsed).catch((err) => console.warn('Cache write failed:', err.message));
+    return json(200, { result });
   }
   // Up to 3 photos of the same meal; `image` is the older single-photo field.
   const images = (Array.isArray(body?.images) ? body.images : body?.image ? [body.image] : []).filter(Boolean);

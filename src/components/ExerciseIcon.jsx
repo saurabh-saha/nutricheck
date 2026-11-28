@@ -5,6 +5,12 @@ import {
 } from "lucide-react"
 
 // First matching rule wins; otherwise the body part's icon.
+// Images dropped into src/assets/exercise-icons/ (named <exercise id>.svg|png|webp|jpg) are used automatically.
+const IMAGES = Object.fromEntries(
+  Object.entries(import.meta.glob("../assets/exercise-icons/*.{svg,png,webp,jpg,jpeg}", { eager: true, query: "?url", import: "default" }))
+    .map(([path, url]) => [path.split("/").pop().replace(/\.[^.]+$/, ""), url]),
+)
+
 const BY_ID = [
   [/^(walk|dog-walk|shopping)/, Footprints],
   [/^(run|high-knees)/, Rabbit],
@@ -52,6 +58,14 @@ const iconFor = (id = "", category = "other") =>
 
 /** A small coloured tile with the exercise's icon; the colour is its body part. */
 export default function ExerciseIcon({ id, category, size = 40, className = "" }) {
+  const img = IMAGES[id]
+  if (img) {
+    return (
+      <span aria-hidden className={`grid shrink-0 place-items-center overflow-hidden rounded-xl bg-white ring-1 ring-gray-200 dark:ring-gray-700 ${className}`} style={{ width: size, height: size }}>
+        <img src={img} alt="" loading="lazy" className="h-full w-full object-contain p-0.5" />
+      </span>
+    )
+  }
   const Icon = iconFor(id, category)
   return (
     <span aria-hidden className={`grid shrink-0 place-items-center rounded-xl ${TONE[category] ?? TONE.other} ${className}`} style={{ width: size, height: size }}>

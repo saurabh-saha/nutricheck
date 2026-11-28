@@ -196,7 +196,11 @@ export const EXERCISES = [
   time("shopping", "Walking around shopping", "other", [2.3, 2.8, 3.5], { minutes: 45 }),
 ];
 
-export const exerciseById = (id) => EXERCISES.find((e) => e.id === id) || null;
+// Exercises the user added by name (see customExercise.js). Looked up like built-in ones.
+const custom = new Map();
+export const registerExercise = (exercise) => { if (exercise?.id) custom.set(exercise.id, exercise); };
+export const customExercises = () => [...custom.values()];
+export const exerciseById = (id) => EXERCISES.find((e) => e.id === id) || custom.get(id) || null;
 export const categoryLabel = (key) => CATEGORIES.find((c) => c.key === key)?.label ?? key;
 
 const num = (v) => (Number.isFinite(Number(v)) && Number(v) > 0 ? Number(v) : 0);
