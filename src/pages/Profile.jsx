@@ -414,6 +414,13 @@ export default function Profile() {
                 </>
               ) : planPreview ? (
                 <>
+                  {planPreview.unused > 0 && (
+                    <div className="mb-3 rounded-2xl bg-amber-50 p-3 text-sm text-amber-900 dark:bg-amber-900/20 dark:text-amber-100">
+                      <p>You chose {workouts} workouts a week, but with one day for each body part everything fits into {planPreview.sessions.length}. To get {workouts} workouts, give some body parts more days.</p>
+                      <button type="button" onClick={() => { const d = suggestDays({ perWeek: workouts, focus: gymFocus }); edit(setParts)((cur) => Object.fromEntries(PARTS.map((k) => [k, { ...cur[k], days: d[k] }]))); }}
+                        className="mt-1.5 text-xs font-semibold underline">Suggest days for me</button>
+                    </div>
+                  )}
                   <GymPlanView plan={planPreview} />
                   <button type="button" onClick={() => edit(setCustomPlan)(dehydratePlan(planPreview))}
                     className="mt-3 flex w-full items-center justify-center gap-1.5 rounded-2xl border border-orange-300 py-2.5 text-sm font-semibold text-orange-700 dark:border-orange-700 dark:text-orange-300">Edit this plan: days, exercises, sets</button>
