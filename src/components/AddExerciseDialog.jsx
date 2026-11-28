@@ -6,6 +6,7 @@ import { toast } from "../hooks/use-toast"
 import { fuzzyFilter } from "../utils/fuzzy"
 import { logExercise } from "../utils/exerciseTracker"
 import { getTodayDate } from "../utils/nutritionTracker"
+import { lastSession, recordsBroken, parseDate } from "../utils/workoutStats"
 import {
   CATEGORIES, EXERCISES, INTENSITIES, DEFAULT_WEIGHT_KG,
   exerciseById, categoryLabel, caloriesBurned, describeAmount, setsOf,
@@ -52,19 +53,21 @@ function Stepper({ label, value, onChange, step = 1, min = 1, max = 99999, suffi
  * a whole workout goes in one visit.
  * prefill: { exerciseId, minutes?, intensity?, nonce } (a suggestion that was tapped)
  */
-export default function AddExerciseDialog({ open, onOpenChange, date = null, weightKg = DEFAULT_WEIGHT_KG, prefill = null, onAdded }) {
+export default function AddExerciseDialog({ open, onOpenChange, date = null, weightKg = DEFAULT_WEIGHT_KG, prefill = null, category: startCategory = null, entries = [], onAdded }) {
   const [selectedDate, setSelectedDate] = useState(getTodayDate())
   const [category, setCategory] = useState("all")
   const [query, setQuery] = useState("")
   const [picked, setPicked] = useState(null) // exercise id
   const [amount, setAmount] = useState({})
   const [saving, setSaving] = useState(false)
+  const [lastTime, setLastTime] = useState(null) // the previous log of the picked exercise
   const [session, setSession] = useState([]) // what went in during this visit
 
   useEffect(() => {
     if (!open) return
     setSelectedDate(date || getTodayDate())
     setSession([])
+    setCategory(startCategory || "all")
     if (!prefill) { setPicked(null); setQuery("") }
   }, [open]) // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -74,7 +77,10 @@ export default function AddExerciseDialog({ open, onOpenChange, date = null, wei
     setPicked(id)
     const base = { ...(ex.kind === "time" ? { intensity: "moderate" } : {}), ...ex.defaults, ...overrides }
     // Strength: one row per set, each with its own reps and weight (0 kg = bodyweight).
-    if (ex.kind === "reps") base.sets = setsOf({ sets: base.sets, reps: base.reps }).map((x) => ({ ...x, kg: 0 }))
+    // Start from last time, so beating it is one tap: same sets, same weights.
+    const last = ex.kind === "reps" ? lastSession(entries, id) : null
+    setLastTime(last)
+    if (ex.kind === "reps") base.sets = last ? setsOf(last.amount) : setsOf({ sets: base.sets, reps: base.reps }).map((x) => ({ ...x, kg: 0 }))
     delete base.reps
     setAmount(base)
   }
@@ -105,9 +111,13 @@ export default function AddExerciseDialog({ open, onOpenChange, date = null, wei
         exerciseId: exercise.id, name: exercise.name, category: exercise.category,
         kind: exercise.kind, amount, calories: kcal, date: selectedDate,
       })
+      const rec = recordsBroken(entries, saved)
       onAdded?.(saved)
       setSession((s) => [...s, { id: saved.id, text: `${exercise.name} ${describeAmount(exercise, amount)}`, kcal }])
-      toast({ title: `🔥 ${kcal} kcal burned`, description: `${exercise.name} · ${describeAmount(exercise, amount)}` })
+      toast({
+        title: rec.heaviest ? "🏆 New personal best weight!" : rec.e1rm ? "🏆 New personal best!" : `🔥 ${kcal} kcal burned`,
+        description: `${exercise.name} · ${describeAmount(exercise, amount)}`,
+      })
       setPicked(null)
       setQuery("")
     } catch (err) {
@@ -186,6 +196,11 @@ export default function AddExerciseDialog({ open, onOpenChange, date = null, wei
               <p className="text-sm text-gray-500">{categoryLabel(exercise.category)}</p>
             </div>
 
+            {exercise.kind === "reps" && lastTime && (
+              <p className="rounded-xl bg-blue-50 px-3 py-2 text-xs text-blue-900 dark:bg-blue-900/30 dark:text-blue-100">
+                Last time ({parseDate(lastTime.date).toLocaleDateString(undefined, { day: "numeric", month: "short" })}): {describeAmount(exercise, lastTime.amount)}. Filled in below: beat it.
+              </p>
+            )}
             {exercise.kind === "reps" && (
               <div className="rounded-2xl bg-gray-100 p-3 dark:bg-gray-800">
                 <div className="mb-1 grid grid-cols-[2rem_1fr_1fr_2rem] items-center gap-2 px-1 text-xs text-gray-500">
