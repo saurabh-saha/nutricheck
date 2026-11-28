@@ -3,6 +3,7 @@ import { onAuthStateChanged } from 'firebase/auth'
 import Layout from '../components/Layout'
 import { cleanDishLabel } from '../utils/units'
 import { handleAddEntry, getTodayDate, defaultMealForNow, getRecentDishes, refreshTrackerState, computeSummary, getDefaultIntake, streakOf } from '../utils/nutritionTracker'
+import { useExerciseDay } from '../utils/useExerciseDay'
 import { getFavorites, addFavorite, removeFavorite } from '../utils/favorites'
 import { useIntake } from '../context/ProfileContext'
 import { toast } from '../hooks/use-toast'
@@ -10,6 +11,8 @@ import { landingSearchFrom } from '../utils/landingSearch'
 import DishInput from '../components/DishInput'
 import DateChip from '../components/DateChip'
 import DayCard from '../components/DayCard'
+import { Link } from 'react-router-dom'
+import { Dumbbell, Flame } from 'lucide-react'
 import NutritionResult from '../components/NutritionResult'
 import WeightNudge from '../components/WeightNudge'
 import MealIdeas from '../components/MealIdeas'
@@ -52,6 +55,8 @@ export default function CalorieFinder() {
   const dayEntries = useMemo(() => history.filter((e) => e.date === selectedDate), [history, selectedDate])
   const daySummary = useMemo(() => computeSummary(dayEntries), [dayEntries])
   const streak = useMemo(() => streakOf(history), [history])
+
+  const { burned, balance } = useExerciseDay({ date: selectedDate, history, intake })
 
   const scrollToResult = () =>
     setTimeout(() => resultRef.current?.scrollIntoView({ behavior: 'smooth', block: 'nearest' }), 50)
@@ -173,7 +178,18 @@ export default function CalorieFinder() {
         streak={streak}
         activeMeal={meal}
         onPickMeal={pickMeal}
+        burned={burned}
       />
+
+      <Link to="/workout" className="flex items-center justify-between gap-3 rounded-2xl border border-gray-200 bg-white px-4 py-3 text-sm dark:border-gray-700 dark:bg-gray-800">
+        <span className="flex items-center gap-2 font-semibold text-gray-900 dark:text-white">
+          <Dumbbell size={17} className="text-orange-500" />
+          {burned > 0 ? <>{Math.round(burned)} kcal burned <Flame size={13} className="text-orange-500" /></> : 'Log exercise'}
+        </span>
+        <span className="text-gray-500 dark:text-gray-400">
+          {balance ? `${balance.when === 'today' ? 'Today' : 'Yesterday'} ran over · even it out →` : 'Workout →'}
+        </span>
+      </Link>
 
       <WeightNudge profile={profile} />
     </Layout>

@@ -1,11 +1,12 @@
 import { Link, useLocation } from "react-router-dom";
-import { ChevronLeft, ChevronRight, Menu, Soup, BarChart3, History } from "lucide-react";
+import { ChevronLeft, ChevronRight, Menu, Soup, BarChart3, History, Dumbbell } from "lucide-react";
 
 export default function Sidebar({ isOpen, onClose, collapsed, toggleCollapse }) {
   const location = useLocation();
 
   const navItems = [
     { path: "/", label: "Calorie Finder", icon: <Soup size={18} /> },
+    { path: "/workout", label: "Workout", icon: <Dumbbell size={18} /> },
     { path: "/track", label: "Nutrition Tracker", icon: <BarChart3 size={18} /> },
     { path: "/history", label: "History", icon: <History size={18} /> }
   ];
