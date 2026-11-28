@@ -16,7 +16,7 @@ import { getTodayDate, refreshTrackerState, getDefaultIntake } from "../utils/nu
 import { useExerciseDay } from "../utils/useExerciseDay"
 import { logExercise } from "../utils/exerciseTracker"
 import { caloriesBurned, exerciseById } from "../utils/exercises"
-import { buildPlan, hydratePlan, plannedVolume } from "../utils/gymPlan"
+import { buildPlan, hydratePlan, plannedVolume, planWeeks, weekIndexFor } from "../utils/gymPlan"
 import { dayTotals, groupLogs, muscleWeek, partWeek, dayStreak, sessionName, recordsBroken } from "../utils/workoutStats"
 
 const GROUPS = ["chest", "back", "shoulders", "arms", "legs", "glutes"]
@@ -40,11 +40,17 @@ export default function Workout() {
     return () => unsubscribe()
   }, [])
 
-  // The plan from the profile (as you edited it, or the suggestion): it only feeds the week-by-body-part tracker.
-  const plan = useMemo(() => {
-    if (!profile?.gym) return null
-    if (profile.gym.plan?.sessions?.length) return hydratePlan(profile.gym.plan)
-    return buildPlan({ perWeek: profile.workoutsPerWeek, level: profile.gym.level, focus: profile.gym.focus, parts: profile.gym.parts })
+  // The plan from the profile (as you edited it, or the suggestion): it feeds the week-by-body-part tracker.
+  // A two-week plan alternates its weeks, counting from the day it was made.
+  const { plan, weekLabel } = useMemo(() => {
+    if (!profile?.gym) return { plan: null, weekLabel: "" }
+    const own = profile.gym.plan
+    if (own?.sessions?.length) {
+      const weeks = planWeeks(own)
+      const i = weekIndexFor(own)
+      return { plan: hydratePlan({ sessions: weeks[i].sessions }), weekLabel: weeks.length > 1 ? `Week ${i + 1} of ${weeks.length}` : "" }
+    }
+    return { plan: buildPlan({ perWeek: profile.workoutsPerWeek, level: profile.gym.level, focus: profile.gym.focus, parts: profile.gym.parts, style: profile.gym.style || "split" }), weekLabel: "" }
   }, [profile])
   const partsWeek = useMemo(() => partWeek(exercises, GROUPS), [exercises])
   const volumes = useMemo(() => plannedVolume(plan), [plan])
@@ -106,7 +112,7 @@ export default function Workout() {
         <BalanceCard balance={balance} onPickWay={(w) => openSheet(null, { exerciseId: w.exercise.id, minutes: w.minutes, intensity: w.intensity })} />
 
         {plan?.sessions.length
-          ? <MuscleProgress plan={plan} week={partsWeek} volumes={volumes} filter={filter} onFilter={setFilter} />
+          ? <MuscleProgress plan={plan} week={partsWeek} volumes={volumes} filter={filter} onFilter={setFilter} weekLabel={weekLabel} />
           : <MuscleStrip week={week} filter={filter} onFilter={setFilter} />}
 
         <ExerciseFeed cards={cards} entries={exercises} filter={filter} onAddSet={addSet} onAdd={(c) => openSheet(c)} />
