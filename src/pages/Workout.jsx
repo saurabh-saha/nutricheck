@@ -16,7 +16,7 @@ import { logExercise } from "../utils/exerciseTracker"
 import { caloriesBurned, exerciseById } from "../utils/exercises"
 import { dayTotals, groupLogs, muscleWeek, dayStreak, sessionName, recordsBroken } from "../utils/workoutStats"
 
-const GROUPS = ["chest", "back", "shoulders", "arms", "legs"]
+const GROUPS = ["chest", "back", "shoulders", "arms", "legs", "glutes"]
 
 // Workout: like Track, for the gym. The day's numbers, the week by muscle, then the exercises done.
 export default function Workout() {

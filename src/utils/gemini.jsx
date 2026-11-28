@@ -110,6 +110,20 @@ export const getMealBreakdownFromGemini = async (text, foods, { onAttempt } = {}
   }
 };
 
+// Is a typed exercise one we have, or a new one? -> { match: id } | { match: null, exercise }
+// `known`: [{ id, name }] the AI may match to. Throws like the other searches.
+export const matchExerciseWithAI = async (text, known, { onAttempt } = {}) => {
+  try {
+    return await withRetries(() => callGemini({ kind: 'exercise', text, known }), onAttempt);
+  } catch (err) {
+    console.error('Gemini error:', err);
+    const transient = isTransient(err);
+    const out = new Error(transient ? 'The AI is busy right now. Please try again in a moment.' : err.message);
+    out.transient = transient;
+    throw out;
+  }
+};
+
 // 3 ideas for the coming meal, from the day so far. Returns [] if the AI is unavailable.
 // payload: { meal, eaten, targets, usual: [names], today: [names] }
 export const getMealIdeas = async (payload) => {

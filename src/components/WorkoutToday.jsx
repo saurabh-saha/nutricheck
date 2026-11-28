@@ -59,7 +59,7 @@ export function MuscleStrip({ week, filter, onFilter }) {
             <button key={m.key} type="button" onClick={() => onFilter(filter === m.key ? "all" : m.key)} aria-pressed={filter === m.key}
               className={`w-[112px] shrink-0 rounded-xl border p-2.5 text-left transition ${filter === m.key ? "border-blue-500 bg-blue-50 ring-1 ring-blue-500 dark:bg-blue-500/15" : "border-gray-200 bg-gray-50 dark:border-gray-700 dark:bg-gray-900/60"}`}>
               <span className="flex items-center justify-between gap-1">
-                <span className="truncate text-xs font-bold">{m.key === "legs" ? "Legs" : labelOf(m.key)}</span>
+                <span className="truncate text-xs font-bold">{labelOf(m.key)}</span>
                 <span className={`text-[10px] font-semibold ${idle ? "text-amber-500" : "text-gray-500 dark:text-gray-400"}`}>{m.lastLabel}</span>
               </span>
               <span className="mt-1.5 flex items-baseline gap-1">

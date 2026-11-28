@@ -3,14 +3,17 @@ import { getAuth } from "firebase/auth";
 import { getFirestore } from "firebase/firestore";
 import { getAnalytics, isSupported } from "firebase/analytics";
 
+// Production's Firebase project is the default. A build can point at another project (the QA site
+// uses its own, so test data and test logins never touch real users) by setting VITE_FIREBASE_* variables.
+const env = import.meta.env;
 const firebaseConfig = {
-  apiKey: "AIzaSyAvIojeDea1X5KkX0ulx6K6mEXIYSXaNH4",
-  authDomain: "nutricheck-f7e71.firebaseapp.com",
-  projectId: "nutricheck-f7e71",
-  storageBucket: "nutricheck-f7e71.firebasestorage.app",
-  messagingSenderId: "815125660966",
-  appId: "1:815125660966:web:becfc7911156801e972de7",
-  measurementId: "G-5R931Z9N0W"
+  apiKey: env.VITE_FIREBASE_API_KEY || "AIzaSyAvIojeDea1X5KkX0ulx6K6mEXIYSXaNH4",
+  authDomain: env.VITE_FIREBASE_AUTH_DOMAIN || "nutricheck-f7e71.firebaseapp.com",
+  projectId: env.VITE_FIREBASE_PROJECT_ID || "nutricheck-f7e71",
+  storageBucket: env.VITE_FIREBASE_STORAGE_BUCKET || "nutricheck-f7e71.firebasestorage.app",
+  messagingSenderId: env.VITE_FIREBASE_MESSAGING_SENDER_ID || "815125660966",
+  appId: env.VITE_FIREBASE_APP_ID || "1:815125660966:web:becfc7911156801e972de7",
+  measurementId: env.VITE_FIREBASE_MEASUREMENT_ID || "G-5R931Z9N0W",
 };
 
 // Initialize Firebase

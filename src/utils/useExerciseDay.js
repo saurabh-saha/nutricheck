@@ -2,9 +2,10 @@ import { useEffect, useMemo, useState } from "react"
 import { onAuthStateChanged } from "firebase/auth"
 import { auth } from "./firebaseConfig"
 import { getExerciseEntries, deleteExercise } from "./exerciseTracker"
-import { totalBurned, waysToBurn, DEFAULT_WEIGHT_KG } from "./exercises"
+import { totalBurned, waysToBurn, exerciseById, DEFAULT_WEIGHT_KG } from "./exercises"
 import { computeSummary, formatDate, getTodayDate } from "./nutritionTracker"
 import { loadProfile } from "./profile"
+import { loadCustomExercises } from "./customExercise"
 import { toast } from "../hooks/use-toast"
 
 const MAX_SESSION_KCAL = 500 // a big day isn't undone in one session
@@ -20,7 +21,8 @@ export function useExerciseDay({ date, history, intake }) {
 
   useEffect(() => {
     const unsubscribe = onAuthStateChanged(auth, () => {
-      getExerciseEntries().then(setExercises)
+      // Logs keep working if an exercise moves group: use the exercise's current one.
+      getExerciseEntries().then((list) => { loadCustomExercises(list); setExercises(list.map((e) => ({ ...e, category: exerciseById(e.exerciseId)?.category ?? e.category }))) })
       loadProfile().then(setProfile).catch(() => {})
     })
     return () => unsubscribe()
