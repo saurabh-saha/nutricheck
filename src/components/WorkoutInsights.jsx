@@ -69,11 +69,11 @@ export function WorkoutCalendar({ entries, selectedDate, onSelectDate }) {
           <button type="button" aria-label="Next month" onClick={() => move(1)} disabled={isCurrent} className="grid h-8 w-8 place-items-center rounded-full text-gray-600 disabled:opacity-30 dark:text-gray-300"><ChevronRight size={18} /></button>
         </span>
       </div>
-      <div className="mt-2 grid grid-cols-7 gap-1 text-center text-[11px] text-gray-500">
+      <div className="mt-2 grid grid-cols-7 gap-y-1 text-center text-[11px] text-gray-500">
         {["M", "T", "W", "T", "F", "S", "S"].map((d, i) => <span key={i}>{d}</span>)}
         {cells.map((c, i) => c === null ? <span key={i} /> : (
           <button key={c.date} type="button" onClick={() => onSelectDate(c.date)} aria-label={`${c.date}${c.count ? `, ${c.count} exercises` : ""}`}
-            className={`aspect-square rounded-full text-sm tabular-nums ${c.count ? "bg-orange-500 font-semibold text-white" : "text-gray-700 dark:text-gray-300"} ${c.date === selectedDate ? "ring-2 ring-gray-900 dark:ring-white" : ""}`}>{c.day}</button>
+            className={`mx-auto h-8 w-8 rounded-full text-xs tabular-nums ${c.count ? "bg-orange-500 font-semibold text-white" : "text-gray-700 dark:text-gray-300"} ${c.date === selectedDate ? "ring-2 ring-gray-900 dark:ring-white" : ""}`}>{c.day}</button>
         ))}
       </div>
       <p className="mt-2 text-xs text-gray-500 dark:text-gray-400">{days ? `${days} workout ${days === 1 ? "day" : "days"} this month` : "No workouts this month yet."}</p>
