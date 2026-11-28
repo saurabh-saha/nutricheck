@@ -101,10 +101,6 @@ export default function Workout() {
             </div>
             <p className="text-xs text-gray-500 dark:text-gray-400">{session.subtitle || (isToday ? "Chest · Back · Shoulders · Arms · Legs" : "Nothing logged")}</p>
           </div>
-          <button type="button" onClick={() => openSheet()}
-            className="flex shrink-0 items-center gap-1.5 rounded-full bg-orange-500 px-3.5 py-2.5 text-sm font-semibold text-white shadow-lg shadow-orange-500/25 active:scale-95">
-            <Plus size={16} /> Add exercise
-          </button>
         </div>
 
         <DateChip value={date} onChange={setDate} />
@@ -124,6 +120,12 @@ export default function Workout() {
         <ExerciseProgress entries={exercises} />
 
       </div>
+
+      {/* One clear way to log exercise, clear of the phone's bottom edge (same place as Add food on Track) */}
+      <button type="button" onClick={() => openSheet()}
+        className="fixed bottom-[calc(1.5rem+env(safe-area-inset-bottom))] right-4 z-30 flex items-center gap-2 rounded-full bg-orange-500 py-3.5 pl-4 pr-5 text-base font-semibold text-white shadow-xl shadow-orange-500/30 active:scale-95 sm:right-8">
+        <Plus size={20} /> Add exercise
+      </button>
 
       <AddExerciseDialog
         open={open}
