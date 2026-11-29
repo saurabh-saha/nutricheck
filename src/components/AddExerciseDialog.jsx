@@ -189,7 +189,7 @@ export default function AddExerciseDialog({ open, onOpenChange, date = null, wei
         <DialogHeader>
           <div className="mx-auto mb-1 h-1.5 w-10 rounded-full bg-gray-300 dark:bg-gray-700 sm:hidden" aria-hidden />
           <div className="flex items-center justify-between gap-3 pr-9">
-            <DialogTitle className="flex items-center gap-2 text-left text-lg"><Dumbbell size={18} className="text-orange-500" /> Add exercise</DialogTitle>
+            <DialogTitle className="flex items-center gap-2 text-left text-lg"><Dumbbell size={18} className="text-blue-600 dark:text-blue-400" /> Add exercise</DialogTitle>
             <DateChip value={selectedDate} onChange={setSelectedDate} />
           </div>
         </DialogHeader>
@@ -232,7 +232,7 @@ export default function AddExerciseDialog({ open, onOpenChange, date = null, wei
                 )}
                 {ai.status === "new" && (
                   <>
-                    <p className="flex items-center gap-1.5 text-xs font-medium text-gray-500"><Sparkles size={13} className="text-orange-500" /> Not in the list, so here is a new one. Fix anything that's off.</p>
+                    <p className="flex items-center gap-1.5 text-xs font-medium text-gray-500"><Sparkles size={13} className="text-blue-600 dark:text-blue-400" /> Not in the list, so here is a new one. Fix anything that's off.</p>
                     <div className="flex items-center gap-3">
                       <ExerciseIcon id="" category={ai.exercise.category} size={44} />
                       <input value={ai.exercise.name} onChange={(e) => editAi({ name: e.target.value })} aria-label="Exercise name" maxLength={60}
@@ -249,7 +249,7 @@ export default function AddExerciseDialog({ open, onOpenChange, date = null, wei
                       </div>
                     </div>
                     <div className="flex gap-2">
-                      <button type="button" onClick={createFromAI} className="flex flex-1 items-center justify-center gap-1.5 rounded-2xl bg-orange-500 px-4 py-3 font-semibold text-white active:scale-[0.98]"><Plus size={17} /> Add “{ai.exercise.name.trim() || ai.text}”</button>
+                      <button type="button" onClick={createFromAI} className="flex flex-1 items-center justify-center gap-1.5 rounded-2xl bg-blue-600 px-4 py-3 font-semibold text-white active:scale-[0.98]"><Plus size={17} /> Add “{ai.exercise.name.trim() || ai.text}”</button>
                       <button type="button" onClick={() => { setAi(null); setQuery("") }} className="rounded-2xl bg-gray-100 px-4 py-3 text-sm font-medium text-gray-700 dark:bg-gray-700 dark:text-gray-200">Cancel</button>
                     </div>
                   </>
@@ -277,7 +277,7 @@ export default function AddExerciseDialog({ open, onOpenChange, date = null, wei
                 )}
                 {query.trim().length >= 3 && list.length > 0 && (
                   <button type="button" onClick={() => askAI(query.trim())}
-                    className="flex w-full items-center justify-center gap-1.5 rounded-2xl border border-dashed border-gray-300 py-3 text-sm font-semibold text-orange-600 dark:border-gray-600 dark:text-orange-400">
+                    className="flex w-full items-center justify-center gap-1.5 rounded-2xl border border-dashed border-gray-300 py-3 text-sm font-semibold text-blue-600 dark:border-gray-600 dark:text-blue-400">
                     <Sparkles size={15} /> Not here? Ask AI about “{query.trim()}”
                   </button>
                 )}
@@ -352,7 +352,7 @@ export default function AddExerciseDialog({ open, onOpenChange, date = null, wei
             </p>
 
             <button type="button" onClick={handleAdd} disabled={!kcal || saving}
-              className="flex w-full items-center justify-center gap-1.5 rounded-2xl bg-orange-500 px-4 py-3.5 text-base font-semibold text-white active:scale-[0.98] disabled:opacity-50">
+              className="flex w-full items-center justify-center gap-1.5 rounded-2xl bg-blue-600 px-4 py-3.5 text-base font-semibold text-white active:scale-[0.98] disabled:opacity-50">
               <Plus size={18} /> {exercise.kind === "reps"
                 ? `Log ${sets.length} ${sets.length === 1 ? "set" : "sets"} · ${liftVolume > 0 ? `${liftVolume.toLocaleString()} kg` : `${sets.reduce((t, x) => t + x.reps, 0)} reps`}`
                 : `Add · ${kcal} kcal burned`}
