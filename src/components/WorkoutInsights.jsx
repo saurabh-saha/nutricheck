@@ -63,7 +63,7 @@ export function WorkoutWeekChart({ entries, selectedDate, onSelectDate, part = "
             const text = range === "week" ? d.date : `week of ${d.start}`
             return (
               <button key={key} type="button" disabled={range !== "week"} onClick={() => onSelectDate(d.date)} aria-label={`${text}: ${values[i]} ${m.unit}`} className="flex h-full flex-1 flex-col justify-end">
-                <span className={`block w-full rounded-t-lg bg-orange-500 transition-all ${current ? "opacity-100" : "opacity-40"}`}
+                <span className={`block w-full rounded-t-lg bg-blue-600 transition-all ${current ? "opacity-100" : "opacity-40"}`}
                   style={{ height: values[i] ? Math.max(4, (values[i] / top) * H) : 2 }} />
               </button>
             )

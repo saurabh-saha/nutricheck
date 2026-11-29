@@ -1,5 +1,7 @@
 import { Link } from "react-router-dom"
-import { Sunrise, Sun, Cookie, Moon, Plus, Utensils } from "lucide-react"
+import { Sunrise, Sun, Cookie, Moon, Utensils } from "lucide-react"
+import ListCard, { ListRow } from "./ListCard"
+import AddButton from "./AddButton"
 import { MEALS } from "../utils/nutritionTracker"
 import { cleanDishLabel } from "../utils/units"
 
@@ -16,21 +18,18 @@ function Thumb({ entry }) {
 /** The day's food by meal, each with its own "Add" so logging is one tap away. */
 export default function MealsCard({ entries, onAdd }) {
   return (
-    <section className="rounded-3xl bg-gray-50 p-2 dark:bg-gray-800/70">
+    <ListCard>
       {MEALS.map((m, i) => {
         const Icon = MEAL_ICONS[m.key]
         const items = entries.filter((e) => (e.meal || "snack") === m.key)
         const total = items.reduce((s, e) => s + kcal(e), 0)
         return (
-          <div key={m.key} className={`p-2 ${i ? "border-t border-gray-200 dark:border-gray-700" : ""}`}>
+          <ListRow key={m.key} first={i === 0}>
             <div className="flex items-center gap-2">
               <Icon size={18} className="text-blue-600 dark:text-blue-400" />
               <span className="font-semibold">{m.label}</span>
               {total > 0 && <span className="text-sm text-gray-500 dark:text-gray-400">· {total} kcal</span>}
-              <button type="button" onClick={() => onAdd(m.key)} aria-label={`Add to ${m.label}`}
-                className="ml-auto flex items-center gap-1 rounded-full px-3 py-1.5 text-sm font-medium text-blue-600 hover:bg-blue-50 active:scale-95 dark:text-blue-400 dark:hover:bg-blue-900/30">
-                <Plus size={16} /> Add
-              </button>
+              <AddButton className="ml-auto" ariaLabel={`Add to ${m.label}`} onClick={() => onAdd(m.key)} />
             </div>
             {items.length > 0 && (
               <ul className="mt-2 space-y-1.5">
@@ -48,7 +47,7 @@ export default function MealsCard({ entries, onAdd }) {
                 ))}
               </ul>
             )}
-          </div>
+          </ListRow>
         )
       })}
       {entries.length > 0 && (
@@ -56,6 +55,6 @@ export default function MealsCard({ entries, onAdd }) {
           Edit or delete in History →
         </Link>
       )}
-    </section>
+    </ListCard>
   )
 }
