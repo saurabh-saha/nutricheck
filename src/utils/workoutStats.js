@@ -48,6 +48,27 @@ export function weekSeries(entries, today = new Date(), days = 7) {
   });
 }
 
+/**
+ * The last `weeks` Monday-to-Sunday weeks, oldest first, the current one last: [{ start, volume, reps, sets, burned }].
+ * Weekly totals show progression: is this week bigger than the ones before?
+ */
+export function weeklySeries(entries, today = new Date(), weeks = 8) {
+  const thisMonday = weekStart(today);
+  return Array.from({ length: weeks }, (_, i) => {
+    const start = addDays(thisMonday, -7 * (weeks - 1 - i));
+    const from = ymd(start), to = ymd(addDays(start, 6));
+    const t = dayTotals(entries.filter((e) => e.date >= from && e.date <= to));
+    return { start: from, volume: t.volume, reps: t.reps, sets: t.sets, burned: t.burned };
+  });
+}
+
+/** This period against the one before: { change: percent (rounded) | null, last }. null when there was nothing before to compare to. */
+export function changeVsLast(values) {
+  const now = values[values.length - 1] || 0;
+  const last = values[values.length - 2] || 0;
+  return { now, last, change: last > 0 ? Math.round(((now - last) / last) * 100) : null };
+}
+
 /** A month, Monday first: cells are null (padding) or { date, count }. */
 export function monthGrid(entries, year, month) {
   const counts = {};
@@ -132,13 +153,16 @@ export function recordsBroken(entries, entry) {
 
 export const WEEKLY_SET_TARGET = 12; // sets per muscle per week; 10-20 is the usual range for growth
 
-/** Weighted sets show kg; sets with no weight show BW. */
+/**
+ * The sets in a few words: "12, 10, 8 × 30 kg", "12×30 · 10×35 kg", with no weight "12, 12, 12 reps".
+ * Sets with and without a weight mixed: each weighted one carries its own kg ("12 × 25 kg · 12 · 12").
+ */
 export function setsSummary(sets) {
   if (!sets.length) return "";
-  const reps = sets.map((s) => s.reps).join(", ");
   const kgs = [...new Set(sets.map((s) => s.kg))];
-  if (kgs.length === 1) return `${reps} × ${kgs[0] ? `${kgs[0]} kg` : "BW"}`;
-  return `${sets.map((s) => `${s.reps}×${s.kg || "BW"}`).join(", ")}${sets.some((s) => s.kg) ? " kg" : ""}`;
+  if (kgs.length === 1) return kgs[0] ? `${sets.map((s) => s.reps).join(", ")} × ${kgs[0]} kg` : `${sets.map((s) => s.reps).join(", ")} reps`;
+  if (sets.every((s) => s.kg > 0)) return `${sets.map((s) => `${s.reps}×${s.kg}`).join(" · ")} kg`;
+  return sets.map((s) => (s.kg > 0 ? `${s.reps} × ${s.kg} kg` : `${s.reps}`)).join(" · ");
 }
 
 /**

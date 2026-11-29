@@ -96,8 +96,9 @@ describe('workout cards', () => {
 
   test('set summaries', () => {
     expect(setsSummary([{ reps: 10, kg: 15 }, { reps: 10, kg: 15 }, { reps: 8, kg: 15 }])).toBe('10, 10, 8 × 15 kg')
-    expect(setsSummary([{ reps: 10, kg: 0 }, { reps: 9, kg: 0 }])).toBe('10, 9 × BW')
-    expect(setsSummary([{ reps: 12, kg: 40 }, { reps: 8, kg: 50 }])).toBe('12×40, 8×50 kg')
+    expect(setsSummary([{ reps: 10, kg: 0 }, { reps: 9, kg: 0 }])).toBe('10, 9 reps')
+    expect(setsSummary([{ reps: 12, kg: 40 }, { reps: 8, kg: 50 }])).toBe('12×40 · 8×50 kg')
+    expect(setsSummary([{ reps: 12, kg: 25 }, { reps: 12, kg: 0 }, { reps: 12, kg: 0 }])).toBe('12 × 25 kg · 12 · 12')
   })
 
   test('muscle week counts the last 7 days and says how long ago', () => {
@@ -232,5 +233,29 @@ describe('weights from the log', () => {
     expect(deriveBaseWeights([set('chest-press', '2026-11-25', [{ reps: 10, kg: 0 }])], today).chest).toBe(null)
     expect(deriveBaseWeights([set('chest-press', '2026-11-25', [{ reps: 25, kg: 20 }])], today).chest).toBe(null)
     expect(deriveBaseWeights([], today)).toEqual({ chest: null, back: null, shoulders: null, arms: null, legs: null, glutes: null })
+  })
+})
+
+import { weeklySeries, changeVsLast } from '../src/utils/workoutStats.js'
+
+describe('progress over the weeks', () => {
+  const today = new Date(2026, 10, 29) // Sunday; this week is Mon 23rd to Sun 29th
+  const e = (date, kg, category = 'chest') => lift('chest-press', date, [{ reps: 10, kg }], { category })
+
+  test('eight Monday-to-Sunday weeks, oldest first, current week last', () => {
+    const w = weeklySeries([e('2026-11-29', 40), e('2026-11-23', 40), e('2026-11-22', 30), e('2026-10-05', 20)], today)
+    expect(w).toHaveLength(8)
+    expect(w[7]).toMatchObject({ start: '2026-11-23', volume: 800, sets: 2 })
+    expect(w[6]).toMatchObject({ start: '2026-11-16', volume: 300 })
+    expect(w[0].start).toBe('2026-10-05')
+    expect(w[0].volume).toBe(200)
+    expect(w.reduce((t, x) => t + x.volume, 0)).toBe(1300)
+  })
+
+  test('change against last week', () => {
+    expect(changeVsLast([0, 100, 150])).toEqual({ now: 150, last: 100, change: 50 })
+    expect(changeVsLast([100, 80])).toEqual({ now: 80, last: 100, change: -20 })
+    expect(changeVsLast([0, 0, 120]).change).toBe(null) // nothing last week to compare to
+    expect(changeVsLast([]).change).toBe(null)
   })
 })

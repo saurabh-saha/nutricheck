@@ -11,9 +11,14 @@ import { landingSearchFrom } from '../utils/landingSearch'
 import DishInput from '../components/DishInput'
 import DateChip from '../components/DateChip'
 import DayCard from '../components/DayCard'
-import { Link } from 'react-router-dom'
-import { Dumbbell, Flame } from 'lucide-react'
 import NutritionResult from '../components/NutritionResult'
+import MuscleProgress from '../components/MuscleProgress'
+import PartSheet from '../components/PartSheet'
+import AddExerciseDialog from '../components/AddExerciseDialog'
+import { currentPlan } from '../utils/currentPlan'
+import { remainingSets } from '../utils/planDisplay'
+import { partWeek, groupLogs } from '../utils/workoutStats'
+import { PARTS, plannedVolume } from '../utils/gymPlan'
 import WeightNudge from '../components/WeightNudge'
 import MealIdeas from '../components/MealIdeas'
 import { loadProfile } from '../utils/profile'
@@ -56,7 +61,27 @@ export default function CalorieFinder() {
   const daySummary = useMemo(() => computeSummary(dayEntries), [dayEntries])
   const streak = useMemo(() => streakOf(history), [history])
 
-  const { burned, balance } = useExerciseDay({ date: selectedDate, history, intake })
+  const { burned, exercises, dayExercises, weightKg, profile: gymProfile, added: addExercise } = useExerciseDay({ date: selectedDate })
+  const { plan, weekLabel } = useMemo(() => currentPlan(gymProfile, exercises), [gymProfile, exercises])
+  const partsWeek = useMemo(() => partWeek(exercises, PARTS), [exercises])
+  const volumes = useMemo(() => plannedVolume(plan), [plan])
+  const dayCards = useMemo(() => groupLogs(dayExercises), [dayExercises])
+  // Exercise from Home: tap a body part in the week list, add sets for the day picked above, or add any other exercise.
+  const [partOpen, setPartOpen] = useState(null)
+  const [exOpen, setExOpen] = useState(false)
+  const [exPrefill, setExPrefill] = useState(null)
+  const [exGroup, setExGroup] = useState(null)
+  const openExercise = (category = null, p = null) => {
+    setPartOpen(null)
+    setExGroup(category)
+    setExPrefill(p ? { ...p, nonce: Date.now() } : null)
+    setExOpen(true)
+  }
+  const partPlanned = useMemo(() => {
+    const seen = new Set()
+    return (plan?.sessions ?? []).flatMap((sess) => sess.exercises).filter((e) => e.part === partOpen && !seen.has(e.id) && seen.add(e.id))
+  }, [plan, partOpen])
+  const dayLabel = selectedDate === getTodayDate() ? 'today' : new Date(`${selectedDate}T00:00:00`).toLocaleDateString(undefined, { weekday: 'short', day: 'numeric', month: 'short' })
 
   const scrollToResult = () =>
     setTimeout(() => resultRef.current?.scrollIntoView({ behavior: 'smooth', block: 'nearest' }), 50)
@@ -181,15 +206,32 @@ export default function CalorieFinder() {
         burned={burned}
       />
 
-      <Link to="/workout" className="flex items-center justify-between gap-3 rounded-2xl border border-gray-200 bg-white px-4 py-3 text-sm dark:border-gray-700 dark:bg-gray-800">
-        <span className="flex items-center gap-2 font-semibold text-gray-900 dark:text-white">
-          <Dumbbell size={17} className="text-orange-500" />
-          {burned > 0 ? <>{Math.round(burned)} kcal burned <Flame size={13} className="text-orange-500" /></> : 'Log exercise'}
-        </span>
-        <span className="text-gray-500 dark:text-gray-400">
-          {balance ? `${balance.when === 'today' ? 'Today' : 'Yesterday'} ran over · even it out →` : 'Workout →'}
-        </span>
-      </Link>
+      {plan && (
+        <MuscleProgress plan={plan} week={partsWeek} volumes={volumes} filter="all" weekLabel={weekLabel}
+          hint="Tap a body part to add sets" onFilter={(p) => setPartOpen(p === 'all' ? null : p)} />
+      )}
+
+      <PartSheet
+        part={partOpen}
+        dayLabel={dayLabel}
+        weekSets={partOpen && plan ? `${partsWeek[partOpen]?.sets ?? 0} of ${plan.weeklySets[partOpen] ?? 0} sets this week` : ''}
+        exercises={partPlanned}
+        cards={dayCards}
+        onOpen={(ex, done) => openExercise(ex.part, { exerciseId: ex.id, sets: remainingSets(ex, done) })}
+        onAddOther={() => openExercise(partOpen)}
+        onClose={() => setPartOpen(null)}
+      />
+
+      <AddExerciseDialog
+        open={exOpen}
+        onOpenChange={setExOpen}
+        date={selectedDate}
+        weightKg={weightKg}
+        prefill={exPrefill}
+        category={exGroup}
+        entries={exercises}
+        onAdded={addExercise}
+      />
 
       <WeightNudge profile={profile} />
     </Layout>

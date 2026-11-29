@@ -386,7 +386,7 @@ export default function Profile() {
             {[0, 1, 2, 3, 4, 5, 6, 7].map((n) => (
               <button key={n} type="button" role="radio" aria-checked={workouts === n}
                 onClick={() => { edit(setWorkouts)(n); regenerate(); }}
-                className={`rounded-xl py-2.5 text-sm font-bold ${workouts === n ? "bg-orange-500 text-white" : "bg-white text-gray-700 dark:bg-gray-900 dark:text-gray-200"}`}>{n}</button>
+                className={`rounded-xl py-2.5 text-sm font-bold ${workouts === n ? "bg-blue-600 text-white" : "bg-white text-gray-700 dark:bg-gray-900 dark:text-gray-200"}`}>{n}</button>
             ))}
           </div>
           <p className="mt-2 text-xs text-gray-500 dark:text-gray-400">
@@ -399,7 +399,7 @@ export default function Profile() {
               <div className="-mx-1 flex gap-2 overflow-x-auto px-1 pb-1">
                 {LEVELS.map((l) => (
                   <button key={l.key} type="button" aria-pressed={gymLevel === l.key} onClick={() => { edit(setGymLevel)(l.key); regenerate(); }}
-                    className={`flex w-32 shrink-0 flex-col rounded-2xl border p-2.5 text-left transition ${gymLevel === l.key ? "border-orange-500 bg-orange-50 text-orange-800 dark:bg-orange-900/20 dark:text-orange-200" : "border-transparent bg-white text-gray-600 dark:bg-gray-900 dark:text-gray-300"}`}>
+                    className={`flex w-32 shrink-0 flex-col rounded-2xl border p-2.5 text-left transition ${gymLevel === l.key ? "border-blue-500 bg-blue-50 text-blue-800 dark:bg-blue-900/20 dark:text-blue-200" : "border-transparent bg-white text-gray-600 dark:bg-gray-900 dark:text-gray-300"}`}>
                     <span className="text-sm font-semibold">{l.label}</span>
                     <span className="text-[10px] text-gray-500 dark:text-gray-400">{l.sub}</span>
                   </button>
@@ -410,21 +410,21 @@ export default function Profile() {
               <div className="grid grid-cols-3 gap-1 rounded-xl bg-gray-100 p-1 dark:bg-gray-800" role="radiogroup" aria-label="Focus">
                 {FOCUSES.map((f) => (
                   <button key={f.key} type="button" role="radio" aria-checked={gymFocus === f.key} onClick={() => { edit(setGymFocus)(f.key); regenerate(); }}
-                    className={`rounded-lg px-1 py-2 text-xs font-medium leading-tight ${gymFocus === f.key ? "bg-white text-orange-700 shadow-sm dark:bg-gray-700 dark:text-white" : "text-gray-600 dark:text-gray-300"}`}>{f.label}</button>
+                    className={`rounded-lg px-1 py-2 text-xs font-medium leading-tight ${gymFocus === f.key ? "bg-white text-blue-700 shadow-sm dark:bg-gray-700 dark:text-white" : "text-gray-600 dark:text-gray-300"}`}>{f.label}</button>
                 ))}
               </div>
 
               <p className="mb-2 mt-5 text-sm font-medium">{customPlan ? "Your plan" : aiPlan ? "Your suggested week" : "Our standard week"}</p>
 
               <button type="button" onClick={generateNow} disabled={aiStatus === "loading"}
-                className="mb-3 flex w-full items-center justify-center gap-2 rounded-2xl bg-orange-500 py-3 text-sm font-semibold text-white shadow-lg shadow-orange-500/20 active:scale-[0.98] disabled:opacity-70">
+                className="mb-3 flex w-full items-center justify-center gap-2 rounded-2xl bg-blue-600 py-3 text-sm font-semibold text-white shadow-lg shadow-blue-600/20 active:scale-[0.98] disabled:opacity-70">
                 {aiStatus === "loading" ? <><Loader2 size={16} className="animate-spin" /> Building your week…</> : <><Sparkles size={16} /> Generate with AI</>}
               </button>
               {!aiPlan && !customPlan && aiStatus === "idle" && (
                 <p className="mb-3 text-xs text-gray-500 dark:text-gray-400">This is our standard week. Tap Generate and the AI will build one from your answers and your log.</p>
               )}
               {answersChanged && aiStatus !== "loading" && (
-                <p className="mb-3 text-xs font-medium text-orange-700 dark:text-orange-300">You changed your answers. Tap Generate to update the plan.</p>
+                <p className="mb-3 text-xs font-medium text-blue-700 dark:text-blue-300">You changed your answers. Tap Generate to update the plan.</p>
               )}
               {aiStatus === "error" && (
                 <p role="alert" className="mb-3 rounded-2xl bg-amber-50 p-3 text-sm text-amber-900 dark:bg-amber-900/20 dark:text-amber-100">
@@ -440,7 +440,7 @@ export default function Profile() {
                     <div className="mb-3 flex gap-1.5" role="tablist" aria-label="Week of the plan">
                       {planWeeks(customPlan).map((_, i) => (
                         <button key={i} type="button" role="tab" aria-selected={weekTab === i} onClick={() => setWeekTab(i)}
-                          className={`rounded-full px-3.5 py-1.5 text-sm font-semibold ${weekTab === i ? "bg-orange-500 text-white" : "bg-white text-gray-600 dark:bg-gray-900 dark:text-gray-300"}`}>Week {i + 1}</button>
+                          className={`rounded-full px-3.5 py-1.5 text-sm font-semibold ${weekTab === i ? "bg-blue-600 text-white" : "bg-white text-gray-600 dark:bg-gray-900 dark:text-gray-300"}`}>Week {i + 1}</button>
                       ))}
                       <span className="self-center text-xs text-gray-500 dark:text-gray-400">The weeks take turns.</span>
                     </div>
@@ -451,7 +451,7 @@ export default function Profile() {
                 <>
                   <GymPlanView plan={shownPlan} />
                   <button type="button" onClick={() => edit(setCustomPlan)({ ...dehydratePlan(shownPlan), edited: true })}
-                    className="mt-3 flex w-full items-center justify-center gap-1.5 rounded-2xl border border-orange-300 py-2.5 text-sm font-semibold text-orange-700 dark:border-orange-700 dark:text-orange-300">Edit this plan: days, exercises, sets</button>
+                    className="mt-3 flex w-full items-center justify-center gap-1.5 rounded-2xl border border-blue-300 py-2.5 text-sm font-semibold text-blue-700 dark:border-blue-700 dark:text-blue-300">Edit this plan: days, exercises, sets</button>
                 </>
               ) : null}
             </>

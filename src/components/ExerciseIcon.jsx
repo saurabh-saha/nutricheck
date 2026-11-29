@@ -43,33 +43,29 @@ const BY_ID = [
   [/^(cable-row|bent-row|db-row|face-pull)/, Hand],
 ]
 const BY_CATEGORY = { chest: Dumbbell, back: ArrowUpFromLine, shoulders: ArrowBigUp, arms: BicepsFlexed, legs: Footprints, glutes: Footprints, other: Activity }
-const TONE = {
-  chest: "bg-rose-100 text-rose-700 dark:bg-rose-500/15 dark:text-rose-300",
-  back: "bg-sky-100 text-sky-700 dark:bg-sky-500/15 dark:text-sky-300",
-  shoulders: "bg-violet-100 text-violet-700 dark:bg-violet-500/15 dark:text-violet-300",
-  arms: "bg-amber-100 text-amber-700 dark:bg-amber-500/15 dark:text-amber-300",
-  legs: "bg-emerald-100 text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-300",
-  glutes: "bg-pink-100 text-pink-700 dark:bg-pink-500/15 dark:text-pink-300",
-  other: "bg-orange-100 text-orange-700 dark:bg-orange-500/15 dark:text-orange-300",
-}
-
 const iconFor = (id = "", category = "other") =>
   BY_ID.find(([re]) => re.test(id))?.[1] ?? BY_CATEGORY[category] ?? Activity
 
-/** A small coloured tile with the exercise's icon; the colour is its body part. */
-export default function ExerciseIcon({ id, category, size = 40, className = "" }) {
+/** The exercise's icon: a plain blue line icon (like the meal icons), or your image if one is in the icons folder. */
+export default function ExerciseIcon({ id, category, size = 28, className = "" }) {
   const img = IMAGES[id]
   if (img) {
     return (
-      <span aria-hidden className={`grid shrink-0 place-items-center overflow-hidden rounded-xl bg-white ring-1 ring-gray-200 dark:ring-gray-700 ${className}`} style={{ width: size, height: size }}>
-        <img src={img} alt="" loading="lazy" className="h-full w-full object-contain p-0.5" />
+      <span aria-hidden className={`grid shrink-0 place-items-center ${className}`} style={{ width: size, height: size }}>
+        <img src={img} alt="" loading="lazy" className="h-full w-full object-contain" />
       </span>
     )
   }
   const Icon = iconFor(id, category)
   return (
-    <span aria-hidden className={`grid shrink-0 place-items-center rounded-xl ${TONE[category] ?? TONE.other} ${className}`} style={{ width: size, height: size }}>
-      <Icon size={Math.round(size * 0.5)} strokeWidth={2.2} />
+    <span aria-hidden className={`grid shrink-0 place-items-center text-blue-600 dark:text-blue-400 ${className}`} style={{ width: size, height: size }}>
+      <Icon size={Math.round(size * 0.65)} strokeWidth={2} />
     </span>
   )
+}
+
+/** A body part's plain blue icon, for the headings of the day's lists. */
+export function PartIcon({ part, size = 18 }) {
+  const Icon = BY_CATEGORY[part] ?? Activity
+  return <Icon size={size} className="text-blue-600 dark:text-blue-400" aria-hidden />
 }
