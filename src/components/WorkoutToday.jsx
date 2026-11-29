@@ -14,12 +14,13 @@ const labelOf = (key) => CATEGORIES.find((c) => c.key === key)?.label ?? key
 
 /** Three numbers for the day: volume, working sets, progress against last time. */
 export function KpiStrip({ totals, remaining = null }) {
-  const Card = ({ label, big, small }) => (
-    <div className="flex flex-col justify-between rounded-2xl border border-gray-200 bg-white p-3 dark:border-gray-700 dark:bg-gray-800">
+  // Label on top, the big number at the bottom of every card so the three sit on one line; any note goes just above it.
+  const Card = ({ label, big, note }) => (
+    <div className="flex flex-col justify-between gap-1 rounded-2xl border border-gray-200 bg-white p-3 dark:border-gray-700 dark:bg-gray-800">
       <span className="text-[11px] font-medium text-gray-500 dark:text-gray-400">{label}</span>
-      <div className="mt-1">
+      <div>
+        {note && <div className="text-[11px] font-medium leading-tight text-gray-500 dark:text-gray-400">{note}</div>}
         <div className="text-lg font-extrabold leading-tight tracking-tight tabular-nums">{big}</div>
-        {small && <div className="mt-0.5 text-[11px] font-medium text-gray-500 dark:text-gray-400">{small}</div>}
       </div>
     </div>
   )
@@ -27,7 +28,7 @@ export function KpiStrip({ totals, remaining = null }) {
     <section aria-label="Today's numbers" className="grid grid-cols-3 gap-2.5">
       <Card label="Volume" big={`${totals.volume.toLocaleString()} kg`} />
       <Card label="Working sets" big={`${totals.sets} ${totals.sets === 1 ? "set" : "sets"}`}
-        small={remaining === null ? `${totals.reps} total reps` : remaining > 0 ? `${remaining} to go` : "plan done"} />
+        note={remaining === null ? null : remaining > 0 ? `(${remaining} to go)` : "(plan done)"} />
       <Card label="Calories burned" big={`${totals.burned.toLocaleString()} kcal`} />
     </section>
   )
