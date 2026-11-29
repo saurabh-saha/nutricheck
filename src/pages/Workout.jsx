@@ -12,7 +12,7 @@ import { getTodayDate } from "../utils/nutritionTracker"
 import { useExerciseDay } from "../utils/useExerciseDay"
 import { logExercise } from "../utils/exerciseTracker"
 import { caloriesBurned, exerciseById } from "../utils/exercises"
-import { useSetLogger } from "../utils/useSetLogger"
+import { remainingSets } from "../utils/planDisplay"
 import { currentPlan } from "../utils/currentPlan"
 import { dayTotals, workoutDaysInWeek, groupLogs, dayStreak, sessionName, recordsBroken } from "../utils/workoutStats"
 
@@ -70,14 +70,12 @@ export default function Workout() {
     }
   }
 
-  // "+ Set" on a planned exercise: the next planned set, logged now (no weight known yet: the sheet opens to type it).
-  const { quickSet, rest } = useSetLogger({ date, exercises, weightKg, added })
-  const planSet = (ex, done) => quickSet(ex, done, {
-    needsWeight: (e, sets) => openSheet(e.part, { exerciseId: e.id, sets }),
-    started: () => setLocked((l) => l ?? todayIndex), // stay on this workout once started (Upper A and B can share exercises)
-  })
-  // Tapping a planned exercise's name opens the sheet with what is left of it filled in.
-  const openPlanned = (ex, done) => openSheet(ex.part, { exerciseId: ex.id, sets: rest(ex, done) })
+  // Tapping a planned exercise opens the add sheet with its sets filled in. Stay on this workout once started
+  // (Upper A and B can share exercises).
+  const openPlanned = (ex, done) => {
+    setLocked((l) => l ?? todayIndex)
+    openSheet(ex.part, { exerciseId: ex.id, sets: remainingSets(ex, done) })
+  }
 
   return (
     <Layout>
@@ -97,7 +95,7 @@ export default function Workout() {
         <KpiStrip totals={totals} cards={cards} entries={exercises} />
 
         {isToday && plan?.sessions.length > 0 && (
-          <TodayPlan key={todayIndex} session={plan.sessions[todayIndex]} cards={cards} onQuickSet={planSet} onOpen={openPlanned} />
+          <TodayPlan key={todayIndex} session={plan.sessions[todayIndex]} cards={cards} onOpen={openPlanned} />
         )}
 
         <ExerciseFeed cards={cards} entries={exercises} onAddSet={addSet} />

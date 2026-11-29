@@ -9,7 +9,7 @@ import { PART_LABEL } from "../utils/gymPlan"
  * and a way to add any other exercise for it.
  *   part: "chest" | null   exercises: that part's plan exercises   cards: the day's logged cards
  */
-export default function PartSheet({ part, dayLabel, weekSets, exercises, cards, onQuickSet, onOpen, onAddOther, onClose }) {
+export default function PartSheet({ part, dayLabel, weekSets, exercises, cards, onOpen, onAddOther, onClose }) {
   return (
     <Dialog open={Boolean(part)} onOpenChange={(o) => { if (!o) onClose() }}>
       <DialogContent
@@ -21,7 +21,7 @@ export default function PartSheet({ part, dayLabel, weekSets, exercises, cards, 
           {weekSets && <p className="text-left text-xs text-gray-500 dark:text-gray-400">{weekSets}</p>}
         </DialogHeader>
         {exercises.length > 0
-          ? <ListCard><PlanRows exercises={exercises} cards={cards} onQuickSet={onQuickSet} onOpen={onOpen} /></ListCard>
+          ? <ListCard><PlanRows exercises={exercises} cards={cards} onOpen={onOpen} /></ListCard>
           : <p className="rounded-2xl bg-white p-3 text-sm text-gray-500 dark:bg-gray-800 dark:text-gray-400">Nothing planned for this body part.</p>}
         <button type="button" onClick={onAddOther}
           className="flex w-full items-center justify-center gap-1.5 rounded-2xl border border-dashed border-blue-300 py-3 text-sm font-semibold text-blue-700 dark:border-blue-700 dark:text-blue-300">
