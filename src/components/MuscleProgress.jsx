@@ -1,3 +1,4 @@
+import { Plus } from "lucide-react"
 import { PART_LABEL } from "../utils/gymPlan"
 import { partStatus } from "../utils/workoutStats"
 
@@ -19,7 +20,7 @@ export default function MuscleProgress({ plan, week, volumes, filter, onFilter, 
           : <span className="text-[11px] text-gray-400"><span className="text-amber-500">●</span> behind · <span className="text-emerald-500">●</span> done</span>}
       </div>
       {hint && <p className="px-1 text-[11px] text-gray-500 dark:text-gray-400">{hint}</p>}
-      <ul className="mt-1">
+      <ul className="mt-1.5 space-y-1.5">
         {parts.map((p) => {
           const done = week[p] || { days: 0, sets: 0, volume: 0 }
           const plannedSets = plan.weeklySets[p] || 0
@@ -28,18 +29,21 @@ export default function MuscleProgress({ plan, week, volumes, filter, onFilter, 
           const pct = plannedSets ? Math.min(100, Math.round((done.sets / plannedSets) * 100)) : 0
           return (
             <li key={p}>
-              <button type="button" onClick={() => onFilter(filter === p ? "all" : p)} aria-pressed={filter === p}
-                className={`w-full rounded-lg px-1 py-1.5 text-left transition ${filter === p ? "bg-blue-50 dark:bg-blue-500/10" : ""}`}>
-                <span className="flex items-baseline justify-between gap-2 text-sm">
-                  <span className="font-semibold">{PART_LABEL[p]}{st.state === "done" && <span className="ml-1 text-emerald-500">✓</span>}</span>
-                  <span className="text-[11px] tabular-nums text-gray-500 dark:text-gray-400">
-                    <b className="text-gray-800 dark:text-gray-100">{done.sets}</b>/{plannedSets} sets
-                    {done.volume > 0 || kg > 0 ? <> · {done.volume.toLocaleString()}{kg ? `/${kg.toLocaleString()}` : ""} kg</> : null}
+              <button type="button" onClick={() => onFilter(filter === p ? "all" : p)} aria-pressed={filter === p} aria-label={`${PART_LABEL[p]}: ${done.sets} of ${plannedSets} sets. Tap to add sets`}
+                className={`flex w-full items-center gap-3 rounded-xl border px-3 py-2 text-left transition active:scale-[0.99] ${filter === p ? "border-blue-500 bg-blue-50 dark:bg-blue-500/10" : "border-gray-200 bg-gray-50 hover:bg-gray-100 dark:border-gray-700 dark:bg-gray-900/60 dark:hover:bg-gray-900"}`}>
+                <span className="min-w-0 flex-1">
+                  <span className="flex items-baseline justify-between gap-2 text-sm">
+                    <span className="font-semibold">{PART_LABEL[p]}{st.state === "done" && <span className="ml-1 text-emerald-500">✓</span>}</span>
+                    <span className="text-[11px] tabular-nums text-gray-500 dark:text-gray-400">
+                      <b className="text-gray-800 dark:text-gray-100">{done.sets}</b>/{plannedSets} sets
+                      {done.volume > 0 || kg > 0 ? <> · {done.volume.toLocaleString()}{kg ? `/${kg.toLocaleString()}` : ""} kg</> : null}
+                    </span>
+                  </span>
+                  <span className="mt-1 block h-1.5 overflow-hidden rounded-full bg-gray-200 dark:bg-gray-700">
+                    <span className={`block h-full rounded-full ${BAR[st.state]}`} style={{ width: `${Math.max(pct, done.sets ? 6 : 0)}%` }} />
                   </span>
                 </span>
-                <span className="mt-1 block h-1.5 overflow-hidden rounded-full bg-gray-200 dark:bg-gray-700">
-                  <span className={`block h-full rounded-full ${BAR[st.state]}`} style={{ width: `${Math.max(pct, done.sets ? 6 : 0)}%` }} />
-                </span>
+                <span aria-hidden className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-orange-500 text-white shadow-sm"><Plus size={16} /></span>
               </button>
             </li>
           )
