@@ -1,7 +1,6 @@
 import { useMemo, useState } from "react"
 import { Trophy } from "lucide-react"
 import { weekSeries, exerciseSummaries, parseDate } from "../utils/workoutStats"
-import { PARTS } from "../utils/gymPlan"
 import { categoryLabel } from "../utils/exercises"
 import ExerciseIcon from "./ExerciseIcon"
 
@@ -50,46 +49,6 @@ export function WorkoutWeekChart({ entries, selectedDate, onSelectDate }) {
           ))}
         </div>
       </div>
-    </section>
-  )
-}
-
-const SHORT = { chest: "Chest", back: "Back", shoulders: "Shoulders", arms: "Arms", legs: "Legs", glutes: "Glutes" }
-
-/**
- * This week by body part: sets done so far, with a tick for the sets the plan asks for. A bar turns green once it
- * gets there. `week` is partWeek(...) ({ part: { days, sets, volume } }); `targets` is the plan's weeklySets, if any.
- */
-export function BodyPartWeekChart({ week, targets = null }) {
-  const done = PARTS.map((p) => week[p]?.sets || 0)
-  const goal = PARTS.map((p) => targets?.[p] || 0)
-  const top = Math.max(...done, ...goal, 1)
-  const totalDone = done.reduce((a, b) => a + b, 0)
-  const totalGoal = goal.reduce((a, b) => a + b, 0)
-  return (
-    <section aria-label="This week by body part" className="rounded-3xl bg-gray-50 p-4 dark:bg-gray-800/70">
-      <div className="flex items-baseline justify-between">
-        <h2 className="font-semibold">This week by body part</h2>
-        <span className="text-xs text-gray-500 dark:text-gray-400">{totalGoal ? `${totalDone} of ${totalGoal} sets` : `${totalDone} ${totalDone === 1 ? "set" : "sets"}`}</span>
-      </div>
-      <div className="relative mt-4" style={{ height: H + 36 }}>
-        <div className="absolute inset-x-0 top-0 flex items-end justify-between gap-2" style={{ height: H }}>
-          {PARTS.map((p, i) => {
-            const reached = goal[i] > 0 && done[i] >= goal[i]
-            return (
-              <div key={p} className="relative flex h-full flex-1 flex-col justify-end" aria-label={`${SHORT[p]}: ${done[i]}${goal[i] ? ` of ${goal[i]}` : ""} sets`}>
-                {goal[i] > 0 && <span aria-hidden className="pointer-events-none absolute inset-x-0 border-t-2 border-dashed border-gray-400 dark:border-gray-500" style={{ bottom: (goal[i] / top) * H }} />}
-                <span className="mb-0.5 text-center text-[11px] font-semibold tabular-nums text-gray-600 dark:text-gray-300">{done[i] || ""}</span>
-                <span className={`block w-full rounded-t-lg ${reached ? "bg-emerald-500" : "bg-orange-500"}`} style={{ height: done[i] ? Math.max(4, (done[i] / top) * H) : 2, opacity: done[i] ? 1 : 0.4 }} />
-              </div>
-            )
-          })}
-        </div>
-        <div className="absolute inset-x-0 bottom-0 flex justify-between gap-2">
-          {PARTS.map((p) => <span key={p} className="flex-1 truncate text-center text-[11px] text-gray-500">{SHORT[p]}</span>)}
-        </div>
-      </div>
-      {totalGoal > 0 && <p className="mt-1 text-[11px] text-gray-500 dark:text-gray-400">Dashed line: the sets your plan asks for this week.</p>}
     </section>
   )
 }

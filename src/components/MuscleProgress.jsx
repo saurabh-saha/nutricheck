@@ -8,7 +8,7 @@ const BAR = { done: "bg-emerald-500", ontrack: "bg-blue-500", behind: "bg-amber-
  * The bar is green when done, amber when behind the week's pace, blue otherwise. Tap a row to show just that part below.
  *   plan: buildPlan(...)   week: partWeek(...)   volumes: plannedVolume(plan)
  */
-export default function MuscleProgress({ plan, week, volumes, filter, onFilter, weekLabel = "" }) {
+export default function MuscleProgress({ plan, week, volumes, filter, onFilter, weekLabel = "", hint = "" }) {
   const parts = Object.keys(plan.days).filter((p) => plan.days[p] > 0)
   return (
     <section aria-label="This week by body part" className="rounded-2xl border border-gray-200 bg-white p-3 dark:border-gray-700 dark:bg-gray-800">
@@ -18,7 +18,8 @@ export default function MuscleProgress({ plan, week, volumes, filter, onFilter, 
           ? <button type="button" onClick={() => onFilter("all")} className="text-[11px] font-semibold text-blue-600 dark:text-blue-400">Show all</button>
           : <span className="text-[11px] text-gray-400"><span className="text-amber-500">●</span> behind · <span className="text-emerald-500">●</span> done</span>}
       </div>
-      <ul>
+      {hint && <p className="px-1 text-[11px] text-gray-500 dark:text-gray-400">{hint}</p>}
+      <ul className="mt-1">
         {parts.map((p) => {
           const done = week[p] || { days: 0, sets: 0, volume: 0 }
           const plannedSets = plan.weeklySets[p] || 0

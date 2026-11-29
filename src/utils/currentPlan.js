@@ -3,10 +3,12 @@
 import { buildPlan, hydratePlan, planWeeks, weekIndexFor, PARTS } from "./gymPlan.js";
 import { deriveBaseWeights } from "./workoutStats.js";
 
-/** -> { plan, weekLabel }: plan is null until the profile has exercise goals. */
+/**
+ * -> { plan, weekLabel }. Without exercise goals in the profile it is the standard 4-day split; the plan is
+ * null only when the profile says 0 workouts a week.
+ */
 export function currentPlan(profile, exercises = []) {
-  if (!profile?.gym) return { plan: null, weekLabel: "" };
-  const own = profile.gym.plan;
+  const own = profile?.gym?.plan;
   if (own?.sessions?.length) {
     const weeks = planWeeks(own);
     const i = weekIndexFor(own);
@@ -14,7 +16,7 @@ export function currentPlan(profile, exercises = []) {
   }
   const kg = deriveBaseWeights(exercises);
   return {
-    plan: buildPlan({ perWeek: profile.workoutsPerWeek, style: "split", parts: Object.fromEntries(PARTS.map((p) => [p, { days: 1, kg: kg[p] }])) }),
+    plan: buildPlan({ perWeek: Number.isInteger(profile?.workoutsPerWeek) ? profile.workoutsPerWeek : 4, style: "split", parts: Object.fromEntries(PARTS.map((p) => [p, { days: 1, kg: kg[p] }])) }),
     weekLabel: "",
   };
 }
