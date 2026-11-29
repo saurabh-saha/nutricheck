@@ -98,6 +98,7 @@ describe('workout cards', () => {
     expect(setsSummary([{ reps: 10, kg: 15 }, { reps: 10, kg: 15 }, { reps: 8, kg: 15 }])).toBe('10, 10, 8 × 15 kg')
     expect(setsSummary([{ reps: 10, kg: 0 }, { reps: 9, kg: 0 }])).toBe('10, 9 reps')
     expect(setsSummary([{ reps: 12, kg: 40 }, { reps: 8, kg: 50 }])).toBe('12×40 · 8×50 kg')
+    expect(setsSummary([{ reps: 12, kg: 25 }, { reps: 12, kg: 0 }, { reps: 12, kg: 0 }])).toBe('12 × 25 kg · 12 · 12')
   })
 
   test('muscle week counts the last 7 days and says how long ago', () => {
