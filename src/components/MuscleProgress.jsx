@@ -1,4 +1,4 @@
-import { Plus } from "lucide-react"
+import { ChevronRight } from "lucide-react"
 import { PART_LABEL } from "../utils/gymPlan"
 import { partStatus } from "../utils/workoutStats"
 
@@ -30,7 +30,7 @@ export default function MuscleProgress({ plan, week, volumes, filter, onFilter, 
           return (
             <li key={p}>
               <button type="button" onClick={() => onFilter(filter === p ? "all" : p)} aria-pressed={filter === p} aria-label={`${PART_LABEL[p]}: ${done.sets} of ${plannedSets} sets. Tap to add sets`}
-                className={`flex w-full items-center gap-3 rounded-xl border px-3 py-2 text-left transition active:scale-[0.99] ${filter === p ? "border-blue-500 bg-blue-50 dark:bg-blue-500/10" : "border-gray-200 bg-gray-50 hover:bg-gray-100 dark:border-gray-700 dark:bg-gray-900/60 dark:hover:bg-gray-900"}`}>
+                className={`flex w-full items-center gap-2 rounded-xl border px-3 py-2 text-left transition active:scale-[0.99] ${filter === p ? "border-blue-500 bg-blue-100 dark:bg-blue-500/20" : "border-blue-200/70 bg-blue-50/70 hover:bg-blue-100/80 dark:border-blue-400/20 dark:bg-blue-400/10 dark:hover:bg-blue-400/15"}`}>
                 <span className="min-w-0 flex-1">
                   <span className="flex items-baseline justify-between gap-2 text-sm">
                     <span className="font-semibold">{PART_LABEL[p]}{st.state === "done" && <span className="ml-1 text-emerald-500">✓</span>}</span>
@@ -39,11 +39,11 @@ export default function MuscleProgress({ plan, week, volumes, filter, onFilter, 
                       {done.volume > 0 || kg > 0 ? <> · {done.volume.toLocaleString()}{kg ? `/${kg.toLocaleString()}` : ""} kg</> : null}
                     </span>
                   </span>
-                  <span className="mt-1 block h-1.5 overflow-hidden rounded-full bg-gray-200 dark:bg-gray-700">
+                  <span className="mt-1 block h-1.5 overflow-hidden rounded-full bg-white/80 dark:bg-gray-700">
                     <span className={`block h-full rounded-full ${BAR[st.state]}`} style={{ width: `${Math.max(pct, done.sets ? 6 : 0)}%` }} />
                   </span>
                 </span>
-                <span aria-hidden className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-orange-500 text-white shadow-sm"><Plus size={16} /></span>
+                <ChevronRight aria-hidden size={16} className="shrink-0 text-blue-400 dark:text-blue-300/70" />
               </button>
             </li>
           )
