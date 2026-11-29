@@ -234,3 +234,27 @@ describe('weights from the log', () => {
     expect(deriveBaseWeights([], today)).toEqual({ chest: null, back: null, shoulders: null, arms: null, legs: null, glutes: null })
   })
 })
+
+import { weeklySeries, changeVsLast } from '../src/utils/workoutStats.js'
+
+describe('progress over the weeks', () => {
+  const today = new Date(2026, 10, 29) // Sunday; this week is Mon 23rd to Sun 29th
+  const e = (date, kg, category = 'chest') => lift('chest-press', date, [{ reps: 10, kg }], { category })
+
+  test('eight Monday-to-Sunday weeks, oldest first, current week last', () => {
+    const w = weeklySeries([e('2026-11-29', 40), e('2026-11-23', 40), e('2026-11-22', 30), e('2026-10-05', 20)], today)
+    expect(w).toHaveLength(8)
+    expect(w[7]).toMatchObject({ start: '2026-11-23', volume: 800, sets: 2 })
+    expect(w[6]).toMatchObject({ start: '2026-11-16', volume: 300 })
+    expect(w[0].start).toBe('2026-10-05')
+    expect(w[0].volume).toBe(200)
+    expect(w.reduce((t, x) => t + x.volume, 0)).toBe(1300)
+  })
+
+  test('change against last week', () => {
+    expect(changeVsLast([0, 100, 150])).toEqual({ now: 150, last: 100, change: 50 })
+    expect(changeVsLast([100, 80])).toEqual({ now: 80, last: 100, change: -20 })
+    expect(changeVsLast([0, 0, 120]).change).toBe(null) // nothing last week to compare to
+    expect(changeVsLast([]).change).toBe(null)
+  })
+})

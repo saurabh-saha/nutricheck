@@ -48,6 +48,27 @@ export function weekSeries(entries, today = new Date(), days = 7) {
   });
 }
 
+/**
+ * The last `weeks` Monday-to-Sunday weeks, oldest first, the current one last: [{ start, volume, reps, sets, burned }].
+ * Weekly totals show progression: is this week bigger than the ones before?
+ */
+export function weeklySeries(entries, today = new Date(), weeks = 8) {
+  const thisMonday = weekStart(today);
+  return Array.from({ length: weeks }, (_, i) => {
+    const start = addDays(thisMonday, -7 * (weeks - 1 - i));
+    const from = ymd(start), to = ymd(addDays(start, 6));
+    const t = dayTotals(entries.filter((e) => e.date >= from && e.date <= to));
+    return { start: from, volume: t.volume, reps: t.reps, sets: t.sets, burned: t.burned };
+  });
+}
+
+/** This period against the one before: { change: percent (rounded) | null, last }. null when there was nothing before to compare to. */
+export function changeVsLast(values) {
+  const now = values[values.length - 1] || 0;
+  const last = values[values.length - 2] || 0;
+  return { now, last, change: last > 0 ? Math.round(((now - last) / last) * 100) : null };
+}
+
 /** A month, Monday first: cells are null (padding) or { date, count }. */
 export function monthGrid(entries, year, month) {
   const counts = {};

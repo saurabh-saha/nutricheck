@@ -22,6 +22,7 @@ export default function Workout() {
   const [open, setOpen] = useState(false)
   const [prefill, setPrefill] = useState(null)
   const [group, setGroup] = useState(null)
+  const [part, setPart] = useState("all") // the body part the chart and lifts below show
   const { profile, exercises, dayExercises, weightKg, added } = useExerciseDay({ date })
 
   // The plan from the profile (as you edited it, or the suggestion): today's workout comes from it.
@@ -101,9 +102,9 @@ export default function Workout() {
 
         <ExerciseFeed cards={cards} entries={exercises} onAddSet={addSet} />
 
-        <WorkoutWeekChart entries={exercises} selectedDate={date} onSelectDate={setDate} />
+        <WorkoutWeekChart entries={exercises} selectedDate={date} onSelectDate={setDate} part={part} onPart={setPart} />
 
-        <ExerciseProgress entries={exercises} />
+        <ExerciseProgress entries={exercises} part={part} />
 
       </div>
 
