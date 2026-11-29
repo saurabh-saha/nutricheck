@@ -2,8 +2,7 @@ import { useMemo, useState } from "react"
 import { Plus } from "lucide-react"
 import Layout from "../components/Layout"
 import DateChip from "../components/DateChip"
-import { KpiStrip, MuscleStrip, ExerciseFeed } from "../components/WorkoutToday"
-import MuscleProgress from "../components/MuscleProgress"
+import { KpiStrip, ExerciseFeed } from "../components/WorkoutToday"
 import TodayPlan from "../components/TodayPlan"
 import { WorkoutWeekChart, ExerciseProgress } from "../components/WorkoutInsights"
 import AddExerciseDialog from "../components/AddExerciseDialog"
@@ -13,11 +12,9 @@ import { getTodayDate } from "../utils/nutritionTracker"
 import { useExerciseDay } from "../utils/useExerciseDay"
 import { logExercise } from "../utils/exerciseTracker"
 import { caloriesBurned, exerciseById } from "../utils/exercises"
-import { plannedVolume } from "../utils/gymPlan"
+import { useSetLogger } from "../utils/useSetLogger"
 import { currentPlan } from "../utils/currentPlan"
-import { dayTotals, workoutDaysInWeek, groupLogs, muscleWeek, partWeek, dayStreak, sessionName, recordsBroken } from "../utils/workoutStats"
-
-const GROUPS = ["chest", "back", "shoulders", "arms", "legs", "glutes"]
+import { dayTotals, workoutDaysInWeek, groupLogs, dayStreak, sessionName, recordsBroken } from "../utils/workoutStats"
 
 // Workout: like Track, for the gym. The day's numbers, the week by muscle, then the exercises done.
 export default function Workout() {
@@ -25,12 +22,10 @@ export default function Workout() {
   const [open, setOpen] = useState(false)
   const [prefill, setPrefill] = useState(null)
   const [group, setGroup] = useState(null)
-  const [filter, setFilter] = useState("all")
   const { profile, exercises, dayExercises, weightKg, added } = useExerciseDay({ date })
 
-  // The plan from the profile (as you edited it, or the suggestion): it feeds the week-by-body-part tracker.
-  const { plan, weekLabel } = useMemo(() => currentPlan(profile, exercises), [profile, exercises])
-  const partsWeek = useMemo(() => partWeek(exercises, GROUPS), [exercises])
+  // The plan from the profile (as you edited it, or the suggestion): today's workout comes from it.
+  const { plan } = useMemo(() => currentPlan(profile, exercises), [profile, exercises])
   // Today's workout from the plan: the one you've started, otherwise the next one not done this week.
   const [locked, setLocked] = useState(null)
   const todayIndex = useMemo(() => {
@@ -41,17 +36,15 @@ export default function Workout() {
     if (Math.max(...overlap) > 0) return overlap.indexOf(Math.max(...overlap))
     return workoutDaysInWeek(exercises.filter((e) => e.date !== getTodayDate())) % plan.sessions.length
   }, [plan, locked, dayExercises, exercises])
-  const volumes = useMemo(() => plannedVolume(plan), [plan])
 
   const isToday = date === getTodayDate()
   const cards = useMemo(() => groupLogs(dayExercises), [dayExercises])
   const totals = useMemo(() => dayTotals(dayExercises), [dayExercises])
-  const week = useMemo(() => muscleWeek(exercises, GROUPS), [exercises])
   const session = useMemo(() => sessionName(cards), [cards])
   const days = useMemo(() => dayStreak(exercises), [exercises])
 
   const openSheet = (category = null, p = null) => {
-    setGroup(category ?? (filter === "all" ? null : filter))
+    setGroup(category)
     setPrefill(p ? { ...p, nonce: Date.now() } : null)
     setOpen(true)
   }
@@ -76,34 +69,14 @@ export default function Workout() {
     }
   }
 
-  // "+ Set" on a planned exercise: the next planned set, logged now. No weight known yet: open the sheet to type it.
-  const planSet = async (ex, done) => {
-    const def = exerciseById(ex.id)
-    if (!def) return
-    const i = Math.min(done, ex.setsDetail.length - 1) // sets past the plan repeat the last one
-    const t = ex.setsDetail[i]
-    if (t.kg === null) {
-      const rest = ex.setsDetail.slice(Math.min(done, ex.setsDetail.length - 1))
-      openSheet(ex.part, { exerciseId: ex.id, sets: rest.map((x) => ({ reps: x.reps, kg: 0 })) })
-      return
-    }
-    const amount = { sets: [{ reps: t.reps, kg: t.kg || 0 }] }
-    setLocked((l) => l ?? todayIndex) // stay on this workout once started (Upper A and B can share exercises)
-    try {
-      const saved = await logExercise({ exerciseId: def.id, name: def.name, category: def.category, kind: "reps", amount, calories: caloriesBurned(def, amount, weightKg), date })
-      const rec = recordsBroken(exercises, saved)
-      added(saved)
-      toast({ title: rec.heaviest || rec.e1rm ? "🏆 New personal best!" : `Set ${done + 1} logged`, description: `${def.name} · ${t.reps} × ${t.kg ? `${t.kg} kg` : "BW"}` })
-    } catch (err) {
-      console.error("Couldn't add set:", err)
-      toast({ title: "Couldn't add that", description: "Please try again.", variant: "destructive" })
-    }
-  }
+  // "+ Set" on a planned exercise: the next planned set, logged now (no weight known yet: the sheet opens to type it).
+  const { quickSet, rest } = useSetLogger({ date, exercises, weightKg, added })
+  const planSet = (ex, done) => quickSet(ex, done, {
+    needsWeight: (e, sets) => openSheet(e.part, { exerciseId: e.id, sets }),
+    started: () => setLocked((l) => l ?? todayIndex), // stay on this workout once started (Upper A and B can share exercises)
+  })
   // Tapping a planned exercise's name opens the sheet with what is left of it filled in.
-  const openPlanned = (ex, done) => {
-    const rest = ex.setsDetail.slice(Math.min(done, ex.setsDetail.length - 1))
-    openSheet(ex.part, { exerciseId: ex.id, sets: rest.map((x) => ({ reps: x.reps, kg: x.kg || 0 })) })
-  }
+  const openPlanned = (ex, done) => openSheet(ex.part, { exerciseId: ex.id, sets: rest(ex, done) })
 
   return (
     <Layout>
@@ -126,11 +99,7 @@ export default function Workout() {
           <TodayPlan key={todayIndex} session={plan.sessions[todayIndex]} cards={cards} onQuickSet={planSet} onOpen={openPlanned} />
         )}
 
-        {plan?.sessions.length
-          ? <MuscleProgress plan={plan} week={partsWeek} volumes={volumes} filter={filter} onFilter={setFilter} weekLabel={weekLabel} />
-          : <MuscleStrip week={week} filter={filter} onFilter={setFilter} />}
-
-        <ExerciseFeed cards={cards} entries={exercises} filter={filter} onAddSet={addSet} onAdd={(c) => openSheet(c)} />
+        <ExerciseFeed cards={cards} entries={exercises} filter="all" onAddSet={addSet} onAdd={(c) => openSheet(c)} />
 
         <WorkoutWeekChart entries={exercises} selectedDate={date} onSelectDate={setDate} />
 
