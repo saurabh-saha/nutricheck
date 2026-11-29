@@ -1,4 +1,5 @@
 import { useMemo, useState } from "react"
+import { useAuthState } from "react-firebase-hooks/auth"
 import { Plus } from "lucide-react"
 import Layout from "../components/Layout"
 import DateChip from "../components/DateChip"
@@ -7,6 +8,8 @@ import TodayPlan from "../components/TodayPlan"
 import { WorkoutWeekChart, ExerciseProgress } from "../components/WorkoutInsights"
 import AddExerciseDialog from "../components/AddExerciseDialog"
 import { Link } from "react-router-dom"
+import GuestBanner from "../components/GuestBanner"
+import { auth } from "../utils/firebaseConfig"
 import { toast } from "../hooks/use-toast"
 import { getTodayDate } from "../utils/nutritionTracker"
 import { useExerciseDay } from "../utils/useExerciseDay"
@@ -18,6 +21,7 @@ import { dayTotals, workoutDaysInWeek, groupLogs, dayStreak, sessionName, record
 
 // Workout: like Track, for the gym. The day's numbers, the week by muscle, then the exercises done.
 export default function Workout() {
+  const [user, authLoading] = useAuthState(auth)
   const [date, setDate] = useState(getTodayDate())
   const [open, setOpen] = useState(false)
   const [prefill, setPrefill] = useState(null)
@@ -86,6 +90,8 @@ export default function Workout() {
   return (
     <Layout>
       <div className="space-y-4 pb-28">
+        {!authLoading && !user && <GuestBanner />}
+
         <div className="flex items-start justify-between gap-3">
           <div className="min-w-0">
             <div className="flex flex-wrap items-center gap-2">

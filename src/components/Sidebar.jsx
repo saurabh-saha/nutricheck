@@ -6,8 +6,8 @@ export default function Sidebar({ isOpen, onClose, collapsed, toggleCollapse }) 
 
   const navItems = [
     { path: "/", label: "Calorie Finder", icon: <Soup size={18} /> },
-    { path: "/workout", label: "Workout", icon: <Dumbbell size={18} /> },
     { path: "/track", label: "Nutrition Tracker", icon: <BarChart3 size={18} /> },
+    { path: "/workout", label: "Workout", icon: <Dumbbell size={18} /> },
     { path: "/history", label: "History", icon: <History size={18} /> }
   ];
 
