@@ -1,11 +1,11 @@
-import { Check } from "lucide-react"
+import { Check, Plus } from "lucide-react"
 import ExerciseIcon from "./ExerciseIcon"
 import { ListRow } from "./ListCard"
 import { doneSets } from "../utils/planDisplay"
 
 /**
  * Planned exercises as plain rows, like meals on Track: icon, name, and how many of its planned sets are done
- * ("0/4", "2/4"; green with a tick once complete). Tap one to open the add sheet with its remaining sets filled in.
+ * ("0/4", "2/4"; green with a tick once complete). Tap one to open the add sheet with its remaining sets filled in; the small + says so.
  *   exercises: plan exercises   cards: the day's logged cards
  */
 export default function PlanRows({ exercises, cards, onOpen, first = true }) {
@@ -20,6 +20,7 @@ export default function PlanRows({ exercises, cards, onOpen, first = true }) {
             {done >= ex.sets && <Check size={14} aria-hidden />}
             <span aria-label={`${done} of ${ex.sets} sets`}>{done}/{ex.sets}</span>
           </span>
+          <Plus size={18} aria-hidden className="shrink-0 text-blue-600 dark:text-blue-400" />
         </button>
       </ListRow>
     )
