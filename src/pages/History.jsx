@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { useAuthState } from "react-firebase-hooks/auth";
 import { useSearchParams } from "react-router-dom";
 import { onAuthStateChanged } from "firebase/auth";
-import { Pencil, Trash2, Check, X, Search, Star, Utensils, ChevronDown } from "lucide-react";
+import { Pencil, Trash2, Check, X, Search, Star, Utensils } from "lucide-react";
 import Layout from "../components/Layout";
 import { auth } from "../utils/firebaseConfig";
 import GuestBanner from "../components/GuestBanner";
@@ -11,6 +11,7 @@ import { getFavorites, addFavorite, removeFavorite, favoriteKey } from "../utils
 import { getAllEntries, updateEntry, deleteEntry, nutrientMap, MEALS, mealOrder } from "../utils/nutritionTracker";
 import { fuzzyScore } from "../utils/fuzzy";
 import DayChip from "../components/DayChip";
+import SelectPill from "../components/SelectPill";
 import ExerciseHistory from "../components/ExerciseHistory";
 
 const PAGE_SIZE = 50;
@@ -348,15 +349,8 @@ export default function History() {
   const [params, setParams] = useSearchParams();
   const type = params.get("type") === "exercise" ? "exercise" : "food";
   const switcher = (
-    <span className="relative inline-flex items-center">
-      <select value={type} aria-label="What to show"
-        onChange={(e) => setParams(e.target.value === "exercise" ? { type: "exercise" } : {}, { replace: true })}
-        className="appearance-none rounded-full border border-gray-200 bg-white py-1.5 pl-3.5 pr-9 text-sm font-medium text-gray-700 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-200">
-        <option value="food">Food</option>
-        <option value="exercise">Exercise</option>
-      </select>
-      <ChevronDown size={15} aria-hidden className="pointer-events-none absolute right-3 text-gray-400" />
-    </span>
+    <SelectPill value={type} ariaLabel="What to show" options={[{ value: "food", label: "Food" }, { value: "exercise", label: "Exercise" }]}
+      onChange={(v) => setParams(v === "exercise" ? { type: "exercise" } : {}, { replace: true })} />
   );
   return type === "exercise" ? <ExerciseHistory switcher={switcher} /> : <FoodHistory switcher={switcher} />;
 }
