@@ -104,7 +104,7 @@ export default function Workout() {
           <TodayPlan key={todayIndex} session={plan.sessions[todayIndex]} cards={cards} onOpen={openPlanned} />
         )}
 
-        <ExerciseFeed cards={cards} entries={exercises} onAddSet={addSet} />
+        <ExerciseFeed cards={cards} onAddSet={addSet} onAddPart={(part) => openSheet(part)} />
 
         <WorkoutWeekChart entries={exercises} selectedDate={date} onSelectDate={setDate} part={part} onPart={setPart} />
 
