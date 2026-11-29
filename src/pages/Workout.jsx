@@ -10,14 +10,11 @@ import AddExerciseDialog from "../components/AddExerciseDialog"
 import { Link } from "react-router-dom"
 import GuestBanner from "../components/GuestBanner"
 import { auth } from "../utils/firebaseConfig"
-import { toast } from "../hooks/use-toast"
 import { getTodayDate } from "../utils/nutritionTracker"
 import { useExerciseDay } from "../utils/useExerciseDay"
-import { logExercise } from "../utils/exerciseTracker"
-import { caloriesBurned, exerciseById } from "../utils/exercises"
 import { remainingSets, daySummary } from "../utils/planDisplay"
 import { currentPlan } from "../utils/currentPlan"
-import { workoutDaysInWeek, groupLogs, dayStreak, sessionName, recordsBroken } from "../utils/workoutStats"
+import { workoutDaysInWeek, groupLogs, dayStreak, sessionName } from "../utils/workoutStats"
 
 // Workout: like Track, for the gym. The day's numbers, the week by muscle, then the exercises done.
 export default function Workout() {
@@ -56,24 +53,10 @@ export default function Workout() {
     setOpen(true)
   }
 
-  // "+ Set": one more set like the last, logged straight away.
-  const addSet = async (card) => {
-    const ex = exerciseById(card.exerciseId)
-    const lastSet = card.sets[card.sets.length - 1]
-    if (!ex || !lastSet) return
-    const amount = { sets: [{ ...lastSet }] }
-    try {
-      const saved = await logExercise({
-        exerciseId: ex.id, name: ex.name, category: ex.category, kind: "reps",
-        amount, calories: caloriesBurned(ex, amount, weightKg), date: card.date,
-      })
-      const rec = recordsBroken(exercises, saved)
-      added(saved)
-      toast({ title: rec.heaviest || rec.e1rm ? "🏆 New personal best!" : `Set ${card.sets.length + 1} logged`, description: `${ex.name} · ${lastSet.reps} × ${lastSet.kg ? `${lastSet.kg} kg` : "BW"}` })
-    } catch (err) {
-      console.error("Couldn't add set:", err)
-      toast({ title: "Couldn't add that", description: "Please try again.", variant: "destructive" })
-    }
+  // "+ Set" on a logged exercise: open the add sheet on it with one more set like the last, so the weight can be typed.
+  const addSet = (card) => {
+    const last = card.sets[card.sets.length - 1]
+    openSheet(card.category, { exerciseId: card.exerciseId, sets: [{ reps: last?.reps ?? 10, kg: last?.kg ?? 0 }] })
   }
 
   // Tapping a planned exercise opens the add sheet with its sets filled in. Stay on this workout once started
