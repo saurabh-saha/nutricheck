@@ -13,30 +13,22 @@ const BADGE = {
 const labelOf = (key) => CATEGORIES.find((c) => c.key === key)?.label ?? key
 
 /** Three numbers for the day: volume, working sets, progress against last time. */
-export function KpiStrip({ totals, cards, entries }) {
-  const progress = cards.map((c) => progressFor(entries, c).type)
-  const prs = progress.filter((t) => t === "pr").length
-  const beats = progress.filter((t) => t === "pr" || t === "beat").length
-  const any = totals.sets > 0
-  const bw = totals.bodyweightReps
-  const Card = ({ label, big, small, tone = "" }) => (
+export function KpiStrip({ totals, remaining = null }) {
+  const Card = ({ label, big, small }) => (
     <div className="flex flex-col justify-between rounded-2xl border border-gray-200 bg-white p-3 dark:border-gray-700 dark:bg-gray-800">
       <span className="text-[11px] font-medium text-gray-500 dark:text-gray-400">{label}</span>
       <div className="mt-1">
-        <div className={`text-lg font-extrabold leading-tight tracking-tight tabular-nums ${tone}`}>{big}</div>
-        <div className="mt-0.5 text-[11px] font-medium text-gray-500 dark:text-gray-400">{small}</div>
+        <div className="text-lg font-extrabold leading-tight tracking-tight tabular-nums">{big}</div>
+        {small && <div className="mt-0.5 text-[11px] font-medium text-gray-500 dark:text-gray-400">{small}</div>}
       </div>
     </div>
   )
   return (
     <section aria-label="Today's numbers" className="grid grid-cols-3 gap-2.5">
-      <Card label="Volume"
-        big={totals.volume > 0 ? `${totals.volume.toLocaleString()} kg` : bw > 0 ? `${bw} reps` : "0 kg"}
-        small={totals.volume > 0 ? (bw > 0 ? `+ ${bw} BW reps` : "weight × reps") : bw > 0 ? "bodyweight" : "nothing yet"} />
-      <Card label="Working sets" big={`${totals.sets} ${totals.sets === 1 ? "set" : "sets"}`} small={`${totals.reps} total reps`} />
-      <Card label="Progress" tone={prs ? "text-amber-500" : ""}
-        big={prs ? `${prs} PR 🏆` : any ? (beats ? "Up ↑" : "Steady") : "—"}
-        small={beats ? `${beats} ${beats === 1 ? "beat" : "beats"} vs last` : any ? "first time or matched" : "rest day"} />
+      <Card label="Volume" big={`${totals.volume.toLocaleString()} kg`} />
+      <Card label="Working sets" big={`${totals.sets} ${totals.sets === 1 ? "set" : "sets"}`}
+        small={remaining === null ? `${totals.reps} total reps` : remaining > 0 ? `${remaining} to go` : "plan done"} />
+      <Card label="Calories burned" big={`${totals.burned.toLocaleString()} kcal`} />
     </section>
   )
 }
