@@ -3,26 +3,51 @@ import ExerciseIcon, { PartIcon } from "./ExerciseIcon"
 import ListCard, { ListRow } from "./ListCard"
 import AddButton from "./AddButton"
 import { CATEGORIES, describeAmount, exerciseById } from "../utils/exercises"
+import { PART_LABEL } from "../utils/gymPlan"
 import { setsSummary } from "../utils/workoutStats"
 
-/** Three numbers for the day: volume, working sets (and how many are left), calories burned. */
-export function KpiStrip({ totals, remaining = null }) {
-  // Label on top, the big number at the bottom of every card so the three sit on one line; any note goes just above it.
-  const Card = ({ label, big, note }) => (
-    <div className="flex flex-col justify-between gap-1 rounded-2xl border border-gray-200 bg-white p-3 dark:border-gray-700 dark:bg-gray-800">
-      <span className="text-[11px] font-medium text-gray-500 dark:text-gray-400">{label}</span>
-      <div>
-        {note && <div className="text-[11px] font-medium leading-tight text-gray-500 dark:text-gray-400">{note}</div>}
-        <div className="text-lg font-extrabold leading-tight tracking-tight tabular-nums">{big}</div>
-      </div>
-    </div>
-  )
+const PART_BAR = { chest: "bg-blue-500", back: "bg-emerald-500", shoulders: "bg-amber-400", arms: "bg-rose-400", legs: "bg-violet-500", glutes: "bg-pink-400" }
+
+/**
+ * Today at a glance, laid out like the day's summary on Track: a ring on the left (sets still to do), and on the
+ * right one bar per body part (sets done of planned). Volume and calories are in the week chart further down.
+ *   summary: daySummary(session, cards)
+ */
+export function WorkoutSummary({ summary }) {
+  const { planned, done, total, rows } = summary
+  const hasPlan = planned !== null
+  const left = hasPlan ? Math.max(0, planned - done) : 0
+  const complete = hasPlan && planned > 0 && left === 0
+  const size = 104, stroke = 10, r = (size - stroke) / 2, c = 2 * Math.PI * r
+  const pct = hasPlan && planned ? Math.min(done / planned, 1) : 0
   return (
-    <section aria-label="Today's numbers" className="grid grid-cols-3 gap-2.5">
-      <Card label="Volume" big={`${totals.volume.toLocaleString()} kg`} />
-      <Card label="Working sets" big={`${totals.sets} ${totals.sets === 1 ? "set" : "sets"}`}
-        note={remaining === null ? null : remaining > 0 ? `(${remaining} to go)` : "(plan done)"} />
-      <Card label="Calories burned" big={`${totals.burned.toLocaleString()} kcal`} />
+    <section className="flex items-center gap-4 rounded-3xl bg-gray-50 p-4 dark:bg-gray-800/70" aria-label="Today's sets">
+      <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`} className="shrink-0" role="img"
+        aria-label={hasPlan ? `${done} of ${planned} planned sets done` : `${total} sets today`}>
+        <circle cx={size / 2} cy={size / 2} r={r} fill="none" strokeWidth={stroke} stroke="currentColor" className="text-gray-200 dark:text-gray-700" />
+        <circle cx={size / 2} cy={size / 2} r={r} fill="none" strokeWidth={stroke} strokeLinecap="round" stroke={complete ? "#10b981" : "#3b82f6"}
+          strokeDasharray={c} strokeDashoffset={c * (1 - pct)} transform={`rotate(-90 ${size / 2} ${size / 2})`} style={{ transition: "stroke-dashoffset .6s ease" }} />
+        <text x="50%" y="47%" textAnchor="middle" className="fill-current text-xl font-bold">{!hasPlan ? total : complete ? "Done" : left}</text>
+        <text x="50%" y="64%" textAnchor="middle" className="fill-gray-500 text-[10px]">{!hasPlan ? "sets today" : complete ? "plan complete" : "sets left"}</text>
+      </svg>
+      <div className="min-w-0 flex-1 space-y-2">
+        <p className="text-sm">
+          <b>{hasPlan ? done : total}</b>{" "}
+          <span className="text-gray-500 dark:text-gray-400">{hasPlan ? `/ ${planned} sets` : total === 1 ? "set" : "sets"}</span>
+        </p>
+        {rows.length === 0 && <p className="text-xs text-gray-500 dark:text-gray-400">Nothing logged yet.</p>}
+        {rows.map((row) => (
+          <div key={row.part}>
+            <div className="flex justify-between text-xs">
+              <span>{PART_LABEL[row.part] ?? row.part}</span>
+              <span className="text-gray-500 dark:text-gray-400">{row.planned ? `${row.done} / ${row.planned}` : row.done} sets</span>
+            </div>
+            <div className="mt-0.5 h-1.5 overflow-hidden rounded-full bg-gray-200 dark:bg-gray-700">
+              <div className={`h-full rounded-full ${PART_BAR[row.part] ?? "bg-blue-500"} transition-all`} style={{ width: `${row.planned ? Math.min(100, (row.done / row.planned) * 100) : 100}%` }} />
+            </div>
+          </div>
+        ))}
+      </div>
     </section>
   )
 }
