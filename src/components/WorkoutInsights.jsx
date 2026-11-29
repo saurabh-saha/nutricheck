@@ -4,6 +4,7 @@ import { weekSeries, weeklySeries, changeVsLast, exerciseSummaries, parseDate } 
 import { categoryLabel } from "../utils/exercises"
 import { PARTS, PART_LABEL } from "../utils/gymPlan"
 import ExerciseIcon from "./ExerciseIcon"
+import SelectPill from "./SelectPill"
 
 const H = 110
 const METRICS = [
@@ -13,73 +14,52 @@ const METRICS = [
   { key: "burned", label: "Calories", unit: "kcal" },
 ]
 
-const PART_CHIPS = [{ key: "all", label: "All" }, ...PARTS.map((p) => ({ key: p, label: PART_LABEL[p] }))]
+const PART_OPTIONS = [{ value: "all", label: "All" }, ...PARTS.map((p) => ({ value: p, label: PART_LABEL[p] }))]
 const chip = (on) => `shrink-0 rounded-full px-3 py-1 text-xs font-medium ${on ? "bg-gray-900 text-white dark:bg-white dark:text-gray-900" : "bg-white text-gray-600 dark:bg-gray-900 dark:text-gray-300"}`
 
 /**
- * One measure over time, for everything or one body part. "Week": the last 7 days (tap a day to open it).
- * "8 weeks": weekly totals, to see whether each week is bigger than the one before: progression.
+ * The last 7 days for one measure, for everything or one body part (the dropdown). Tap a day to open it.
  *   part: "all" | "chest" | ...   onPart(part)
  */
 export function WorkoutWeekChart({ entries, selectedDate, onSelectDate, part = "all", onPart }) {
   const [metric, setMetric] = useState("volume")
-  const [range, setRange] = useState("week") // "week" | "weeks"
   const mine = useMemo(() => (part === "all" ? entries : entries.filter((e) => e.category === part)), [entries, part])
-  const daily = useMemo(() => weekSeries(mine), [mine])
-  const weekly = useMemo(() => weeklySeries(mine), [mine])
+  const week = useMemo(() => weekSeries(mine), [mine])
+  const weekly = useMemo(() => weeklySeries(mine, new Date(), 2), [mine])
   const m = METRICS.find((x) => x.key === metric)
-  const bars = range === "week" ? daily : weekly
-  const values = bars.map((d) => d[metric])
+  const values = week.map((d) => d[metric])
   const total = values.reduce((a, b) => a + b, 0)
   const top = Math.max(...values, 1)
-  const { now, last, change } = changeVsLast(weekly.map((w) => w[metric]))
-  const label = part === "all" ? "" : `${PART_LABEL[part]} `
+  const { last, change } = changeVsLast(weekly.map((w) => w[metric]))
   return (
     <section className="rounded-3xl bg-gray-50 p-4 dark:bg-gray-800/70">
-      <div className="flex items-baseline justify-between gap-2">
-        <h2 className="font-semibold">{range === "week" ? "This week" : "Last 8 weeks"}{part === "all" ? "" : ` · ${PART_LABEL[part]}`}</h2>
-        <span className="text-xs text-gray-500 dark:text-gray-400">{total.toLocaleString()} {m.unit}</span>
+      <div className="flex items-center justify-between gap-2">
+        <h2 className="font-semibold">This week</h2>
+        <SelectPill value={part} onChange={(v) => onPart?.(v)} ariaLabel="Body part" options={PART_OPTIONS} />
       </div>
-      <p className="mt-0.5 text-xs text-gray-600 dark:text-gray-300">
-        {label}{m.label.toLowerCase()} this week: <b>{now.toLocaleString()} {m.unit}</b>
-        {change !== null
-          ? <> · <b className={change >= 0 ? "text-emerald-600 dark:text-emerald-400" : "text-amber-600 dark:text-amber-400"}>{change > 0 ? "+" : ""}{change}%</b> vs last week ({last.toLocaleString()})</>
-          : last === 0 && now > 0 ? " · nothing logged last week" : ""}
+      <p className="mt-1 text-xs text-gray-500 dark:text-gray-400">
+        <b className="text-gray-800 dark:text-gray-100">{total.toLocaleString()} {m.unit}</b>
+        {change !== null && <> · <b className={change >= 0 ? "text-emerald-600 dark:text-emerald-400" : "text-amber-600 dark:text-amber-400"}>{change > 0 ? "+" : ""}{change}%</b> vs last week ({last.toLocaleString()})</>}
       </p>
-
-      <div className="-mx-1 mt-3 flex gap-1.5 overflow-x-auto px-1" role="group" aria-label="Body part">
-        {PART_CHIPS.map((c) => <button key={c.key} type="button" onClick={() => onPart?.(c.key)} aria-pressed={part === c.key} className={chip(part === c.key)}>{c.label}</button>)}
-      </div>
-      <div className="mt-2 flex flex-wrap items-center gap-1.5">
+      <div className="mt-3 flex flex-wrap gap-1.5">
         {METRICS.map((x) => <button key={x.key} type="button" onClick={() => setMetric(x.key)} aria-pressed={metric === x.key} className={chip(metric === x.key)}>{x.label}</button>)}
-                {[["week", "Week"], ["weeks", "8 weeks"]].map(([k, l]) => <button key={k} type="button" onClick={() => setRange(k)} aria-pressed={range === k} className={chip(range === k)}>{l}</button>)}
       </div>
 
       <div className="relative mt-4" style={{ height: H + 22 }}>
-        <div className="absolute inset-x-0 top-0 flex items-end justify-between gap-1.5" style={{ height: H }}>
-          {bars.map((d, i) => {
-            const key = d.date ?? d.start
-            const current = range === "week" ? d.date === selectedDate : i === bars.length - 1
-            const text = range === "week" ? d.date : `week of ${d.start}`
-            return (
-              <button key={key} type="button" disabled={range !== "week"} onClick={() => onSelectDate(d.date)} aria-label={`${text}: ${values[i]} ${m.unit}`} className="flex h-full flex-1 flex-col justify-end">
-                <span className={`block w-full rounded-t-lg bg-blue-600 transition-all ${current ? "opacity-100" : "opacity-40"}`}
-                  style={{ height: values[i] ? Math.max(4, (values[i] / top) * H) : 2 }} />
-              </button>
-            )
-          })}
+        <div className="absolute inset-x-0 top-0 flex items-end justify-between gap-2" style={{ height: H }}>
+          {week.map((d, i) => (
+            <button key={d.date} type="button" onClick={() => onSelectDate(d.date)} aria-label={`${d.date}: ${values[i]} ${m.unit}`} className="flex h-full flex-1 flex-col justify-end">
+              <span className={`block w-full rounded-t-lg bg-blue-600 transition-all ${d.date === selectedDate ? "opacity-100" : "opacity-40"}`}
+                style={{ height: values[i] ? Math.max(4, (values[i] / top) * H) : 2 }} />
+            </button>
+          ))}
         </div>
-        <div className="absolute inset-x-0 bottom-0 flex justify-between gap-1.5">
-          {bars.map((d, i) => {
-            const current = range === "week" ? d.date === selectedDate : i === bars.length - 1
-            return (
-              <span key={d.date ?? d.start} className={`min-w-0 flex-1 whitespace-nowrap text-center ${range === "week" ? "text-[11px]" : "text-[9px] tracking-tight"} ${current ? "font-semibold text-gray-900 dark:text-white" : "text-gray-500"}`}>
-                {range === "week"
-                  ? parseDate(d.date).toLocaleDateString(undefined, { weekday: "narrow" })
-                  : parseDate(d.start).toLocaleDateString(undefined, { day: "numeric", month: "short" })}
-              </span>
-            )
-          })}
+        <div className="absolute inset-x-0 bottom-0 flex justify-between gap-2">
+          {week.map((d) => (
+            <span key={d.date} className={`flex-1 text-center text-[11px] ${d.date === selectedDate ? "font-semibold text-gray-900 dark:text-white" : "text-gray-500"}`}>
+              {parseDate(d.date).toLocaleDateString(undefined, { weekday: "narrow" })}
+            </span>
+          ))}
         </div>
       </div>
     </section>
@@ -125,7 +105,7 @@ export function ExerciseProgress({ entries, part = "all" }) {
               </span>
               {t && (
                 <span className="flex shrink-0 flex-col items-end">
-                  <svg width={t.w} height={t.h} aria-hidden><polyline points={t.xy} fill="none" stroke="#f97316" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" /></svg>
+                  <svg width={t.w} height={t.h} aria-hidden><polyline points={t.xy} fill="none" stroke="#3b82f6" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" /></svg>
                   <span className={`text-xs font-semibold ${t.change >= 0 ? "text-emerald-600" : "text-gray-500"}`}>{t.change > 0 ? "+" : ""}{t.change} kg</span>
                 </span>
               )}
