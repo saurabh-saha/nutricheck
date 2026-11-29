@@ -12,7 +12,7 @@ import { getTodayDate } from "../utils/nutritionTracker"
 import { useExerciseDay } from "../utils/useExerciseDay"
 import { logExercise } from "../utils/exerciseTracker"
 import { caloriesBurned, exerciseById } from "../utils/exercises"
-import { remainingSets } from "../utils/planDisplay"
+import { remainingSets, doneSets } from "../utils/planDisplay"
 import { currentPlan } from "../utils/currentPlan"
 import { dayTotals, workoutDaysInWeek, groupLogs, dayStreak, sessionName, recordsBroken } from "../utils/workoutStats"
 
@@ -41,6 +41,11 @@ export default function Workout() {
   const isToday = date === getTodayDate()
   const cards = useMemo(() => groupLogs(dayExercises), [dayExercises])
   const totals = useMemo(() => dayTotals(dayExercises), [dayExercises])
+  // Sets still to do in today's planned workout (null without a plan, or on another day).
+  const remaining = useMemo(() => {
+    if (!isToday || !plan?.sessions.length) return null
+    return plan.sessions[todayIndex].exercises.reduce((t, e) => t + Math.max(0, e.sets - doneSets(e, cards)), 0)
+  }, [isToday, plan, todayIndex, cards])
   const session = useMemo(() => sessionName(cards), [cards])
   const days = useMemo(() => dayStreak(exercises), [exercises])
 
@@ -92,7 +97,7 @@ export default function Workout() {
           <DateChip value={date} onChange={setDate} />
         </div>
 
-        <KpiStrip totals={totals} cards={cards} entries={exercises} />
+        <KpiStrip totals={totals} remaining={remaining} />
 
         {isToday && plan?.sessions.length > 0 && (
           <TodayPlan key={todayIndex} session={plan.sessions[todayIndex]} cards={cards} onOpen={openPlanned} />
