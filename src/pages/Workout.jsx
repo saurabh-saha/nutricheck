@@ -39,6 +39,7 @@ export default function Workout() {
   }, [plan, locked, dayExercises, exercises])
 
   const isToday = date === getTodayDate()
+  const planName = isToday && plan?.sessions.length ? plan.sessions[todayIndex].name : null // today's workout names the page
   const cards = useMemo(() => groupLogs(dayExercises), [dayExercises])
   const totals = useMemo(() => dayTotals(dayExercises), [dayExercises])
   // Sets still to do in today's planned workout (null without a plan, or on another day).
@@ -88,10 +89,10 @@ export default function Workout() {
         <div className="flex items-start justify-between gap-3">
           <div className="min-w-0">
             <div className="flex flex-wrap items-center gap-2">
-              <h1 className="text-2xl font-bold">{session.title}</h1>
+              <h1 className="text-2xl font-bold">{planName ?? session.title}</h1>
               {isToday && days > 0 && <span className="rounded-full bg-emerald-100 px-2 py-0.5 text-[11px] font-semibold text-emerald-800 dark:bg-emerald-500/15 dark:text-emerald-300">{days}d streak</span>}
             </div>
-            <p className="text-xs text-gray-500 dark:text-gray-400">{session.subtitle || (isToday ? "Chest · Back · Shoulders · Arms · Legs" : "Nothing logged")}</p>
+            {planName && <Link to="/profile" className="text-xs font-medium text-blue-600 dark:text-blue-400">Edit plan</Link>}
           </div>
           {/* Same place as on Track: the right of the title */}
           <DateChip value={date} onChange={setDate} />
