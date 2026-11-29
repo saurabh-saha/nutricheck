@@ -16,7 +16,7 @@ import MuscleProgress from '../components/MuscleProgress'
 import PartSheet from '../components/PartSheet'
 import AddExerciseDialog from '../components/AddExerciseDialog'
 import { currentPlan } from '../utils/currentPlan'
-import { useSetLogger } from '../utils/useSetLogger'
+import { remainingSets } from '../utils/planDisplay'
 import { partWeek, groupLogs } from '../utils/workoutStats'
 import { PARTS, plannedVolume } from '../utils/gymPlan'
 import WeightNudge from '../components/WeightNudge'
@@ -71,7 +71,6 @@ export default function CalorieFinder() {
   const [exOpen, setExOpen] = useState(false)
   const [exPrefill, setExPrefill] = useState(null)
   const [exGroup, setExGroup] = useState(null)
-  const { quickSet, rest } = useSetLogger({ date: selectedDate, exercises, weightKg, added: addExercise })
   const openExercise = (category = null, p = null) => {
     setPartOpen(null)
     setExGroup(category)
@@ -218,8 +217,7 @@ export default function CalorieFinder() {
         weekSets={partOpen && plan ? `${partsWeek[partOpen]?.sets ?? 0} of ${plan.weeklySets[partOpen] ?? 0} sets this week` : ''}
         exercises={partPlanned}
         cards={dayCards}
-        onQuickSet={(ex, done) => quickSet(ex, done, { needsWeight: (e, sets) => openExercise(e.part, { exerciseId: e.id, sets }) })}
-        onOpen={(ex, done) => openExercise(ex.part, { exerciseId: ex.id, sets: rest(ex, done) })}
+        onOpen={(ex, done) => openExercise(ex.part, { exerciseId: ex.id, sets: remainingSets(ex, done) })}
         onAddOther={() => openExercise(partOpen)}
         onClose={() => setPartOpen(null)}
       />

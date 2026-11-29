@@ -1,6 +1,6 @@
 import { PART_LABEL } from "../utils/gymPlan"
 
-const kgText = (e) => (e.kg === 0 ? "bodyweight" : e.kg ? `${e.kg} kg` : "start light")
+const kgText = (e) => (e.kg === 0 ? "bodyweight" : e.kg ? `${e.kg} kg` : "")
 
 // The sets of a pyramid, one by one: "30 × 12 · 35 × 10 · 40 × 8 · 45 × 6 kg".
 const pyramidText = (e) => {
