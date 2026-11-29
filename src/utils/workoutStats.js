@@ -153,13 +153,13 @@ export function recordsBroken(entries, entry) {
 
 export const WEEKLY_SET_TARGET = 12; // sets per muscle per week; 10-20 is the usual range for growth
 
-/** Weighted sets show kg; sets with no weight show BW. */
+/** The sets in a few words: "12, 10, 8 × 30 kg", "12×30 · 10×35 kg"; with no weight just "12, 12, 12 reps". */
 export function setsSummary(sets) {
   if (!sets.length) return "";
-  const reps = sets.map((s) => s.reps).join(", ");
   const kgs = [...new Set(sets.map((s) => s.kg))];
-  if (kgs.length === 1) return `${reps} × ${kgs[0] ? `${kgs[0]} kg` : "BW"}`;
-  return `${sets.map((s) => `${s.reps}×${s.kg || "BW"}`).join(", ")}${sets.some((s) => s.kg) ? " kg" : ""}`;
+  if (kgs.length === 1) return kgs[0] ? `${sets.map((s) => s.reps).join(", ")} × ${kgs[0]} kg` : `${sets.map((s) => s.reps).join(", ")} reps`;
+  const weighted = sets.some((s) => s.kg > 0);
+  return `${sets.map((s) => (s.kg > 0 ? `${s.reps}×${s.kg}` : `${s.reps}`)).join(" · ")}${weighted ? " kg" : " reps"}`;
 }
 
 /**

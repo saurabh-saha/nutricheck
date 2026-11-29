@@ -1,18 +1,11 @@
 import { Link } from "react-router-dom"
-import { Plus } from "lucide-react"
-import ExerciseIcon from "./ExerciseIcon"
+import ExerciseIcon, { PartIcon } from "./ExerciseIcon"
+import ListCard, { ListRow } from "./ListCard"
+import AddButton from "./AddButton"
 import { CATEGORIES, describeAmount, exerciseById } from "../utils/exercises"
-import { lastTime, progressFor, setsSummary } from "../utils/workoutStats"
+import { setsSummary } from "../utils/workoutStats"
 
-const BADGE = {
-  pr: "bg-amber-100 text-amber-800 dark:bg-amber-500/15 dark:text-amber-300",
-  beat: "bg-emerald-100 text-emerald-800 dark:bg-emerald-500/15 dark:text-emerald-300",
-  match: "bg-gray-200 text-gray-700 dark:bg-gray-700 dark:text-gray-200",
-  standard: "bg-blue-100 text-blue-800 dark:bg-blue-500/15 dark:text-blue-300",
-}
-const labelOf = (key) => CATEGORIES.find((c) => c.key === key)?.label ?? key
-
-/** Three numbers for the day: volume, working sets, progress against last time. */
+/** Three numbers for the day: volume, working sets (and how many are left), calories burned. */
 export function KpiStrip({ totals, remaining = null }) {
   // Label on top, the big number at the bottom of every card so the three sit on one line; any note goes just above it.
   const Card = ({ label, big, note }) => (
@@ -34,66 +27,48 @@ export function KpiStrip({ totals, remaining = null }) {
   )
 }
 
-/** The day's exercises as cards: last time, progress, every set, and a one-tap + Set. */
-export function ExerciseFeed({ cards, entries, onAddSet }) {
+/**
+ * The day's logged exercises by body part, the way food is by meal on Track: a heading with its own Add, the
+ * exercises under it, and the link to History below the card.
+ *   cards: the day's logged cards   onAddSet(card): one more set like the last   onAddPart(part): add to that body part
+ */
+export function ExerciseFeed({ cards, onAddSet, onAddPart }) {
+  const groups = CATEGORIES.map((c) => ({ ...c, items: cards.filter((x) => x.category === c.key) })).filter((g) => g.items.length)
+  if (!groups.length) {
+    return <p className="rounded-3xl bg-gray-50 px-4 py-5 text-center text-sm text-gray-500 dark:bg-gray-800/70 dark:text-gray-400">Nothing logged for this day yet. Tap Add exercise below.</p>
+  }
   return (
-    <section aria-label="Logged exercises" className="space-y-3">
-      <div className="flex items-center justify-between">
-        <h2 className="text-xs font-bold uppercase tracking-wider text-gray-600 dark:text-gray-300">Logged exercises ({cards.length})</h2>
-        <Link to="/history?type=exercise" className="text-[11px] font-medium text-blue-600 dark:text-blue-400">Edit or remove in History</Link>
-      </div>
-
-      {cards.length === 0 ? (
-        <div className="rounded-2xl border border-dashed border-gray-300 px-6 py-5 text-center dark:border-gray-600">
-          <p className="text-sm font-bold">No exercises logged for this day</p>
-          <p className="mx-auto mt-1 max-w-[260px] text-xs text-gray-500 dark:text-gray-400">Tap Add exercise below to log one.</p>
-        </div>
-      ) : (
-        cards.map((c) => <Card key={c.key} card={c} entries={entries} onAddSet={onAddSet} />)
-      )}
-    </section>
-  )
-}
-
-function Card({ card, entries, onAddSet }) {
-  const strength = card.kind === "reps"
-  const progress = progressFor(entries, card)
-  const last = strength ? lastTime(entries, card) : null
-  return (
-    <article className="space-y-3 rounded-2xl border border-gray-200 bg-white p-3.5 dark:border-gray-700 dark:bg-gray-800">
-      <div className="flex items-start justify-between gap-2">
-        <ExerciseIcon id={card.exerciseId} category={card.category} />
-        <div className="min-w-0 flex-1">
-          <div className="flex flex-wrap items-center gap-2">
-            <h3 className="text-[15px] font-bold leading-snug">{card.name}</h3>
-            <span className="rounded-md bg-gray-100 px-2 py-0.5 text-[10px] font-semibold text-gray-600 dark:bg-gray-700 dark:text-gray-300">{labelOf(card.category)}</span>
-          </div>
-          <p className="mt-0.5 text-[11px] text-gray-500 dark:text-gray-400">
-            {strength
-              ? <>{last ? <>Last: <span className="font-medium text-gray-700 dark:text-gray-200">{setsSummary(last.sets)}</span></> : "First time"}{card.volume > 0 && <><span className="mx-1.5 opacity-50">•</span>{Math.round(card.volume).toLocaleString()} kg vol</>}</>
-              : <>{describeAmount(exerciseById(card.exerciseId) ?? { kind: card.kind }, card.entry.amount)} · {Math.round(card.calories)} kcal</>}
-          </p>
-        </div>
-        <span className="flex shrink-0 items-center gap-1">
-          {strength && <span className={`rounded-full px-2.5 py-1 text-[11px] font-bold ${BADGE[progress.type]}`}>{progress.text}</span>}
-        </span>
-      </div>
-
-      {strength && (
-        <div className="flex flex-wrap items-center gap-1.5">
-          {card.sets.map((s, i) => (
-            <span key={i} className="inline-flex items-center gap-1.5 rounded-xl border border-gray-200 bg-gray-50 px-2.5 py-1.5 text-xs dark:border-gray-700 dark:bg-gray-900/60">
-              <span className="font-semibold text-gray-400">{i + 1}</span>
-              <span className="font-bold">{s.reps}</span>
-              <span className="text-gray-500 dark:text-gray-400">× {s.kg ? `${s.kg} kg` : "BW"}</span>
-            </span>
-          ))}
-          <button type="button" onClick={() => onAddSet(card)} title="Log another set like the last"
-            className="inline-flex items-center gap-1 rounded-xl border border-blue-300 bg-blue-50 px-2.5 py-1.5 text-xs font-bold text-blue-700 active:scale-95 dark:border-blue-500/35 dark:bg-blue-500/15 dark:text-blue-300">
-            <Plus size={13} /> Set
-          </button>
-        </div>
-      )}
-    </article>
+    <ListCard aria-label="Logged exercises">
+      {groups.map((g, i) => {
+        const volume = Math.round(g.items.reduce((t, c) => t + c.volume, 0))
+        return (
+          <ListRow key={g.key} first={i === 0}>
+            <div className="flex items-center gap-2">
+              <PartIcon part={g.key} />
+              <span className="font-semibold">{g.key === "other" ? "Cardio & other" : g.label}</span>
+              {volume > 0 && <span className="text-sm text-gray-500 dark:text-gray-400">· {volume.toLocaleString()} kg</span>}
+              {g.key !== "other" && <AddButton className="ml-auto" ariaLabel={`Add to ${g.label}`} onClick={() => onAddPart(g.key)} />}
+            </div>
+            <ul className="mt-2 space-y-1.5">
+              {g.items.map((c) => (
+                <li key={c.key} className="flex items-center gap-3 rounded-2xl bg-white/60 p-1.5 dark:bg-gray-900/40">
+                  <ExerciseIcon id={c.exerciseId} category={c.category} size={32} />
+                  <span className="min-w-0 flex-1">
+                    <span className="block truncate text-sm">{c.name}</span>
+                    <span className="block text-xs text-gray-500 dark:text-gray-400">
+                      {c.kind === "reps" ? setsSummary(c.sets) : `${describeAmount(exerciseById(c.exerciseId) ?? { kind: c.kind }, c.entry.amount)} · ${Math.round(c.calories)} kcal`}
+                    </span>
+                  </span>
+                  {c.kind === "reps" && <AddButton label="Set" ariaLabel={`Add set to ${c.name}`} onClick={() => onAddSet(c)} />}
+                </li>
+              ))}
+            </ul>
+          </ListRow>
+        )
+      })}
+      <Link to="/history?type=exercise" className="block px-2 pb-1 pt-2 text-center text-xs font-medium text-gray-500 hover:text-blue-600 dark:text-gray-400">
+        Edit or delete in History →
+      </Link>
+    </ListCard>
   )
 }

@@ -63,3 +63,9 @@ export default function ExerciseIcon({ id, category, size = 28, className = "" }
     </span>
   )
 }
+
+/** A body part's plain blue icon, for the headings of the day's lists. */
+export function PartIcon({ part, size = 18 }) {
+  const Icon = BY_CATEGORY[part] ?? Activity
+  return <Icon size={size} className="text-blue-600 dark:text-blue-400" aria-hidden />
+}
