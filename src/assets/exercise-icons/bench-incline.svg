@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24">
+  <g fill="#2563eb">
+    <path fill-rule="evenodd" d="M10.6.4a3.2 3.2 0 1 0 0 6.4 3.2 3.2 0 0 0 0-6.4zm0 1.7a1.5 1.5 0 1 1 0 3 1.5 1.5 0 0 1 0-3z"/>
+    <circle cx="10.6" cy="3.6" r=".8"/>
+    <circle cx="5.8" cy="8" r="2.1"/>
+  </g>
+  <g fill="none" stroke="#2563eb" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M10.6 6.8v3.8" stroke-width="2.4"/>
+    <path d="M9.2 11.4l3.6 3.8h5.7v6.3" stroke-width="2.8"/>
+    <path d="M1 8l10 10h5" stroke-width="1.8"/>
+    <path d="M4.5 11.5 3 22.5" stroke-width="1.6"/>
+    <path d="M14 18.8v3.7" stroke-width="1.6"/>
+  </g>
+</svg>
