@@ -1,4 +1,5 @@
 import { PART_LABEL } from "../utils/gymPlan"
+import ExerciseIcon from "./ExerciseIcon"
 
 const kgText = (e) => (e.kg === 0 ? "bodyweight" : e.kg ? `${e.kg} kg` : "")
 
@@ -9,7 +10,20 @@ const pyramidText = (e) => {
 }
 
 /** A week of workouts: each day, its exercises, sets × reps and a starting weight. */
-export default function GymPlanView({ plan, onPick, compact = false, weekdays }) {
+// The icon opens how to do it (form cues, and the clip when there is one).
+export function HowToIcon({ id, name, part, onHowTo, hasVideo, size = 26 }) {
+  if (!onHowTo) return <ExerciseIcon id={id} category={part} size={size} />
+  const open = (e) => { e.stopPropagation(); onHowTo({ id, name, part }) }
+  return (
+    <span role="button" tabIndex={0} aria-label={`How to do ${name}`} title="How to do it" onClick={open}
+      onKeyDown={(e) => { if (e.key === "Enter") open(e) }} className="relative -m-1 shrink-0 rounded-xl p-1 active:bg-blue-50 dark:active:bg-blue-900/30">
+      <ExerciseIcon id={id} category={part} size={size} />
+      {hasVideo && <span aria-hidden className="absolute -bottom-0.5 -right-0.5 grid h-3.5 w-3.5 place-items-center rounded-full bg-blue-600 text-[7px] text-white">▶</span>}
+    </span>
+  )
+}
+
+export default function GymPlanView({ plan, onPick, compact = false, weekdays, onHowTo, hasVideo }) {
   if (!plan) return null
   return (
     <div className="space-y-3">
@@ -28,6 +42,7 @@ export default function GymPlanView({ plan, onPick, compact = false, weekdays })
               const detail = e.pyramid ? pyramidText(e) : kgText(e) ? `${e.reps} reps at ${kgText(e)}` : "";
               const row = (
                 <>
+                  <HowToIcon id={e.id} name={e.name} part={e.part} onHowTo={onHowTo} hasVideo={hasVideo?.(e.id)} />
                   <span className="min-w-0 flex-1">
                     <span className="block truncate text-sm">{e.name}</span>
                     {detail && <span className="block text-[11px] text-gray-500 dark:text-gray-400">{detail}</span>}
