@@ -3,6 +3,7 @@ import { IntakeProvider } from "./context/ProfileContext";
 import { DarkModeProvider } from "./context/DarkModeContext";
 import NutritionTracker from "./pages/NutritionTracker";
 import Profile from "./pages/Profile";
+import GymPlanner from "./pages/GymPlanner";
 import Settings from "./pages/Settings"
 import CalorieFinder from "./pages/CalorieFinder";
 import History from "./pages/History";
@@ -34,6 +35,7 @@ export default function App() {
           <Route path="/history" element={<History />} />
           <Route path="/workout" element={<Workout />} />
           <Route path="/profile" element={<Profile />} />
+          <Route path="/planner" element={<GymPlanner />} />
           <Route path="/settings" element={<Settings />} />
         </Routes>
 

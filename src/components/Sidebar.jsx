@@ -1,5 +1,5 @@
 import { Link, useLocation } from "react-router-dom";
-import { ChevronLeft, ChevronRight, Menu, Soup, BarChart3, History, Dumbbell } from "lucide-react";
+import { ChevronLeft, ChevronRight, Menu, Soup, BarChart3, History, Dumbbell, CalendarRange } from "lucide-react";
 
 export default function Sidebar({ isOpen, onClose, collapsed, toggleCollapse }) {
   const location = useLocation();
@@ -8,6 +8,7 @@ export default function Sidebar({ isOpen, onClose, collapsed, toggleCollapse }) 
     { path: "/", label: "Calorie Finder", icon: <Soup size={18} /> },
     { path: "/track", label: "Nutrition Tracker", icon: <BarChart3 size={18} /> },
     { path: "/workout", label: "Workout", icon: <Dumbbell size={18} /> },
+    { path: "/planner", label: "Gym planner", icon: <CalendarRange size={18} /> },
     { path: "/history", label: "History", icon: <History size={18} /> }
   ];
 
