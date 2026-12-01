@@ -91,6 +91,7 @@ export const EXERCISES = [
   reps("shoulder-press", "Shoulder press", "shoulders", 4.5, 3.5, { reps: 10 }),
   reps("ohp", "Overhead press", "shoulders", 5.0, 3.5, { reps: 10 }),
   reps("lateral", "Lateral raise", "shoulders", 3.5, 3),
+  reps("cable-lateral", "Cable lateral raise", "shoulders", 3.5, 3),
   reps("front-raise", "Front raise", "shoulders", 3.5, 3),
   reps("arnold", "Arnold press", "shoulders", 4.5, 3.5, { reps: 10 }),
   reps("upright", "Upright row", "shoulders", 4.0, 3),

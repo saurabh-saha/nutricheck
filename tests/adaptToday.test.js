@@ -70,6 +70,26 @@ describe("today's workout follows the week", () => {
     expect(marks).toContainEqual(['chest', 'more'])
     expect(session.exercises.find((e) => e.part === 'back').adjust.text).toMatch(/fewer back sets today: you did 4 already \(Mon\)/)
   })
+  it('a free slot is filled by bringing work forward from a later day, never arms after a hard arm day', () => {
+    expect(session.exercises.length).toBe(5) // at most 5 a day: today stays a full workout
+    const ahead = session.exercises.filter((e) => e.adjust?.kind === 'ahead')
+    expect(ahead.length).toBeGreaterThan(0)
+    ahead.forEach((e) => {
+      expect(e.part).not.toBe('arms') // 8 hard arm sets on Monday
+      expect(e.adjust.text).toMatch(/Brought forward from (Thu|Fri)/)
+    })
+    expect(session.exercises.reduce((t, e) => t + e.sets, 0)).toBeLessThanOrEqual(20)
+  })
+  it('the brought-forward work makes that later day lighter when it comes', () => {
+    const ahead = session.exercises.filter((e) => e.adjust?.kind === 'ahead')
+    const thu = new Date('2026-12-03T09:00:00')
+    const done = [...monday, ...ahead.map((e) => log('2026-12-01', e.id, e.part, e.sets))]
+    const t = adaptToday({ plan, todayIndex: 2, entries: done, today: thu, perDay: 5 })
+    const part = ahead[0].part
+    const planned = plan.sessions[2].exercises.filter((e) => e.part === part).reduce((n, e) => n + e.sets, 0)
+    const now = t.session.exercises.filter((e) => e.part === part && e.adjust?.kind !== 'ahead').reduce((n, e) => n + e.sets, 0)
+    expect(now).toBeLessThan(planned)
+  })
   it('the big lifts still come first', () => {
     const ids = session.exercises.map((e) => e.id)
     const firstIso = ids.findIndex((id) => ['lateral', 'crunch', 'leg-raise', 'russian', 'bicycle', 'fly', 'curl', 'pushdown', 'hammer', 'skull'].includes(id))

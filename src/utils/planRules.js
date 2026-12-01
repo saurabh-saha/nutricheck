@@ -26,7 +26,7 @@ export const KNEE = MUSCLE_OF.quads;
 export const HAMSTRING = MUSCLE_OF.hamstrings;
 export const VERTICAL_PULL = ["lat-pull", "pullup", "chinup"];
 export const ROW = ["cable-row", "bent-row", "db-row"];
-export const LATERAL = ["lateral"];
+export const LATERAL = ["lateral", "cable-lateral"];
 
 // Versions of one movement: a week uses one of them (the same exercise on two days is fine).
 export const VARIANTS = [
@@ -35,6 +35,7 @@ export const VARIANTS = [
   ["shoulder-press", "ohp", "arnold"],
   ["rear-delt", "reverse-pec"],
   ["chest-press", "bench"],
+  ["lateral", "cable-lateral"],
   ["fly", "pec-deck", "cable-cross"],
   ["squat", "goblet"],
   ["lunge", "walk-lunge"],

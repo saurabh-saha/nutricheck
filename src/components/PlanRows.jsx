@@ -1,4 +1,4 @@
-import { Check, Plus, TrendingDown, TrendingUp } from "lucide-react"
+import { Check, Plus, TrendingDown, TrendingUp, FastForward } from "lucide-react"
 import { toast } from "../hooks/use-toast"
 import ExerciseIcon from "./ExerciseIcon"
 import { ListRow } from "./ListCard"
@@ -9,22 +9,38 @@ import { doneSets } from "../utils/planDisplay"
  * ("0/4", "2/4"; green with a tick once complete). Tap one to open the add sheet with its remaining sets filled in; the small + says so.
  *   exercises: plan exercises   cards: the day's logged cards
  */
-export default function PlanRows({ exercises, cards, onOpen, first = true }) {
+// Week adjustments: fewer sets (done earlier), catching up (behind), brought forward (from a later day).
+const TITLE = { less: "Fewer sets today", more: "Catching up", ahead: "Brought forward" }
+const TONE = {
+  less: "bg-emerald-100 text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-300",
+  more: "bg-amber-100 text-amber-700 dark:bg-amber-500/15 dark:text-amber-300",
+  ahead: "bg-blue-100 text-blue-700 dark:bg-blue-500/15 dark:text-blue-300",
+}
+
+export default function PlanRows({ exercises, cards, onOpen, onHowTo, first = true }) {
   return exercises.map((ex, i) => {
     const done = doneSets(ex, cards)
     return (
       <ListRow key={ex.id} first={first && i === 0} flush>
         <button type="button" onClick={() => onOpen(ex, done)} className="flex w-full items-center gap-3 rounded-2xl px-2 py-3 text-left active:bg-gray-100/70 dark:active:bg-gray-700/40">
-          <ExerciseIcon id={ex.id} category={ex.part} size={26} />
+          {/* The icon opens how to do it (form cues, and the video when there is one) */}
+          {onHowTo
+            ? <span role="button" tabIndex={0} aria-label={`How to do ${ex.name}`} title="How to do it"
+                onClick={(e) => { e.stopPropagation(); onHowTo(ex) }} onKeyDown={(e) => { if (e.key === "Enter") { e.stopPropagation(); onHowTo(ex) } }}
+                className="relative -m-1 rounded-xl p-1 active:bg-blue-50 dark:active:bg-blue-900/30">
+                <ExerciseIcon id={ex.id} category={ex.part} size={26} />
+                {ex.hasVideo && <span aria-hidden className="absolute -bottom-0.5 -right-0.5 grid h-3.5 w-3.5 place-items-center rounded-full bg-blue-600 text-[7px] text-white">▶</span>}
+              </span>
+            : <ExerciseIcon id={ex.id} category={ex.part} size={26} />}
           <span className="flex min-w-0 flex-1 items-center gap-1.5">
             <span className="truncate font-semibold">{ex.name}</span>
             {/* Adjusted to the week: a small icon; tap it for why */}
             {ex.adjust && (
               <span role="button" tabIndex={0} aria-label={ex.adjust.text} title={ex.adjust.text}
-                onClick={(e) => { e.stopPropagation(); toast({ title: ex.adjust.kind === "less" ? "Fewer sets today" : "Catching up", description: ex.adjust.text }) }}
-                onKeyDown={(e) => { if (e.key === "Enter") { e.stopPropagation(); toast({ title: ex.adjust.kind === "less" ? "Fewer sets today" : "Catching up", description: ex.adjust.text }) } }}
-                className={`grid h-5 w-5 shrink-0 place-items-center rounded-full ${ex.adjust.kind === "less" ? "bg-emerald-100 text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-300" : "bg-amber-100 text-amber-700 dark:bg-amber-500/15 dark:text-amber-300"}`}>
-                {ex.adjust.kind === "less" ? <TrendingDown size={12} aria-hidden /> : <TrendingUp size={12} aria-hidden />}
+                onClick={(e) => { e.stopPropagation(); toast({ title: TITLE[ex.adjust.kind], description: ex.adjust.text }) }}
+                onKeyDown={(e) => { if (e.key === "Enter") { e.stopPropagation(); toast({ title: TITLE[ex.adjust.kind], description: ex.adjust.text }) } }}
+                className={`grid h-5 w-5 shrink-0 place-items-center rounded-full ${TONE[ex.adjust.kind]}`}>
+                {ex.adjust.kind === "less" ? <TrendingDown size={12} aria-hidden /> : ex.adjust.kind === "ahead" ? <FastForward size={11} aria-hidden /> : <TrendingUp size={12} aria-hidden />}
               </span>
             )}
           </span>
