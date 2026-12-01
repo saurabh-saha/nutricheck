@@ -13,7 +13,8 @@ import { auth } from "../utils/firebaseConfig"
 import { getTodayDate } from "../utils/nutritionTracker"
 import { useExerciseDay } from "../utils/useExerciseDay"
 import { remainingSets, daySummary } from "../utils/planDisplay"
-import { currentPlan } from "../utils/currentPlan"
+import { currentPlan, plannerAnswers } from "../utils/currentPlan"
+import { adaptToday } from "../utils/adaptToday"
 import { WEEKDAYS } from "../utils/planRules"
 import { workoutDaysInWeek, groupLogs, dayStreak, sessionName } from "../utils/workoutStats"
 
@@ -44,10 +45,15 @@ export default function Workout() {
   }, [plan, locked, dayExercises, exercises])
 
   const isToday = date === getTodayDate()
-  const planName = isToday && plan?.sessions.length ? plan.sessions[todayIndex].name : null // today's workout names the page
+  // Today's workout, adjusted to the week so far: fewer sets for what you already did, more for what you're behind on.
+  const adapted = useMemo(() => (isToday && plan?.sessions.length
+    ? adaptToday({ plan, todayIndex, entries: exercises, perDay: plannerAnswers(profile).perDay })
+    : { session: null, changes: [] }), [isToday, plan, todayIndex, exercises, profile])
+  const todaySession = adapted.session
+  const planName = todaySession ? plan.sessions[todayIndex].name : null // today's workout names the page
   const cards = useMemo(() => groupLogs(dayExercises), [dayExercises])
   // The day's sets against today's planned workout (just what was logged when there is no plan, or on another day).
-  const summary = useMemo(() => daySummary(isToday && plan?.sessions.length ? plan.sessions[todayIndex] : null, cards), [isToday, plan, todayIndex, cards])
+  const summary = useMemo(() => daySummary(todaySession, cards), [todaySession, cards])
   const session = useMemo(() => sessionName(cards), [cards])
   const days = useMemo(() => dayStreak(exercises), [exercises])
 
@@ -94,8 +100,15 @@ export default function Workout() {
 
         <WorkoutSummary summary={summary} />
 
-        {isToday && plan?.sessions.length > 0 && (
-          <TodayPlan key={todayIndex} session={plan.sessions[todayIndex]} cards={cards} onOpen={openPlanned} />
+        {adapted.changes.length > 0 && (
+          <div className="rounded-2xl bg-blue-50 px-3 py-2.5 text-xs text-blue-900 dark:bg-blue-900/20 dark:text-blue-100">
+            <p className="font-semibold">Adjusted to your week</p>
+            <ul className="mt-1 space-y-0.5">{adapted.changes.slice(0, 4).map((c) => <li key={c}>{c}</li>)}</ul>
+          </div>
+        )}
+
+        {todaySession && todaySession.exercises.length > 0 && (
+          <TodayPlan key={todayIndex} session={todaySession} cards={cards} onOpen={openPlanned} />
         )}
 
         <ExerciseFeed cards={cards} onAddSet={addSet} onAddPart={(part) => openSheet(part)} />
