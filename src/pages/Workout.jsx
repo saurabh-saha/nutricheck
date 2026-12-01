@@ -1,10 +1,12 @@
-import { useMemo, useState } from "react"
+import { useEffect, useMemo, useState } from "react"
 import { useAuthState } from "react-firebase-hooks/auth"
 import { Plus } from "lucide-react"
 import Layout from "../components/Layout"
 import DateChip from "../components/DateChip"
 import { WorkoutSummary, ExerciseFeed } from "../components/WorkoutToday"
 import TodayPlan from "../components/TodayPlan"
+import HowToSheet from "../components/HowToSheet"
+import { knownVideos, checkVideos, saveForOffline } from "../utils/videos"
 import { WorkoutWeekChart, ExerciseProgress } from "../components/WorkoutInsights"
 import AddExerciseDialog from "../components/AddExerciseDialog"
 import { Link } from "react-router-dom"
@@ -49,7 +51,14 @@ export default function Workout() {
   const adapted = useMemo(() => (isToday && plan?.sessions.length
     ? adaptToday({ plan, todayIndex, entries: exercises, perDay: plannerAnswers(profile).perDay })
     : { session: null, changes: [] }), [isToday, plan, todayIndex, exercises, profile])
-  const todaySession = adapted.session
+  // Videos: which exercises have one; today's clips are saved on the phone while there is a good connection.
+  const [videos, setVideos] = useState(() => knownVideos())
+  const [howTo, setHowTo] = useState(null)
+  const planIds = (adapted.session?.exercises || []).map((e) => e.id).join(",")
+  useEffect(() => { if (planIds) checkVideos(planIds.split(",")).then((has) => setVideos((v) => new Set([...v, ...has].filter((id) => has.has(id) || !planIds.split(",").includes(id))))) }, [planIds])
+  const todaySession = useMemo(() => adapted.session && { ...adapted.session, exercises: adapted.session.exercises.map((e) => ({ ...e, hasVideo: videos.has(e.id) })) }, [adapted, videos])
+  const todayIds = (todaySession?.exercises || []).filter((e) => e.hasVideo).map((e) => e.id).join(",")
+  useEffect(() => { if (todayIds) saveForOffline(todayIds.split(",")) }, [todayIds])
   const planName = todaySession ? plan.sessions[todayIndex].name : null // today's workout names the page
   const cards = useMemo(() => groupLogs(dayExercises), [dayExercises])
   // The day's sets against today's planned workout (just what was logged when there is no plan, or on another day).
@@ -101,7 +110,7 @@ export default function Workout() {
         <WorkoutSummary summary={summary} />
 
         {todaySession && todaySession.exercises.length > 0 && (
-          <TodayPlan key={todayIndex} session={todaySession} cards={cards} onOpen={openPlanned} />
+          <TodayPlan key={todayIndex} session={todaySession} cards={cards} onOpen={openPlanned} onHowTo={setHowTo} />
         )}
 
         <ExerciseFeed cards={cards} onAddSet={addSet} onAddPart={(part) => openSheet(part)} />
@@ -117,6 +126,9 @@ export default function Workout() {
         className="fixed bottom-[calc(1.5rem+env(safe-area-inset-bottom))] right-4 z-30 flex items-center gap-2 rounded-full bg-blue-600 py-3.5 pl-4 pr-5 text-base font-semibold text-white shadow-xl shadow-blue-600/30 active:scale-95 sm:right-8">
         <Plus size={20} /> Add exercise
       </button>
+
+      <HowToSheet exercise={howTo} hasVideo={Boolean(howTo && videos.has(howTo.id))} onClose={() => setHowTo(null)}
+        onLog={() => { const ex = howTo; setHowTo(null); openPlanned(ex, cards.find((c) => c.exerciseId === ex.id)?.sets.length ?? 0) }} />
 
       <AddExerciseDialog
         open={open}

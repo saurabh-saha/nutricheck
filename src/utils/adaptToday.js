@@ -122,6 +122,27 @@ export function adaptToday({ plan, todayIndex, entries = [], today = new Date(),
     else if (add > 0) changes.push(`${LABEL[p]}: ${sets(add)} behind, and today is full. Your next workouts pick it up.`);
   });
 
+  // A free slot (fewer exercises than your most a day): bring work forward from a later workout, so today is
+  // still a full session and that day gets lighter (it adjusts itself when it comes). Only muscles rested since
+  // yesterday, and not ones the very next workout trains hard if that is tomorrow.
+  const tomorrow = WEEK_ORDER[(todayPos + 1) % 7];
+  const nextIdx = plan.sessions.findIndex((_, i) => i !== todayIndex && days && days[i] === tomorrow);
+  const hardTomorrow = new Set(nextIdx >= 0 ? plan.sessions[nextIdx].exercises.filter((e) => e.sets >= 3).map((e) => muscleOf(e.id)) : []);
+  const laterDays = plan.sessions.map((s, i) => ({ s, i })).filter(({ i }) => i !== todayIndex && isLater(i))
+    .sort((a, b) => b.s.exercises.reduce((t, e) => t + e.sets, 0) - a.s.exercises.reduce((t, e) => t + e.sets, 0)); // the heaviest day first
+  for (const { s: later, i } of laterDays) {
+    for (const e of [...later.exercises].sort((a, b) => COMPOUND.includes(a.id) - COMPOUND.includes(b.id))) { // small moves first
+      if (live().length >= L.dayExercises[1]) break;
+      const m = muscleOf(e.id);
+      const sets = Math.min(e.sets, L.exerciseSets[1]);
+      if (exercises.some((x) => x.id === e.id && x.setsDetail.length) || (yesterdayMuscles[m] || 0) >= 3 || hardTomorrow.has(m)) continue;
+      if (daySets() + sets > L.daySets[1] || muscleSets(m) + sets > L.muscleDay || sets < L.exerciseSets[0]) continue;
+      const day = days ? days[i] : "a later day";
+      exercises.push({ ...e, setsDetail: e.setsDetail.slice(0, sets).map((x) => ({ ...x })), adjust: { kind: "ahead", text: `Brought forward from ${day} so today is a full workout. ${day} will be lighter.` } });
+      changes.push(`${e.name}: brought forward from ${day}.`);
+    }
+  }
+
   // Big lifts first; tidy each exercise's numbers from its sets.
   const kept = live().map((e) => ({ ...e, sets: e.setsDetail.length, reps: e.setsDetail[0].reps, kg: e.setsDetail[0].kg, pyramid: e.setsDetail.some((x) => x.reps !== e.setsDetail[0].reps) }));
   const ordered = [...kept.filter((e) => COMPOUND.includes(e.id)), ...kept.filter((e) => !COMPOUND.includes(e.id))];

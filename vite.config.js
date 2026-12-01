@@ -20,6 +20,18 @@ export default defineConfig({
         skipWaiting: true,
         clientsClaim: true,
         cleanupOutdatedCaches: true,
+        // Exercise clips from the R2 bucket: kept on the phone once saved, so they play at the gym with no signal.
+        // Range requests (how video players ask for clips) are answered from the saved copy.
+        runtimeCaching: [{
+          urlPattern: /^https:\/\/pub-[a-z0-9]+\.r2\.dev\/[a-z0-9-]+\.mp4$/,
+          handler: 'CacheFirst',
+          options: {
+            cacheName: 'exercise-videos',
+            rangeRequests: true,
+            cacheableResponse: { statuses: [200] },
+            expiration: { maxEntries: 150, maxAgeSeconds: 60 * 60 * 24 * 120 },
+          },
+        }],
       },
       manifest: {
         name: 'NutriCheck🥗',
