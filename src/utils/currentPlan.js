@@ -3,7 +3,7 @@
 // Plans run in 4-week blocks from the day they were saved: three weeks building, then a lighter week.
 import { hydratePlan, planWeeks, weekIndexFor } from "./gymPlan.js";
 import { deriveBaseWeights } from "./workoutStats.js";
-import { checkPlan, DAYS_BY_LEVEL } from "./planRules.js";
+import { DAYS_BY_LEVEL } from "./planRules.js";
 import { templatePlan, finalPlan, nearestPossible, startingWeights, loggedPerExercise, blockWeek, deloadPlan, BLOCK_WEEKS } from "./planFix.js";
 
 /** The answers from a profile, moved into what we make plans for (an old 1 day becomes 2, 7 the level's most). */
@@ -41,9 +41,8 @@ export function currentPlan(profile, exercises = [], today = new Date()) {
     const weeks = planWeeks(own);
     const i = weekIndexFor(own);
     let sessions = weeks[i].sessions;
-    if (!own.edited && checkPlan({ sessions }, { ...answers, perWeek: sessions.length }).length) {
-      sessions = finalPlan({ sessions }, { ...answers, perWeek: answers.perWeek || sessions.length, kg }).plan?.sessions || sessions;
-    }
+    // A generated plan always goes through the repair with your current weights (what you log keeps it up to date).
+    if (!own.edited) sessions = finalPlan({ sessions }, { ...answers, perWeek: answers.perWeek || sessions.length, kg }).plan?.sessions || sessions;
     stored = { sessions };
     extra = weeks.length > 1 ? `Week ${i + 1} of ${weeks.length}` : "";
   } else if (answers.perWeek) {

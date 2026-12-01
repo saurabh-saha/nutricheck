@@ -139,6 +139,7 @@ export function checkPlan(stored, { perWeek, level = "some", focus = "balanced",
       e.sets.forEach((x) => {
         if (!(x.reps >= 1 && x.reps <= 30)) add("REPS", `${day}: ${e.id} reps ${x.reps}`);
         if (x.kg !== null && x.kg !== undefined && !(x.kg >= 0 && x.kg <= 300)) add("WEIGHT", `${day}: ${e.id} kg ${x.kg}`);
+        else if (x.kg > 0 && Math.abs(x.kg / 2.5 - Math.round(x.kg / 2.5)) > 1e-9) add("WEIGHT_STEP", `${day}: ${e.id} at ${x.kg} kg isn't a 2.5 kg step`);
       });
       // A pyramid (reps falling set to set) only on a big lift, and the weight must go up with it.
       const pyr = e.sets.some((x) => x.reps !== e.sets[0].reps);

@@ -57,7 +57,7 @@ export default function GymPlanner() {
       if (saved && !saved.edited) {
         // A plan made before today's rules: shown repaired (saving keeps the repaired one).
         const sessions = planWeeks(saved)[0].sessions;
-        const ok = !checkPlan({ sessions }, a).length;
+        const ok = !checkPlan({ sessions }, a).length && JSON.stringify(finalPlan({ sessions }, { ...a, kg: startingWeights({ logged: deriveBaseWeights(entries), exact: loggedPerExercise(entries), bodyweight: p?.weight, sex: p?.sex, level: a.level }).kg }).plan?.sessions) === JSON.stringify(sessions);
         const est = startingWeights({ logged: deriveBaseWeights(entries), exact: loggedPerExercise(entries), bodyweight: p?.weight, sex: p?.sex, level: a.level }).kg;
         setAiPlan(ok ? { sessions } : finalPlan({ sessions }, { ...a, kg: est }).plan);
         if (!ok) setDirty(true);
