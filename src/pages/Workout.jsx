@@ -6,7 +6,7 @@ import DateChip from "../components/DateChip"
 import { WorkoutSummary, ExerciseFeed } from "../components/WorkoutToday"
 import TodayPlan from "../components/TodayPlan"
 import HowToSheet from "../components/HowToSheet"
-import { knownVideos, refreshVideoIndex, saveForOffline } from "../utils/videos"
+import { knownVideos, checkVideos, saveForOffline } from "../utils/videos"
 import { WorkoutWeekChart, ExerciseProgress } from "../components/WorkoutInsights"
 import AddExerciseDialog from "../components/AddExerciseDialog"
 import { Link } from "react-router-dom"
@@ -54,7 +54,8 @@ export default function Workout() {
   // Videos: which exercises have one; today's clips are saved on the phone while there is a good connection.
   const [videos, setVideos] = useState(() => knownVideos())
   const [howTo, setHowTo] = useState(null)
-  useEffect(() => { refreshVideoIndex().then(setVideos) }, [])
+  const planIds = (adapted.session?.exercises || []).map((e) => e.id).join(",")
+  useEffect(() => { if (planIds) checkVideos(planIds.split(",")).then((has) => setVideos((v) => new Set([...v, ...has].filter((id) => has.has(id) || !planIds.split(",").includes(id))))) }, [planIds])
   const todaySession = useMemo(() => adapted.session && { ...adapted.session, exercises: adapted.session.exercises.map((e) => ({ ...e, hasVideo: videos.has(e.id) })) }, [adapted, videos])
   const todayIds = (todaySession?.exercises || []).filter((e) => e.hasVideo).map((e) => e.id).join(",")
   useEffect(() => { if (todayIds) saveForOffline(todayIds.split(",")) }, [todayIds])
