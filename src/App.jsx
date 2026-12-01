@@ -4,6 +4,7 @@ import { DarkModeProvider } from "./context/DarkModeContext";
 import NutritionTracker from "./pages/NutritionTracker";
 import Profile from "./pages/Profile";
 import GymPlanner from "./pages/GymPlanner";
+import AdminVideos from "./pages/AdminVideos";
 import Settings from "./pages/Settings"
 import CalorieFinder from "./pages/CalorieFinder";
 import History from "./pages/History";
@@ -36,6 +37,7 @@ export default function App() {
           <Route path="/workout" element={<Workout />} />
           <Route path="/profile" element={<Profile />} />
           <Route path="/planner" element={<GymPlanner />} />
+          <Route path="/admin/videos" element={<AdminVideos />} />
           <Route path="/settings" element={<Settings />} />
         </Routes>
 
