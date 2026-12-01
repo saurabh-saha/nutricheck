@@ -12,6 +12,8 @@ const DAY_NAMES = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 const WEEK_ORDER = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
 const pad = (n) => String(n).padStart(2, "0");
 const ymd = (d) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+// Used before "sets": "back sets", "shoulder sets", "arm sets".
+const NOUN = { chest: "chest", back: "back", shoulders: "shoulder", arms: "arm", legs: "leg", glutes: "glute", core: "core" };
 const LABEL = { chest: "Chest", back: "Back", shoulders: "Shoulders", arms: "Arms", legs: "Legs", glutes: "Glutes", core: "Core" };
 
 const partOfEntry = (e) => partOf(e.exerciseId) || (LABEL[e.category] && e.category !== "core" ? e.category : null);
@@ -71,6 +73,8 @@ export function adaptToday({ plan, todayIndex, entries = [], today = new Date(),
     }
     const now = todayBy(p);
     const when = daysDoneBy(p);
+    const why = `${was - now} fewer ${NOUN[p]} set${was - now === 1 ? "" : "s"} today: you did ${doneBefore[p]} already${when.length ? ` (${when.join(", ")})` : ""}.`;
+    exercises.filter((e) => e.part === p && e.setsDetail.length).forEach((e) => { e.adjust = { kind: "less", text: why }; });
     changes.push(now === 0
       ? `${LABEL[p]}: done for the week${when.length ? ` (${when.join(", ")})` : ""}, so none today.`
       : `${LABEL[p]}: ${was - now} fewer set${was - now === 1 ? "" : "s"}, you did ${doneBefore[p]} already${when.length ? ` (${when.join(", ")})` : ""}.`);
@@ -84,6 +88,7 @@ export function adaptToday({ plan, todayIndex, entries = [], today = new Date(),
     let add = (week[p] || 0) - (doneBefore[p] || 0) - (later[p] || 0) - todayBy(p);
     if (add <= 0) return;
     const was = todayBy(p);
+    const before = new Map(exercises.filter((e) => e.part === p).map((e) => [e, e.setsDetail.length]));
     const rested = (id) => (yesterdayMuscles[muscleOf(id)] || 0) < 3; // 48 hours: not after a hard day yesterday
     const room = (id) => daySets() < L.daySets[1] && muscleSets(muscleOf(id)) < L.muscleDay;
     for (const e of exercises.filter((x) => x.part === p)) {
@@ -108,7 +113,11 @@ export function adaptToday({ plan, todayIndex, entries = [], today = new Date(),
     const now = todayBy(p);
     const sets = (n) => `${n} set${n === 1 ? "" : "s"}`;
     const probe = exercises.find((x) => x.part === p)?.id || pool[0]?.id;
-    if (now > was) changes.push(`${LABEL[p]}: ${sets(now - was)} added to catch up on the week${add > 0 ? ` (${sets(add)} more later)` : ""}.`);
+    if (now > was) {
+      const why = `${now - was} ${NOUN[p]} set${now - was === 1 ? "" : "s"} added to catch up on the week${add > 0 ? ` (${sets(add)} more later)` : ""}.`;
+      exercises.filter((e) => e.part === p && e.setsDetail.length > (before.get(e) ?? 0)).forEach((e) => { e.adjust = { kind: "more", text: why }; });
+      changes.push(`${LABEL[p]}: ${sets(now - was)} added to catch up on the week${add > 0 ? ` (${sets(add)} more later)` : ""}.`);
+    }
     else if (add > 0 && probe && !rested(probe)) changes.push(`${LABEL[p]}: ${sets(add)} behind, but trained hard yesterday, so it waits for your next workout.`);
     else if (add > 0) changes.push(`${LABEL[p]}: ${sets(add)} behind, and today is full. Your next workouts pick it up.`);
   });

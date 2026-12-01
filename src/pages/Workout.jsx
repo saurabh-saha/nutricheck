@@ -100,13 +100,6 @@ export default function Workout() {
 
         <WorkoutSummary summary={summary} />
 
-        {adapted.changes.length > 0 && (
-          <div className="rounded-2xl bg-blue-50 px-3 py-2.5 text-xs text-blue-900 dark:bg-blue-900/20 dark:text-blue-100">
-            <p className="font-semibold">Adjusted to your week</p>
-            <ul className="mt-1 space-y-0.5">{adapted.changes.slice(0, 4).map((c) => <li key={c}>{c}</li>)}</ul>
-          </div>
-        )}
-
         {todaySession && todaySession.exercises.length > 0 && (
           <TodayPlan key={todayIndex} session={todaySession} cards={cards} onOpen={openPlanned} />
         )}
