@@ -17,13 +17,21 @@ const TONE = {
   ahead: "bg-blue-100 text-blue-700 dark:bg-blue-500/15 dark:text-blue-300",
 }
 
-export default function PlanRows({ exercises, cards, onOpen, first = true }) {
+export default function PlanRows({ exercises, cards, onOpen, onHowTo, first = true }) {
   return exercises.map((ex, i) => {
     const done = doneSets(ex, cards)
     return (
       <ListRow key={ex.id} first={first && i === 0} flush>
         <button type="button" onClick={() => onOpen(ex, done)} className="flex w-full items-center gap-3 rounded-2xl px-2 py-3 text-left active:bg-gray-100/70 dark:active:bg-gray-700/40">
-          <ExerciseIcon id={ex.id} category={ex.part} size={26} />
+          {/* The icon opens how to do it (form cues, and the video when there is one) */}
+          {onHowTo
+            ? <span role="button" tabIndex={0} aria-label={`How to do ${ex.name}`} title="How to do it"
+                onClick={(e) => { e.stopPropagation(); onHowTo(ex) }} onKeyDown={(e) => { if (e.key === "Enter") { e.stopPropagation(); onHowTo(ex) } }}
+                className="relative -m-1 rounded-xl p-1 active:bg-blue-50 dark:active:bg-blue-900/30">
+                <ExerciseIcon id={ex.id} category={ex.part} size={26} />
+                {ex.hasVideo && <span aria-hidden className="absolute -bottom-0.5 -right-0.5 grid h-3.5 w-3.5 place-items-center rounded-full bg-blue-600 text-[7px] text-white">▶</span>}
+              </span>
+            : <ExerciseIcon id={ex.id} category={ex.part} size={26} />}
           <span className="flex min-w-0 flex-1 items-center gap-1.5">
             <span className="truncate font-semibold">{ex.name}</span>
             {/* Adjusted to the week: a small icon; tap it for why */}

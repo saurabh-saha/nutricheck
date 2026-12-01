@@ -135,5 +135,8 @@ export const catalogSearch = async (query, limit = 8) => {
   return items.filter(Boolean);
 };
 
+/** A named Blobs store (in memory when Blobs isn't available, e.g. tests). */
+export const blobStore = (name) => store(name);
+
 export const readCache = async (parts) => store('gemini-cache').get(await cacheKey(parts), { type: 'json' });
 export const writeCache = async (parts, value) => store('gemini-cache').setJSON(await cacheKey(parts), value);
