@@ -9,7 +9,8 @@ import { exerciseById } from "./exercises.js";
 export const PARTS = ["chest", "back", "shoulders", "arms", "legs", "glutes"];
 export const UPPER = ["chest", "back", "shoulders", "arms"];
 export const LOWER = ["legs", "glutes"];
-export const PART_LABEL = { chest: "Chest", back: "Back", shoulders: "Shoulders", arms: "Arms", legs: "Legs", glutes: "Glutes" };
+export const PART_LABEL = { chest: "Chest", back: "Back", shoulders: "Shoulders", arms: "Arms", legs: "Legs", glutes: "Glutes", core: "Core" };
+const CORE_IDS = ["leg-raise", "crunch", "russian", "bicycle"];
 
 export const LEVELS = [
   { key: "new", label: "Just starting", sub: "Under 3 months", sets: 8 },
@@ -212,7 +213,7 @@ export function hydratePlan(stored) {
       if (!ex || ex.kind !== "reps") return null;
       const setsDetail = (e.sets?.length ? e.sets : [{ reps: 10, kg: null }]).map((x) => ({ reps: Math.max(1, Math.round(Number(x.reps)) || 10), kg: Number(x.kg) > 0 ? Number(x.kg) : x.kg === 0 ? 0 : null }));
       const uniform = setsDetail.every((x) => x.reps === setsDetail[0].reps && x.kg === setsDetail[0].kg);
-      return { id: ex.id, name: ex.name, part: PARTS.includes(ex.category) ? ex.category : "other", sets: setsDetail.length, reps: setsDetail[0].reps, kg: setsDetail[0].kg, setsDetail, pyramid: !uniform };
+      return { id: ex.id, name: ex.name, part: PARTS.includes(ex.category) ? ex.category : CORE_IDS.includes(ex.id) ? "core" : "other", sets: setsDetail.length, reps: setsDetail[0].reps, kg: setsDetail[0].kg, setsDetail, pyramid: !uniform };
     }).filter(Boolean);
     exercises.forEach((e) => { weeklySets[e.part] = (weeklySets[e.part] || 0) + e.sets; });
     const parts = [...new Set(exercises.map((e) => e.part))].filter((p) => PARTS.includes(p));
@@ -297,6 +298,7 @@ export function splitPlan({ perWeek, parts = {} }) {
   const plan = hydratePlan(stored);
   return { ...plan, unused: N - plan.sessions.length };
 }
+
 
 // ---- A two-week plan ----
 // Stored as { sessions, weeks?: [{ sessions }, { sessions }], start? }. `sessions` is always week 1 (so
