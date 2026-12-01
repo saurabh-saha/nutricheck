@@ -1,4 +1,4 @@
-import { Check, Plus, TrendingDown, TrendingUp } from "lucide-react"
+import { Check, Plus, TrendingDown, TrendingUp, FastForward } from "lucide-react"
 import { toast } from "../hooks/use-toast"
 import ExerciseIcon from "./ExerciseIcon"
 import { ListRow } from "./ListCard"
@@ -9,6 +9,14 @@ import { doneSets } from "../utils/planDisplay"
  * ("0/4", "2/4"; green with a tick once complete). Tap one to open the add sheet with its remaining sets filled in; the small + says so.
  *   exercises: plan exercises   cards: the day's logged cards
  */
+// Week adjustments: fewer sets (done earlier), catching up (behind), brought forward (from a later day).
+const TITLE = { less: "Fewer sets today", more: "Catching up", ahead: "Brought forward" }
+const TONE = {
+  less: "bg-emerald-100 text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-300",
+  more: "bg-amber-100 text-amber-700 dark:bg-amber-500/15 dark:text-amber-300",
+  ahead: "bg-blue-100 text-blue-700 dark:bg-blue-500/15 dark:text-blue-300",
+}
+
 export default function PlanRows({ exercises, cards, onOpen, first = true }) {
   return exercises.map((ex, i) => {
     const done = doneSets(ex, cards)
@@ -21,10 +29,10 @@ export default function PlanRows({ exercises, cards, onOpen, first = true }) {
             {/* Adjusted to the week: a small icon; tap it for why */}
             {ex.adjust && (
               <span role="button" tabIndex={0} aria-label={ex.adjust.text} title={ex.adjust.text}
-                onClick={(e) => { e.stopPropagation(); toast({ title: ex.adjust.kind === "less" ? "Fewer sets today" : "Catching up", description: ex.adjust.text }) }}
-                onKeyDown={(e) => { if (e.key === "Enter") { e.stopPropagation(); toast({ title: ex.adjust.kind === "less" ? "Fewer sets today" : "Catching up", description: ex.adjust.text }) } }}
-                className={`grid h-5 w-5 shrink-0 place-items-center rounded-full ${ex.adjust.kind === "less" ? "bg-emerald-100 text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-300" : "bg-amber-100 text-amber-700 dark:bg-amber-500/15 dark:text-amber-300"}`}>
-                {ex.adjust.kind === "less" ? <TrendingDown size={12} aria-hidden /> : <TrendingUp size={12} aria-hidden />}
+                onClick={(e) => { e.stopPropagation(); toast({ title: TITLE[ex.adjust.kind], description: ex.adjust.text }) }}
+                onKeyDown={(e) => { if (e.key === "Enter") { e.stopPropagation(); toast({ title: TITLE[ex.adjust.kind], description: ex.adjust.text }) } }}
+                className={`grid h-5 w-5 shrink-0 place-items-center rounded-full ${TONE[ex.adjust.kind]}`}>
+                {ex.adjust.kind === "less" ? <TrendingDown size={12} aria-hidden /> : ex.adjust.kind === "ahead" ? <FastForward size={11} aria-hidden /> : <TrendingUp size={12} aria-hidden />}
               </span>
             )}
           </span>
