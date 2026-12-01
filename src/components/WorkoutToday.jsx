@@ -57,7 +57,7 @@ export function WorkoutSummary({ summary }) {
  * exercises under it, and the link to History below the card.
  *   cards: the day's logged cards   onAddSet(card): one more set like the last   onAddPart(part): add to that body part
  */
-export function ExerciseFeed({ cards, onAddSet, onAddPart }) {
+export function ExerciseFeed({ cards, onAddSet, onAddPart, onHowTo, has }) {
   const groups = CATEGORIES.map((c) => ({ ...c, items: cards.filter((x) => x.category === c.key) })).filter((g) => g.items.length)
   if (!groups.length) {
     return <p className="rounded-3xl bg-gray-50 px-4 py-5 text-center text-sm text-gray-500 dark:bg-gray-800/70 dark:text-gray-400">Nothing logged for this day yet. Tap Add exercise below.</p>
@@ -77,7 +77,14 @@ export function ExerciseFeed({ cards, onAddSet, onAddPart }) {
             <ul className="mt-2 space-y-1.5">
               {g.items.map((c) => (
                 <li key={c.key} className="flex items-center gap-3 rounded-2xl bg-white/60 p-1.5 dark:bg-gray-900/40">
-                  <ExerciseIcon id={c.exerciseId} category={c.category} size={32} />
+                  {onHowTo && c.kind === "reps"
+                    ? <span role="button" tabIndex={0} aria-label={`How to do ${c.name}`} title="How to do it"
+                        onClick={() => onHowTo({ id: c.exerciseId, name: c.name, part: c.category })} onKeyDown={(e) => { if (e.key === "Enter") onHowTo({ id: c.exerciseId, name: c.name, part: c.category }) }}
+                        className="relative -m-1 rounded-xl p-1 active:bg-blue-50 dark:active:bg-blue-900/30">
+                        <ExerciseIcon id={c.exerciseId} category={c.category} size={32} />
+                        {has?.(c.exerciseId) && <span aria-hidden className="absolute -bottom-0.5 -right-0.5 grid h-3.5 w-3.5 place-items-center rounded-full bg-blue-600 text-[7px] text-white">▶</span>}
+                      </span>
+                    : <ExerciseIcon id={c.exerciseId} category={c.category} size={32} />}
                   <span className="min-w-0 flex-1">
                     <span className="block truncate text-sm">{c.name}</span>
                     <span className="block text-xs text-gray-500 dark:text-gray-400">

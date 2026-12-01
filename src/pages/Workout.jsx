@@ -1,12 +1,11 @@
-import { useEffect, useMemo, useState } from "react"
+import { useMemo, useState } from "react"
 import { useAuthState } from "react-firebase-hooks/auth"
 import { Plus } from "lucide-react"
 import Layout from "../components/Layout"
 import DateChip from "../components/DateChip"
 import { WorkoutSummary, ExerciseFeed } from "../components/WorkoutToday"
 import TodayPlan from "../components/TodayPlan"
-import HowToSheet from "../components/HowToSheet"
-import { knownVideos, checkVideos, saveForOffline } from "../utils/videos"
+import { useHowTo } from "../hooks/useHowTo"
 import { WorkoutWeekChart, ExerciseProgress } from "../components/WorkoutInsights"
 import AddExerciseDialog from "../components/AddExerciseDialog"
 import { Link } from "react-router-dom"
@@ -51,14 +50,12 @@ export default function Workout() {
   const adapted = useMemo(() => (isToday && plan?.sessions.length
     ? adaptToday({ plan, todayIndex, entries: exercises, perDay: plannerAnswers(profile).perDay })
     : { session: null, changes: [] }), [isToday, plan, todayIndex, exercises, profile])
-  // Videos: which exercises have one; today's clips are saved on the phone while there is a good connection.
-  const [videos, setVideos] = useState(() => knownVideos())
-  const [howTo, setHowTo] = useState(null)
-  const planIds = (adapted.session?.exercises || []).map((e) => e.id).join(",")
-  useEffect(() => { if (planIds) checkVideos(planIds.split(",")).then((has) => setVideos((v) => new Set([...v, ...has].filter((id) => has.has(id) || !planIds.split(",").includes(id))))) }, [planIds])
-  const todaySession = useMemo(() => adapted.session && { ...adapted.session, exercises: adapted.session.exercises.map((e) => ({ ...e, hasVideo: videos.has(e.id) })) }, [adapted, videos])
-  const todayIds = (todaySession?.exercises || []).filter((e) => e.hasVideo).map((e) => e.id).join(",")
-  useEffect(() => { if (todayIds) saveForOffline(todayIds.split(",")) }, [todayIds])
+  // How-to (form cues and clips): from today's list, the logged exercises and the add sheet.
+  const openPlannedRef = { current: null }
+  const planIds = (adapted.session?.exercises || []).map((e) => e.id)
+  const loggedIds = dayExercises.map((e) => e.exerciseId)
+  const howTo = useHowTo([...planIds, ...loggedIds], (ex) => openPlannedRef.current?.(ex))
+  const todaySession = useMemo(() => adapted.session && { ...adapted.session, exercises: adapted.session.exercises.map((e) => ({ ...e, hasVideo: howTo.has(e.id) })) }, [adapted, howTo])
   const planName = todaySession ? plan.sessions[todayIndex].name : null // today's workout names the page
   const cards = useMemo(() => groupLogs(dayExercises), [dayExercises])
   // The day's sets against today's planned workout (just what was logged when there is no plan, or on another day).
@@ -85,6 +82,8 @@ export default function Workout() {
     openSheet(ex.part, { exerciseId: ex.id, sets: remainingSets(ex, done) })
   }
 
+  openPlannedRef.current = (ex) => openPlanned(ex, cards.find((c) => c.exerciseId === ex.id)?.sets.length ?? 0)
+
   return (
     <Layout>
       <div className="space-y-4 pb-28">
@@ -110,10 +109,10 @@ export default function Workout() {
         <WorkoutSummary summary={summary} />
 
         {todaySession && todaySession.exercises.length > 0 && (
-          <TodayPlan key={todayIndex} session={todaySession} cards={cards} onOpen={openPlanned} onHowTo={setHowTo} />
+          <TodayPlan key={todayIndex} session={todaySession} cards={cards} onOpen={openPlanned} onHowTo={howTo.open} />
         )}
 
-        <ExerciseFeed cards={cards} onAddSet={addSet} onAddPart={(part) => openSheet(part)} />
+        <ExerciseFeed cards={cards} onAddSet={addSet} onAddPart={(part) => openSheet(part)} onHowTo={howTo.open} has={howTo.has} />
 
         <WorkoutWeekChart entries={exercises} selectedDate={date} onSelectDate={setDate} part={part} onPart={setPart} />
 
@@ -127,8 +126,7 @@ export default function Workout() {
         <Plus size={20} /> Add exercise
       </button>
 
-      <HowToSheet exercise={howTo} hasVideo={Boolean(howTo && videos.has(howTo.id))} onClose={() => setHowTo(null)}
-        onLog={() => { const ex = howTo; setHowTo(null); openPlanned(ex, cards.find((c) => c.exerciseId === ex.id)?.sets.length ?? 0) }} />
+      {howTo.sheet}
 
       <AddExerciseDialog
         open={open}
@@ -139,6 +137,7 @@ export default function Workout() {
         category={group}
         entries={exercises}
         onAdded={added}
+        onHowTo={howTo.open}
       />
     </Layout>
   )
