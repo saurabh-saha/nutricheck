@@ -1,0 +1,125 @@
+// Today's workout, adjusted to the week so far. The plan says what the whole week should hold; this makes
+// today's list what is still needed to finish it:
+//   - a body part you already trained this week (ahead of the plan) gets fewer sets today, if the days after
+//     today still cover the rest of the week;
+//   - a body part you're behind on gets sets added today, so the week still adds up (never a muscle you
+//     trained hard yesterday, and never past the day's limits).
+import { exerciseById } from "./exercises.js";
+import { setsOf } from "./exercises.js";
+import { partOf, muscleOf, WEEKDAYS, COMPOUND, limitsFor } from "./planRules.js";
+
+const DAY_NAMES = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+const WEEK_ORDER = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
+const pad = (n) => String(n).padStart(2, "0");
+const ymd = (d) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+const LABEL = { chest: "Chest", back: "Back", shoulders: "Shoulders", arms: "Arms", legs: "Legs", glutes: "Glutes", core: "Core" };
+
+const partOfEntry = (e) => partOf(e.exerciseId) || (LABEL[e.category] && e.category !== "core" ? e.category : null);
+const setCount = (e) => setsOf(e.amount || {}).filter((x) => x.reps > 0).length;
+
+/**
+ * plan: a hydrated plan ({ sessions: [{ name, parts, exercises: [{ id, name, part, sets, reps, kg, setsDetail }] }] })
+ * todayIndex: which session is today's   entries: the exercise log   perDay: most exercises a day
+ * -> { session (same shape, adjusted), changes: [plain sentences] }
+ */
+export function adaptToday({ plan, todayIndex, entries = [], today = new Date(), perDay = 6 }) {
+  const session = plan?.sessions?.[todayIndex];
+  if (!session) return { session: null, changes: [] };
+  const L = limitsFor(perDay);
+  const todayYmd = ymd(today);
+  const monday = new Date(today.getFullYear(), today.getMonth(), today.getDate() - ((today.getDay() + 6) % 7));
+  const mondayYmd = ymd(monday);
+  const yesterday = ymd(new Date(today.getFullYear(), today.getMonth(), today.getDate() - 1));
+
+  // This week before today: sets per body part, the exercises done, and what was trained hard yesterday.
+  const before = entries.filter((e) => e.kind === "reps" && e.date >= mondayYmd && e.date < todayYmd);
+  const doneBefore = {}, doneIds = new Set(), yesterdayMuscles = {};
+  before.forEach((e) => {
+    const p = partOfEntry(e); if (!p) return;
+    doneBefore[p] = (doneBefore[p] || 0) + setCount(e);
+    doneIds.add(e.exerciseId);
+    if (e.date === yesterday) { const m = muscleOf(e.exerciseId); yesterdayMuscles[m] = (yesterdayMuscles[m] || 0) + setCount(e); }
+  });
+  const daysDoneBy = (p) => [...new Set(before.filter((e) => partOfEntry(e) === p).map((e) => DAY_NAMES[new Date(`${e.date}T00:00:00`).getDay()]))];
+
+  // The week by body part, and what the days after today still plan.
+  const days = WEEKDAYS[plan.sessions.length];
+  const todayPos = WEEK_ORDER.indexOf(DAY_NAMES[today.getDay()]);
+  const isLater = (i) => (days ? WEEK_ORDER.indexOf(days[i]) > todayPos : i > todayIndex);
+  const week = {}, later = {};
+  plan.sessions.forEach((s, i) => s.exercises.forEach((e) => {
+    week[e.part] = (week[e.part] || 0) + e.sets;
+    if (i !== todayIndex && isLater(i)) later[e.part] = (later[e.part] || 0) + e.sets;
+  }));
+
+  // Start from today's plan; work out each part's sets for today.
+  const exercises = session.exercises.map((e) => ({ ...e, setsDetail: [...e.setsDetail] }));
+  const todayBy = (p) => exercises.filter((e) => e.part === p).reduce((t, e) => t + e.setsDetail.length, 0);
+  const parts = [...new Set([...Object.keys(week)])];
+  const changes = [];
+
+  // Ahead: fewer sets (exercises you already did this week go first).
+  parts.forEach((p) => {
+    const need = Math.max(0, (week[p] || 0) - (doneBefore[p] || 0) - (later[p] || 0));
+    let cut = todayBy(p) - need;
+    if (cut <= 0) return;
+    const was = todayBy(p);
+    const order = exercises.filter((e) => e.part === p).sort((a, b) => doneIds.has(b.id) - doneIds.has(a.id) || COMPOUND.includes(a.id) - COMPOUND.includes(b.id));
+    for (const e of order) {
+      while (cut > 0 && e.setsDetail.length) { e.setsDetail.pop(); cut -= 1; }
+      if (cut <= 0) break;
+    }
+    const now = todayBy(p);
+    const when = daysDoneBy(p);
+    changes.push(now === 0
+      ? `${LABEL[p]}: done for the week${when.length ? ` (${when.join(", ")})` : ""}, so none today.`
+      : `${LABEL[p]}: ${was - now} fewer set${was - now === 1 ? "" : "s"}, you did ${doneBefore[p]} already${when.length ? ` (${when.join(", ")})` : ""}.`);
+  });
+
+  // Behind: add sets, on this day's exercises first, then the part's exercises from other days of the plan.
+  const daySets = () => exercises.reduce((t, e) => t + e.setsDetail.length, 0);
+  const muscleSets = (m) => exercises.filter((e) => muscleOf(e.id) === m).reduce((t, e) => t + e.setsDetail.length, 0);
+  const live = () => exercises.filter((e) => e.setsDetail.length);
+  parts.forEach((p) => {
+    let add = (week[p] || 0) - (doneBefore[p] || 0) - (later[p] || 0) - todayBy(p);
+    if (add <= 0) return;
+    const was = todayBy(p);
+    const rested = (id) => (yesterdayMuscles[muscleOf(id)] || 0) < 3; // 48 hours: not after a hard day yesterday
+    const room = (id) => daySets() < L.daySets[1] && muscleSets(muscleOf(id)) < L.muscleDay;
+    for (const e of exercises.filter((x) => x.part === p)) {
+      while (add > 0 && e.setsDetail.length && e.setsDetail.length < L.exerciseSets[1] && rested(e.id) && room(e.id)) {
+        e.setsDetail.push({ ...e.setsDetail[e.setsDetail.length - 1] }); add -= 1;
+      }
+    }
+    // The part's exercises from the other days, the ones not done this week first.
+    const pool = plan.sessions.flatMap((s, i) => (i === todayIndex ? [] : s.exercises.filter((e) => e.part === p)))
+      .filter((e, i, l) => l.findIndex((x) => x.id === e.id) === i && !exercises.some((x) => x.id === e.id && x.setsDetail.length))
+      .sort((a, b) => doneIds.has(a.id) - doneIds.has(b.id));
+    for (const e of pool) {
+      if (add <= 0 || live().length >= L.dayExercises[1] || !rested(e.id) || !room(e.id)) continue;
+      const n = Math.min(add, L.exerciseSets[1], L.daySets[1] - daySets(), L.muscleDay - muscleSets(muscleOf(e.id)));
+      if (n < L.exerciseSets[0]) continue; // a real exercise: at least 3 sets
+      const base = e.setsDetail[0] || { reps: e.reps, kg: e.kg };
+      const existing = exercises.find((x) => x.id === e.id);
+      const sets = Array.from({ length: n }, () => ({ reps: e.pyramid ? 10 : base.reps, kg: e.pyramid ? e.setsDetail[Math.min(2, e.setsDetail.length - 1)]?.kg ?? base.kg : base.kg }));
+      if (existing) existing.setsDetail = sets; else exercises.push({ ...e, setsDetail: sets, added: true });
+      add -= n;
+    }
+    const now = todayBy(p);
+    const sets = (n) => `${n} set${n === 1 ? "" : "s"}`;
+    const probe = exercises.find((x) => x.part === p)?.id || pool[0]?.id;
+    if (now > was) changes.push(`${LABEL[p]}: ${sets(now - was)} added to catch up on the week${add > 0 ? ` (${sets(add)} more later)` : ""}.`);
+    else if (add > 0 && probe && !rested(probe)) changes.push(`${LABEL[p]}: ${sets(add)} behind, but trained hard yesterday, so it waits for your next workout.`);
+    else if (add > 0) changes.push(`${LABEL[p]}: ${sets(add)} behind, and today is full. Your next workouts pick it up.`);
+  });
+
+  // Big lifts first; tidy each exercise's numbers from its sets.
+  const kept = live().map((e) => ({ ...e, sets: e.setsDetail.length, reps: e.setsDetail[0].reps, kg: e.setsDetail[0].kg, pyramid: e.setsDetail.some((x) => x.reps !== e.setsDetail[0].reps) }));
+  const ordered = [...kept.filter((e) => COMPOUND.includes(e.id)), ...kept.filter((e) => !COMPOUND.includes(e.id))];
+  return {
+    session: { ...session, exercises: ordered, parts: [...new Set(ordered.map((e) => e.part))].filter((p) => p !== "core" && LABEL[p]) },
+    changes,
+  };
+}
+
+export const exerciseName = (id) => exerciseById(id)?.name ?? id;
