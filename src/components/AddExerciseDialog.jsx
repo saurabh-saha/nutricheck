@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react"
-import { Check, ChevronLeft, Dumbbell, Loader2, Minus, Plus, Search, Sparkles } from "lucide-react"
+import { Check, ChevronLeft, CircleHelp, Dumbbell, Loader2, Minus, Plus, Search, Sparkles } from "lucide-react"
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "./ui/dialog"
 import DateChip from "./DateChip"
 import ExerciseIcon from "./ExerciseIcon"
@@ -56,7 +56,7 @@ function Stepper({ label, value, onChange, step = 1, min = 1, max = 99999, suffi
  * a whole workout goes in one visit.
  * prefill: { exerciseId, minutes?, intensity?, nonce } (a suggestion that was tapped)
  */
-export default function AddExerciseDialog({ open, onOpenChange, date = null, weightKg = DEFAULT_WEIGHT_KG, prefill = null, category: startCategory = null, entries = [], onAdded }) {
+export default function AddExerciseDialog({ open, onOpenChange, date = null, weightKg = DEFAULT_WEIGHT_KG, prefill = null, category: startCategory = null, entries = [], onAdded, onHowTo }) {
   const [selectedDate, setSelectedDate] = useState(getTodayDate())
   const [category, setCategory] = useState("all")
   const [query, setQuery] = useState("")
@@ -269,6 +269,12 @@ export default function AddExerciseDialog({ open, onOpenChange, date = null, wei
                             <span className="block truncate font-medium text-gray-900 dark:text-gray-100">{e.name}</span>
                             <span className="block text-xs text-gray-500">{categoryLabel(e.category)} · {HINT[e.kind]}</span>
                           </span>
+                          {onHowTo && e.kind === "reps" && (
+                            <span role="button" tabIndex={0} aria-label={`How to do ${e.name}`} title="How to do it"
+                              onClick={(ev) => { ev.stopPropagation(); onHowTo({ id: e.id, name: e.name, part: e.category }) }}
+                              onKeyDown={(ev) => { if (ev.key === "Enter") { ev.stopPropagation(); onHowTo({ id: e.id, name: e.name, part: e.category }) } }}
+                              className="grid h-7 w-7 shrink-0 place-items-center rounded-full text-gray-400 active:bg-blue-50 dark:active:bg-blue-900/30"><CircleHelp size={16} aria-hidden /></span>
+                          )}
                           <Plus size={18} className="shrink-0 text-blue-600" />
                         </button>
                       </li>
@@ -294,6 +300,9 @@ export default function AddExerciseDialog({ open, onOpenChange, date = null, wei
               <div>
                 <p className="text-xl font-bold text-gray-900 dark:text-white">{exercise.name}</p>
                 <p className="text-sm text-gray-500">{categoryLabel(exercise.category)}</p>
+                {onHowTo && exercise.kind === "reps" && (
+                  <button type="button" onClick={() => onHowTo({ id: exercise.id, name: exercise.name, part: exercise.category })} className="mt-0.5 flex items-center gap-1 text-xs font-semibold text-blue-700 dark:text-blue-300"><CircleHelp size={13} /> How to do it</button>
+                )}
               </div>
             </div>
 

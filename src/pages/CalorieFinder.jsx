@@ -14,6 +14,7 @@ import DayCard from '../components/DayCard'
 import NutritionResult from '../components/NutritionResult'
 import MuscleProgress from '../components/MuscleProgress'
 import PartSheet from '../components/PartSheet'
+import { useHowTo } from '../hooks/useHowTo'
 import AddExerciseDialog from '../components/AddExerciseDialog'
 import { currentPlan } from '../utils/currentPlan'
 import { remainingSets } from '../utils/planDisplay'
@@ -81,6 +82,8 @@ export default function CalorieFinder() {
     const seen = new Set()
     return (plan?.sessions ?? []).flatMap((sess) => sess.exercises).filter((e) => e.part === partOpen && !seen.has(e.id) && seen.add(e.id))
   }, [plan, partOpen])
+  // How-to for the exercises in the body-part sheet (form cues and clips).
+  const howTo = useHowTo(partPlanned.map((e) => e.id).concat(dayCards.map((c) => c.exerciseId)))
   const dayLabel = selectedDate === getTodayDate() ? 'today' : new Date(`${selectedDate}T00:00:00`).toLocaleDateString(undefined, { weekday: 'short', day: 'numeric', month: 'short' })
 
   const scrollToResult = () =>
@@ -215,9 +218,10 @@ export default function CalorieFinder() {
         part={partOpen}
         dayLabel={dayLabel}
         weekSets={partOpen && plan ? `${partsWeek[partOpen]?.sets ?? 0} of ${plan.weeklySets[partOpen] ?? 0} sets this week` : ''}
-        exercises={partPlanned}
+        exercises={partPlanned.map((e) => ({ ...e, hasVideo: howTo.has(e.id) }))}
         cards={dayCards}
         onOpen={(ex, done) => openExercise(ex.part, { exerciseId: ex.id, sets: remainingSets(ex, done) })}
+        onHowTo={(ex) => howTo.open({ ...ex, hasVideo: undefined })}
         onAddOther={() => openExercise(partOpen)}
         onClose={() => setPartOpen(null)}
       />
@@ -231,7 +235,10 @@ export default function CalorieFinder() {
         category={exGroup}
         entries={exercises}
         onAdded={addExercise}
+        onHowTo={howTo.open}
       />
+
+      {howTo.sheet}
 
       <WeightNudge profile={profile} />
     </Layout>
