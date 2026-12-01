@@ -390,3 +390,35 @@ describe('the 4-week block', () => {
     }))
   })
 })
+
+// Saurabh's saved AI plan (Dec 2026): incline dumbbell press 28/33/38/43 kg per hand, pushdowns at 8 kg though 30 is logged.
+describe('weights the AI gets wrong are fixed', () => {
+  const today = new Date('2026-12-01T10:00:00')
+  const log = [
+    { exerciseId: 'pushdown', kind: 'reps', date: '2026-11-30', amount: { sets: [{ reps: 12, kg: 15 }, { reps: 10, kg: 20 }, { reps: 8, kg: 25 }, { reps: 6, kg: 30 }] } },
+    { exerciseId: 'chest-press', kind: 'reps', date: '2026-11-30', amount: { sets: [{ reps: 12, kg: 30 }, { reps: 8, kg: 35 }] } },
+  ]
+  const a = { perWeek: 4, level: 'some', focus: 'upper', perDay: 5 }
+  const w = startingWeights({ logged: deriveBaseWeights(log, today), exact: loggedPerExercise(log, today), bodyweight: 75, sex: 'male', level: 'some' })
+  const S = (id, sets) => ({ id, sets: sets.map(([reps, kg]) => ({ reps, kg })) })
+  const saved = { sessions: [
+    { name: 'Chest & arms', exercises: [S('bench', [[12, 30], [10, 35], [8, 40], [6, 45]]), S('fly', [[12, 5], [12, 5], [12, 5]]), S('curl', [[12, 7], [12, 7], [12, 7], [12, 7]]), S('pushdown', [[12, 8], [12, 8], [12, 8]]), S('crunch', [[15, 0], [15, 0], [15, 0]])] },
+    { name: 'Back & shoulders', exercises: [S('lat-pull', [[12, 25], [10, 30], [8, 35], [6, 40]]), S('bent-row', [[12, 20], [12, 20], [12, 20]]), S('shoulder-press', [[12, 15], [10, 20], [8, 25], [6, 30]]), S('lateral', [[12, 5], [12, 5], [12, 5]]), S('russian', [[15, 0], [15, 0], [15, 0]])] },
+    { name: 'Legs & glutes', exercises: [S('squat', [[12, 40], [10, 45], [8, 50], [6, 55]]), S('rdl', [[12, 30], [12, 30], [12, 30]]), S('hip-thrust-machine', [[12, 50], [12, 50], [12, 50], [12, 50]]), S('hip-abduction', [[15, 35], [15, 35], [15, 35]]), S('calf', [[15, 15], [15, 15], [15, 15]])] },
+    { name: 'Upper body', exercises: [S('bench-incline', [[12, 28], [10, 33], [8, 38], [6, 43]]), S('pullup', [[12, 0], [12, 0], [12, 0], [12, 0]]), S('shoulder-press', [[12, 15], [10, 20], [8, 25], [6, 30]]), S('hammer', [[12, 7], [12, 7], [12, 7], [12, 7]]), S('leg-raise', [[15, 0], [15, 0], [15, 0]])] },
+  ] }
+
+  it('the checker flags weights that are not 2.5 kg steps', () => {
+    expect(checkPlan(saved, a).map((i) => i.code)).toContain('WEIGHT_STEP')
+  })
+  it('after the repair: no absurd incline weights, logged pushdown used, every weight a 2.5 kg step', () => {
+    const out = finalPlan(saved, { ...a, kg: w.kg })
+    expect(codes(checkPlan(out.plan, a))).toEqual([])
+    const ex = out.plan.sessions.flatMap((s) => s.exercises)
+    const incline = ex.filter((e) => e.id === 'bench-incline').flatMap((e) => e.sets.map((x) => x.kg))
+    expect(Math.max(...incline)).toBeLessThanOrEqual(25) // per hand, not 43
+    const push = ex.find((e) => e.id === 'pushdown')
+    expect(push.sets[0].kg).toBeGreaterThanOrEqual(20) // from the log (30 x 6 is about 25 for 10 reps), not 8
+    ex.forEach((e) => e.sets.forEach((x) => { if (x.kg > 0) expect(x.kg % 2.5).toBe(0) }))
+  })
+})

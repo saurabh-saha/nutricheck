@@ -303,6 +303,16 @@ export function repairPlan(stored, answers, opts = {}) {
       while (e.sets.length < LIMITS.exerciseSets[0]) e.sets.push({ ...e.sets[e.sets.length - 1] });
       // Missing weights: fill from the starting weights (a pyramid climbs from the working weight).
       const w0 = weightFor(e.id, kg);
+      // Weights that don't fit you: what you logged wins; an AI weight under half or over 1.5x ours is replaced.
+      const pyrNow = e.sets.some((x) => x.reps !== e.sets[0].reps);
+      const work = e.sets.find((x) => x.kg > 0)?.kg; // first set (a pyramid starts ~25% under the working weight)
+      const workAt = work && pyrNow ? work / 0.75 : work;
+      const logged = Number(kg.exact?.[e.id]) > 0;
+      if (w0 > 0 && workAt && (logged ? Math.abs(workAt - w0) > 2.5 : workAt > w0 * 1.5 || workAt < w0 * 0.5)) {
+        e.sets = pyrNow && canPyramid(e.id, w0) ? pyramid(e.sets.length, w0) : e.sets.map((x) => ({ ...x, kg: w0 }));
+      }
+      // Plates and dumbbells come in 2.5 kg steps (bodyweight stays 0).
+      e.sets = e.sets.map((x) => (x.kg > 0 ? { ...x, kg: Math.max(2.5, round25(x.kg)) } : x));
       if (w0 !== null && e.sets.some((x) => x.kg === null || x.kg === undefined)) {
         const pyrNoKg = e.sets.some((x) => x.reps !== e.sets[0].reps);
         e.sets = pyrNoKg && canPyramid(e.id, w0) ? pyramid(e.sets.length, w0) : e.sets.map((x) => ({ ...x, kg: x.kg ?? w0 }));
