@@ -9,7 +9,7 @@ const pyramidText = (e) => {
 }
 
 /** A week of workouts: each day, its exercises, sets × reps and a starting weight. */
-export default function GymPlanView({ plan, onPick, compact = false }) {
+export default function GymPlanView({ plan, onPick, compact = false, weekdays }) {
   if (!plan) return null
   return (
     <div className="space-y-3">
@@ -17,28 +17,24 @@ export default function GymPlanView({ plan, onPick, compact = false }) {
         <div key={i} className="rounded-2xl bg-white p-3 dark:bg-gray-900">
           {!compact && (
             <div className="flex items-baseline justify-between gap-2">
-              <p className="font-semibold">Day {i + 1} · {s.name}</p>
+              <p className="font-semibold">{weekdays?.[i] ?? `Day ${i + 1}`} · {s.name}</p>
               <p className="text-xs text-gray-500 dark:text-gray-400">{s.parts.map((p) => PART_LABEL[p]).join(" · ")}</p>
             </div>
           )}
           <ul className={`${compact ? "" : "mt-2 "}divide-y divide-gray-100 dark:divide-gray-800`}>
             {s.exercises.map((e, j) => {
+              // One column on the right for every row: "4 sets" for a pyramid, "3 × 12" for straight sets.
+              // The weights go under the name, so rows line up whether a weight is known or not.
+              const detail = e.pyramid ? pyramidText(e) : kgText(e) ? `${e.reps} reps at ${kgText(e)}` : "";
               const row = (
                 <>
                   <span className="min-w-0 flex-1">
                     <span className="block truncate text-sm">{e.name}</span>
-                    {e.pyramid && <span className="block text-[11px] text-gray-500 dark:text-gray-400">{pyramidText(e)}</span>}
+                    {detail && <span className="block text-[11px] text-gray-500 dark:text-gray-400">{detail}</span>}
                   </span>
-                  {e.pyramid
-                    ? <span className="shrink-0 text-xs font-semibold tabular-nums text-gray-700 dark:text-gray-200">{e.sets} sets</span>
-                    : (
-                      <>
-                        <span className="shrink-0 text-xs font-semibold tabular-nums text-gray-700 dark:text-gray-200">{e.sets} × {e.reps}</span>
-                        <span className="w-20 shrink-0 text-right text-xs text-gray-500 dark:text-gray-400">{kgText(e)}</span>
-                      </>
-                    )}
+                  <span className="w-14 shrink-0 text-right text-xs font-semibold tabular-nums text-gray-700 dark:text-gray-200">{e.pyramid ? `${e.sets} sets` : `${e.sets} × ${e.reps}`}</span>
                 </>
-              )
+              );
               return (
                 <li key={j}>
                   {onPick
@@ -52,10 +48,8 @@ export default function GymPlanView({ plan, onPick, compact = false }) {
       ))}
       {!compact && (
         <p className="text-xs text-gray-500 dark:text-gray-400">
-          Weekly hard sets: {Object.entries(plan.weeklySets).map(([p, n]) => `${PART_LABEL[p]} ${n}`).join(" · ")}.
-          {Object.keys(plan.unmet || {}).length > 0 && ` A day holds at most 4 exercises, so ${Object.keys(plan.unmet).map((p) => PART_LABEL[p]).join(", ")} ${Object.keys(plan.unmet).length === 1 ? "got" : "got"} fewer days than you asked for. Add a training day or give another body part fewer days.`}
-          {plan.unused > 0 && ` Your body-part days fit into ${plan.sessions.length} workouts, so ${plan.unused} of your training days ${plan.unused === 1 ? "isn't" : "aren't"} needed.`}
-          {" "}Pyramids start a little under your weight and climb each set. Add 2.5 kg next time you finish every set with good form.
+          Weekly sets: {Object.entries(plan.weeklySets).filter(([p]) => PART_LABEL[p]).map(([p, n]) => `${PART_LABEL[p]} ${n}`).join(" · ")}.
+          {" "}Pyramids start a little under your working weight and climb each set.
         </p>
       )}
     </div>

@@ -104,7 +104,7 @@ export async function saveProfileToFirestore(profileData, intake) {
     doc(db, "users", auth.currentUser.uid),
     {
       profile: profileData,
-      recommendedIntake: intake,
+      ...(intake !== undefined ? { recommendedIntake: intake } : {}),
       authInfo: userInfo,
       updatedAt: serverTimestamp()
     },

@@ -1,7 +1,8 @@
 // Gym numbers worked out from the logged exercises. Nothing here is stored:
 // log sets, reps and weight, and everything else is calculated.
 import { setsOf } from "./exercises.js";
-import { PARTS, mainEquivalent } from "./gymPlan.js";
+import { PARTS } from "./gymPlan.js";
+import { ratioOf } from "./planFix.js";
 
 const pad = (n) => String(n).padStart(2, "0");
 export const ymd = (d) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
@@ -331,9 +332,10 @@ export function deriveBaseWeights(entries, today = new Date(), weeks = 8) {
   const out = Object.fromEntries(PARTS.map((p) => [p, null]));
   entries.forEach((e) => {
     if (e.kind !== "reps" || e.date < from || e.date > to) return;
-    const part = PARTS.find((p) => mainEquivalent(p, e.exerciseId) !== null);
-    if (!part) return;
-    const ratio = mainEquivalent(part, e.exerciseId);
+    // The same exercise ratios the plans use (planFix.js), so a logged pushdown and a planned one agree.
+    const r = ratioOf(e.exerciseId);
+    if (!r) return;
+    const { part, ratio } = r;
     setsOf(e.amount).forEach((x) => {
       if (!(x.kg > 0) || x.reps < 1 || x.reps > 12) return;
       const ten = epley(x.kg, x.reps) / ratio / (1 + 10 / 30); // main-lift 1RM, then what that is for 10 reps

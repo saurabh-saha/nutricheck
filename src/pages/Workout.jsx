@@ -14,6 +14,7 @@ import { getTodayDate } from "../utils/nutritionTracker"
 import { useExerciseDay } from "../utils/useExerciseDay"
 import { remainingSets, daySummary } from "../utils/planDisplay"
 import { currentPlan } from "../utils/currentPlan"
+import { WEEKDAYS } from "../utils/planRules"
 import { workoutDaysInWeek, groupLogs, dayStreak, sessionName } from "../utils/workoutStats"
 
 // Workout: like Track, for the gym. The day's numbers, the week by muscle, then the exercises done.
@@ -27,7 +28,7 @@ export default function Workout() {
   const { profile, exercises, dayExercises, weightKg, added } = useExerciseDay({ date })
 
   // The plan from the profile (as you edited it, or the suggestion): today's workout comes from it.
-  const { plan } = useMemo(() => currentPlan(profile, exercises), [profile, exercises])
+  const { plan, weekLabel, deload } = useMemo(() => currentPlan(profile, exercises), [profile, exercises])
   // Today's workout from the plan: the one you've started, otherwise the next one not done this week.
   const [locked, setLocked] = useState(null)
   const todayIndex = useMemo(() => {
@@ -36,6 +37,9 @@ export default function Workout() {
     const logged = new Set(dayExercises.map((e) => e.exerciseId))
     const overlap = plan.sessions.map((sess) => sess.exercises.filter((e) => logged.has(e.id)).length)
     if (Math.max(...overlap) > 0) return overlap.indexOf(Math.max(...overlap))
+    // The plan's day for today's weekday (Mon, Thu...); on a rest day, the next one not done this week.
+    const wd = WEEKDAYS[plan.sessions.length]?.indexOf(["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"][new Date().getDay()])
+    if (wd >= 0) return wd
     return workoutDaysInWeek(exercises.filter((e) => e.date !== getTodayDate())) % plan.sessions.length
   }, [plan, locked, dayExercises, exercises])
 
@@ -77,7 +81,12 @@ export default function Workout() {
               <h1 className="text-2xl font-bold">{planName ?? session.title}</h1>
               {isToday && days > 0 && <span className="rounded-full bg-emerald-100 px-2 py-0.5 text-[11px] font-semibold text-emerald-800 dark:bg-emerald-500/15 dark:text-emerald-300">{days}d streak</span>}
             </div>
-            {planName && <Link to="/profile" className="text-xs font-medium text-blue-600 dark:text-blue-400">Edit plan</Link>}
+            {planName && (
+              <p className="text-xs">
+                {weekLabel && <span className={`mr-2 font-semibold ${deload ? "text-emerald-700 dark:text-emerald-300" : "text-gray-500 dark:text-gray-400"}`}>{weekLabel}</span>}
+                <Link to="/planner" className="font-medium text-blue-600 dark:text-blue-400">Edit plan</Link>
+              </p>
+            )}
           </div>
           {/* Same place as on Track: the right of the title */}
           <DateChip value={date} onChange={setDate} />
