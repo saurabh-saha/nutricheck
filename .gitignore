@@ -32,3 +32,6 @@ dist-ssr
 # Netlify CLI local state
 .netlify
 .preview/
+
+# Local exercise clips (they live in the R2 bucket, not in git)
+/videos/
