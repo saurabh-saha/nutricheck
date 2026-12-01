@@ -63,6 +63,13 @@ describe("today's workout follows the week", () => {
     const planned = plan.sessions[3].exercises.filter((e) => e.part === 'chest').reduce((n, e) => n + e.sets, 0)
     expect(setsBy(t.session).chest || 0).toBeLessThanOrEqual(planned)
   })
+  it('marks each adjusted exercise with why, for the icon beside it', () => {
+    const marks = session.exercises.filter((e) => e.adjust).map((e) => [e.part, e.adjust.kind])
+    expect(marks).toContainEqual(['back', 'less'])
+    expect(marks).toContainEqual(['shoulders', 'less'])
+    expect(marks).toContainEqual(['chest', 'more'])
+    expect(session.exercises.find((e) => e.part === 'back').adjust.text).toMatch(/fewer back sets today: you did 4 already \(Mon\)/)
+  })
   it('the big lifts still come first', () => {
     const ids = session.exercises.map((e) => e.id)
     const firstIso = ids.findIndex((id) => ['lateral', 'crunch', 'leg-raise', 'russian', 'bicycle', 'fly', 'curl', 'pushdown', 'hammer', 'skull'].includes(id))
