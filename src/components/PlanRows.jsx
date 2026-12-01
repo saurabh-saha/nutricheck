@@ -1,4 +1,5 @@
-import { Check, Plus } from "lucide-react"
+import { Check, Plus, TrendingDown, TrendingUp } from "lucide-react"
+import { toast } from "../hooks/use-toast"
 import ExerciseIcon from "./ExerciseIcon"
 import { ListRow } from "./ListCard"
 import { doneSets } from "../utils/planDisplay"
@@ -15,7 +16,18 @@ export default function PlanRows({ exercises, cards, onOpen, first = true }) {
       <ListRow key={ex.id} first={first && i === 0} flush>
         <button type="button" onClick={() => onOpen(ex, done)} className="flex w-full items-center gap-3 rounded-2xl px-2 py-3 text-left active:bg-gray-100/70 dark:active:bg-gray-700/40">
           <ExerciseIcon id={ex.id} category={ex.part} size={26} />
-          <span className="min-w-0 flex-1 truncate font-semibold">{ex.name}</span>
+          <span className="flex min-w-0 flex-1 items-center gap-1.5">
+            <span className="truncate font-semibold">{ex.name}</span>
+            {/* Adjusted to the week: a small icon; tap it for why */}
+            {ex.adjust && (
+              <span role="button" tabIndex={0} aria-label={ex.adjust.text} title={ex.adjust.text}
+                onClick={(e) => { e.stopPropagation(); toast({ title: ex.adjust.kind === "less" ? "Fewer sets today" : "Catching up", description: ex.adjust.text }) }}
+                onKeyDown={(e) => { if (e.key === "Enter") { e.stopPropagation(); toast({ title: ex.adjust.kind === "less" ? "Fewer sets today" : "Catching up", description: ex.adjust.text }) } }}
+                className={`grid h-5 w-5 shrink-0 place-items-center rounded-full ${ex.adjust.kind === "less" ? "bg-emerald-100 text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-300" : "bg-amber-100 text-amber-700 dark:bg-amber-500/15 dark:text-amber-300"}`}>
+                {ex.adjust.kind === "less" ? <TrendingDown size={12} aria-hidden /> : <TrendingUp size={12} aria-hidden />}
+              </span>
+            )}
+          </span>
           <span className={`flex shrink-0 items-center gap-1 text-xs font-semibold tabular-nums ${done >= ex.sets ? "text-emerald-600 dark:text-emerald-400" : "text-gray-500 dark:text-gray-400"}`}>
             {done >= ex.sets && <Check size={14} aria-hidden />}
             <span aria-label={`${done} of ${ex.sets} sets`}>{done}/{ex.sets}</span>
