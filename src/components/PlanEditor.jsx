@@ -1,6 +1,7 @@
 import { useMemo, useState } from "react"
 import { ArrowDown, ArrowUp, Minus, Plus, Search, Trash2, X } from "lucide-react"
 import ExerciseIcon from "./ExerciseIcon"
+import { HowToIcon } from "./GymPlanView"
 import { fuzzyFilter } from "../utils/fuzzy"
 import { EXERCISES, categoryLabel, customExercises, exerciseById } from "../utils/exercises"
 import { MAX_DAYS, PARTS, planEdit } from "../utils/gymPlan"
@@ -56,7 +57,7 @@ function ExercisePicker({ taken, onPick, onClose }) {
  * Edit the plan: days (add, remove, rename, reorder), the exercises in each, and every set's reps and weight.
  *   plan: the stored form ({ sessions: [{ name, exercises: [{ id, sets: [{ reps, kg }] }] }] })   onChange(plan)
  */
-export default function PlanEditor({ plan, onChange }) {
+export default function PlanEditor({ plan, onChange, onHowTo, hasVideo }) {
   const [adding, setAdding] = useState(null) // day index whose picker is open
   const n = plan.sessions.length
   return (
@@ -77,7 +78,7 @@ export default function PlanEditor({ plan, onChange }) {
               return (
                 <li key={e.id} className="rounded-xl border border-gray-100 p-2 dark:border-gray-800">
                   <div className="flex items-center gap-2">
-                    <ExerciseIcon id={e.id} category={ex?.category} size={30} />
+                    <HowToIcon id={e.id} name={ex?.name ?? e.id} part={ex?.category} onHowTo={onHowTo} hasVideo={hasVideo?.(e.id)} size={30} />
                     <span className="min-w-0 flex-1 truncate text-sm font-medium">{ex?.name ?? e.id}</span>
                     <IconBtn label={`Move ${ex?.name} up`} disabled={j === 0} onClick={() => onChange(planEdit.moveExercise(plan, i, j, -1))}><ArrowUp size={14} /></IconBtn>
                     <IconBtn label={`Move ${ex?.name} down`} disabled={j === s.exercises.length - 1} onClick={() => onChange(planEdit.moveExercise(plan, i, j, 1))}><ArrowDown size={14} /></IconBtn>

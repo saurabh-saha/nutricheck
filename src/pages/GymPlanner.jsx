@@ -4,6 +4,7 @@ import { Dumbbell, Sparkles, Loader2, ShieldCheck } from "lucide-react";
 import Layout from "../components/Layout";
 import GymPlanView from "../components/GymPlanView";
 import PlanEditor from "../components/PlanEditor";
+import { useHowTo } from "../hooks/useHowTo";
 import { auth } from "../utils/firebaseConfig";
 import { loadProfile, saveProfile } from "../utils/profile";
 import { PARTS, LEVELS, FOCUSES, dehydratePlan, hydratePlan, planWeeks, withWeek } from "../utils/gymPlan";
@@ -98,6 +99,12 @@ export default function GymPlanner() {
     const stored = aiFits ? aiPlan : ours;
     return stored ? hydratePlan(stored) : null;
   }, [aiFits, aiPlan, ours]);
+  // How to do each exercise on screen (the plan, or the one being edited): tap its icon.
+  const planIds = useMemo(() => {
+    const sessions = customPlan ? planWeeks(customPlan).flatMap((w) => w.sessions) : shown?.sessions ?? [];
+    return [...new Set(sessions.flatMap((s) => s.exercises.map((e) => e.id)))];
+  }, [customPlan, shown]);
+  const howTo = useHowTo(planIds);
 
   // Your own edits: still checked, and anything off is pointed out (you decide).
   const customIssues = useMemo(() => {
@@ -277,7 +284,7 @@ export default function GymPlanner() {
                     ))}
                   </div>
                 )}
-                <PlanEditor key={weekTab} plan={{ sessions: planWeeks(customPlan)[Math.min(weekTab, planWeeks(customPlan).length - 1)].sessions }} onChange={changePlan} />
+                <PlanEditor key={weekTab} plan={{ sessions: planWeeks(customPlan)[Math.min(weekTab, planWeeks(customPlan).length - 1)].sessions }} onChange={changePlan} onHowTo={howTo.open} hasVideo={howTo.has} />
               </>
             ) : shown ? (
               <>
@@ -287,7 +294,7 @@ export default function GymPlanner() {
                     In week 1, pick the weight you can lift for every rep with 2 or 3 to spare. Your log takes over from there.
                   </p>
                 )}
-                <GymPlanView plan={shown} weekdays={WEEKDAYS[shown.sessions.length]} />
+                <GymPlanView plan={shown} weekdays={WEEKDAYS[shown.sessions.length]} onHowTo={howTo.open} hasVideo={howTo.has} />
                 <BlockCard start={raw.current?.gym?.start} />
                 <button type="button" onClick={() => edit(setCustomPlan)({ ...dehydratePlan(shown), edited: true })}
                   className="flex w-full items-center justify-center gap-1.5 rounded-2xl border border-blue-300 py-2.5 text-sm font-semibold text-blue-700 dark:border-blue-700 dark:text-blue-300">Edit this plan: days, exercises, sets</button>
@@ -305,6 +312,7 @@ export default function GymPlanner() {
             className="mx-auto block w-full max-w-md rounded-2xl bg-blue-600 py-3 text-sm font-semibold text-white disabled:opacity-70">{saving ? "Saving…" : "Save plan"}</button>
         </div>
       )}
+      {howTo.sheet}
     </Layout>
   );
 }

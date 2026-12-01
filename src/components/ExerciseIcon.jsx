@@ -48,7 +48,7 @@ const iconFor = (id = "", category = "other") =>
 
 /** The exercise's icon: a plain blue line icon (like the meal icons), or your image if one is in the icons folder. */
 export default function ExerciseIcon({ id, category, size = 28, className = "" }) {
-  const img = IMAGES[id]
+  const img = IMAGES[id] ?? (id === "cable-lateral" ? IMAGES.lateral : undefined)
   if (img) {
     return (
       <span aria-hidden className={`grid shrink-0 place-items-center ${className}`} style={{ width: size, height: size }}>
