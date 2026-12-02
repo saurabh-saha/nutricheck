@@ -1,3 +1,5 @@
+import { useState } from "react"
+import { ChevronRight, Plus, RotateCcw } from "lucide-react"
 import { PART_LABEL } from "../utils/gymPlan"
 import ExerciseIcon from "./ExerciseIcon"
 
@@ -23,11 +25,25 @@ export function HowToIcon({ id, name, part, onHowTo, hasVideo, size = 26 }) {
   )
 }
 
-export default function GymPlanView({ plan, onPick, compact = false, weekdays, onHowTo, hasVideo }) {
+// tabbed: one day at a time, picked from a row of day chips (the planner page), so a week isn't a long scroll.
+export default function GymPlanView({ plan, onPick, onAdd, editedDays = [], onResetDay, compact = false, weekdays, onHowTo, hasVideo, tabbed = false, initialDay = 0 }) {
+  const [picked, setPicked] = useState(initialDay)
   if (!plan) return null
+  const day = Math.min(picked, plan.sessions.length - 1)
   return (
     <div className="space-y-3">
-      {plan.sessions.map((s, i) => (
+      {tabbed && plan.sessions.length > 1 && (
+        <div className="flex gap-1.5 overflow-x-auto pb-0.5" role="tablist" aria-label="Day of the week">
+          {plan.sessions.map((s, i) => (
+            <button key={i} type="button" role="tab" aria-selected={day === i} onClick={() => setPicked(i)}
+              className={`flex shrink-0 flex-col rounded-2xl px-3.5 py-2 text-left transition active:scale-[0.97] ${day === i ? "bg-blue-600 text-white" : "bg-white text-gray-700 dark:bg-gray-900 dark:text-gray-200"}`}>
+              <span className="text-sm font-bold">{weekdays?.[i] ?? `Day ${i + 1}`}</span>
+              <span className={`max-w-[6.5rem] truncate text-[10px] ${day === i ? "text-blue-100" : "text-gray-500 dark:text-gray-400"}`}>{s.name}</span>
+            </button>
+          ))}
+        </div>
+      )}
+      {plan.sessions.map((s, i) => (tabbed && i !== day ? null : (
         <div key={i} className="rounded-2xl bg-white p-3 dark:bg-gray-900">
           {!compact && (
             <div className="flex items-baseline justify-between gap-2">
@@ -37,9 +53,9 @@ export default function GymPlanView({ plan, onPick, compact = false, weekdays, o
           )}
           <ul className={`${compact ? "" : "mt-2 "}divide-y divide-gray-100 dark:divide-gray-800`}>
             {s.exercises.map((e, j) => {
-              // One column on the right for every row: "4 sets" for a pyramid, "3 × 12" for straight sets.
-              // The weights go under the name, so rows line up whether a weight is known or not.
-              const detail = e.pyramid ? pyramidText(e) : kgText(e) ? `${e.reps} reps at ${kgText(e)}` : "";
+              // One column on the right for every row: "4 sets" or "3 sets". The reps and weights go under the name.
+              // A tappable row stays plain (name and sets); the reps and weights are in the sheet it opens.
+              const detail = onPick ? "" : e.pyramid ? pyramidText(e) : kgText(e) ? `${e.reps} reps at ${kgText(e)}` : `${e.reps} reps`;
               const row = (
                 <>
                   <HowToIcon id={e.id} name={e.name} part={e.part} onHowTo={onHowTo} hasVideo={hasVideo?.(e.id)} />
@@ -47,26 +63,33 @@ export default function GymPlanView({ plan, onPick, compact = false, weekdays, o
                     <span className="block truncate text-sm">{e.name}</span>
                     {detail && <span className="block text-[11px] text-gray-500 dark:text-gray-400">{detail}</span>}
                   </span>
-                  <span className="w-14 shrink-0 text-right text-xs font-semibold tabular-nums text-gray-700 dark:text-gray-200">{e.pyramid ? `${e.sets} sets` : `${e.sets} × ${e.reps}`}</span>
+                  <span className="w-14 shrink-0 text-right text-xs font-semibold tabular-nums text-gray-700 dark:text-gray-200">{e.sets} {e.sets === 1 ? "set" : "sets"}</span>
+                  {onPick && <ChevronRight size={16} aria-hidden className="-mr-1 shrink-0 text-gray-400" />}
                 </>
               );
               return (
                 <li key={j}>
                   {onPick
-                    ? <button type="button" onClick={() => onPick(e)} className="flex w-full items-center gap-2 py-2 text-left active:bg-gray-50 dark:active:bg-gray-800">{row}</button>
+                    ? <button type="button" onClick={() => onPick(e, i)} aria-label={`${e.name}: change the sets`} className="flex w-full items-center gap-2 py-2 text-left active:bg-gray-50 dark:active:bg-gray-800">{row}</button>
                     : <div className="flex items-center gap-2 py-1.5">{row}</div>}
                 </li>
               )
             })}
           </ul>
+          {onAdd && (
+            <div className="mt-1 flex gap-2">
+              <button type="button" onClick={() => onAdd(i)} className="flex flex-1 items-center justify-center gap-1.5 rounded-xl border border-dashed border-gray-300 py-2.5 text-sm font-semibold text-blue-600 active:scale-[0.99] dark:border-gray-600 dark:text-blue-400">
+                <Plus size={16} aria-hidden /> Add exercise
+              </button>
+              {onResetDay && editedDays[i] && (
+                <button type="button" onClick={() => onResetDay(i)} className="flex shrink-0 items-center justify-center gap-1.5 rounded-xl px-3 py-2.5 text-sm font-semibold text-gray-600 active:scale-[0.99] dark:text-gray-300">
+                  <RotateCcw size={15} aria-hidden /> Reset day
+                </button>
+              )}
+            </div>
+          )}
         </div>
-      ))}
-      {!compact && (
-        <p className="text-xs text-gray-500 dark:text-gray-400">
-          Weekly sets: {Object.entries(plan.weeklySets).filter(([p]) => PART_LABEL[p]).map(([p, n]) => `${PART_LABEL[p]} ${n}`).join(" · ")}.
-          {" "}Pyramids start a little under your working weight and climb each set.
-        </p>
-      )}
+      )))}
     </div>
   )
 }

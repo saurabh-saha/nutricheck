@@ -3,6 +3,7 @@ import { Check, ChevronLeft, CircleHelp, Dumbbell, Loader2, Minus, Plus, Search,
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "./ui/dialog"
 import DateChip from "./DateChip"
 import ExerciseIcon from "./ExerciseIcon"
+import SetsEditor from "./SetsEditor"
 import { toast } from "../hooks/use-toast"
 import { fuzzyFilter } from "../utils/fuzzy"
 import { logExercise } from "../utils/exerciseTracker"
@@ -147,9 +148,6 @@ export default function AddExerciseDialog({ open, onOpenChange, date = null, wei
   const kcal = exercise ? caloriesBurned(exercise, amount, weightKg) : 0
   const sets = exercise?.kind === "reps" ? setsOf(amount) : []
   const liftVolume = Math.round(sets.reduce((t, x) => t + x.reps * x.kg, 0))
-  const setSet = (i, p) => patch({ sets: sets.map((x, j) => (j === i ? { ...x, ...p } : x)) })
-  const addSet = () => sets.length < 20 && patch({ sets: [...sets, { ...(sets[sets.length - 1] || { reps: 10, kg: 0 }) }] })
-  const removeSet = (i) => sets.length > 1 && patch({ sets: sets.filter((_, j) => j !== i) })
   const patch = (p) => setAmount((a) => ({ ...a, ...p }))
 
   const handleAdd = async () => {
@@ -311,33 +309,7 @@ export default function AddExerciseDialog({ open, onOpenChange, date = null, wei
                 Last time ({parseDate(lastTime.date).toLocaleDateString(undefined, { day: "numeric", month: "short" })}): {describeAmount(exercise, lastTime.amount)}. Filled in below: beat it.
               </p>
             )}
-            {exercise.kind === "reps" && (
-              <div className="rounded-2xl bg-gray-100 p-3 dark:bg-gray-800">
-                <div className="mb-1 grid grid-cols-[2rem_1fr_1fr_2rem] items-center gap-2 px-1 text-xs text-gray-500">
-                  <span>Set</span><span>Reps</span><span>Weight (kg)</span><span />
-                </div>
-                <ul className="space-y-2">
-                  {sets.map((x, i) => (
-                    <li key={i} className="grid grid-cols-[2rem_1fr_1fr_2rem] items-center gap-2">
-                      <span className="text-center text-sm font-semibold text-gray-500">{i + 1}</span>
-                      <input type="number" inputMode="numeric" min={1} max={500} aria-label={`Set ${i + 1} reps`} value={x.reps || ""}
-                        onChange={(e) => setSet(i, { reps: Math.min(500, Math.max(0, Math.round(Number(e.target.value)) || 0)) })}
-                        className="w-full rounded-xl bg-white px-3 py-2 text-center text-lg font-bold tabular-nums outline-none focus:ring-2 focus:ring-blue-500 dark:bg-gray-700" />
-                      <input type="number" inputMode="decimal" min={0} step={2.5} max={500} placeholder="body" aria-label={`Set ${i + 1} weight in kg`} value={x.kg || ""}
-                        onChange={(e) => setSet(i, { kg: Math.min(500, Math.max(0, Number(e.target.value) || 0)) })}
-                        className="w-full rounded-xl bg-white px-3 py-2 text-center text-lg font-bold tabular-nums outline-none placeholder:text-sm placeholder:font-normal focus:ring-2 focus:ring-blue-500 dark:bg-gray-700" />
-                      <button type="button" aria-label={`Remove set ${i + 1}`} onClick={() => removeSet(i)} disabled={sets.length < 2}
-                        className="grid h-8 w-8 place-items-center rounded-full text-gray-400 disabled:opacity-30"><Minus size={16} /></button>
-                    </li>
-                  ))}
-                </ul>
-                <button type="button" onClick={addSet}
-                  className="mt-3 flex w-full items-center justify-center gap-1 rounded-xl bg-white py-2 text-sm font-medium text-blue-700 active:scale-[0.98] dark:bg-gray-700 dark:text-blue-300">
-                  <Plus size={15} /> Add set (copies the last)
-                </button>
-                <p className="mt-2 text-xs text-gray-500">Leave weight empty for bodyweight moves.</p>
-              </div>
-            )}
+            {exercise.kind === "reps" && <SetsEditor sets={sets} onChange={(next) => patch({ sets: next })} />}
             {exercise.kind === "time" && (
               <>
                 <Stepper label="Time" value={amount.minutes ?? 30} onChange={(v) => patch({ minutes: Math.round(v) })} step={5} max={600} suffix="min" quick={[10, 15, 20, 30, 45, 60]} />

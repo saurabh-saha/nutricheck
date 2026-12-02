@@ -247,6 +247,7 @@ export const planEdit = {
   removeExercise: (plan, i, j) => { const p = copy(plan); p.sessions[i].exercises.splice(j, 1); return p; },
   moveExercise: (plan, i, j, by) => { const p = copy(plan); p.sessions[i].exercises = move(p.sessions[i].exercises, j, by); return p; },
   setSet: (plan, i, j, k, patch) => { const p = copy(plan); Object.assign(p.sessions[i].exercises[j].sets[k], patch); return p; },
+  setSets: (plan, i, j, sets) => { const p = copy(plan); p.sessions[i].exercises[j].sets = sets.slice(0, 8).map((x) => ({ reps: x.reps, kg: x.kg || null })); return p; },
   addSet: (plan, i, j) => {
     const p = copy(plan);
     const sets = p.sessions[i].exercises[j].sets;
