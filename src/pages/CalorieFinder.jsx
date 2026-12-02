@@ -22,6 +22,7 @@ import { partWeek, groupLogs } from '../utils/workoutStats'
 import { PARTS, plannedVolume } from '../utils/gymPlan'
 import WeightNudge from '../components/WeightNudge'
 import MealIdeas from '../components/MealIdeas'
+import WaterCard from '../components/WaterCard'
 import { loadProfile } from '../utils/profile'
 import { auth } from "../utils/firebaseConfig";
 import { track } from "../utils/track";
@@ -208,6 +209,8 @@ export default function CalorieFinder() {
         onPickMeal={pickMeal}
         burned={burned}
       />
+
+      <WaterCard date={selectedDate} />
 
       {plan && (
         <MuscleProgress plan={plan} week={partsWeek} volumes={volumes} filter="all" weekLabel={weekLabel}
