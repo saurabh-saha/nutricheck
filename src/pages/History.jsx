@@ -13,6 +13,7 @@ import { fuzzyScore } from "../utils/fuzzy";
 import DayChip from "../components/DayChip";
 import SelectPill from "../components/SelectPill";
 import ExerciseHistory from "../components/ExerciseHistory";
+import WaterHistory from "../components/WaterHistory";
 
 const PAGE_SIZE = 50;
 
@@ -344,13 +345,15 @@ function FoodHistory({ switcher }) {
   );
 }
 
-// Food or exercise: one History page, a dropdown to switch (?type=exercise opens the exercise log).
+// Food, exercise or water: one History page, a dropdown to switch (?type=exercise or ?type=water opens that log).
 export default function History() {
   const [params, setParams] = useSearchParams();
-  const type = params.get("type") === "exercise" ? "exercise" : "food";
+  const raw = params.get("type");
+  const type = raw === "exercise" || raw === "water" ? raw : "food";
   const switcher = (
-    <SelectPill value={type} ariaLabel="What to show" options={[{ value: "food", label: "Food" }, { value: "exercise", label: "Exercise" }]}
-      onChange={(v) => setParams(v === "exercise" ? { type: "exercise" } : {}, { replace: true })} />
+    <SelectPill value={type} ariaLabel="What to show" options={[{ value: "food", label: "Food" }, { value: "exercise", label: "Exercise" }, { value: "water", label: "Water" }]}
+      onChange={(v) => setParams(v === "food" ? {} : { type: v }, { replace: true })} />
   );
+  if (type === "water") return <WaterHistory switcher={switcher} />;
   return type === "exercise" ? <ExerciseHistory switcher={switcher} /> : <FoodHistory switcher={switcher} />;
 }
