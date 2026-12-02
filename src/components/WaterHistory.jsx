@@ -4,8 +4,8 @@ import { Pencil, Trash2, Check, X, Droplet } from "lucide-react";
 import Layout from "./Layout";
 import { auth } from "../utils/firebaseConfig";
 import { loadProfile } from "../utils/profile";
-import { getWaterDays, setWater } from "../utils/water";
-import { waterGoalOf, fmtWater, waterPct } from "../utils/waterMath";
+import { getWaterDays, saveWaterDay } from "../utils/water";
+import { waterGoalOf, fmtWater, waterPct, editLog, removeLog, fmtTime } from "../utils/waterMath";
 
 const PAGE_SIZE = 30;
 
@@ -14,44 +14,64 @@ const formatDay = (date) => {
   return Number.isNaN(d.getTime()) ? date : d.toLocaleDateString(undefined, { weekday: "short", day: "numeric", month: "short", year: "numeric" });
 };
 
-function Row({ date, ml, goal, busy, onSave }) {
+// One drink: the time it was added and how much; edit the amount or remove it.
+function LogRow({ log, busy, onEdit, onRemove }) {
   const [editing, setEditing] = useState(false);
-  const [value, setValue] = useState(ml);
-  const done = ml >= goal;
+  const [value, setValue] = useState(log.ml);
 
   if (editing) {
     return (
-      <form className="flex items-center gap-2 bg-gray-50 p-3 dark:bg-gray-800/60"
-        onSubmit={(e) => { e.preventDefault(); onSave(Math.max(0, Math.round(Number(value) || 0))); setEditing(false); }}>
-        <span className="flex-1 text-sm font-medium">{formatDay(date)}</span>
+      <form className="flex items-center gap-2 bg-gray-50 px-3 py-2 dark:bg-gray-800/60"
+        onSubmit={(e) => { e.preventDefault(); onEdit(Math.max(0, Math.round(Number(value) || 0))); setEditing(false); }}>
+        <span className="flex-1 text-sm text-gray-500">{fmtTime(log.at)}</span>
         <label className="flex items-center gap-1 rounded border bg-white px-2 py-1 dark:border-gray-600 dark:bg-gray-800">
           <input type="number" min="0" step="50" inputMode="numeric" value={value} onChange={(e) => setValue(e.target.value)} aria-label="Water in ml"
             className="w-20 bg-transparent text-right focus:outline-none" />
           <span className="text-xs text-gray-500">ml</span>
         </label>
-        <button type="button" onClick={() => { setValue(ml); setEditing(false); }} aria-label="Cancel" className="rounded p-2 hover:bg-gray-100 dark:hover:bg-gray-700"><X size={16} /></button>
-        <button type="submit" aria-label="Save" className="rounded bg-blue-600 p-2 text-white hover:bg-blue-700"><Check size={16} /></button>
+        <button type="button" onClick={() => { setValue(log.ml); setEditing(false); }} aria-label="Cancel" className="rounded p-1.5 hover:bg-gray-100 dark:hover:bg-gray-700"><X size={16} /></button>
+        <button type="submit" aria-label="Save" className="rounded bg-blue-600 p-1.5 text-white hover:bg-blue-700"><Check size={16} /></button>
       </form>
     );
   }
-
   return (
-    <div className="flex items-center gap-2 p-3">
-      <span className={`grid h-10 w-10 shrink-0 place-items-center rounded-lg text-white ${done ? "bg-emerald-500" : "bg-sky-500"}`} aria-hidden><Droplet size={18} /></span>
-      <div className="min-w-0 flex-1">
-        <div className="flex items-baseline justify-between gap-2">
-          <span className="font-medium">{formatDay(date)}</span>
-          <span className="text-sm text-gray-500 dark:text-gray-400"><b className="text-gray-800 dark:text-gray-100">{fmtWater(ml)}</b> / {fmtWater(goal)}</span>
-        </div>
-        <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-gray-200 dark:bg-gray-700">
-          <div className={`h-full rounded-full ${done ? "bg-emerald-500" : "bg-sky-500"}`} style={{ width: `${waterPct(ml, goal)}%` }} />
-        </div>
-      </div>
-      <button onClick={() => { setValue(ml); setEditing(true); }} disabled={busy} aria-label={`Edit water on ${formatDay(date)}`}
-        className="rounded p-2 text-gray-600 hover:bg-gray-100 disabled:opacity-50 dark:text-gray-300 dark:hover:bg-gray-700"><Pencil size={16} /></button>
-      <button onClick={() => { if (window.confirm(`Clear the water logged on ${formatDay(date)}?`)) onSave(0); }} disabled={busy} aria-label={`Clear water on ${formatDay(date)}`}
-        className="rounded p-2 text-red-600 hover:bg-red-50 disabled:opacity-50 dark:hover:bg-red-900/30"><Trash2 size={16} /></button>
+    <div className="flex items-center gap-2 px-3 py-2 text-sm">
+      <span className="w-20 shrink-0 text-gray-500 dark:text-gray-400">{fmtTime(log.at)}</span>
+      <span className="flex-1 font-medium">{log.ml} ml</span>
+      <button onClick={() => { setValue(log.ml); setEditing(true); }} disabled={busy} aria-label={`Edit ${log.ml} ml at ${fmtTime(log.at)}`}
+        className="rounded p-1.5 text-gray-600 hover:bg-gray-100 disabled:opacity-50 dark:text-gray-300 dark:hover:bg-gray-700"><Pencil size={15} /></button>
+      <button onClick={onRemove} disabled={busy} aria-label={`Remove ${log.ml} ml at ${fmtTime(log.at)}`}
+        className="rounded p-1.5 text-red-600 hover:bg-red-50 disabled:opacity-50 dark:hover:bg-red-900/30"><Trash2 size={15} /></button>
     </div>
+  );
+}
+
+// One day: the total against the goal, then each drink with its time (newest first).
+function DayCard({ date, day, goal, busy, onChange }) {
+  const done = day.ml >= goal;
+  const logs = [...day.logs].reverse();
+  return (
+    <section className="overflow-hidden rounded-lg border border-gray-200 dark:border-gray-700">
+      <header className="flex items-center gap-3 bg-gray-100 p-3 dark:bg-gray-800">
+        <span className={`grid h-10 w-10 shrink-0 place-items-center rounded-lg text-white ${done ? "bg-emerald-500" : "bg-sky-500"}`} aria-hidden><Droplet size={18} /></span>
+        <div className="min-w-0 flex-1">
+          <div className="flex items-baseline justify-between gap-2">
+            <span className="font-medium">{formatDay(date)}</span>
+            <span className="text-sm text-gray-500 dark:text-gray-400"><b className="text-gray-800 dark:text-gray-100">{fmtWater(day.ml)}</b> / {fmtWater(goal)}</span>
+          </div>
+          <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-gray-200 dark:bg-gray-700">
+            <div className={`h-full rounded-full ${done ? "bg-emerald-500" : "bg-sky-500"}`} style={{ width: `${waterPct(day.ml, goal)}%` }} />
+          </div>
+        </div>
+      </header>
+      <div className="divide-y divide-gray-200 dark:divide-gray-700">
+        {logs.map((log) => (
+          <LogRow key={`${log.id}-${log.ml}`} log={log} busy={busy}
+            onEdit={(ml) => onChange(editLog(day, log.id, ml))}
+            onRemove={() => { if (window.confirm(`Remove ${log.ml} ml logged at ${fmtTime(log.at)}?`)) onChange(removeLog(day, log.id)); }} />
+        ))}
+      </div>
+    </section>
   );
 }
 
@@ -70,12 +90,12 @@ export default function WaterHistory({ switcher }) {
     setLoading(false);
   }), []);
 
-  const list = useMemo(() => Object.entries(days).filter(([, ml]) => ml > 0).sort(([a], [b]) => b.localeCompare(a)), [days]);
+  const list = useMemo(() => Object.entries(days).filter(([, day]) => day.ml > 0).sort(([a], [b]) => b.localeCompare(a)), [days]);
 
-  const save = async (date, ml) => {
+  const save = async (date, day) => {
     setBusy(date);
-    setDays((d) => ({ ...d, [date]: ml }));
-    await setWater(date, ml);
+    setDays((d) => ({ ...d, [date]: day }));
+    await saveWaterDay(date, day);
     setBusy(null);
   };
 
@@ -94,9 +114,9 @@ export default function WaterHistory({ switcher }) {
           : list.length === 0 ? <p className="text-gray-500 dark:text-gray-400">No water logged yet. Add some from the Nutrition Tracker.</p>
           : (
             <>
-              <section className="divide-y divide-gray-200 overflow-hidden rounded-lg border border-gray-200 dark:divide-gray-700 dark:border-gray-700">
-                {list.slice(0, visible).map(([date, ml]) => <Row key={`${date}-${ml}`} date={date} ml={ml} goal={goal} busy={busy === date} onSave={(v) => save(date, v)} />)}
-              </section>
+              <div className="space-y-3">
+                {list.slice(0, visible).map(([date, day]) => <DayCard key={date} date={date} day={day} goal={goal} busy={busy === date} onChange={(d) => save(date, d)} />)}
+              </div>
               {visible < list.length && (
                 <button onClick={() => setVisible((v) => v + PAGE_SIZE)} className="w-full rounded border border-gray-300 py-2 hover:bg-gray-100 dark:border-gray-600 dark:hover:bg-gray-800">
                   Show more ({list.length - visible} left)

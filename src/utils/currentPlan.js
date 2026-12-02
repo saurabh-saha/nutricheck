@@ -39,7 +39,7 @@ export function currentPlan(profile, exercises = [], today = new Date()) {
   let stored = null, extra = "";
   if (own?.sessions?.length) {
     const weeks = planWeeks(own);
-    const i = weekIndexFor(own);
+    const i = weekIndexFor(own, today);
     let sessions = weeks[i].sessions;
     // A generated plan always goes through the repair with your current weights (what you log keeps it up to date).
     if (!own.edited) sessions = finalPlan({ sessions }, { ...answers, perWeek: answers.perWeek || sessions.length, kg }).plan?.sessions || sessions;
