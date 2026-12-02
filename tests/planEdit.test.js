@@ -176,3 +176,14 @@ describe('the split', () => {
     expect(plannedVolume(plan).chest).toBeGreaterThan(0)
   })
 })
+
+describe("planEdit.setSets", () => {
+  test("replaces one exercise's sets (at most 8, empty weight = bodyweight) without touching the original", async () => {
+    const { planEdit } = await import("../src/utils/gymPlan.js");
+    const plan = { sessions: [{ name: "A", exercises: [{ id: "chest-press", sets: [{ reps: 10, kg: 20 }] }] }] };
+    const next = planEdit.setSets(plan, 0, 0, Array.from({ length: 10 }, () => ({ reps: 12, kg: 0 })));
+    expect(next.sessions[0].exercises[0].sets).toHaveLength(8);
+    expect(next.sessions[0].exercises[0].sets[0]).toEqual({ reps: 12, kg: null });
+    expect(plan.sessions[0].exercises[0].sets).toEqual([{ reps: 10, kg: 20 }]);
+  });
+});

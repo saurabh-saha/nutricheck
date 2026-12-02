@@ -1,22 +1,28 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { onAuthStateChanged } from "firebase/auth";
-import { Dumbbell, Sparkles, Loader2, ShieldCheck } from "lucide-react";
+import { Dumbbell, Sparkles, Loader2, ShieldCheck, ChevronDown, ChevronRight } from "lucide-react";
 import Layout from "../components/Layout";
 import GymPlanView from "../components/GymPlanView";
-import PlanEditor from "../components/PlanEditor";
+import AddPlanExerciseSheet from "../components/AddPlanExerciseSheet";
+import PlanExerciseSheet from "../components/PlanExerciseSheet";
+import ResearchSheet from "../components/ResearchSheet";
 import { useHowTo } from "../hooks/useHowTo";
 import { auth } from "../utils/firebaseConfig";
 import { loadProfile, saveProfile } from "../utils/profile";
-import { PARTS, LEVELS, FOCUSES, dehydratePlan, hydratePlan, planWeeks, withWeek } from "../utils/gymPlan";
+import { PARTS, LEVELS, FOCUSES, dehydratePlan, hydratePlan, planWeeks, withWeek, planEdit } from "../utils/gymPlan";
 import { checkPlan, daysAllowed, DAYS_BY_LEVEL, PER_DAY, WEEKDAYS } from "../utils/planRules";
-import { templatePlan, finalPlan, planPossible, nearestPossible, PRESETS, startingWeights, loggedPerExercise, BLOCK_WEEKS } from "../utils/planFix";
-import { plannerAnswers, blockLabel } from "../utils/currentPlan";
+import { templatePlan, finalPlan, planPossible, nearestPossible, PRESETS, startingWeights, loggedPerExercise } from "../utils/planFix";
+import { plannerAnswers } from "../utils/currentPlan";
 import { suggestPlanWithAI } from "../utils/gemini";
 import { getExerciseEntries } from "../utils/exerciseTracker";
 import { deriveBaseWeights } from "../utils/workoutStats";
 import { toast } from "../hooks/use-toast";
 
 const LEVEL_LABEL = Object.fromEntries(LEVELS.map((l) => [l.key, l.label]));
+const FOCUS_LABEL = Object.fromEntries(FOCUSES.map((f) => [f.key, f.label]));
+// "Plans for ___": reads right after "for".
+const LEVEL_WHO = { new: "beginners", some: "lifters with a few months in", regular: "regular lifters" };
+const DAY_SHORT = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 
 // The AI Gym Planner: three questions, then a week of workouts that passes every rule in
 // docs/gym-planner/research.md. The AI writes it; anything it gets wrong is repaired, and if it can't be,
@@ -38,10 +44,16 @@ export default function GymPlanner() {
   const [weekTab, setWeekTab] = useState(0);
   const [dirty, setDirty] = useState(false);
   const [saving, setSaving] = useState(false);
+  const [sheet, setSheet] = useState(null); // the exercise open in the sheet: { day, id }
+  const [dayNote, setDayNote] = useState(""); // why a dimmed day count can't be picked
+  const [researchOpen, setResearchOpen] = useState(false);
+  const [nudge, setNudge] = useState(false); // Generate was tapped with nothing changed: point at the answers
+  const [adding, setAdding] = useState(null); // the day (index) an exercise is being added to
+  const [setupOpen, setSetupOpen] = useState(null); // null: open until there is a plan, then collapsed to a summary
 
   const logged = useMemo(() => deriveBaseWeights(log), [log]);
   // Weights from the log; for body parts with no log yet, a light estimate from body weight, sex and experience.
-  const { kg: baseKg, estimated } = useMemo(() => startingWeights({ logged, exact: loggedPerExercise(log), bodyweight: raw.current?.weight, sex: raw.current?.sex, level }), [logged, log, level, loaded]); // eslint-disable-line react-hooks/exhaustive-deps
+  const { kg: baseKg } = useMemo(() => startingWeights({ logged, exact: loggedPerExercise(log), bodyweight: raw.current?.weight, sex: raw.current?.sex, level }), [logged, log, level, loaded]); // eslint-disable-line react-hooks/exhaustive-deps
   const answers = { perWeek: workouts, level, focus, perDay };
 
   useEffect(() => {
@@ -68,11 +80,11 @@ export default function GymPlanner() {
     return () => unsubscribe();
   }, []);
 
-  const edit = (fn) => (v) => { fn(v); setDirty(true); };
   const ask = () => { if (aiPlan || customPlan) setAnswersChanged(true); };
 
   // Change one answer; if the rest can't make a good plan with it, move them to the closest that can.
   const change = (field, value) => {
+    setDayNote("");
     const next = nearestPossible({ ...answers, [field]: value }, field);
     if (field === "level" && next.perWeek) {
       const [lo, hi] = DAYS_BY_LEVEL[value];
@@ -86,6 +98,7 @@ export default function GymPlanner() {
 
   // A quick pick sets all four answers at once.
   const pickPreset = (p) => {
+    setDayNote("");
     setLevel(p.answers.level); setWorkouts(p.answers.perWeek); setPerDay(p.answers.perDay); setFocus(p.answers.focus);
     setDirty(true);
     ask();
@@ -119,6 +132,32 @@ export default function GymPlanner() {
     setWorkouts(Math.min(7, Math.max(1, plan.sessions.length)));
   };
 
+  // The plan being looked at, in stored form: your own edited week, or the generated one.
+  const storedNow = useMemo(() => {
+    if (customPlan) { const w = planWeeks(customPlan); return { sessions: w[Math.min(weekTab, w.length - 1)].sessions }; }
+    return shown ? dehydratePlan(shown) : null;
+  }, [customPlan, shown, weekTab]);
+  const viewPlan = useMemo(() => (customPlan && storedNow ? hydratePlan(storedNow) : shown), [customPlan, storedNow, shown]);
+  // Any change to the plan makes it yours (the generated one is copied first).
+  const applyEdit = (next) => {
+    if (customPlan) changePlan(next);
+    else { setCustomPlan({ ...next, edited: true }); setDirty(true); }
+  };
+  // Which days differ from the generated plan (Reset day puts one back; Reset puts the whole plan back).
+  const generated = useMemo(() => (shown ? dehydratePlan(shown) : null), [shown]);
+  const editedDays = useMemo(() => (customPlan && storedNow && generated
+    ? storedNow.sessions.map((d, i) => Boolean(generated.sessions[i]) && JSON.stringify(d.exercises) !== JSON.stringify(generated.sessions[i].exercises))
+    : []), [customPlan, storedNow, generated]);
+  const resetDay = (i) => applyEdit({ sessions: storedNow.sessions.map((d, j) => (j === i ? { ...d, exercises: generated.sessions[i].exercises } : d)) });
+  const resetAll = () => { setCustomPlan(null); setDirty(true); };
+  const sheetIndex = sheet ? storedNow?.sessions[sheet.day]?.exercises.findIndex((e) => e.id === sheet.id) : -1;
+  const sheetEx = sheetIndex >= 0 ? storedNow.sessions[sheet.day].exercises[sheetIndex] : null;
+  // The generated plan's sets for that exercise, so the sheet can put them back (none if you added it yourself).
+  const sheetOriginal = useMemo(() => {
+    if (!sheet || !shown) return null;
+    return generated?.sessions[sheet.day]?.exercises.find((e) => e.id === sheet.id)?.sets ?? null;
+  }, [sheet, shown, generated]);
+
   const generate = async () => {
     setAiStatus("loading"); setAiError(""); setAnswersChanged(false);
     try {
@@ -137,6 +176,13 @@ export default function GymPlanner() {
       setAiStatus("error");
       setAiError(err.status === 429 && err.message ? err.message : "Our planner is down right now.");
     }
+  };
+  // Generate again needs a reason (a changed answer). Tapping it dimmed opens the answers and points at them.
+  const canGenerate = answersChanged || !aiFits;
+  const askForChange = () => {
+    setSetupOpen(true); setNudge(true);
+    window.scrollTo({ top: 0, behavior: "smooth" });
+    setTimeout(() => setNudge(false), 3500);
   };
   const generateNow = () => {
     if (customPlan && !window.confirm("Make a new plan from your answers? Your edits will be replaced.")) return;
@@ -164,15 +210,34 @@ export default function GymPlanner() {
   };
 
   const [lo, hi] = DAYS_BY_LEVEL[level];
+  const hasPlan = Boolean(customPlan || shown);
+  const setupShown = setupOpen ?? (loaded ? !hasPlan : true);
+  // Open on today's workout when today is a training day.
+  const todayIdx = Math.max(0, (WEEKDAYS[viewPlan?.sessions.length] || []).indexOf(DAY_SHORT[new Date().getDay()]));
 
   return (
     <Layout>
       <div className="mx-auto max-w-md space-y-4 pb-28">
         <div>
           <h1 className="flex items-center gap-2 text-2xl font-bold"><Dumbbell size={22} className="text-blue-600" /> Gym planner</h1>
-          <p className="mt-1 text-sm text-gray-500 dark:text-gray-400">Answer three questions and get a week of workouts built from your log.</p>
+          {!hasPlan && <p className="mt-1 text-sm text-gray-500 dark:text-gray-400">Answer three questions and get a week of workouts built from your log.</p>}
         </div>
 
+        {/* Once there is a plan, the answers fold into one line. It stays put, and opens and closes the questions under it. */}
+        {loaded && hasPlan && (
+          <button type="button" onClick={() => setSetupOpen(!setupShown)} aria-expanded={setupShown}
+            className={`flex w-full items-center gap-3 rounded-2xl bg-gray-50 p-3 text-left transition active:scale-[0.99] dark:bg-gray-800/70 ${nudge ? "ring-2 ring-blue-500" : ""}`}>
+            <span className="min-w-0 flex-1">
+              <span className="block text-sm font-semibold">{workouts} days a week · {FOCUS_LABEL[focus]}</span>
+              <span className="block truncate text-xs text-gray-500 dark:text-gray-400">{LEVEL_LABEL[level]} · up to {perDay} exercises a day</span>
+            </span>
+            <span className="flex shrink-0 items-center gap-1 text-sm font-semibold text-blue-700 dark:text-blue-300">{setupShown ? "Close" : "Change"} <ChevronDown size={16} aria-hidden className={`transition ${setupShown ? "rotate-180" : ""}`} /></span>
+          </button>
+        )}
+
+        {nudge && <p role="status" className="-mt-2 px-1 text-xs font-medium text-blue-700 dark:text-blue-300">Change an answer first, then tap Generate again.</p>}
+
+        {setupShown && <>
         {/* Quick picks: the most popular plans in one tap */}
         <section>
           <p className="mb-2 text-sm font-medium">Popular plans</p>
@@ -201,20 +266,23 @@ export default function GymPlanner() {
           </div>
 
           <p className="mb-2 mt-4 text-sm font-medium">How many days a week?</p>
-          <div className="grid grid-cols-8 gap-1.5" role="radiogroup" aria-label="Workout days per week">
-            {[0, 1, 2, 3, 4, 5, 6, 7].map((n) => {
-              // A day count is open when some number of exercises a day makes a good plan with it (picking it moves that answer if needed).
-              const ok = n === 0 || (daysAllowed(level, n) && PER_DAY.some((k) => planPossible({ ...answers, perWeek: n, perDay: k })));
+          {/* Only the day counts that suit this level; one that can't work with the answers is dimmed, and tapping it says why. */}
+          <div className="grid gap-1.5" style={{ gridTemplateColumns: `repeat(${hi - lo + 1}, minmax(0, 1fr))` }} role="radiogroup" aria-label="Workout days per week">
+            {Array.from({ length: hi - lo + 1 }, (_, i) => lo + i).map((n) => {
+              const ok = PER_DAY.some((k) => planPossible({ ...answers, perWeek: n, perDay: k }));
+              const workable = Array.from({ length: hi - lo + 1 }, (_, i) => lo + i).filter((d) => PER_DAY.some((k) => planPossible({ ...answers, perWeek: d, perDay: k })));
               return (
-                <button key={n} type="button" role="radio" aria-checked={workouts === n} disabled={!ok}
-                  onClick={() => change("perWeek", n)}
-                  className={`rounded-xl py-2.5 text-sm font-bold disabled:cursor-not-allowed disabled:opacity-30 ${workouts === n ? "bg-blue-600 text-white" : "bg-white text-gray-700 dark:bg-gray-900 dark:text-gray-200"}`}>{n}</button>
+                <button key={n} type="button" role="radio" aria-checked={workouts === n} aria-disabled={!ok}
+                  onClick={() => (ok ? change("perWeek", n) : setDayNote(`${n} days can't give every muscle enough work for ${LEVEL_WHO[level]}${focus === "balanced" ? "" : " with this goal"}. Try ${workable.length ? workable.join(", ").replace(/, (\d)$/, " or $1") : "another answer"} days${focus === "balanced" ? ", or grow your upper or lower body" : ""}.`))}
+                  className={`rounded-xl py-2.5 text-sm font-bold ${workouts === n ? "bg-blue-600 text-white" : ok ? "bg-white text-gray-700 dark:bg-gray-900 dark:text-gray-200" : "bg-white/50 text-gray-400 dark:bg-gray-900/40 dark:text-gray-600"}`}>{n}</button>
               );
             })}
           </div>
-          <p className="mt-2 text-xs text-gray-500 dark:text-gray-400">
-            {workouts === 0 ? "No gym plan: log exercise whenever you do it." : `Plans for ${LEVEL_LABEL[level].toLowerCase()} lifters run ${lo} to ${hi} days, so every muscle gets enough work and enough rest.`}
+          <p className={`mt-2 text-xs ${dayNote ? "font-medium text-amber-700 dark:text-amber-300" : "text-gray-500 dark:text-gray-400"}`} role={dayNote ? "status" : undefined}>
+            {dayNote || (workouts === 0 ? "No gym plan: log exercise whenever you do it." : `Plans for ${LEVEL_WHO[level]} run ${lo} to ${hi} days, so every muscle gets enough work and enough rest.`)}
           </p>
+          <button type="button" aria-pressed={workouts === 0} onClick={() => change("perWeek", workouts === 0 ? lo : 0)}
+            className="mt-1 text-xs font-semibold text-blue-700 dark:text-blue-300">{workouts === 0 ? "Build a plan instead" : "I don't want a gym plan"}</button>
 
           {workouts > 0 && (
             <>
@@ -244,32 +312,36 @@ export default function GymPlanner() {
             </>
           )}
         </section>
+        </>}
 
         {loaded && workouts > 0 && (
           <section className="space-y-3">
             <div className="flex items-center justify-between">
               <h2 className="text-lg font-bold">{customPlan ? "Your plan" : aiFits ? "Your week" : "Your starting week"}</h2>
-              <span className="flex items-center gap-1 text-[11px] text-gray-500 dark:text-gray-400"><ShieldCheck size={13} className="text-emerald-600" /> Checked against training research</span>
+              <button type="button" onClick={() => setResearchOpen(true)} aria-label="Research-checked: how your plan is checked"
+                className="flex items-center gap-1 rounded-full bg-emerald-50 px-2.5 py-1 text-[11px] font-semibold text-emerald-800 active:scale-95 dark:bg-emerald-900/30 dark:text-emerald-200"><ShieldCheck size={13} aria-hidden /> Research-checked <ChevronRight size={12} aria-hidden /></button>
             </div>
 
-            <button type="button" onClick={generateNow} disabled={aiStatus === "loading"}
-              className="flex w-full items-center justify-center gap-2 rounded-2xl bg-blue-600 py-3 text-sm font-semibold text-white shadow-lg shadow-blue-600/20 active:scale-[0.98] disabled:opacity-70">
-              {aiStatus === "loading" ? <><Loader2 size={16} className="animate-spin" /> Building your week…</> : <><Sparkles size={16} /> {aiFits ? "Generate again with AI" : "Generate with AI"}</>}
-            </button>
             {!aiPlan && !customPlan && aiStatus === "idle" && (
-              <p className="text-xs text-gray-500 dark:text-gray-400">This week is built from your answers. Tap Generate and the AI will tailor one to your log.</p>
+              <p className="text-xs text-gray-500 dark:text-gray-400">This week is built from your answers. Tap Generate below and the AI will tailor one to your log.</p>
             )}
             {answersChanged && aiStatus !== "loading" && (
-              <p className="text-xs font-medium text-blue-700 dark:text-blue-300">You changed your answers. Tap Generate to update the plan.</p>
+              <p className="text-xs font-medium text-blue-700 dark:text-blue-300">You changed your answers. Tap Generate below to update the plan.</p>
             )}
             {aiStatus === "error" && (
-              <p role="alert" className="rounded-2xl bg-amber-50 p-3 text-sm text-amber-900 dark:bg-amber-900/20 dark:text-amber-100">{aiError} The week below is built from your answers. Tap Generate to try again.</p>
+              <p role="alert" className="rounded-2xl bg-amber-50 p-3 text-sm text-amber-900 dark:bg-amber-900/20 dark:text-amber-100">{aiError} The week below is built from your answers. Tap Generate below to try again.</p>
             )}
             {aiNote && aiFits && aiStatus === "idle" && !customPlan && <p className="text-sm text-gray-700 dark:text-gray-200">💡 {aiNote}</p>}
 
             {customPlan ? (
               <>
-                <p className="text-xs text-gray-500 dark:text-gray-400">This is your own plan, so changing the answers won't change it.</p>
+                <p className="flex items-center justify-between gap-2 text-xs text-gray-500 dark:text-gray-400">
+                  <span>This is your own plan, so changing the answers won't change it.</span>
+                  {shown && editedDays.some(Boolean) && (
+                    <button type="button" onClick={() => { if (window.confirm("Put the whole plan back to the generated one? Your changes will be lost.")) resetAll(); }}
+                      className="shrink-0 font-semibold text-blue-700 dark:text-blue-300">Reset all</button>
+                  )}
+                </p>
                 {customIssues.length > 0 && (
                   <div className="rounded-2xl bg-amber-50 p-3 text-xs text-amber-900 dark:bg-amber-900/20 dark:text-amber-100">
                     <p className="mb-1 font-semibold">Worth a look</p>
@@ -284,20 +356,11 @@ export default function GymPlanner() {
                     ))}
                   </div>
                 )}
-                <PlanEditor key={weekTab} plan={{ sessions: planWeeks(customPlan)[Math.min(weekTab, planWeeks(customPlan).length - 1)].sessions }} onChange={changePlan} onHowTo={howTo.open} hasVideo={howTo.has} />
+                <GymPlanView key={`${weekTab}-${storedNow.sessions.length}`} plan={viewPlan} tabbed initialDay={todayIdx} weekdays={WEEKDAYS[storedNow.sessions.length]} onPick={(e, day) => setSheet({ day, id: e.id })} onAdd={setAdding} editedDays={editedDays} onResetDay={resetDay} onHowTo={howTo.open} hasVideo={howTo.has} />
               </>
             ) : shown ? (
               <>
-                {estimated.length > 0 && (
-                  <p className="text-xs text-gray-500 dark:text-gray-400">
-                    {estimated.length === PARTS.length ? "Starting weights are" : `Starting weights for ${estimated.join(", ")} are`} a light guess from your body weight{raw.current?.weight ? "" : " (add it in your profile for a better guess)"}.
-                    In week 1, pick the weight you can lift for every rep with 2 or 3 to spare. Your log takes over from there.
-                  </p>
-                )}
-                <GymPlanView plan={shown} weekdays={WEEKDAYS[shown.sessions.length]} onHowTo={howTo.open} hasVideo={howTo.has} />
-                <BlockCard start={raw.current?.gym?.start} />
-                <button type="button" onClick={() => edit(setCustomPlan)({ ...dehydratePlan(shown), edited: true })}
-                  className="flex w-full items-center justify-center gap-1.5 rounded-2xl border border-blue-300 py-2.5 text-sm font-semibold text-blue-700 dark:border-blue-700 dark:text-blue-300">Edit this plan: days, exercises, sets</button>
+                <GymPlanView key={shown.sessions.length} plan={shown} tabbed initialDay={todayIdx} weekdays={WEEKDAYS[shown.sessions.length]} onPick={(e, day) => setSheet({ day, id: e.id })} onAdd={setAdding} onHowTo={howTo.open} hasVideo={howTo.has} />
               </>
             ) : null}
           </section>
@@ -306,45 +369,31 @@ export default function GymPlanner() {
         <p className="px-1 text-xs text-gray-500 dark:text-gray-400">General guidance from training research, not medical advice. Stop if anything hurts, and check with a doctor if you have an injury or condition.</p>
       </div>
 
-      {dirty && (
+      {/* Generate and Save, side by side. Generate wakes up when your answers change (or while the week is only our own build, not an AI one yet); Save when anything changed. */}
+      {loaded && (dirty || workouts > 0) && (
         <div className="fixed inset-x-0 bottom-0 z-30 border-t border-gray-200 bg-white/95 px-4 pb-[max(1rem,env(safe-area-inset-bottom))] pt-3 backdrop-blur dark:border-gray-800 dark:bg-gray-900/95">
-          <button type="button" onClick={save} disabled={saving}
-            className="mx-auto block w-full max-w-md rounded-2xl bg-blue-600 py-3 text-sm font-semibold text-white disabled:opacity-70">{saving ? "Saving…" : "Save plan"}</button>
+          <div className="mx-auto flex w-full max-w-md gap-2">
+            {workouts > 0 && (
+              <button type="button" onClick={canGenerate ? generateNow : askForChange} disabled={aiStatus === "loading"} aria-disabled={!canGenerate}
+                className={`flex flex-1 items-center justify-center gap-1.5 rounded-2xl border py-3 text-sm font-semibold active:scale-[0.98] disabled:opacity-70 ${canGenerate ? "border-blue-300 text-blue-700 dark:border-blue-700 dark:text-blue-300" : "border-gray-200 text-gray-400 dark:border-gray-700 dark:text-gray-500"}`}>
+                {aiStatus === "loading" ? <><Loader2 size={16} className="animate-spin" /> Building…</> : <><Sparkles size={16} aria-hidden /> {aiFits || customPlan ? "Generate again" : "Generate with AI"}</>}
+              </button>
+            )}
+            <button type="button" onClick={save} disabled={saving || !dirty}
+              className="flex-1 rounded-2xl bg-blue-600 py-3 text-sm font-semibold text-white active:scale-[0.98] disabled:bg-gray-200 disabled:text-gray-400 dark:disabled:bg-gray-800 dark:disabled:text-gray-600">{saving ? "Saving…" : "Save plan"}</button>
+          </div>
         </div>
       )}
+      <PlanExerciseSheet open={Boolean(sheet)} onOpenChange={(o) => !o && setSheet(null)} exercise={sheetEx}
+        day={sheet && (WEEKDAYS[storedNow?.sessions.length]?.[sheet.day] ?? `Day ${sheet.day + 1}`)} original={sheetOriginal} onHowTo={howTo.open}
+        onSets={(sets) => applyEdit(planEdit.setSets(storedNow, sheet.day, sheetIndex, sets))}
+        onRemove={() => applyEdit(planEdit.removeExercise(storedNow, sheet.day, sheetIndex))} />
+      <AddPlanExerciseSheet open={adding !== null} onOpenChange={(o) => !o && setAdding(null)}
+        day={adding !== null ? (WEEKDAYS[storedNow?.sessions.length]?.[adding] ?? `Day ${adding + 1}`) : ""}
+        taken={adding !== null ? (storedNow?.sessions[adding]?.exercises.map((e) => e.id) ?? []) : []}
+        onPick={(id) => { applyEdit(planEdit.addExercise(storedNow, adding, id)); setSheet({ day: adding, id }); }} />
+      <ResearchSheet open={researchOpen} onOpenChange={setResearchOpen} />
       {howTo.sheet}
     </Layout>
-  );
-}
-
-// The 4-week block: how to progress, and the lighter fourth week.
-function BlockCard({ start }) {
-  const now = blockLabel(start);
-  const weeks = [
-    { n: 1, title: "Build", text: "Do every set at the weights shown." },
-    { n: 2, title: "Build", text: "Hit the top reps on every set? Add weight next time." },
-    { n: 3, title: "Build", text: "Keep adding where you can, with good form." },
-    { n: 4, title: "Lighter week", text: "Same workouts, about half the sets, 10% lighter. Then start again, stronger." },
-  ];
-  return (
-    <section className="rounded-2xl bg-white p-3 dark:bg-gray-900">
-      <div className="flex items-baseline justify-between gap-2">
-        <p className="font-semibold">Your {BLOCK_WEEKS} weeks</p>
-        {now.label && <p className="text-xs font-semibold text-blue-700 dark:text-blue-300">Now: {now.label}</p>}
-      </div>
-      <ol className="mt-2 grid grid-cols-4 gap-1.5">
-        {weeks.map((w) => (
-          <li key={w.n} className={`rounded-xl p-2 ${start && now.week === w.n - 1 ? "bg-blue-50 ring-1 ring-blue-500 dark:bg-blue-900/20" : "bg-gray-50 dark:bg-gray-800"}`}>
-            <p className="text-[10px] font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400">Week {w.n}</p>
-            <p className={`text-xs font-semibold ${w.n === 4 ? "text-emerald-700 dark:text-emerald-300" : ""}`}>{w.title}</p>
-          </li>
-        ))}
-      </ol>
-      <ul className="mt-2 space-y-1 text-xs text-gray-600 dark:text-gray-300">
-        <li><span className="font-semibold">Adding weight:</span> when you hit the top reps on every set, add 2.5 kg to upper-body lifts or 5 kg to leg and glute lifts next time (about 2–10%).</li>
-        <li><span className="font-semibold">Week {BLOCK_WEEKS}:</span> {weeks[3].text}</li>
-        <li><span className="font-semibold">Rest:</span> the days are spaced so no muscle is trained hard two days running.</li>
-      </ul>
-    </section>
   );
 }
