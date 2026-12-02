@@ -24,7 +24,7 @@ const setCount = (e) => setsOf(e.amount || {}).filter((x) => x.reps > 0).length;
  * todayIndex: which session is today's   entries: the exercise log   perDay: most exercises a day
  * -> { session (same shape, adjusted), changes: [plain sentences] }
  */
-export function adaptToday({ plan, todayIndex, entries = [], today = new Date(), perDay = 6 }) {
+export function adaptToday({ plan, todayIndex, entries = [], today = new Date(), perDay = 6, daysOverride = null }) {
   const session = plan?.sessions?.[todayIndex];
   if (!session) return { session: null, changes: [] };
   const L = limitsFor(perDay);
@@ -45,7 +45,8 @@ export function adaptToday({ plan, todayIndex, entries = [], today = new Date(),
   const daysDoneBy = (p) => [...new Set(before.filter((e) => partOfEntry(e) === p).map((e) => DAY_NAMES[new Date(`${e.date}T00:00:00`).getDay()]))];
 
   // The week by body part, and what the days after today still plan.
-  const days = WEEKDAYS[plan.sessions.length];
+  // Each session's weekday: the plan's, or this week's after a workout was moved (a missed one has none).
+  const days = daysOverride || WEEKDAYS[plan.sessions.length];
   const todayPos = WEEK_ORDER.indexOf(DAY_NAMES[today.getDay()]);
   const isLater = (i) => (days ? WEEK_ORDER.indexOf(days[i]) > todayPos : i > todayIndex);
   const week = {}, later = {};

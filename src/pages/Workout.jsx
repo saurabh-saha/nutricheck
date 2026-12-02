@@ -1,7 +1,8 @@
 import { useMemo, useState } from "react"
 import { useAuthState } from "react-firebase-hooks/auth"
-import { Plus } from "lucide-react"
+import { Plus, CalendarClock, Info, Undo2 } from "lucide-react"
 import Layout from "../components/Layout"
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from "../components/ui/dialog"
 import DateChip from "../components/DateChip"
 import { WorkoutSummary, ExerciseFeed } from "../components/WorkoutToday"
 import TodayPlan from "../components/TodayPlan"
@@ -16,7 +17,9 @@ import { useExerciseDay } from "../utils/useExerciseDay"
 import { remainingSets, daySummary } from "../utils/planDisplay"
 import { currentPlan, plannerAnswers } from "../utils/currentPlan"
 import { adaptToday } from "../utils/adaptToday"
-import { WEEKDAYS } from "../utils/planRules"
+import { loadProfile, saveProfile } from "../utils/profile"
+import { toast } from "../hooks/use-toast"
+import { scheduleFor, sessionDays, shiftAfterMove, weekdayOf, mondayOf, plannedSchedule, dayOfSession, LONG_DAY } from "../utils/weekSchedule"
 import { workoutDaysInWeek, groupLogs, dayStreak, sessionName } from "../utils/workoutStats"
 
 // Workout: like Track, for the gym. The day's numbers, the week by muscle, then the exercises done.
@@ -33,30 +36,49 @@ export default function Workout() {
   const { plan, weekLabel, deload } = useMemo(() => currentPlan(profile, exercises), [profile, exercises])
   // Today's workout from the plan: the one you've started, otherwise the next one not done this week.
   const [locked, setLocked] = useState(null)
+  const [note, setNote] = useState(null) // { title, text }: a short popup about rescheduling
+  // Moving a workout to another day this week: the saved move (in the profile), or the one just made.
+  const [moved, setMoved] = useState(undefined)
+  const shift = moved !== undefined ? moved : profile?.gym?.shift || null
+  const schedule = useMemo(() => scheduleFor(plan?.sessions.length || 0, shift), [plan, shift])
+  const shifted = Boolean(shift && shift.week === mondayOf(new Date()) && shift.count === plan?.sessions.length)
   const todayIndex = useMemo(() => {
     if (!plan?.sessions.length) return 0
     if (locked !== null && locked < plan.sessions.length) return locked
     const logged = new Set(dayExercises.map((e) => e.exerciseId))
     const overlap = plan.sessions.map((sess) => sess.exercises.filter((e) => logged.has(e.id)).length)
     if (Math.max(...overlap) > 0) return overlap.indexOf(Math.max(...overlap))
-    // The plan's day for today's weekday (Mon, Thu...); on a rest day, the next one not done this week.
-    const wd = WEEKDAYS[plan.sessions.length]?.indexOf(["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"][new Date().getDay()])
-    if (wd >= 0) return wd
+    // The plan's day for today's weekday (Mon, Thu...), after any move this week; on a rest day, the next one not done this week.
+    const wd = schedule[weekdayOf(new Date())]
+    if (wd !== undefined) return wd
     return workoutDaysInWeek(exercises.filter((e) => e.date !== getTodayDate())) % plan.sessions.length
-  }, [plan, locked, dayExercises, exercises])
+  }, [plan, locked, dayExercises, exercises, schedule])
 
   const isToday = date === getTodayDate()
+  // A day ahead: what the plan has for that weekday (that week's sets, a lighter week included), to plan around.
+  const isFuture = date > getTodayDate()
+  const ahead = useMemo(() => {
+    if (!isFuture) return null
+    const { plan: p, weekLabel: label, deload: light } = currentPlan(profile, exercises, new Date(`${date}T00:00:00`))
+    const n = p?.sessions.length
+    const when = new Date(`${date}T00:00:00`)
+    const wd = n ? scheduleFor(n, shift, when)[weekdayOf(when)] : undefined
+    return { name: wd !== undefined ? p.sessions[wd].name : n ? "Rest day" : "Nothing planned", session: wd !== undefined ? p.sessions[wd] : null, weekLabel: label, deload: light }
+  }, [isFuture, date, profile, exercises, shift])
   // Today's workout, adjusted to the week so far: fewer sets for what you already did, more for what you're behind on.
-  const adapted = useMemo(() => (isToday && plan?.sessions.length
-    ? adaptToday({ plan, todayIndex, entries: exercises, perDay: plannerAnswers(profile).perDay })
-    : { session: null, changes: [] }), [isToday, plan, todayIndex, exercises, profile])
+  // Moved away from today (and nothing logged): a rest day, not the next workout.
+  const restMoved = isToday && shifted && schedule[weekdayOf(new Date())] === undefined && dayExercises.length === 0
+  const adapted = useMemo(() => (isToday && !restMoved && plan?.sessions.length
+    ? adaptToday({ plan, todayIndex, entries: exercises, perDay: plannerAnswers(profile).perDay, daysOverride: shifted ? sessionDays(schedule, plan.sessions.length) : null })
+    : { session: null, changes: [] }), [isToday, restMoved, plan, todayIndex, exercises, profile, shifted, schedule])
   // How-to (form cues and clips): from today's list, the logged exercises and the add sheet.
   const openPlannedRef = { current: null }
-  const planIds = (adapted.session?.exercises || []).map((e) => e.id)
+  const planIds = ((isFuture ? ahead?.session : adapted.session)?.exercises || []).map((e) => e.id)
   const loggedIds = dayExercises.map((e) => e.exerciseId)
   const howTo = useHowTo([...planIds, ...loggedIds], (ex) => openPlannedRef.current?.(ex))
-  const todaySession = useMemo(() => adapted.session && { ...adapted.session, exercises: adapted.session.exercises.map((e) => ({ ...e, hasVideo: howTo.has(e.id) })) }, [adapted, howTo])
-  const planName = todaySession ? plan.sessions[todayIndex].name : null // today's workout names the page
+  const shownSession = isFuture ? ahead?.session : adapted.session
+  const todaySession = useMemo(() => shownSession && { ...shownSession, exercises: shownSession.exercises.map((e) => ({ ...e, hasVideo: howTo.has(e.id) })) }, [shownSession, howTo])
+  const planName = isFuture ? ahead?.name : restMoved ? "Rest day" : todaySession ? plan.sessions[todayIndex].name : null // the workout names the page
   const cards = useMemo(() => groupLogs(dayExercises), [dayExercises])
   // The day's sets against today's planned workout (just what was logged when there is no plan, or on another day).
   const summary = useMemo(() => daySummary(todaySession, cards), [todaySession, cards])
@@ -82,6 +104,43 @@ export default function Workout() {
     openSheet(ex.part, { exerciseId: ex.id, sets: remainingSets(ex, done) })
   }
 
+  // "Can't go today": today's workout moves to tomorrow, and the ones after it move a day later (past Sunday is missed).
+  const saveMove = async (next) => {
+    setMoved(next)
+    try {
+      const p = (await loadProfile()) || {}
+      await saveProfile({ ...p, gym: { ...(p.gym || {}), shift: next } })
+    } catch (err) {
+      console.error("Couldn't save the move:", err)
+      toast({ title: "Couldn't save that", description: "It's changed on this screen only.", variant: "destructive" })
+    }
+  }
+  // Tomorrow's weekday, spelled out ("Thursday"); on a Sunday there is no tomorrow in this week.
+  const tomorrowLong = () => { const t = new Date(); t.setDate(t.getDate() + 1); return t.toLocaleDateString(undefined, { weekday: "long" }) }
+  const moveToTomorrow = () => {
+    const today = new Date()
+    if (weekdayOf(today) === "Sun") { setNote({ title: "Can't train today?", text: "Not possible." }); return }
+    const next = shiftAfterMove({ sessionCount: plan.sessions.length, shift: shifted ? shift : null, fromDay: weekdayOf(today), today })
+    const newlyMissed = next.missed.filter((i) => !shifted || !(shift?.missed || []).includes(i))
+    saveMove(next)
+    setLocked(null)
+    // The page itself shows the move (Rest day); a popup only when something no longer fits the week.
+    if (newlyMissed.length) setNote({ title: `Moved to ${tomorrowLong()}`, text: `${newlyMissed.map((i) => plan.sessions[i].name).join(", ")} won't fit this week: missed.` })
+  }
+  const explainReschedule = () => setNote(weekdayOf(new Date()) === "Sun"
+    ? { title: "Can't train today?", text: "Not possible." }
+    : { title: "Can't train today?", text: `Moves today's session to ${tomorrowLong()}.` })
+  // Where today's own session went (to say "moves Thursday back to today").
+  const movedTo = () => {
+    const own = plannedSchedule(plan?.sessions.length || 0)[weekdayOf(new Date())]
+    const day = own === undefined ? null : dayOfSession(schedule, own)
+    return day ? LONG_DAY[day] : null
+  }
+  const explainUndo = () => setNote({ title: "Want to train today?", text: movedTo() ? `Moves ${movedTo()} back to today.` : "Moves it back to today." })
+  const undoMove = () => { saveMove(null); setLocked(null) }
+  const missedNames = shifted ? (shift.missed || []).map((i) => plan.sessions[i]?.name).filter(Boolean) : []
+  const canMove = isToday && !restMoved && Boolean(plan) && schedule[weekdayOf(new Date())] !== undefined && dayExercises.length === 0
+
   openPlannedRef.current = (ex) => openPlanned(ex, cards.find((c) => c.exerciseId === ex.id)?.sets.length ?? 0)
 
   return (
@@ -96,23 +155,38 @@ export default function Workout() {
               {isToday && days > 0 && <span className="rounded-full bg-emerald-100 px-2 py-0.5 text-[11px] font-semibold text-emerald-800 dark:bg-emerald-500/15 dark:text-emerald-300">{days}d streak</span>}
             </div>
             {planName && (
-              <p className="text-xs">
-                {weekLabel && <span className={`mr-2 font-semibold ${deload ? "text-emerald-700 dark:text-emerald-300" : "text-gray-500 dark:text-gray-400"}`}>{weekLabel}</span>}
+              <p className="mt-0.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs">
+                {(isFuture ? ahead.weekLabel : weekLabel) && <span className={`mr-2 font-semibold ${(isFuture ? ahead.deload : deload) ? "text-emerald-700 dark:text-emerald-300" : "text-gray-500 dark:text-gray-400"}`}>{isFuture ? ahead.weekLabel : weekLabel}</span>}
                 <Link to="/planner" className="font-medium text-blue-600 dark:text-blue-400">Edit plan</Link>
+                {canMove && (
+                  <span className="inline-flex items-center gap-1">
+                    <button type="button" onClick={moveToTomorrow} className="flex items-center gap-1 rounded-full bg-blue-50 px-2.5 py-1 font-semibold text-blue-700 active:scale-95 dark:bg-blue-500/15 dark:text-blue-300"><CalendarClock size={13} aria-hidden /> Reschedule today's session</button>
+                    <button type="button" aria-label="What does rescheduling do?" onClick={explainReschedule} className="grid h-5 w-5 place-items-center rounded-full text-gray-400 active:bg-gray-100 dark:active:bg-gray-700"><Info size={13} aria-hidden /></button>
+                  </span>
+                )}
+                {shifted && isToday && (
+                  <button type="button" onClick={undoMove} className="flex items-center gap-1 rounded-full bg-amber-50 px-2.5 py-1 font-semibold text-amber-800 active:scale-95 dark:bg-amber-500/15 dark:text-amber-300"><Undo2 size={13} aria-hidden /> Undo the reschedule</button>
+                )}
+                {shifted && isToday && (
+                  <button type="button" aria-label="What does undoing do?" onClick={explainUndo} className="-ml-2 grid h-5 w-5 place-items-center rounded-full text-gray-400 active:bg-gray-100 dark:active:bg-gray-700"><Info size={13} aria-hidden /></button>
+                )}
               </p>
             )}
+            {isToday && missedNames.length > 0 && <p className="mt-1 text-xs font-medium text-amber-700 dark:text-amber-400">Missed this week: {missedNames.join(", ")}</p>}
           </div>
           {/* Same place as on Track: the right of the title */}
-          <DateChip value={date} onChange={setDate} />
+          <DateChip value={date} onChange={setDate} ahead={28} />
         </div>
 
         <WorkoutSummary summary={summary} />
 
         {todaySession && todaySession.exercises.length > 0 && (
-          <TodayPlan key={todayIndex} session={todaySession} cards={cards} onOpen={openPlanned} onHowTo={howTo.open} />
+          <TodayPlan key={isFuture ? date : todayIndex} session={todaySession} cards={cards} preview={isFuture}
+            onOpen={isFuture ? (ex) => howTo.open({ ...ex, hasVideo: undefined }) : openPlanned} onHowTo={howTo.open} />
         )}
+        {isFuture && !todaySession && <p className="rounded-2xl bg-gray-50 p-4 text-sm text-gray-500 dark:bg-gray-800/70 dark:text-gray-400">No workout planned for this day.</p>}
 
-        <ExerciseFeed cards={cards} onAddSet={addSet} onAddPart={(part) => openSheet(part)} onHowTo={howTo.open} has={howTo.has} />
+        {!isFuture && <ExerciseFeed cards={cards} onAddSet={addSet} onAddPart={(part) => openSheet(part)} onHowTo={howTo.open} has={howTo.has} />}
 
         <WorkoutWeekChart entries={exercises} selectedDate={date} onSelectDate={setDate} part={part} onPart={setPart} />
 
@@ -121,12 +195,22 @@ export default function Workout() {
       </div>
 
       {/* One clear way to log exercise, clear of the phone's bottom edge (same place as Add food on Track) */}
-      <button type="button" onClick={() => openSheet()}
+      {!isFuture && <button type="button" onClick={() => openSheet()}
         className="fixed bottom-[calc(1.5rem+env(safe-area-inset-bottom))] right-4 z-30 flex items-center gap-2 rounded-full bg-blue-600 py-3.5 pl-4 pr-5 text-base font-semibold text-white shadow-xl shadow-blue-600/30 active:scale-95 sm:right-8">
         <Plus size={20} /> Add exercise
-      </button>
+      </button>}
 
       {howTo.sheet}
+
+      <Dialog open={Boolean(note)} onOpenChange={(o) => { if (!o) setNote(null) }}>
+        <DialogContent className="max-w-xs rounded-2xl p-5">
+          <DialogHeader>
+            <DialogTitle className="text-left text-lg">{note?.title}</DialogTitle>
+          </DialogHeader>
+          <p className="text-base text-gray-700 dark:text-gray-200">{note?.text}</p>
+          <button type="button" onClick={() => setNote(null)} className="w-full rounded-xl bg-blue-600 py-2.5 font-semibold text-white active:scale-[0.98]">Got it</button>
+        </DialogContent>
+      </Dialog>
 
       <AddExerciseDialog
         open={open}

@@ -2,11 +2,11 @@ import { useCallback, useEffect, useState } from "react";
 import { onAuthStateChanged } from "firebase/auth";
 import { auth } from "../utils/firebaseConfig";
 import { loadProfile } from "../utils/profile";
-import { getWaterDays, setWater } from "../utils/water";
-import { addWater, waterGoalOf } from "../utils/waterMath";
+import { getWaterDays, saveWaterDay } from "../utils/water";
+import { addLog, waterGoalOf } from "../utils/waterMath";
 import { track } from "../utils/track";
 
-/** One day's water and the goal: { ml, goal, add(amount) }. Adding updates the screen at once, then saves. */
+/** One day's water and the goal: { ml, goal, add(ml) }. Adding logs the drink with the time, updating the screen at once. */
 export function useWater(date) {
   const [days, setDays] = useState({});
   const [goal, setGoal] = useState(waterGoalOf(null));
@@ -16,12 +16,13 @@ export function useWater(date) {
     loadProfile().then((p) => setGoal(waterGoalOf(p))).catch(() => {});
   }), []);
 
-  const ml = days[date] || 0;
+  const ml = days[date]?.ml || 0;
   const add = useCallback((amount) => {
-    const next = addWater(days[date] || 0, amount);
+    if (!(amount > 0)) return Promise.resolve();
+    const next = addLog(days[date], amount);
     setDays((d) => ({ ...d, [date]: next }));
-    if (amount > 0) track("water_added", { ml: amount });
-    return setWater(date, next);
+    track("water_added", { ml: amount });
+    return saveWaterDay(date, next);
   }, [days, date]);
 
   return { ml, goal, add };

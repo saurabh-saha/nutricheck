@@ -59,3 +59,34 @@ export const glassFills = (ml, goal) => {
   const count = Math.max(1, Math.min(16, Math.ceil(num(goal) / GLASS_ML)));
   return Array.from({ length: count }, (_, i) => Math.min(1, Math.max(0, (num(ml) - i * GLASS_ML) / GLASS_ML)));
 };
+
+// A day is { ml, logs: [{ id, ml, at }] }: every time water was added, with when (ms since 1970; null = before
+// times were kept). `ml` is always the sum of the logs, so anything that only wants the total can read it.
+export const emptyDay = () => ({ ml: 0, logs: [] });
+
+const sumLogs = (logs) => logs.reduce((t, l) => t + num(l.ml), 0);
+const withLogs = (logs) => ({ ml: sumLogs(logs), logs });
+
+/** Whatever was stored for a day (a plain number from before, or a day object) as a day. */
+export function normalizeDay(v) {
+  if (v && typeof v === "object" && Array.isArray(v.logs)) {
+    const logs = v.logs.filter((l) => l && num(l.ml) > 0).map((l, i) => ({ id: l.id || `l${i}`, ml: Math.round(num(l.ml)), at: l.at ?? null }));
+    return withLogs(logs);
+  }
+  const ml = Math.round(num(typeof v === "object" ? v?.ml : v));
+  return ml > 0 ? withLogs([{ id: "before", ml, at: null }]) : emptyDay();
+}
+
+/** The day with one more drink in it. */
+export const addLog = (day, ml, at = Date.now(), id = `${at}-${Math.random().toString(36).slice(2, 6)}`) =>
+  num(ml) > 0 ? withLogs([...normalizeDay(day).logs, { id, ml: Math.round(num(ml)), at }]) : normalizeDay(day);
+
+/** The day without one drink. */
+export const removeLog = (day, id) => withLogs(normalizeDay(day).logs.filter((l) => l.id !== id));
+
+/** The day with one drink's amount changed (0 removes it). */
+export const editLog = (day, id, ml) =>
+  withLogs(normalizeDay(day).logs.map((l) => (l.id === id ? { ...l, ml: Math.round(num(ml)) } : l)).filter((l) => l.ml > 0));
+
+/** "10:32 am" for a logged time, "Earlier" when it wasn't kept. */
+export const fmtTime = (at) => (at ? new Date(at).toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" }) : "Earlier");
