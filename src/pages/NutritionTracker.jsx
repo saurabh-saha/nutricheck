@@ -12,6 +12,7 @@ import DateChip from '../components/DateChip'
 import MissesCard from '../components/MissesCard'
 import MealsCard from '../components/MealsCard'
 import WeekChart from '../components/WeekChart'
+import WaterCard from '../components/WaterCard'
 import Onboarding, { ONBOARDING_DONE_KEY } from "../components/Onboarding"
 import { useIntake } from "../context/ProfileContext"
 import { loadProfileFromFirestore } from "../utils/firebaseLogin"
@@ -126,6 +127,8 @@ export default function NutritionTracker() {
         </div>
 
         <DaySummary summary={summary} intake={intake} />
+
+        <WaterCard date={selectedDate} />
 
         <MissesCard history={history} loaded={loaded} intake={intake} onAddFix={addFix} />
 

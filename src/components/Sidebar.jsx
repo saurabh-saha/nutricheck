@@ -3,7 +3,7 @@ import { Link, useLocation } from "react-router-dom";
 import { onAuthStateChanged } from "firebase/auth";
 import { auth } from "../utils/firebaseConfig";
 import { amIAdmin } from "../utils/videos";
-import { ChevronLeft, ChevronRight, Menu, Soup, BarChart3, History, Dumbbell, CalendarRange, Video } from "lucide-react";
+import { ChevronLeft, ChevronRight, Menu, Soup, BarChart3, History, Dumbbell, CalendarRange, Video, Target } from "lucide-react";
 
 export default function Sidebar({ isOpen, onClose, collapsed, toggleCollapse }) {
   const location = useLocation();
@@ -16,6 +16,7 @@ export default function Sidebar({ isOpen, onClose, collapsed, toggleCollapse }) 
     { path: "/track", label: "Nutrition Tracker", icon: <BarChart3 size={18} /> },
     { path: "/workout", label: "Workout", icon: <Dumbbell size={18} /> },
     { path: "/planner", label: "Gym planner", icon: <CalendarRange size={18} /> },
+    { path: "/profile/nutrition", label: "Nutrition targets", icon: <Target size={18} /> },
     { path: "/history", label: "History", icon: <History size={18} /> },
     ...(admin ? [{ path: "/admin/videos", label: "Exercise videos", icon: <Video size={18} /> }] : []),
   ];
