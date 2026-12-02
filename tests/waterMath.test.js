@@ -62,3 +62,29 @@ describe("adding water like food", () => {
     expect(glassFills(5000, 500)).toEqual([1, 1]);
   });
 });
+
+import { normalizeDay, addLog, removeLog, editLog, emptyDay } from "../src/utils/waterMath.js";
+
+describe("water logs with times", () => {
+  it("reads an old plain number as one earlier drink", () => {
+    const d = normalizeDay(1500);
+    expect(d.ml).toBe(1500);
+    expect(d.logs).toEqual([{ id: "before", ml: 1500, at: null }]);
+    expect(normalizeDay(undefined)).toEqual(emptyDay());
+  });
+  it("adds drinks with their time and keeps the total", () => {
+    let d = addLog(emptyDay(), 250, 1000, "a");
+    d = addLog(d, 375, 2000, "b");
+    expect(d.ml).toBe(625);
+    expect(d.logs).toEqual([{ id: "a", ml: 250, at: 1000 }, { id: "b", ml: 375, at: 2000 }]);
+  });
+  it("ignores an empty add", () => {
+    expect(addLog(emptyDay(), 0).logs).toEqual([]);
+  });
+  it("removes and edits one drink", () => {
+    const d = addLog(addLog(emptyDay(), 250, 1, "a"), 500, 2, "b");
+    expect(removeLog(d, "a").ml).toBe(500);
+    expect(editLog(d, "b", 300).ml).toBe(550);
+    expect(editLog(d, "b", 0).logs.map((l) => l.id)).toEqual(["a"]);
+  });
+});

@@ -17,7 +17,8 @@ const TONE = {
   ahead: "bg-blue-100 text-blue-700 dark:bg-blue-500/15 dark:text-blue-300",
 }
 
-export default function PlanRows({ exercises, cards, onOpen, onHowTo, first = true }) {
+// preview: a day that hasn't happened yet: just the planned sets, nothing to log (a tap opens how to do it).
+export default function PlanRows({ exercises, cards, onOpen, onHowTo, first = true, preview = false }) {
   return exercises.map((ex, i) => {
     const done = doneSets(ex, cards)
     return (
@@ -44,11 +45,13 @@ export default function PlanRows({ exercises, cards, onOpen, onHowTo, first = tr
               </span>
             )}
           </span>
+          {preview ? <span className="shrink-0 text-xs font-semibold tabular-nums text-gray-500 dark:text-gray-400">{ex.sets} sets</span> : <>
           <span className={`flex shrink-0 items-center gap-1 text-xs font-semibold tabular-nums ${done >= ex.sets ? "text-emerald-600 dark:text-emerald-400" : "text-gray-500 dark:text-gray-400"}`}>
             {done >= ex.sets && <Check size={14} aria-hidden />}
             <span aria-label={`${done} of ${ex.sets} sets`}>{done}/{ex.sets}</span>
           </span>
           <Plus size={18} aria-hidden className="shrink-0 text-blue-600 dark:text-blue-400" />
+          </>}
         </button>
       </ListRow>
     )
