@@ -6,11 +6,12 @@ import { GLASS_ML, WATER_UNITS, WATER_AMOUNTS, fmtWater, waterPct, glassFills, m
 
 const roundBtn = "grid h-10 w-10 shrink-0 place-items-center rounded-full bg-white text-gray-800 shadow-sm active:scale-95 disabled:opacity-40 dark:bg-gray-700 dark:text-gray-100";
 
-// One glass, filled from the bottom by `fill` (0 to 1).
+// One glass, filled from the bottom by `fill` (0 to 1). A + shows until it is full.
 function Glass({ fill }) {
   return (
-    <span className="relative h-9 w-6 shrink-0 overflow-hidden rounded-b-lg rounded-t-sm border-2 border-sky-300 bg-white dark:border-sky-700 dark:bg-gray-900" aria-hidden>
+    <span className="relative grid h-9 w-6 shrink-0 place-items-center overflow-hidden rounded-b-lg rounded-t-sm border-2 border-sky-300 bg-white dark:border-sky-700 dark:bg-gray-900" aria-hidden>
       <span className="absolute inset-x-0 bottom-0 bg-sky-400 transition-all duration-500" style={{ height: `${fill * 100}%` }} />
+      {fill < 1 && <Plus size={12} strokeWidth={3} className="relative text-sky-500 dark:text-sky-400" />}
     </span>
   );
 }
@@ -57,9 +58,8 @@ function AddWaterSheet({ open, onOpenChange, onAdd }) {
 }
 
 /**
- * Water for a day: how much so far, glasses that fill up, and quick buttons. "+ 1 glass" is one tap;
- * "Add" opens the amount picker (¼ glass, 1½ glasses, a bottle …); the minus takes the last glass back.
- * `date` is the day shown on the page.
+ * Water for a day: how much so far, and glasses that fill up with a + until they are full. Tap a glass or the +
+ * icon to open the amount picker (¼ glass, 1½ glasses, a bottle …). `date` is the day shown on the page.
  */
 export default function WaterCard({ date }) {
   const { ml, goal, add } = useWater(date);
@@ -82,27 +82,18 @@ export default function WaterCard({ date }) {
             <div className={`h-full rounded-full transition-all ${done ? "bg-emerald-500" : "bg-sky-500"}`} style={{ width: `${pct}%` }} />
           </div>
         </div>
+        <button type="button" onClick={() => setOpen(true)} aria-label="Add water"
+          className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-sky-600 text-white active:scale-95">
+          <Plus size={20} aria-hidden />
+        </button>
       </div>
 
-      <div className="mt-3 flex flex-wrap gap-1.5" aria-label={`${fmtWater(ml)} of ${fmtWater(goal)}`}>
+      {/* Tap the glasses to add an amount */}
+      <button type="button" onClick={() => setOpen(true)} aria-label={`Add water. ${fmtWater(ml)} of ${fmtWater(goal)} so far`}
+        className="mt-3 flex w-full flex-wrap gap-1.5 rounded-xl text-left active:opacity-70">
         {glassFills(ml, goal).map((fill, i) => <Glass key={i} fill={fill} />)}
-      </div>
-      <p className="mt-1 text-xs text-gray-500 dark:text-gray-400">1 glass = {GLASS_ML} ml</p>
-
-      <div className="mt-3 flex gap-2">
-        <button type="button" onClick={() => add(-GLASS_ML)} disabled={ml <= 0} aria-label="Take back a glass"
-          className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-white text-gray-500 active:scale-95 disabled:opacity-40 dark:bg-gray-900">
-          <Minus size={16} aria-hidden />
-        </button>
-        <button type="button" onClick={() => add(GLASS_ML)}
-          className="flex-1 rounded-xl bg-sky-100 py-2 text-sm font-semibold text-sky-800 active:scale-95 dark:bg-sky-500/15 dark:text-sky-200">
-          + 1 glass
-        </button>
-        <button type="button" onClick={() => setOpen(true)}
-          className="flex-1 rounded-xl bg-sky-600 py-2 text-sm font-semibold text-white active:scale-95">
-          Add…
-        </button>
-      </div>
+      </button>
+      <p className="mt-1 text-xs text-gray-500 dark:text-gray-400">1 glass = {GLASS_ML} ml · tap a glass to add</p>
 
       <AddWaterSheet open={open} onOpenChange={setOpen} onAdd={add} />
     </section>
