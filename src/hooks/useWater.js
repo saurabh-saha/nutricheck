@@ -6,14 +6,16 @@ import { getWaterDays, saveWaterDay } from "../utils/water";
 import { addLog, waterGoalOf } from "../utils/waterMath";
 import { track } from "../utils/track";
 
-/** One day's water and the goal: { ml, goal, add(ml) }. Adding logs the drink with the time, updating the screen at once. */
+/** One day's water and the goal: { ml, goal, add(ml), loaded }. Adding logs the drink with the time, updating the screen at once. */
 export function useWater(date) {
   const [days, setDays] = useState({});
   const [goal, setGoal] = useState(waterGoalOf(null));
+  const [loaded, setLoaded] = useState(false);
 
   useEffect(() => onAuthStateChanged(auth, () => {
-    getWaterDays().then(setDays).catch(() => {});
-    loadProfile().then((p) => setGoal(waterGoalOf(p))).catch(() => {});
+    const water = getWaterDays().then(setDays).catch(() => {});
+    const mine = loadProfile().then((p) => setGoal(waterGoalOf(p))).catch(() => {});
+    Promise.all([water, mine]).then(() => setLoaded(true));
   }), []);
 
   const ml = days[date]?.ml || 0;
@@ -25,5 +27,5 @@ export function useWater(date) {
     return saveWaterDay(date, next);
   }, [days, date]);
 
-  return { ml, goal, add };
+  return { ml, goal, add, loaded };
 }

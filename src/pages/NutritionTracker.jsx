@@ -13,6 +13,7 @@ import MissesCard from '../components/MissesCard'
 import MealsCard from '../components/MealsCard'
 import WeekChart from '../components/WeekChart'
 import WaterCard from '../components/WaterCard'
+import { SummarySkeleton, MealsSkeleton, WeekChartSkeleton } from '../components/skeletons'
 import Onboarding, { ONBOARDING_DONE_KEY } from "../components/Onboarding"
 import { useIntake } from "../context/ProfileContext"
 import { loadProfileFromFirestore } from "../utils/firebaseLogin"
@@ -80,7 +81,7 @@ export default function NutritionTracker() {
   const [addOpen, setAddOpen] = useState(false)
   const [addMeal, setAddMeal] = useState(defaultMealForNow)
   const [prefill, setPrefill] = useState(null)
-  const { recommendedIntake } = useIntake()
+  const { recommendedIntake, intakeLoaded } = useIntake()
   const intake = recommendedIntake || getDefaultIntake()
 
   useEffect(() => {
@@ -126,15 +127,15 @@ export default function NutritionTracker() {
           <DateChip value={selectedDate} onChange={setSelectedDate} />
         </div>
 
-        <DaySummary summary={summary} intake={intake} />
+        {loaded && intakeLoaded ? <DaySummary summary={summary} intake={intake} /> : <SummarySkeleton />}
 
         <WaterCard date={selectedDate} />
 
         <MissesCard history={history} loaded={loaded} intake={intake} onAddFix={addFix} />
 
-        <MealsCard entries={dayEntries} onAdd={(meal) => openAdd(meal)} />
+        {loaded ? <MealsCard entries={dayEntries} onAdd={(meal) => openAdd(meal)} /> : <MealsSkeleton />}
 
-        <WeekChart history={history} intake={intake} selectedDate={selectedDate} onSelectDate={setSelectedDate} />
+        {loaded && intakeLoaded ? <WeekChart history={history} intake={intake} selectedDate={selectedDate} onSelectDate={setSelectedDate} /> : <WeekChartSkeleton />}
       </div>
 
       {/* One clear way to log food, clear of the phone's bottom edge */}

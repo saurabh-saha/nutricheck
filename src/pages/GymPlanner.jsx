@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { onAuthStateChanged } from "firebase/auth";
 import { Dumbbell, Sparkles, Loader2, ShieldCheck, ChevronDown, ChevronRight } from "lucide-react";
 import Layout from "../components/Layout";
+import { PlannerSkeleton } from "../components/skeletons";
 import GymPlanView from "../components/GymPlanView";
 import AddPlanExerciseSheet from "../components/AddPlanExerciseSheet";
 import PlanExerciseSheet from "../components/PlanExerciseSheet";
@@ -220,7 +221,7 @@ export default function GymPlanner() {
       <div className="mx-auto max-w-md space-y-4 pb-28">
         <div>
           <h1 className="flex items-center gap-2 text-2xl font-bold"><Dumbbell size={22} className="text-blue-600" /> Gym planner</h1>
-          {!hasPlan && <p className="mt-1 text-sm text-gray-500 dark:text-gray-400">Answer three questions and get a week of workouts built from your log.</p>}
+          {loaded && !hasPlan && <p className="mt-1 text-sm text-gray-500 dark:text-gray-400">Answer three questions and get a week of workouts built from your log.</p>}
         </div>
 
         {/* Once there is a plan, the answers fold into one line. It stays put, and opens and closes the questions under it. */}
@@ -237,7 +238,9 @@ export default function GymPlanner() {
 
         {nudge && <p role="status" className="-mt-2 px-1 text-xs font-medium text-blue-700 dark:text-blue-300">Change an answer first, then tap Generate again.</p>}
 
-        {setupShown && <>
+        {!loaded && <PlannerSkeleton />}
+
+        {loaded && setupShown && <>
         {/* Quick picks: the most popular plans in one tap */}
         <section>
           <p className="mb-2 text-sm font-medium">Popular plans</p>

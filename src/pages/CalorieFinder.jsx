@@ -23,6 +23,7 @@ import { PARTS, plannedVolume } from '../utils/gymPlan'
 import WeightNudge from '../components/WeightNudge'
 import MealIdeas from '../components/MealIdeas'
 import WaterCard from '../components/WaterCard'
+import { DayCardSkeleton, MuscleProgressSkeleton } from '../components/skeletons'
 import { loadProfile } from '../utils/profile'
 import { auth } from "../utils/firebaseConfig";
 import { track } from "../utils/track";
@@ -40,7 +41,7 @@ export default function CalorieFinder() {
   const [meal, setMeal] = useState(defaultMealForNow)
   const inputRef = useRef(null)
   const resultRef = useRef(null)
-  const { recommendedIntake } = useIntake()
+  const { recommendedIntake, intakeLoaded } = useIntake()
   const intake = recommendedIntake || getDefaultIntake()
   // ?q=... from a campaign link searches straight away; otherwise start empty.
   const landing = useMemo(() => landingSearchFrom(window.location.search), [])
@@ -63,7 +64,7 @@ export default function CalorieFinder() {
   const daySummary = useMemo(() => computeSummary(dayEntries), [dayEntries])
   const streak = useMemo(() => streakOf(history), [history])
 
-  const { burned, exercises, dayExercises, weightKg, profile: gymProfile, added: addExercise } = useExerciseDay({ date: selectedDate })
+  const { loaded: exerciseLoaded, burned, exercises, dayExercises, weightKg, profile: gymProfile, added: addExercise } = useExerciseDay({ date: selectedDate })
   const { plan, weekLabel } = useMemo(() => currentPlan(gymProfile, exercises), [gymProfile, exercises])
   const partsWeek = useMemo(() => partWeek(exercises, PARTS), [exercises])
   const volumes = useMemo(() => plannedVolume(plan), [plan])
@@ -198,19 +199,24 @@ export default function CalorieFinder() {
         <MealIdeas history={history} loaded={historyLoaded} intake={intake} onPick={pickIdea} />
       )}
 
-      <DayCard
-        date={selectedDate}
-        entries={dayEntries}
-        summary={daySummary}
-        intake={intake}
-        hasGoal={Boolean(recommendedIntake)}
-        streak={streak}
-        activeMeal={meal}
-        onPickMeal={pickMeal}
-        burned={burned}
-      />
+      {/* The day's numbers need the log, the exercise and the saved goal: hold the card's place until all three are in. */}
+      {historyLoaded && exerciseLoaded && intakeLoaded ? (
+        <DayCard
+          date={selectedDate}
+          entries={dayEntries}
+          summary={daySummary}
+          intake={intake}
+          hasGoal={Boolean(recommendedIntake)}
+          streak={streak}
+          activeMeal={meal}
+          onPickMeal={pickMeal}
+          burned={burned}
+        />
+      ) : <DayCardSkeleton />}
 
       <WaterCard date={selectedDate} />
+
+      {!exerciseLoaded && <MuscleProgressSkeleton />}
 
       {plan && (
         <MuscleProgress plan={plan} week={partsWeek} volumes={volumes} filter="all" weekLabel={weekLabel}

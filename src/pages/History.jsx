@@ -14,6 +14,8 @@ import DayChip from "../components/DayChip";
 import SelectPill from "../components/SelectPill";
 import ExerciseHistory from "../components/ExerciseHistory";
 import WaterHistory from "../components/WaterHistory";
+import { Skeleton } from "../components/ui/skeleton";
+import { HistorySkeleton } from "../components/skeletons";
 
 const PAGE_SIZE = 50;
 
@@ -260,7 +262,7 @@ function FoodHistory({ switcher }) {
               <h1 className="text-xl font-semibold">History</h1>
               {switcher}
             </div>
-            {!loading && (
+            {loading ? <div className="flex h-5 items-center"><Skeleton className="h-3 w-16" /></div> : (
               <span className="text-sm text-gray-500 dark:text-gray-400">
                 {filtered.length} {filtered.length === 1 ? "entry" : "entries"}
               </span>
@@ -286,7 +288,7 @@ function FoodHistory({ switcher }) {
         )}
 
         {loading ? (
-          <p className="text-gray-500 dark:text-gray-400">Loading your history…</p>
+          <HistorySkeleton />
         ) : filtered.length === 0 ? (
           <p className="text-gray-500 dark:text-gray-400">
             {entries.length === 0 ? "Nothing tracked yet. Add food from the Nutrition Tracker."

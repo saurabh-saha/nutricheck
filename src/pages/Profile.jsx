@@ -3,6 +3,7 @@ import { Link, useLocation } from "react-router-dom";
 import { Dumbbell, Scale, ChevronRight, Apple } from "lucide-react";
 import Layout from "../components/Layout";
 import { Card, NumberTile, SaveBar } from "../components/GoalParts";
+import { YouCardSkeleton, LinkCardSkeleton } from "../components/skeletons";
 import { useGoals } from "../hooks/useGoals";
 import { LEVELS, FOCUSES } from "../utils/gymPlan";
 import { daysSince } from "../utils/goals";
@@ -35,6 +36,7 @@ export default function Profile() {
       <div className="mx-auto max-w-md space-y-4 pb-24">
         <h1 className="text-2xl font-bold">Your goals</h1>
 
+        {!loaded ? <><YouCardSkeleton /><LinkCardSkeleton /><LinkCardSkeleton /></> : <>
         {/* 1. About you */}
         <Card title="You" Icon={Scale}
           right={bmi && <span className="rounded-full bg-white px-2.5 py-1 text-xs font-medium text-gray-600 dark:bg-gray-900 dark:text-gray-300">BMI {bmi.toFixed(1)}</span>}>
@@ -88,6 +90,7 @@ export default function Profile() {
           </span>
           <ChevronRight size={18} className="shrink-0 text-gray-400" />
         </Link>
+        </>}
 
         <p className="px-1 text-xs text-gray-500 dark:text-gray-400">
           Estimates for general guidance, not medical advice. Talk to a doctor before big changes to your diet.
