@@ -3,6 +3,7 @@
 import { criticalMisses } from '../../src/utils/misses.js';
 import { ideasInput, usualDishes, eatenOf } from '../../src/utils/mealPlan.js';
 import { unitInfo, isMeasure } from '../../src/utils/units.js';
+import { decideSend, dayOf, daysBetween } from './cadence.mjs';
 
 export const TIME_ZONE = 'Asia/Kolkata';
 export const DEFAULT_CALORIES = 2000;
@@ -11,6 +12,9 @@ const DEFAULT_INTAKE = { calories: 2000, protein: 50, fat: 70, carbs: 260, fiber
 const APP_URL = process.env.URL || 'https://nutrichecks.netlify.app';
 const AI_BUDGET_MS = 18000; // scheduled functions stop at 30 s; later emails go out without AI extras
 const CONCURRENCY = 4;
+// Someone who logged or visited within this many days keeps the normal morning/evening
+// reminders. Anyone quieter is on the slow ladder in cadence.mjs (morning email only).
+export const ACTIVE_DAYS = 3;
 
 // YYYY-MM-DD and hour in the reminder time zone.
 export const zonedParts = (date, timeZone = TIME_ZONE) => {
@@ -99,11 +103,12 @@ const section = (title, body, { bg = '#ffffff', border = '#e2e8f0' } = {}) => `
  * Builds { subject, html } for one person.
  * history: all their logged entries; ideas / fixes / tip: AI extras (optional).
  */
-export function buildEmail({ bucket, name, today, hour, history, intake: rawIntake, ideas = [], fixes = [], tip = null }) {
+export function buildEmail({ bucket, name, today, hour, history, intake: rawIntake, ideas = [], fixes = [], tip = null, lapse = null }) {
   const intake = { ...DEFAULT_INTAKE, ...(rawIntake || {}) };
   const todayEntries = history.filter((e) => e.date === today);
   const eaten = eatenOf(todayEntries);
-  const misses = criticalMisses(history, intake, new Date(`${today}T12:00:00`));
+  // "Running low on protein this week" only means something to someone still logging.
+  const misses = lapse ? [] : criticalMisses(history, intake, new Date(`${today}T12:00:00`));
   const meal = ideasInput({ history, day: today, hour, intake })?.meal ?? null;
   const mealLabel = MEAL_LABEL[meal] || 'your next meal';
   const logged = todayEntries.length > 0;
@@ -123,6 +128,12 @@ export function buildEmail({ bucket, name, today, hour, history, intake: rawInta
   } else if (bucket === 'evening') {
     subject = ideas.length ? `Nothing logged today? ${ideas.length} easy ideas for ${mealLabel}` : 'Nothing logged today yet';
     intro = 'Nothing\'s logged for today yet. Add what you ate in a few seconds (just type it, like "2 rotis and dal"), or pick an idea below.';
+  } else if (lapse && lapse.days == null) {
+    subject = 'Log your first meal in 10 seconds';
+    intro = 'Just type what you ate, like "2 rotis and dal", and NutriCheck works out the calories and protein for you. No weighing, no searching.';
+  } else if (lapse) {
+    subject = `It's been ${lapse.days} days: pick up with one meal`;
+    intro = `It's been <b>${lapse.days} days</b> since you last used NutriCheck. No catch-up needed: log whatever you eat next and you're back on track.`;
   } else {
     subject = misses[0]
       ? `${misses[0].kind === 'low' ? `${CAP[misses[0].key]} has been low` : "You've been running over"} this week: an easy fix inside`
@@ -187,6 +198,7 @@ export function buildEmail({ bucket, name, today, hour, history, intake: rawInta
       <a href="${esc(link(bucket, 'button'))}" style="display:inline-block;background:#2563eb;color:#ffffff;padding:12px 24px;border-radius:12px;text-decoration:none;font-weight:bold;font-size:15px;">${bucket === 'evening' && logged ? 'Log the rest of today' : 'Open NutriCheck'}</a>
     </div>
     <p style="margin:24px 0 0;font-size:12px;color:#94a3b8;text-align:center;line-height:1.5;">
+      ${lapse ? "We'll only email now and then, and less often the longer you're away.<br/>" : ''}
       Don't want these? <a href="${APP_URL}/settings" style="color:#64748b;">Turn off reminders in Settings</a>.<br/>
       NutriCheck gives estimates, not medical advice.
     </p>
@@ -203,14 +215,14 @@ export const loadHistory = async (db, uid) =>
  * The email for one person. With `advice` ({ mealIdeas, missFixes, personalTip }
  * from netlify/lib/advice.mjs) it adds meal ideas, fixes and an AI tip.
  */
-export async function emailFor({ user, history, bucket, today, hour, advice = null }) {
+export async function emailFor({ user, history, bucket, today, hour, advice = null, lapse = null }) {
   const intake = { ...DEFAULT_INTAKE, ...(user.recommendedIntake || {}) };
-  const base = { bucket, name: user.authInfo?.displayName, today, hour, history, intake: user.recommendedIntake };
+  const base = { bucket, name: user.authInfo?.displayName, today, hour, history, intake: user.recommendedIntake, lapse };
   if (!advice) return buildEmail(base);
 
   // Same inputs as the app's MealIdeas / MissesCard, so the answers are shared from the cache.
   const input = ideasInput({ history, day: today, hour, intake: user.recommendedIntake || DEFAULT_INTAKE });
-  const misses = criticalMisses(history, intake, new Date(`${today}T12:00:00`));
+  const misses = lapse ? [] : criticalMisses(history, intake, new Date(`${today}T12:00:00`));
   const todayEntries = history.filter((e) => e.date === today);
   const [ideas, fixes, tip] = await Promise.all([
     input ? advice.mealIdeas(input).then((r) => r.result || []).catch(() => []) : [],
@@ -222,6 +234,40 @@ export async function emailFor({ user, history, bucket, today, hour, advice = nu
   ]);
   return buildEmail({ ...base, ideas, fixes, tip });
 }
+
+
+// ---------- engagement + cadence state ----------
+const CADENCE_TYPE = 'reminder';
+const newest = (days) => days.filter(Boolean).sort().pop() || null;
+const sentOn = (d) => (typeof d === 'string' && /^\d{4}-\d{2}-\d{2}/.test(d) ? d.slice(0, 10) : null);
+
+/**
+ * The newest day we can tell the person used NutriCheck: a food log, an exercise
+ * log, a water log, or their last sign-in. (Email opens and clicks are not
+ * tracked.) Exercise/water/sign-in are only read for people with no recent food log.
+ */
+export async function lastEngagementDay(db, uid, user, history, today) {
+  const food = newest(history.map((e) => e.date).filter((d) => d && d <= today));
+  if (food && daysBetween(food, today) <= ACTIVE_DAYS) return food;
+  const read = (sub) => db.collection('users').doc(uid).collection(sub).get().then((s) => s.docs).catch(() => []);
+  const [exercises, water] = await Promise.all([read('exercises'), read('water')]);
+  return newest([
+    food,
+    ...exercises.map((d) => sentOn(d.data()?.date)),
+    ...water.filter((d) => Number(d.data()?.ml) > 0).map((d) => sentOn(d.id)),
+    dayOf(user.authInfo?.lastLoginAt),
+  ].filter((d) => d && d <= today));
+}
+
+// Day of the newest reminder we recorded as sent (the reminderLog doc ids start with the day).
+export const lastSentDay = async (db, uid) =>
+  newest((await db.collection('users').doc(uid).collection('reminderLog').get()).docs
+    .map((d) => sentOn(String(d.id))));
+
+// Best effort: a failed write only means the next run falls back on the reminderLog.
+const saveCadence = (db, uid, state) =>
+  db.collection('users').doc(uid).set({ emailCadence: { [CADENCE_TYPE]: state } }, { merge: true })
+    .catch((err) => console.error(`Cadence state not saved for ${uid}:`, err.message));
 
 // One email per person, per day, per bucket. `create()` fails if the marker is
 // already there, so a second run of the same schedule (Netlify retries a
@@ -261,6 +307,7 @@ export async function runReminders({ db, send, advice = null, now = new Date(), 
   const users = await db.collection('users').get();
 
   const recipients = [];
+  let held = 0;
   const seenEmails = new Set();
   for (const userDoc of users.docs) {
     try {
@@ -272,10 +319,25 @@ export async function runReminders({ db, send, advice = null, now = new Date(), 
       if (seenEmails.has(key)) continue;
       const history = await loadHistory(db, userDoc.id);
       const entries = history.filter((e) => e.date === day);
-      if (bucket.shouldSend({ entries, targetCalories: user.recommendedIntake?.calories })) {
-        seenEmails.add(key);
-        recipients.push({ uid: userDoc.id, email, user, history });
+      if (!bucket.shouldSend({ entries, targetCalories: user.recommendedIntake?.calories })) continue;
+
+      // Active people keep the normal reminders. Quiet ones go on the slow ladder.
+      const engaged = await lastEngagementDay(db, userDoc.id, user, history, today);
+      let cadence = null;
+      let lapse = null;
+      if (!engaged || daysBetween(engaged, today) > ACTIVE_DAYS) {
+        const signedUp = dayOf(user.createdAt);
+        if (bucketName !== 'morning' || (!engaged && signedUp === today)) { held++; continue; }
+        const decision = decideSend({
+          state: user.emailCadence?.[CADENCE_TYPE], lastEngagementAt: engaged,
+          lastSentLogAt: await lastSentDay(db, userDoc.id), now, type: CADENCE_TYPE,
+        });
+        if (!decision.send) { held++; continue; }
+        cadence = decision.next;
+        lapse = { days: engaged ? daysBetween(engaged, today) : null };
       }
+      seenEmails.add(key);
+      recipients.push({ uid: userDoc.id, email, user, history, cadence, lapse });
     } catch (err) {
       console.error(`Reminder check failed for ${userDoc.id}:`, err.message);
     }
@@ -297,9 +359,10 @@ export async function runReminders({ db, send, advice = null, now = new Date(), 
             continue;
           }
           const useAI = advice && Date.now() < aiUntil ? advice : null;
-          const { subject, html } = await emailFor({ user: r.user, history: r.history, bucket: bucketName, today, hour, advice: useAI });
+          const { subject, html } = await emailFor({ user: r.user, history: r.history, bucket: bucketName, today, hour, advice: useAI, lapse: r.lapse });
           await send(r.email, subject, html);
           sent++;
+          if (r.cadence) await saveCadence(db, r.uid, r.cadence);
         } catch (err) {
           if (claimed) await releaseSend(db, r.uid, today, bucketName);
           console.error('Reminder email failed:', err.message);
@@ -308,5 +371,5 @@ export async function runReminders({ db, send, advice = null, now = new Date(), 
     };
     await Promise.all(Array.from({ length: CONCURRENCY }, worker));
   }
-  return { bucket: bucketName, day, users: users.size, eligible: recipients.length, sent, skipped, dryRun };
+  return { bucket: bucketName, day, users: users.size, eligible: recipients.length, held, sent, skipped, dryRun };
 }
