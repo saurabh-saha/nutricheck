@@ -7,7 +7,7 @@ export default function Layout({ children }) {
   const [collapsed, setCollapsed] = useState(true);
 
   return (
-    <div className="h-dvh bg-white text-gray-800 dark:bg-gray-900 dark:text-white transition-colors duration-300 font-sans flex">
+    <div className="min-h-dvh bg-white text-gray-800 dark:bg-gray-900 dark:text-white transition-colors duration-300 font-sans flex">
       {/* Sidebar */}
       <Sidebar
         isOpen={menuOpen}
