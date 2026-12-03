@@ -11,12 +11,14 @@ import { toast } from "../hooks/use-toast"
 export function useExerciseDay({ date }) {
   const [exercises, setExercises] = useState([])
   const [profile, setProfile] = useState(null)
+  const [loaded, setLoaded] = useState(false) // the log and the profile have both arrived (so pages can show a skeleton until then)
 
   useEffect(() => {
     const unsubscribe = onAuthStateChanged(auth, () => {
       // Logs keep working if an exercise moves group: use the exercise's current one.
-      getExerciseEntries().then((list) => { loadCustomExercises(list); setExercises(list.map((e) => ({ ...e, category: exerciseById(e.exerciseId)?.category ?? e.category }))) })
-      loadProfile().then(setProfile).catch(() => {})
+      const log = getExerciseEntries().then((list) => { loadCustomExercises(list); setExercises(list.map((e) => ({ ...e, category: exerciseById(e.exerciseId)?.category ?? e.category }))) })
+      const mine = loadProfile().then(setProfile).catch(() => {})
+      Promise.allSettled([log, mine]).then(() => setLoaded(true))
     })
     return () => unsubscribe()
   }, [])
@@ -37,5 +39,5 @@ export function useExerciseDay({ date }) {
     }
   }
 
-  return { profile, exercises, dayExercises, burned, weightKg, added, remove }
+  return { loaded, profile, exercises, dayExercises, burned, weightKg, added, remove }
 }

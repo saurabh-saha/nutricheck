@@ -2,6 +2,8 @@ import { useEffect, useMemo, useState } from "react";
 import { onAuthStateChanged } from "firebase/auth";
 import { Pencil, Trash2, Check, X, Droplet } from "lucide-react";
 import Layout from "./Layout";
+import { Skeleton } from "./ui/skeleton";
+import { HistorySkeleton } from "./skeletons";
 import { auth } from "../utils/firebaseConfig";
 import { loadProfile } from "../utils/profile";
 import { getWaterDays, saveWaterDay } from "../utils/water";
@@ -107,10 +109,10 @@ export default function WaterHistory({ switcher }) {
             <h1 className="text-xl font-semibold">History</h1>
             {switcher}
           </div>
-          {!loading && <span className="text-sm text-gray-500 dark:text-gray-400">{list.length} {list.length === 1 ? "day" : "days"}</span>}
+          {loading ? <div className="flex h-5 items-center"><Skeleton className="h-3 w-16" /></div> : <span className="text-sm text-gray-500 dark:text-gray-400">{list.length} {list.length === 1 ? "day" : "days"}</span>}
         </div>
 
-        {loading ? <p className="text-gray-500 dark:text-gray-400">Loading your water…</p>
+        {loading ? <HistorySkeleton rows={1} groups={4} />
           : list.length === 0 ? <p className="text-gray-500 dark:text-gray-400">No water logged yet. Add some from the Nutrition Tracker.</p>
           : (
             <>

@@ -5,6 +5,8 @@ import { Check, Minus, Pencil, Plus, Search, Trash2, X } from "lucide-react"
 import Layout from "./Layout"
 import GuestBanner from "./GuestBanner"
 import DayChip from "./DayChip"
+import { Skeleton } from "./ui/skeleton"
+import { HistorySkeleton } from "./skeletons"
 import ExerciseIcon from "./ExerciseIcon"
 import { auth } from "../utils/firebaseConfig"
 import { fuzzyScore } from "../utils/fuzzy"
@@ -171,7 +173,7 @@ export default function ExerciseHistory({ switcher }) {
               <h1 className="text-xl font-semibold">History</h1>
               {switcher}
             </div>
-            {!loading && <span className="text-sm text-gray-500 dark:text-gray-400">{filtered.length} {filtered.length === 1 ? "exercise" : "exercises"}</span>}
+            {loading ? <div className="flex h-5 items-center"><Skeleton className="h-3 w-16" /></div> : <span className="text-sm text-gray-500 dark:text-gray-400">{filtered.length} {filtered.length === 1 ? "exercise" : "exercises"}</span>}
           </div>
           <DayChip value={day} onChange={(v) => { setDay(v); setVisible(PAGE_SIZE) }} />
         </div>
@@ -187,7 +189,7 @@ export default function ExerciseHistory({ switcher }) {
         {error && <div className="rounded bg-red-50 p-3 text-sm text-red-700 dark:bg-red-900/30 dark:text-red-300">{error}</div>}
 
         {loading ? (
-          <p className="text-gray-500 dark:text-gray-400">Loading your exercise history…</p>
+          <HistorySkeleton />
         ) : filtered.length === 0 ? (
           <p className="text-gray-500 dark:text-gray-400">
             {entries.length === 0 ? "No exercise logged yet. Add some from the Workout page." : day && !query.trim() ? "Nothing logged on this day." : "No exercises match your search."}

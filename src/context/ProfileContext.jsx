@@ -6,6 +6,7 @@ const IntakeContext = createContext();
 
 export function IntakeProvider({ children }) {
   const [recommendedIntake, setRecommendedIntake] = useState(null);
+  const [intakeLoaded, setIntakeLoaded] = useState(false); // false until the saved goal has been looked up
 
   // Load from Firestore or localStorage
   useEffect(() => {
@@ -25,7 +26,7 @@ export function IntakeProvider({ children }) {
         setRecommendedIntake(JSON.parse(saved));
       }
     }
-    loadIntake();
+    loadIntake().catch(() => {}).finally(() => setIntakeLoaded(true));
   }, []);
 
   // Save whenever recommendedIntake changes
@@ -46,7 +47,7 @@ export function IntakeProvider({ children }) {
   }, [recommendedIntake]);
 
   return (
-    <IntakeContext.Provider value={{ recommendedIntake, setRecommendedIntake }}>
+    <IntakeContext.Provider value={{ recommendedIntake, setRecommendedIntake, intakeLoaded }}>
       {children}
     </IntakeContext.Provider>
   );
