@@ -3,12 +3,13 @@ import { useAuthState } from "react-firebase-hooks/auth";
 import { useDarkModeContext } from "../context/DarkModeContext";
 import { Switch } from "../components/ui/switch";
 import Layout from '../components/Layout'
+import { Skeleton } from "../components/ui/skeleton";
 import { auth } from "../utils/firebaseConfig";
 import { getReminderSettings, setEmailReminders, sendTestReminder, loginWithGoogle } from "../utils/firebaseLogin";
 
 export default function Settings() {
   const { isDark, toggle } = useDarkModeContext();
-  const [user] = useAuthState(auth);
+  const [user, authLoading] = useAuthState(auth);
   const [emailReminders, setEmailRemindersState] = useState(null);
   const [error, setError] = useState("");
   const [testState, setTestState] = useState({ sending: false, message: "", dryRun: null });
@@ -64,7 +65,9 @@ export default function Settings() {
                             10:00 if you didn't log yesterday, 20:00 if you're well under your goal (India time).
                         </div>
                     </div>
-                    {user ? (
+                    {authLoading ? (
+                        <Skeleton className="h-6 w-11 shrink-0 rounded-full" />
+                    ) : user ? (
                         <Switch
                             checked={Boolean(emailReminders)}
                             disabled={emailReminders === null}

@@ -2,6 +2,7 @@ import { Link } from "react-router-dom";
 import { RotateCcw, ChevronLeft, Droplet } from "lucide-react";
 import Layout from "../components/Layout";
 import { Card, TargetSlider, SaveBar, GoalWeightCard, ActivityCard } from "../components/GoalParts";
+import { NutritionSkeleton } from "../components/skeletons";
 import { useGoals } from "../hooks/useGoals";
 import { macroSplit, targetNotes } from "../utils/goals";
 import { WATER_MIN, WATER_MAX, WATER_STEP, GLASS_ML, fmtWater } from "../utils/waterMath";
@@ -23,6 +24,8 @@ export default function ProfileNutrition() {
           <Link to="/profile" className="mb-1 flex items-center gap-1 text-sm font-medium text-blue-600 dark:text-blue-400"><ChevronLeft size={16} /> Your goals</Link>
           <h1 className="text-2xl font-bold">Nutrition targets</h1>
         </div>
+
+        {!loaded && <NutritionSkeleton />}
 
         {!complete && loaded && (
           <p className="rounded-2xl bg-blue-50 p-4 text-sm text-blue-900 dark:bg-blue-900/30 dark:text-blue-100">

@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Droplet, Minus, Plus } from "lucide-react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "./ui/dialog";
+import { WaterCardSkeleton } from "./skeletons";
 import { useWater } from "../hooks/useWater";
 import { GLASS_ML, WATER_UNITS, WATER_AMOUNTS, fmtWater, waterPct, glassFills, mlOf, stepAmount, fmtAmount } from "../utils/waterMath";
 
@@ -62,10 +63,12 @@ function AddWaterSheet({ open, onOpenChange, onAdd }) {
  * icon to open the amount picker (¼ glass, 1½ glasses, a bottle …). `date` is the day shown on the page.
  */
 export default function WaterCard({ date }) {
-  const { ml, goal, add } = useWater(date);
+  const { ml, goal, add, loaded } = useWater(date);
   const [open, setOpen] = useState(false);
   const pct = waterPct(ml, goal);
   const done = ml >= goal;
+
+  if (!loaded) return <WaterCardSkeleton />;
 
   return (
     <section className="rounded-3xl bg-gray-50 p-4 dark:bg-gray-800/70" aria-label="Water">
