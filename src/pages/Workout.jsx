@@ -11,6 +11,8 @@ import { WorkoutWeekChart, ExerciseProgress } from "../components/WorkoutInsight
 import AddExerciseDialog from "../components/AddExerciseDialog"
 import { Link } from "react-router-dom"
 import GuestBanner from "../components/GuestBanner"
+import { Skeleton } from "../components/ui/skeleton"
+import { SummarySkeleton, ExerciseListSkeleton, WeekChartSkeleton, LiftsSkeleton } from "../components/skeletons"
 import { auth } from "../utils/firebaseConfig"
 import { getTodayDate } from "../utils/nutritionTracker"
 import { useExerciseDay } from "../utils/useExerciseDay"
@@ -30,7 +32,7 @@ export default function Workout() {
   const [prefill, setPrefill] = useState(null)
   const [group, setGroup] = useState(null)
   const [part, setPart] = useState("all") // the body part the chart and lifts below show
-  const { profile, exercises, dayExercises, weightKg, added } = useExerciseDay({ date })
+  const { loaded, profile, exercises, dayExercises, weightKg, added } = useExerciseDay({ date })
 
   // The plan from the profile (as you edited it, or the suggestion): today's workout comes from it.
   const { plan, weekLabel, deload } = useMemo(() => currentPlan(profile, exercises), [profile, exercises])
@@ -151,9 +153,10 @@ export default function Workout() {
         <div className="flex items-start justify-between gap-3">
           <div className="min-w-0">
             <div className="flex flex-wrap items-center gap-2">
-              <h1 className="text-2xl font-bold">{planName ?? session.title}</h1>
+              <h1 className="text-2xl font-bold">{loaded ? (planName ?? session.title) : <Skeleton className="my-1 h-6 w-40" />}</h1>
               {isToday && days > 0 && <span className="rounded-full bg-emerald-100 px-2 py-0.5 text-[11px] font-semibold text-emerald-800 dark:bg-emerald-500/15 dark:text-emerald-300">{days}d streak</span>}
             </div>
+            {!loaded && <div className="mt-0.5 flex h-11 items-start gap-3"><Skeleton className="h-4 w-20" /><Skeleton className="h-7 w-44 rounded-full" /></div>}
             {planName && (
               <p className="mt-0.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs">
                 {(isFuture ? ahead.weekLabel : weekLabel) && <span className={`mr-2 font-semibold ${(isFuture ? ahead.deload : deload) ? "text-emerald-700 dark:text-emerald-300" : "text-gray-500 dark:text-gray-400"}`}>{isFuture ? ahead.weekLabel : weekLabel}</span>}
@@ -178,19 +181,21 @@ export default function Workout() {
           <DateChip value={date} onChange={setDate} ahead={28} />
         </div>
 
-        <WorkoutSummary summary={summary} />
+        {loaded ? <WorkoutSummary summary={summary} /> : <SummarySkeleton rows={2} label="Loading today's workout" />}
 
-        {todaySession && todaySession.exercises.length > 0 && (
+        {!loaded && <ExerciseListSkeleton label="Loading today's exercises" />}
+
+        {loaded && todaySession && todaySession.exercises.length > 0 && (
           <TodayPlan key={isFuture ? date : todayIndex} session={todaySession} cards={cards} preview={isFuture}
             onOpen={isFuture ? (ex) => howTo.open({ ...ex, hasVideo: undefined }) : openPlanned} onHowTo={howTo.open} />
         )}
-        {isFuture && !todaySession && <p className="rounded-2xl bg-gray-50 p-4 text-sm text-gray-500 dark:bg-gray-800/70 dark:text-gray-400">No workout planned for this day.</p>}
+        {loaded && isFuture && !todaySession && <p className="rounded-2xl bg-gray-50 p-4 text-sm text-gray-500 dark:bg-gray-800/70 dark:text-gray-400">No workout planned for this day.</p>}
 
-        {!isFuture && <ExerciseFeed cards={cards} onAddSet={addSet} onAddPart={(part) => openSheet(part)} onHowTo={howTo.open} has={howTo.has} />}
+        {loaded && !isFuture && <ExerciseFeed cards={cards} onAddSet={addSet} onAddPart={(part) => openSheet(part)} onHowTo={howTo.open} has={howTo.has} />}
 
-        <WorkoutWeekChart entries={exercises} selectedDate={date} onSelectDate={setDate} part={part} onPart={setPart} />
+        {loaded ? <WorkoutWeekChart entries={exercises} selectedDate={date} onSelectDate={setDate} part={part} onPart={setPart} /> : <WeekChartSkeleton chart={110} chips={4} sub />}
 
-        <ExerciseProgress entries={exercises} part={part} />
+        {loaded ? <ExerciseProgress entries={exercises} part={part} /> : <LiftsSkeleton />}
 
       </div>
 
