@@ -71,6 +71,43 @@ export function WaterCardSkeleton() {
   )
 }
 
+/** The Meditation card (Home and Track). */
+export function MeditationCardSkeleton() {
+  return (
+    <SkeletonRegion as="section" label="Loading meditation" className="rounded-3xl bg-gray-50 p-4 dark:bg-gray-800/70">
+      <div className="flex items-center gap-3">
+        <Skeleton className="h-10 w-10 shrink-0 rounded-2xl" />
+        <div className="min-w-0 flex-1">
+          <div className="flex h-5 items-center justify-between"><Skeleton className="h-3 w-20" /><Skeleton className="h-3 w-20" /></div>
+          <div className="mt-1.5"><Skeleton className="h-2 w-full rounded-full" /></div>
+        </div>
+        <Skeleton className="h-10 w-10 shrink-0 rounded-full" />
+      </div>
+      <div className="mt-3 flex items-center justify-between gap-2">
+        <div className="flex gap-1">{Array.from({ length: 7 }, (_, i) => <Skeleton key={i} className="h-6 w-6 rounded-full" />)}</div>
+        <Skeleton className="h-10 w-28 shrink-0 rounded-full" />
+      </div>
+      <div className="mt-1 flex h-4 items-center"><Skeleton className="h-2.5 w-24" /></div>
+    </SkeletonRegion>
+  )
+}
+
+/** The Meditate page: the timer card and the week card. */
+export function MeditatePageSkeleton() {
+  return (
+    <div className="space-y-4">
+      <SkeletonRegion as="section" label="Loading meditation" className="rounded-3xl bg-gray-50 p-4 dark:bg-gray-800/70">
+        <div className="flex h-5 items-center justify-between"><Skeleton className="h-3 w-24" /><Skeleton className="h-3 w-20" /></div>
+        <div className="mt-2"><Skeleton className="h-2 w-full rounded-full" /></div>
+        <div className="mt-4 flex justify-center"><Skeleton className="h-12 w-40" /></div>
+        <div className="mt-4 flex justify-center gap-2">{[0, 1, 2, 3].map((i) => <Skeleton key={i} className="h-9 w-14 rounded-full" />)}</div>
+        <Skeleton className="mt-4 h-12 w-full rounded-2xl" />
+      </SkeletonRegion>
+      <CardSkeleton label="Loading the week"><Skeleton className="h-8 w-full" /></CardSkeleton>
+    </div>
+  )
+}
+
 /** One row of a ListCard: icon + two lines, optionally an Add pill. */
 const ItemRow = ({ pill = false }) => (
   <div className="flex items-center gap-3 rounded-2xl bg-white/60 p-1.5 dark:bg-gray-900/40">
