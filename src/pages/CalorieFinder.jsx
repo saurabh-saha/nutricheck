@@ -23,6 +23,7 @@ import { PARTS, plannedVolume } from '../utils/gymPlan'
 import WeightNudge from '../components/WeightNudge'
 import MealIdeas from '../components/MealIdeas'
 import WaterCard from '../components/WaterCard'
+import MeditationCard from '../components/MeditationCard'
 import { DayCardSkeleton, MuscleProgressSkeleton } from '../components/skeletons'
 import { loadProfile } from '../utils/profile'
 import { auth } from "../utils/firebaseConfig";
@@ -215,6 +216,8 @@ export default function CalorieFinder() {
       ) : <DayCardSkeleton />}
 
       <WaterCard date={selectedDate} />
+
+      <MeditationCard />
 
       {!exerciseLoaded && <MuscleProgressSkeleton />}
 

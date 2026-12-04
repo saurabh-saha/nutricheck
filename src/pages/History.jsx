@@ -14,6 +14,7 @@ import DayChip from "../components/DayChip";
 import SelectPill from "../components/SelectPill";
 import ExerciseHistory from "../components/ExerciseHistory";
 import WaterHistory from "../components/WaterHistory";
+import MeditationHistory from "../components/MeditationHistory";
 import { Skeleton } from "../components/ui/skeleton";
 import { HistorySkeleton } from "../components/skeletons";
 
@@ -347,15 +348,16 @@ function FoodHistory({ switcher }) {
   );
 }
 
-// Food, exercise or water: one History page, a dropdown to switch (?type=exercise or ?type=water opens that log).
+// Food, exercise, water or meditation: one History page, a dropdown to switch (?type=exercise or ?type=water opens that log).
 export default function History() {
   const [params, setParams] = useSearchParams();
   const raw = params.get("type");
-  const type = raw === "exercise" || raw === "water" ? raw : "food";
+  const type = raw === "exercise" || raw === "water" || raw === "meditation" ? raw : "food";
   const switcher = (
-    <SelectPill value={type} ariaLabel="What to show" options={[{ value: "food", label: "Food" }, { value: "exercise", label: "Exercise" }, { value: "water", label: "Water" }]}
+    <SelectPill value={type} ariaLabel="What to show" options={[{ value: "food", label: "Food" }, { value: "exercise", label: "Exercise" }, { value: "water", label: "Water" }, { value: "meditation", label: "Meditation" }]}
       onChange={(v) => setParams(v === "food" ? {} : { type: v }, { replace: true })} />
   );
   if (type === "water") return <WaterHistory switcher={switcher} />;
+  if (type === "meditation") return <MeditationHistory switcher={switcher} />;
   return type === "exercise" ? <ExerciseHistory switcher={switcher} /> : <FoodHistory switcher={switcher} />;
 }
