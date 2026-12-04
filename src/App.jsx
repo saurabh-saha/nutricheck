@@ -10,6 +10,7 @@ import Settings from "./pages/Settings"
 import CalorieFinder from "./pages/CalorieFinder";
 import History from "./pages/History";
 import Workout from "./pages/Workout";
+import Meditate from "./pages/Meditate";
 import WelcomeModal from "./components/WelcomeModal";
 import { Toaster } from "./components/ui/toaster";
 import { useState, useEffect } from "react";
@@ -36,6 +37,7 @@ export default function App() {
           <Route path="/track" element={<NutritionTracker />} />
           <Route path="/history" element={<History />} />
           <Route path="/workout" element={<Workout />} />
+          <Route path="/meditate" element={<Meditate />} />
           <Route path="/profile" element={<Profile />} />
           <Route path="/profile/nutrition" element={<ProfileNutrition />} />
           <Route path="/planner" element={<GymPlanner />} />
