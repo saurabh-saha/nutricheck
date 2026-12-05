@@ -116,3 +116,40 @@ export function cleanPortionData(item) {
   const defaultUnit = UNIT_KEYS.includes(item?.defaultUnit) ? item.defaultUnit : undefined;
   return per100g ? { per100g, unitGrams, ...(defaultUnit ? { defaultUnit } : {}) } : {};
 }
+
+// ---- Weight in grams ------------------------------------------------------
+
+export const MAX_GRAMS = 5000;
+
+// What this amount weighs in grams, or null when we can't tell (no grams for
+// the unit, or a volume in ml). Exact for "g", an estimate for bowl/piece/etc.
+export function weightGrams(item, quantity, unit) {
+  if (unit === "ml") return null;
+  const per = gramsPerUnit(item, unit);
+  const q = Number(quantity);
+  return per && q > 0 ? Math.round(q * per) : null;
+}
+
+// The same weight expressed in another unit (quarter steps for bowl/piece/...),
+// so switching unit never changes how much you're eating. null if unknown.
+export function convertAmount(item, quantity, fromUnit, toUnit) {
+  if (fromUnit === toUnit) return { quantity, unit: toUnit };
+  const grams = weightGrams(item, quantity, fromUnit);
+  if (grams == null) return null;
+  if (toUnit === "g") return { quantity: grams, unit: "g" };
+  const per = gramsPerUnit(item, toUnit);
+  if (!per || toUnit === "ml") return null;
+  return { quantity: Math.max(0.25, Math.round((grams / per) * 4) / 4), unit: toUnit };
+}
+
+// A typed weight as an amount in grams (whole grams, 1 to MAX_GRAMS), or null.
+export function amountFromGrams(text) {
+  const g = Math.round(Number(String(text).replace(/[^\d.]/g, "")));
+  return g >= 1 ? { quantity: Math.min(g, MAX_GRAMS), unit: "g" } : null;
+}
+
+// The count unit ("bowl", "piece"...) an item can go back to from grams.
+export function countUnitFor(item, preferred) {
+  const ok = (u) => u && u !== "g" && u !== "ml" && gramsPerUnit(item, u);
+  return [preferred, item?.baseUnit, item?.defaultUnit, ...UNIT_KEYS].find(ok) || null;
+}

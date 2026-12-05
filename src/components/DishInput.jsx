@@ -2,7 +2,7 @@ import { useState, useRef, useEffect } from "react"
 import { Sunrise, Sun, Cookie, Moon, Check, RotateCcw, Plus, ChevronUp } from "lucide-react"
 import { getDishSuggestionsFromGemini, getMealBreakdownFromGemini } from '../utils/gemini.jsx'
 import { MEALS, defaultMealForNow } from "../utils/nutritionTracker"
-import { UNITS, unitInfo, cleanDishLabel, isMeasure, parseFoodQuery, inferUnit, nutritionFor } from "../utils/units"
+import { UNITS, unitInfo, cleanDishLabel, isMeasure, parseFoodQuery, inferUnit, nutritionFor, weightGrams } from "../utils/units"
 import { favoriteKey } from "../utils/favorites"
 import { DEFAULT_EXAMPLE } from "../utils/landingSearch"
 import { fuzzyFilter } from "../utils/fuzzy"
@@ -333,6 +333,7 @@ export default function DishInput({ onSelect, onSelectMany = null, onClose, sele
     };
 
     const portion = unitWord(quantity, unit);
+    const pickedGrams = picked ? weightGrams(picked.item, quantity, unit) : null;
     const showDetails = !compact || Boolean(dish.trim()) || photos.length > 0 || Boolean(picked) || isLoading;
     const showBreakdown = Boolean(breakdown) && dish.trim() === breakdownFor;
     const breakdownKcal = showBreakdown ? breakdownTotal(breakdown).calories ?? 0 : 0;
@@ -390,7 +391,7 @@ export default function DishInput({ onSelect, onSelectMany = null, onClose, sele
                     className="flex w-full items-center justify-between px-4 py-3 text-left">
                     <span className="text-sm text-gray-600 dark:text-gray-300">Amount</span>
                     <span className="flex items-center gap-2">
-                      <b className="text-base text-gray-900 dark:text-white">{portion}</b>
+                      <b className="text-base text-gray-900 dark:text-white">{portion}{pickedGrams != null && unit !== "g" ? ` · ~${pickedGrams} g` : ""}</b>
                       {amountOpen
                         ? <ChevronUp size={18} className="text-gray-400" />
                         : <span className="text-sm font-medium text-blue-600 dark:text-blue-400">Change</span>}
@@ -398,7 +399,8 @@ export default function DishInput({ onSelect, onSelectMany = null, onClose, sele
                   </button>
                   {amountOpen && (
                     <div className="px-3 pb-3">
-                      <PortionPicker quantity={quantity} setQuantity={changeQuantity} unit={unit} setUnit={changeUnit} />
+                      <PortionPicker quantity={quantity} setQuantity={changeQuantity} unit={unit} setUnit={changeUnit}
+                        item={picked?.item ?? null} setAmount={(a) => { setAmountTouched(true); setQuantity(a.quantity); setUnit(a.unit); }} />
                     </div>
                   )}
                 </div>}
