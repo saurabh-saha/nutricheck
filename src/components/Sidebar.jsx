@@ -5,7 +5,8 @@ import { auth } from "../utils/firebaseConfig";
 import { amIAdmin } from "../utils/videos";
 import { ChevronLeft, ChevronRight, Menu, LayoutDashboard, BarChart3, History, Dumbbell, CalendarRange, Video, Target, Flower2 } from "lucide-react";
 
-export default function Sidebar({ isOpen, onClose, collapsed, toggleCollapse }) {
+// Desktop only: phones use the bottom tab bar and its More sheet.
+export default function Sidebar({ collapsed, toggleCollapse }) {
   const location = useLocation();
   // Admins (checked by the server) also see the videos page.
   const [admin, setAdmin] = useState(false);
@@ -24,8 +25,7 @@ export default function Sidebar({ isOpen, onClose, collapsed, toggleCollapse }) 
 
   return (
     <div
-      className={`fixed top-0 left-0 h-full bg-white dark:bg-gray-900 border-r border-gray-200 dark:border-gray-700 transition-all duration-300
-        ${isOpen ? "translate-x-0" : "-translate-x-full"} md:translate-x-0
+      className={`fixed top-0 left-0 hidden h-full bg-white dark:bg-gray-900 border-r border-gray-200 dark:border-gray-700 transition-all duration-300 md:block
         ${collapsed ? "w-16" : "w-64"} z-50`}
     >
       {/* Collapse / Expand Button */}
@@ -37,13 +37,7 @@ export default function Sidebar({ isOpen, onClose, collapsed, toggleCollapse }) 
         )}
         <button
           className="p-1 rounded hover:bg-gray-100 dark:hover:bg-gray-800"
-          onClick={() => {
-            if (window.innerWidth < 768) {
-              onClose();
-            } else {
-              toggleCollapse();
-            }
-          }}
+          onClick={toggleCollapse}
         >
           {collapsed ? <ChevronRight size={20} /> : <ChevronLeft size={20} />}
         </button>
@@ -60,7 +54,6 @@ export default function Sidebar({ isOpen, onClose, collapsed, toggleCollapse }) 
                 ? "bg-gray-200 dark:bg-gray-700"
                 : "hover:bg-gray-100 dark:hover:bg-gray-800"
             } text-gray-700 dark:text-gray-300`}
-            onClick={onClose}
             title={collapsed ? item.label : undefined}
           >
             {item.icon}

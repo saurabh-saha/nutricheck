@@ -1,9 +1,8 @@
 import { Link } from "react-router-dom";
 import ProfileMenu from "../components/ProfileMenu";
-import { Menu } from "lucide-react";
 import Logo from "./Logo";
 
-export default function Header({ onMenuClick }) {
+export default function Header() {
   return (
     // Stays at the top while the page scrolls (above the content, below the sidebar and dialogs).
     <header className="sticky top-0 z-40 border-b border-gray-200 bg-white/90 backdrop-blur dark:border-gray-700 dark:bg-gray-800/90">
@@ -14,16 +13,6 @@ export default function Header({ onMenuClick }) {
 
           {/* Left: Mobile Menu Button + Logo */}
           <div className="flex min-w-0 items-center gap-2">
-            {/* Mobile hamburger */}
-            <button
-              type="button"
-              aria-label="Open menu"
-              className="grid h-11 w-11 shrink-0 place-items-center rounded-2xl bg-blue-50 text-blue-700 ring-1 ring-blue-100 transition active:scale-95 active:bg-blue-100 md:hidden dark:bg-blue-900/30 dark:text-blue-200 dark:ring-blue-800/60 dark:active:bg-blue-900/50"
-              onClick={onMenuClick}
-            >
-              <Menu size={22} strokeWidth={2.4} aria-hidden />
-            </button>
-
             {/* Logo + name + tagline: one link to Home */}
             <Link to="/" aria-label="NutriCheck home" className="flex min-w-0 items-center gap-2.5 rounded-xl hover:opacity-80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500">
               <Logo size={36} className="md:h-10 md:w-10" />

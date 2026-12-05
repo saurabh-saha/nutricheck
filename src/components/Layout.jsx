@@ -1,38 +1,23 @@
-import { useState, useEffect } from 'react';
+import { useState } from 'react';
 import Header from '../components/Header';
 import Sidebar from './Sidebar';
 import BottomNav from './BottomNav';
+import MoreSheet from './MoreSheet';
 
 export default function Layout({ children }) {
-  const [menuOpen, setMenuOpen] = useState(false);
+  const [moreOpen, setMoreOpen] = useState(false);
   const [collapsed, setCollapsed] = useState(true);
-
-  // Esc closes the phone menu.
-  useEffect(() => {
-    if (!menuOpen) return;
-    const onKey = (e) => { if (e.key === 'Escape') setMenuOpen(false); };
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, [menuOpen]);
 
   return (
     <div className="min-h-dvh bg-white text-gray-800 dark:bg-gray-900 dark:text-white transition-colors duration-300 font-sans flex">
-      {/* Phone: tapping anywhere outside the open menu (the tab bar included) closes it */}
-      {menuOpen && <div className="fixed inset-0 z-[45] bg-black/40 md:hidden" onClick={() => setMenuOpen(false)} aria-hidden="true" />}
-
       {/* Sidebar */}
-      <Sidebar
-        isOpen={menuOpen}
-        onClose={() => setMenuOpen(false)}
-        collapsed={collapsed}
-        toggleCollapse={() => setCollapsed(prev => !prev)}
-      />
+      <Sidebar collapsed={collapsed} toggleCollapse={() => setCollapsed(prev => !prev)} />
 
       {/* Main Content Area */}
       <div className="flex-1 flex flex-col min-h-0 min-w-0">
         
         {/* Header */}
-        <Header onMenuClick={() => setMenuOpen(!menuOpen)} />
+        <Header />
 
         {/* Page Content */}
         <main className="flex-1 px-4 py-6 max-w-2xl mx-auto w-full transition-all duration-300 space-y-6">
@@ -48,7 +33,8 @@ export default function Layout({ children }) {
           </p>
         </footer>
 
-        <BottomNav onMore={() => setMenuOpen(true)} />
+        <BottomNav onMore={() => setMoreOpen(true)} />
+        <MoreSheet open={moreOpen} onOpenChange={setMoreOpen} />
 
       </div>
     </div>
