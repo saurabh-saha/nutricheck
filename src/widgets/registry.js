@@ -6,6 +6,7 @@ import MeditationWidget from "./MeditationWidget";
 import PlannerWidget from "./PlannerWidget";
 import TargetsWidget from "./TargetsWidget";
 import HistoryWidget from "./HistoryWidget";
+import WeekWidget from "./WeekWidget";
 import { orderWidgets } from "../utils/homeSummary";
 
 /**
@@ -25,6 +26,7 @@ export const HOME_WIDGETS = orderWidgets([
   { id: "workout", title: "Workout", icon: Dumbbell, route: "/workout", Widget: WorkoutWidget, order: 40 },
   { id: "meditation", title: "Meditation", icon: Flower2, route: "/meditate", Widget: MeditationWidget, wide: true, order: 30 },
   { id: "planner", title: "Gym planner", icon: CalendarRange, route: "/planner", Widget: PlannerWidget, order: 50 },
+  { id: "week", title: "This week", icon: Dumbbell, route: "/workout", Widget: WeekWidget, wide: true, order: 55 },
   { id: "targets", title: "Targets", icon: Target, route: "/profile/nutrition", Widget: TargetsWidget, order: 60 },
   { id: "history", title: "History", icon: History, route: "/history", Widget: HistoryWidget, order: 70 },
 ]);

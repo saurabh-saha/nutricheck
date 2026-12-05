@@ -6,6 +6,7 @@ import ExerciseIcon from "./ExerciseIcon"
 import SetsEditor from "./SetsEditor"
 import { toast } from "../hooks/use-toast"
 import { fuzzyFilter } from "../utils/fuzzy"
+import { groupLogs, setsSummary } from "../utils/workoutStats"
 import { logExercise } from "../utils/exerciseTracker"
 import { getTodayDate } from "../utils/nutritionTracker"
 import { matchExerciseWithAI } from "../utils/gemini"
@@ -145,6 +146,8 @@ export default function AddExerciseDialog({ open, onOpenChange, date = null, wei
   useEffect(() => { if (query.trim().length < 3) { askedFor.current = ""; setAi(null) } }, [query])
 
   const exercise = picked ? exerciseById(picked) : null
+  // Sets of this exercise already logged for the day shown, so a tap on "3/3" shows them.
+  const doneToday = useMemo(() => (exercise ? groupLogs(entries.filter((e) => e.date === selectedDate && e.exerciseId === exercise.id)).find((c) => c.kind === "reps" && c.sets.length) ?? null : null), [entries, exercise, selectedDate])
   const kcal = exercise ? caloriesBurned(exercise, amount, weightKg) : 0
   const sets = exercise?.kind === "reps" ? setsOf(amount) : []
   const liftVolume = Math.round(sets.reduce((t, x) => t + x.reps * x.kg, 0))
@@ -307,7 +310,12 @@ export default function AddExerciseDialog({ open, onOpenChange, date = null, wei
               </div>
             </div>
 
-            {exercise.kind === "reps" && lastTime && (
+            {exercise.kind === "reps" && doneToday && (
+              <p className="rounded-xl bg-emerald-50 px-3 py-2 text-xs text-emerald-900 dark:bg-emerald-900/30 dark:text-emerald-100">
+                Done {selectedDate === getTodayDate() ? "today" : "that day"}: {doneToday.sets.length} {doneToday.sets.length === 1 ? "set" : "sets"} · {setsSummary(doneToday.sets)}
+              </p>
+            )}
+            {exercise.kind === "reps" && lastTime && lastTime.date !== selectedDate && (
               <p className="rounded-xl bg-blue-50 px-3 py-2 text-xs text-blue-900 dark:bg-blue-900/30 dark:text-blue-100">
                 Last time ({parseDate(lastTime.date).toLocaleDateString(undefined, { day: "numeric", month: "short" })}): {describeAmount(exercise, lastTime.amount)}. Filled in below: beat it.
               </p>

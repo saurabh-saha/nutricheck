@@ -38,3 +38,19 @@ export function daySummary(session, cards) {
     total, rows,
   };
 }
+
+/** The day's cards that count toward the planned exercises (same movement or a variant): shown on the plan rows, so not again below. */
+export function plannedCardKeys(session, cards) {
+  const keys = new Set();
+  (session?.exercises ?? []).forEach((ex) => {
+    const group = variantGroup(ex.id) || [ex.id];
+    cards.forEach((c) => { if (c.kind === "reps" && group.includes(c.exerciseId)) keys.add(c.key); });
+  });
+  return keys;
+}
+
+/** The sets logged today toward a planned exercise, in order: [{ reps, kg }]. */
+export const loggedSetsFor = (ex, cards) => {
+  const group = variantGroup(ex.id) || [ex.id];
+  return cards.filter((c) => c.kind === "reps" && group.includes(c.exerciseId)).flatMap((c) => c.sets);
+};

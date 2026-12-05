@@ -28,7 +28,7 @@ export function lastDaysLogged(dates, today = new Date(), n = 7) {
 /** Planner line for the week: how many workouts, and which one is today's (null on a rest day or with no plan). */
 export function plannerToday(plan, shift = null, today = new Date()) {
   const sessions = plan?.sessions ?? [];
-  if (!sessions.length) return { perWeek: 0, today: null, next: null };
+  if (!sessions.length) return { perWeek: 0, today: null, next: null, index: null };
   const schedule = scheduleFor(sessions.length, shift, today);
   const weekday = DAY_NAMES[today.getDay()];
   const idx = schedule[weekday];
@@ -39,7 +39,7 @@ export function plannerToday(plan, shift = null, today = new Date()) {
     const day = DAY_NAMES[(today.getDay() + step) % 7];
     if (schedule[day] !== undefined) next = { day, name: sessions[schedule[day]]?.name ?? `Day ${schedule[day] + 1}` };
   }
-  return { perWeek: sessions.length, today: todayName, next: todayName ? null : next };
+  return { perWeek: sessions.length, today: todayName, next: todayName ? null : next, index: idx ?? null };
 }
 
 /** Sessions' weekday labels, used for the "Mon · Tue · Thu · Fri" strip. */

@@ -7,16 +7,16 @@ import DateChip from "../components/DateChip"
 import { WorkoutSummary, ExerciseFeed } from "../components/WorkoutToday"
 import TodayPlan from "../components/TodayPlan"
 import { useHowTo } from "../hooks/useHowTo"
-import { WorkoutWeekChart, ExerciseProgress } from "../components/WorkoutInsights"
+import { WorkoutWeekChart } from "../components/WorkoutInsights"
 import AddExerciseDialog from "../components/AddExerciseDialog"
 import { Link } from "react-router-dom"
 import GuestBanner from "../components/GuestBanner"
 import { Skeleton } from "../components/ui/skeleton"
-import { SummarySkeleton, ExerciseListSkeleton, WeekChartSkeleton, LiftsSkeleton } from "../components/skeletons"
+import { SummarySkeleton, ExerciseListSkeleton, WeekChartSkeleton } from "../components/skeletons"
 import { auth } from "../utils/firebaseConfig"
 import { getTodayDate } from "../utils/nutritionTracker"
 import { useExerciseDay } from "../utils/useExerciseDay"
-import { remainingSets, daySummary } from "../utils/planDisplay"
+import { remainingSets, daySummary, plannedCardKeys } from "../utils/planDisplay"
 import { currentPlan, plannerAnswers } from "../utils/currentPlan"
 import { adaptToday } from "../utils/adaptToday"
 import { loadProfile, saveProfile } from "../utils/profile"
@@ -85,6 +85,8 @@ export default function Workout() {
   // The day's sets against today's planned workout (just what was logged when there is no plan, or on another day).
   const summary = useMemo(() => daySummary(todaySession, cards), [todaySession, cards])
   const session = useMemo(() => sessionName(cards), [cards])
+  // Exercises from today's plan show their sets on the plan rows; the list below is only for the rest.
+  const otherCards = useMemo(() => { const shown = plannedCardKeys(shownSession, cards); return cards.filter((c) => !shown.has(c.key)) }, [shownSession, cards])
   const days = useMemo(() => dayStreak(exercises), [exercises])
 
   const openSheet = (category = null, p = null) => {
@@ -191,11 +193,9 @@ export default function Workout() {
         )}
         {loaded && isFuture && !todaySession && <p className="rounded-2xl bg-gray-50 p-4 text-sm text-gray-500 dark:bg-gray-800/70 dark:text-gray-400">No workout planned for this day.</p>}
 
-        {loaded && !isFuture && <ExerciseFeed cards={cards} onAddSet={addSet} onAddPart={(part) => openSheet(part)} onHowTo={howTo.open} has={howTo.has} />}
+        {loaded && !isFuture && (otherCards.length > 0 || cards.length === 0) && <ExerciseFeed cards={otherCards} onAddSet={addSet} onAddPart={(part) => openSheet(part)} onHowTo={howTo.open} has={howTo.has} />}
 
         {loaded ? <WorkoutWeekChart entries={exercises} selectedDate={date} onSelectDate={setDate} part={part} onPart={setPart} /> : <WeekChartSkeleton chart={110} chips={4} sub />}
-
-        {loaded ? <ExerciseProgress entries={exercises} part={part} /> : <LiftsSkeleton />}
 
       </div>
 
