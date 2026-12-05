@@ -85,10 +85,6 @@ export default function WaterCard({ date }) {
             <div className={`h-full rounded-full transition-all ${done ? "bg-emerald-500" : "bg-sky-500"}`} style={{ width: `${pct}%` }} />
           </div>
         </div>
-        <button type="button" onClick={() => setOpen(true)} aria-label="Add water"
-          className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-sky-600 text-white active:scale-95">
-          <Plus size={20} aria-hidden />
-        </button>
       </div>
 
       {/* Tap the glasses to add an amount */}

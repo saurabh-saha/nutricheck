@@ -22,7 +22,7 @@ import { orderWidgets } from "../utils/homeSummary";
  */
 export const HOME_WIDGETS = orderWidgets([
   { id: "food", title: "Food today", icon: Utensils, route: "/track", Widget: FoodWidget, wide: true, order: 10 },
-  { id: "water", title: "Water", icon: Droplet, route: "/track", Widget: WaterWidget, wide: true, order: 20 },
+  { id: "water", title: "Water", icon: Droplet, route: "/", Widget: WaterWidget, wide: true, order: 20 },
   { id: "workout", title: "Workout", icon: Dumbbell, route: "/workout", Widget: WorkoutWidget, order: 40 },
   { id: "meditation", title: "Meditation", icon: Flower2, route: "/meditate", Widget: MeditationWidget, wide: true, order: 30 },
   { id: "planner", title: "Gym planner", icon: CalendarRange, route: "/planner", Widget: PlannerWidget, order: 50 },
