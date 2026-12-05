@@ -1,7 +1,7 @@
 import { createElement, useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { onAuthStateChanged } from "firebase/auth";
-import { CalendarRange, Target, History, UserRound, Settings, Video, ChevronRight } from "lucide-react";
+import { CalendarRange, Target, History, Video, ChevronRight } from "lucide-react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "./ui/dialog";
 import { auth } from "../utils/firebaseConfig";
 import { amIAdmin } from "../utils/videos";
@@ -10,11 +10,9 @@ const ITEMS = [
   { to: "/planner", label: "Gym planner", icon: CalendarRange },
   { to: "/profile/nutrition", label: "Nutrition targets", icon: Target },
   { to: "/history", label: "History", icon: History },
-  { to: "/profile", label: "Profile", icon: UserRound },
-  { to: "/settings", label: "Settings", icon: Settings },
 ];
 
-/** Phone "More": a bottom sheet with the pages that are not in the tab bar. Tap outside, X or Esc closes it. */
+/** Phone "More": a bottom sheet with the pages that are not in the tab bar. Profile and Settings live only in the avatar menu at the top. Tap outside, X or Esc closes it. */
 export default function MoreSheet({ open, onOpenChange }) {
   const [admin, setAdmin] = useState(false);
   useEffect(() => onAuthStateChanged(auth, () => { amIAdmin().then(setAdmin).catch(() => {}); }), []);
