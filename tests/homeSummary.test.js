@@ -1,0 +1,48 @@
+import { describe, it, expect } from "vitest";
+import { foodToday, lastDaysLogged, plannerToday, plannerDays, orderWidgets } from "../src/utils/homeSummary.js";
+
+describe("foodToday", () => {
+  it("counts calories left and the percent of the goal", () => {
+    expect(foodToday({ calories: 600.4 }, { calories: 2000 })).toMatchObject({ eaten: 600, goal: 2000, left: 1400, over: 0, pct: 30, empty: false });
+  });
+  it("reports over the goal and caps the bar at 100", () => {
+    expect(foodToday({ calories: 2500 }, { calories: 2000 })).toMatchObject({ left: 0, over: 500, pct: 100 });
+  });
+  it("is empty with nothing logged and survives missing data", () => {
+    expect(foodToday({ calories: 0 }, { calories: 2000 }).empty).toBe(true);
+    expect(foodToday(null, null)).toMatchObject({ eaten: 0, goal: 0, pct: 0, empty: true });
+  });
+});
+
+describe("lastDaysLogged", () => {
+  it("lists n days ending today with the logged ones marked", () => {
+    const days = lastDaysLogged(["2026-12-06", "2026-12-04"], new Date(2026, 11, 6), 7);
+    expect(days).toHaveLength(7);
+    expect(days[0].date).toBe("2026-11-30");
+    expect(days[6]).toEqual({ date: "2026-12-06", logged: true });
+    expect(days.filter((d) => d.logged).map((d) => d.date)).toEqual(["2026-12-04", "2026-12-06"]);
+  });
+});
+
+describe("plannerToday", () => {
+  const plan = { sessions: [{ name: "Push" }, { name: "Pull" }, { name: "Legs" }, { name: "Upper" }] }; // Mon Tue Thu Fri
+  it("names today's workout on a training day", () => {
+    expect(plannerToday(plan, null, new Date(2026, 11, 7))).toEqual({ perWeek: 4, today: "Push", next: null }); // Mon
+  });
+  it("points at the next one on a rest day", () => {
+    expect(plannerToday(plan, null, new Date(2026, 11, 9))).toEqual({ perWeek: 4, today: null, next: { day: "Thu", name: "Legs" } }); // Wed
+  });
+  it("handles no plan", () => {
+    expect(plannerToday(null)).toEqual({ perWeek: 0, today: null, next: null });
+  });
+  it("lists the weekdays", () => {
+    expect(plannerDays(plan, null, new Date(2026, 11, 7))).toEqual(["Mon", "Tue", "Thu", "Fri"]);
+  });
+});
+
+describe("orderWidgets", () => {
+  it("sorts by order and keeps registry order for ties", () => {
+    const list = [{ id: "a", order: 20 }, { id: "b" }, { id: "c", order: 10 }, { id: "d", order: 20 }];
+    expect(orderWidgets(list).map((w) => w.id)).toEqual(["c", "a", "d", "b"]);
+  });
+});

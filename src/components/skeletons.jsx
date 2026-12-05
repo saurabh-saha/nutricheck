@@ -322,3 +322,14 @@ export function PlannerSkeleton() {
     </>
   )
 }
+
+/** The body of a Home widget (HomeWidget in components/HomeWidget.jsx): a big line, a bar, a small line. Same heights as the real bodies. */
+export function WidgetBodySkeleton() {
+  return (
+    <div className="mt-3">
+      <div className="flex h-7 items-center"><Skeleton className="h-5 w-32" /></div>
+      <Skeleton className="mt-1.5 h-2 w-full rounded-full" />
+      <div className="mt-1.5 flex h-4 items-center"><Skeleton className="h-2.5 w-40 max-w-full" /></div>
+    </div>
+  )
+}

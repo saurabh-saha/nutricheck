@@ -17,6 +17,8 @@ import MeditationCard from '../components/MeditationCard'
 import { SummarySkeleton, MealsSkeleton, WeekChartSkeleton } from '../components/skeletons'
 import Onboarding, { ONBOARDING_DONE_KEY } from "../components/Onboarding"
 import { useIntake } from "../context/ProfileContext"
+import { landingSearchFrom } from '../utils/landingSearch'
+import { track } from '../utils/track'
 import { loadProfileFromFirestore } from "../utils/firebaseLogin"
 
 // First visit with no profile anywhere -> show onboarding.
@@ -82,6 +84,9 @@ export default function NutritionTracker() {
   const [addOpen, setAddOpen] = useState(false)
   const [addMeal, setAddMeal] = useState(defaultMealForNow)
   const [prefill, setPrefill] = useState(null)
+  // A campaign link (/?q=paneer%20tikka&qty=2 lands here) opens the add sheet with that food searched.
+  const landing = useMemo(() => landingSearchFrom(window.location.search), [])
+  const [landingUsed, setLandingUsed] = useState(false)
   const { recommendedIntake, intakeLoaded } = useIntake()
   const intake = recommendedIntake || getDefaultIntake()
 
@@ -99,6 +104,12 @@ export default function NutritionTracker() {
     });
     return () => unsubscribe();
   }, []);
+
+  useEffect(() => {
+    if (!landing) return
+    track('landing_search', { search_term: landing.dish, quantity: landing.quantity, unit: landing.unit })
+    setAddOpen(true)
+  }, [landing])
 
   const dayEntries = useMemo(() => history.filter((e) => e.date === selectedDate), [history, selectedDate])
   const summary = useMemo(() => computeSummary(dayEntries), [dayEntries])
@@ -149,12 +160,13 @@ export default function NutritionTracker() {
 
       <AddFoodDialog
         open={addOpen}
-        onOpenChange={(o) => { setAddOpen(o); if (!o) setPrefill(null) }}
+        onOpenChange={(o) => { setAddOpen(o); if (!o) { setPrefill(null); setLandingUsed(true) } }}
         showTrigger={false}
         date={selectedDate}
         meal={addMeal}
         onMealChange={setAddMeal}
         prefill={prefill}
+        initial={landing && !landingUsed ? landing : null}
         history={history}
         setHistory={setHistory}
       />
