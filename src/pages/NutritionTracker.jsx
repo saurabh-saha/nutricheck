@@ -13,7 +13,6 @@ import MissesCard from '../components/MissesCard'
 import MealsCard from '../components/MealsCard'
 import WeekChart from '../components/WeekChart'
 import WaterCard from '../components/WaterCard'
-import MeditationCard from '../components/MeditationCard'
 import { SummarySkeleton, MealsSkeleton, WeekChartSkeleton } from '../components/skeletons'
 import Onboarding, { ONBOARDING_DONE_KEY } from "../components/Onboarding"
 import { useIntake } from "../context/ProfileContext"
@@ -142,8 +141,6 @@ export default function NutritionTracker() {
         {loaded && intakeLoaded ? <DaySummary summary={summary} intake={intake} /> : <SummarySkeleton />}
 
         <WaterCard date={selectedDate} />
-
-        <MeditationCard />
 
         <MissesCard history={history} loaded={loaded} intake={intake} onAddFix={addFix} />
 
