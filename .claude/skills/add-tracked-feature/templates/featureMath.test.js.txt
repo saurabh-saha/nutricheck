@@ -1,0 +1,32 @@
+// Copy to tests/<feature>Math.test.js and point the import at src/utils/<feature>Math.js.
+import { describe, it, expect } from "vitest";
+import { goalOf, fmt, pct, normalizeDay, addLog, removeLog, editLog, DEFAULT_GOAL } from "../src/utils/featureMath.js";
+
+describe("<feature> maths", () => {
+  it("uses the goal the person set, else the default, within limits", () => {
+    expect(goalOf({ featureGoal: 20 })).toBe(20);
+    expect(goalOf(null)).toBe(DEFAULT_GOAL);
+    expect(goalOf({ featureGoal: 9999 })).toBeLessThanOrEqual(120);
+  });
+  it("formats and caps the percent", () => {
+    expect(fmt(0)).toBe("0 min");
+    expect(fmt(65)).toBe("1 h 5 min");
+    expect(pct(5, 10)).toBe(50);
+    expect(pct(30, 10)).toBe(100);
+    expect(pct(5, 0)).toBe(0);
+  });
+  it("normalises old and bad shapes", () => {
+    expect(normalizeDay(undefined)).toEqual({ total: 0, logs: [] });
+    expect(normalizeDay(15).logs).toEqual([{ id: "before", amount: 15, at: null }]);
+    expect(normalizeDay({ logs: [null, { amount: 0 }, { amount: 5 }] }).total).toBe(5);
+  });
+  it("adds, edits and removes logs, keeping total in step", () => {
+    let day = addLog(undefined, 10, 1000, "a");
+    day = addLog(day, 5, 2000, "b");
+    expect(day.total).toBe(15);
+    expect(editLog(day, "a", 20).total).toBe(25);
+    expect(editLog(day, "a", 0).logs.map((l) => l.id)).toEqual(["b"]);
+    expect(removeLog(day, "b").total).toBe(10);
+    expect(addLog(day, 0).total).toBe(15);
+  });
+});
