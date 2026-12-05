@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import Header from '../components/Header';
 import Sidebar from './Sidebar';
 import BottomNav from './BottomNav';
@@ -7,8 +7,19 @@ export default function Layout({ children }) {
   const [menuOpen, setMenuOpen] = useState(false);
   const [collapsed, setCollapsed] = useState(true);
 
+  // Esc closes the phone menu.
+  useEffect(() => {
+    if (!menuOpen) return;
+    const onKey = (e) => { if (e.key === 'Escape') setMenuOpen(false); };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [menuOpen]);
+
   return (
     <div className="min-h-dvh bg-white text-gray-800 dark:bg-gray-900 dark:text-white transition-colors duration-300 font-sans flex">
+      {/* Phone: tapping anywhere outside the open menu (the tab bar included) closes it */}
+      {menuOpen && <div className="fixed inset-0 z-[45] bg-black/40 md:hidden" onClick={() => setMenuOpen(false)} aria-hidden="true" />}
+
       {/* Sidebar */}
       <Sidebar
         isOpen={menuOpen}
