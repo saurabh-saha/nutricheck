@@ -1,5 +1,5 @@
 import { Link } from "react-router-dom";
-import { Check } from "lucide-react";
+import { Check, X } from "lucide-react";
 import { MEALS } from "../utils/nutritionTracker";
 
 // Nutrition for the chosen dish, protein first (plus an "Added" note after logging it).
@@ -16,7 +16,7 @@ const num = (v) => {
 
 const mealLabel = (key) => MEALS.find((m) => m.key === key)?.label.toLowerCase() ?? "today";
 
-export default function NutritionResult({ result, added = null }) {
+export default function NutritionResult({ result, added = null, onDismiss = null }) {
   if (!result) return null
   const protein = num(result.protein);
   const calories = num(result.calories);
@@ -24,7 +24,13 @@ export default function NutritionResult({ result, added = null }) {
   const proteinShare = calories > 0 ? Math.round((protein * 4 * 100) / calories) : 0;
 
   return (
-    <div className="mt-4 rounded-2xl bg-gray-100 p-4 text-gray-900 shadow-sm dark:bg-gray-800 dark:text-white">
+    <div className="relative mt-4 rounded-2xl bg-gray-100 p-4 text-gray-900 shadow-sm dark:bg-gray-800 dark:text-white">
+      {onDismiss && (
+        <button type="button" onClick={onDismiss} aria-label="Dismiss"
+          className="absolute -right-2 -top-2 grid h-7 w-7 place-items-center rounded-full bg-white text-gray-500 shadow ring-1 ring-gray-200 active:scale-95 dark:bg-gray-700 dark:text-gray-200 dark:ring-gray-600">
+          <X size={14} />
+        </button>
+      )}
       <div className="flex items-end justify-between gap-4">
         <div>
           <div className="text-xs font-medium uppercase tracking-wide text-emerald-700 dark:text-emerald-400">Protein</div>
