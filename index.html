@@ -3,20 +3,42 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>🥗 NutriCheck</title>
-    <meta name="description" content="Check the nutrition in your food, fast." />
-    <meta property="og:title" content="🥗 NutriCheck" />
-    <meta property="og:description" content="Check the nutrition in your food, fast." />
+    <title>NutriCheck – Free Calorie &amp; Nutrition Tracker with Workout Planner</title>
+    <meta name="description" content="NutriCheck is a free food tracker: type any meal to see its calories, protein, carbs and fat, log your day, and plan your gym workouts. Works on your phone, no sign-up needed." />
+    <link rel="canonical" href="https://nutrichecks.netlify.app/" />
+    <meta name="robots" content="index, follow, max-image-preview:large" />
+    <meta name="theme-color" content="#317EFB" />
+    <link rel="icon" type="image/png" href="/pwa-icon-192.png" />
+    <link rel="apple-touch-icon" href="/pwa-icon-192.png" />
+    <meta property="og:site_name" content="NutriCheck" />
+    <meta property="og:title" content="NutriCheck – Free Calorie &amp; Nutrition Tracker" />
+    <meta property="og:description" content="Type any meal to see its calories and nutrients, log your day and plan your workouts. Free, works on your phone." />
     <meta property="og:image" content="https://nutrichecks.netlify.app/pwa-icon-512.png" />
     <meta property="og:type" content="website" />
-    <meta property="og:url" content="https://nutrichecks.netlify.app" />
+    <meta property="og:url" content="https://nutrichecks.netlify.app/" />
     <meta name="twitter:card" content="summary" />
-    <meta name="twitter:title" content="🥗 NutriCheck" />
-    <meta name="twitter:description" content="Check the nutrition in your food, fast." />
+    <meta name="twitter:title" content="NutriCheck – Free Calorie &amp; Nutrition Tracker" />
+    <meta name="twitter:description" content="Type any meal to see its calories and nutrients, log your day and plan your workouts. Free, works on your phone." />
     <meta name="twitter:image" content="https://nutrichecks.netlify.app/pwa-icon-512.png" />
+    <script type="application/ld+json">
+      {"@context":"https://schema.org","@type":"WebApplication","name":"NutriCheck","url":"https://nutrichecks.netlify.app/","description":"Free calorie and nutrition tracker with a gym workout planner.","applicationCategory":"HealthApplication","operatingSystem":"Any (web, installable on phones)","offers":{"@type":"Offer","price":"0","priceCurrency":"USD"}}
+    </script>
   </head>
   <body>
-    <div id="root"></div>
+    <div id="root">
+      <!-- Shown to search engines and before the app loads; the app replaces it as soon as it starts. -->
+      <main style="font-family:system-ui,sans-serif;max-width:40rem;margin:0 auto;padding:2rem 1rem;line-height:1.5">
+        <h1>NutriCheck – free calorie and nutrition tracker</h1>
+        <p>Type any meal, like "2 eggs and toast", and instantly see its calories, protein, carbs, fat and fibre. Log what you eat through the day and see how you are doing against your goals.</p>
+        <ul>
+          <li>Food tracker with daily calorie and nutrient totals</li>
+          <li>Gym workout planner with exercise videos and weekly progress</li>
+          <li>Water and meditation tracking</li>
+          <li>Install it on your phone like an app – works without sign-up</li>
+        </ul>
+        <noscript><p>Please turn on JavaScript to use NutriCheck.</p></noscript>
+      </main>
+    </div>
     <script type="module" src="/src/main.jsx"></script>
   </body>
 </html>
