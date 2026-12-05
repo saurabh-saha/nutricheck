@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import Header from '../components/Header';
 import Sidebar from './Sidebar';
+import BottomNav from './BottomNav';
 
 export default function Layout({ children }) {
   const [menuOpen, setMenuOpen] = useState(false);
@@ -28,13 +29,15 @@ export default function Layout({ children }) {
         </main>
 
         {/* Footer */}
-        <footer className="pt-4 pb-4 border-t border-gray-200 dark:border-gray-700 text-sm text-center text-gray-600 dark:text-gray-400">
+        <footer className="pt-4 pb-[calc(5rem+env(safe-area-inset-bottom))] md:pb-4 border-t border-gray-200 dark:border-gray-700 text-sm text-center text-gray-600 dark:text-gray-400">
           <p>© {new Date().getFullYear()} NutriCheck. Built with 💙</p>
           <p className="mt-1 px-4 text-xs max-w-2xl mx-auto">
             Nutrition values are AI-generated estimates for general information only and are not medical advice.
             Talk to a doctor or registered dietitian before making health decisions.
           </p>
         </footer>
+
+        <BottomNav onMore={() => setMenuOpen(true)} />
 
       </div>
     </div>
