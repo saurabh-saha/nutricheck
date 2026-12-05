@@ -92,6 +92,9 @@ export default function CalorieFinder() {
   const scrollToResult = () =>
     setTimeout(() => resultRef.current?.scrollIntoView({ behavior: 'smooth', block: 'nearest' }), 50)
 
+  // Starting a new search puts away the "Added" card from the last food.
+  const dismissAdded = () => { if (added) { setResult(null); setAdded(null) } }
+
   // Picking a dish (or changing its amount) shows its breakdown.
   const handlePreview = (p) => {
     if (!p) return
@@ -183,6 +186,7 @@ export default function CalorieFinder() {
         quickAdd={{ favorites, recent, onToggleFavorite: handleToggleFavorite }}
         initial={landing}
         onPreview={handlePreview}
+        onInteract={dismissAdded}
         onSelect={handleAddFromHome}
         onSelectMany={handleAddMany}
         onClose={() => {}}
@@ -193,7 +197,7 @@ export default function CalorieFinder() {
       />
 
       <div ref={resultRef}>
-        <NutritionResult result={result} added={added} />
+        <NutritionResult result={result} added={added} onDismiss={() => { setResult(null); setAdded(null) }} />
       </div>
 
       {selectedDate === getTodayDate() && (

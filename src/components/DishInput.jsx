@@ -60,7 +60,7 @@ const portionData = (item) => ({
  * - compact (home page): amount, meal and the action bar appear only once
  *   there's something to look up or add.
  */
-export default function DishInput({ onSelect, onSelectMany = null, onClose, selectedDate, tracking = false, quickAdd = null, initial = null, onPreview = null, compact = false, meal: mealProp, onMealChange, inputRef: inputRefProp, prefill = null }) {
+export default function DishInput({ onSelect, onSelectMany = null, onClose, selectedDate, tracking = false, quickAdd = null, initial = null, onPreview = null, onInteract = null, compact = false, meal: mealProp, onMealChange, inputRef: inputRefProp, prefill = null }) {
     // `initial` (home page): { dish, quantity, unit, photoUrl, results, note, autoSearch }
     const [dish, setDish] = useState(initial?.dish ?? "");
     const [quantity, setQuantity] = useState(initial?.quantity ?? 1);
@@ -125,6 +125,7 @@ export default function DishInput({ onSelect, onSelectMany = null, onClose, sele
     // Typing sets the amount until the user changes it themselves:
     // "2 eggs" -> 2 pieces, "200g paneer" -> 200 g, "tea" -> cup.
     const changeDish = (text) => {
+        onInteract?.();
         setDish(text);
         if (breakdown && text.trim() !== breakdownFor) setBreakdown(null);
         if (amountTouched) return;
@@ -376,6 +377,7 @@ export default function DishInput({ onSelect, onSelectMany = null, onClose, sele
                     inputRef={textInputRef}
                     value={dish}
                     onChange={changeDish}
+                    onFocusInput={onInteract}
                     photos={photos}
                     onPhotos={setPhotos}
                     onSubmit={handleSearch}

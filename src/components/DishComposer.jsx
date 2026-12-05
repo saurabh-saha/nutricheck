@@ -40,7 +40,7 @@ function Thumb({ file, onRemove, label }) {
  */
 export default function DishComposer({
   value, onChange, photos, onPhotos, inputRef, onSubmit,
-  suggestions = [], onPickSuggestion, onToggleFavorite, placeholder = "What did you eat?",
+  suggestions = [], onPickSuggestion, onToggleFavorite, onFocusInput, placeholder = "What did you eat?",
 }) {
   const fileRef = useRef(null);
   const [open, setOpen] = useState(false);
@@ -92,7 +92,7 @@ export default function DishComposer({
             ref={inputRef}
             value={value}
             onChange={(e) => { onChange(e.target.value); setOpen(true); }}
-            onFocus={() => setOpen(true)}
+            onFocus={() => { setOpen(true); onFocusInput?.(); }}
             onBlur={() => setOpen(false)}
             onKeyDown={onKeyDown}
             placeholder={photos.length ? "Add a name (optional)" : placeholder}
