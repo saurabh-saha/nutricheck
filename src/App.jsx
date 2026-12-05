@@ -18,7 +18,7 @@ import { registerWelcomeHandler } from "./utils/firebaseLogin";
 import { trackPageView } from "./utils/track";
 
 export default function App() {
-  const [welcome, setWelcome] = useState({ show: false, name: "" });
+  const [welcome, setWelcome] = useState({ show: false, name: "", isNew: false });
 
   // Register the handler once so loginWithGoogle can trigger the modal
   useEffect(() => {
@@ -50,8 +50,9 @@ export default function App() {
         {/* Celebration Popup */}
         <WelcomeModal
           name={welcome.name}
+          isNew={welcome.isNew}
           show={welcome.show}
-          onClose={() => setWelcome({ show: false, name: "" })}
+          onClose={() => setWelcome({ show: false, name: "", isNew: false })}
         />
       </IntakeProvider>
     </DarkModeProvider>

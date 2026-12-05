@@ -29,7 +29,8 @@ export async function loginWithGoogle() {
     if (setWelcomeState) {
       setWelcomeState({
         show: true,
-        name: result.user.displayName || result.user.email  
+        name: result.user.displayName || result.user.email,
+        isNew,
       });
     }
   } catch (error) {
