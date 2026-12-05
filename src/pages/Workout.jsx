@@ -201,7 +201,7 @@ export default function Workout() {
 
       {/* One clear way to log exercise, clear of the phone's bottom edge (same place as Add food on Track) */}
       {!isFuture && <button type="button" onClick={() => openSheet()}
-        className="fixed bottom-[calc(1.5rem+env(safe-area-inset-bottom))] right-4 z-30 flex items-center gap-2 rounded-full bg-blue-600 py-3.5 pl-4 pr-5 text-base font-semibold text-white shadow-xl shadow-blue-600/30 active:scale-95 sm:right-8">
+        className="fixed bottom-[calc(4.5rem+env(safe-area-inset-bottom))] md:bottom-6 right-4 z-30 flex items-center gap-2 rounded-full bg-blue-600 py-3.5 pl-4 pr-5 text-base font-semibold text-white shadow-xl shadow-blue-600/30 active:scale-95 sm:right-8">
         <Plus size={20} /> Add exercise
       </button>}
 

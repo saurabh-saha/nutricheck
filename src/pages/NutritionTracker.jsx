@@ -13,10 +13,11 @@ import MissesCard from '../components/MissesCard'
 import MealsCard from '../components/MealsCard'
 import WeekChart from '../components/WeekChart'
 import WaterCard from '../components/WaterCard'
-import MeditationCard from '../components/MeditationCard'
 import { SummarySkeleton, MealsSkeleton, WeekChartSkeleton } from '../components/skeletons'
 import Onboarding, { ONBOARDING_DONE_KEY } from "../components/Onboarding"
 import { useIntake } from "../context/ProfileContext"
+import { landingSearchFrom } from '../utils/landingSearch'
+import { track } from '../utils/track'
 import { loadProfileFromFirestore } from "../utils/firebaseLogin"
 
 // First visit with no profile anywhere -> show onboarding.
@@ -82,6 +83,9 @@ export default function NutritionTracker() {
   const [addOpen, setAddOpen] = useState(false)
   const [addMeal, setAddMeal] = useState(defaultMealForNow)
   const [prefill, setPrefill] = useState(null)
+  // A campaign link (/?q=paneer%20tikka&qty=2 lands here) opens the add sheet with that food searched.
+  const landing = useMemo(() => landingSearchFrom(window.location.search), [])
+  const [landingUsed, setLandingUsed] = useState(false)
   const { recommendedIntake, intakeLoaded } = useIntake()
   const intake = recommendedIntake || getDefaultIntake()
 
@@ -99,6 +103,12 @@ export default function NutritionTracker() {
     });
     return () => unsubscribe();
   }, []);
+
+  useEffect(() => {
+    if (!landing) return
+    track('landing_search', { search_term: landing.dish, quantity: landing.quantity, unit: landing.unit })
+    setAddOpen(true)
+  }, [landing])
 
   const dayEntries = useMemo(() => history.filter((e) => e.date === selectedDate), [history, selectedDate])
   const summary = useMemo(() => computeSummary(dayEntries), [dayEntries])
@@ -132,8 +142,6 @@ export default function NutritionTracker() {
 
         <WaterCard date={selectedDate} />
 
-        <MeditationCard />
-
         <MissesCard history={history} loaded={loaded} intake={intake} onAddFix={addFix} />
 
         {loaded ? <MealsCard entries={dayEntries} onAdd={(meal) => openAdd(meal)} /> : <MealsSkeleton />}
@@ -143,18 +151,19 @@ export default function NutritionTracker() {
 
       {/* One clear way to log food, clear of the phone's bottom edge */}
       <button type="button" onClick={() => openAdd()}
-        className="fixed bottom-[calc(1.5rem+env(safe-area-inset-bottom))] right-4 z-30 flex items-center gap-2 rounded-full bg-blue-600 py-3.5 pl-4 pr-5 text-base font-semibold text-white shadow-xl shadow-blue-600/30 active:scale-95 sm:right-8">
+        className="fixed bottom-[calc(4.5rem+env(safe-area-inset-bottom))] md:bottom-6 right-4 z-30 flex items-center gap-2 rounded-full bg-blue-600 py-3.5 pl-4 pr-5 text-base font-semibold text-white shadow-xl shadow-blue-600/30 active:scale-95 sm:right-8">
         <Plus size={20} /> Add food
       </button>
 
       <AddFoodDialog
         open={addOpen}
-        onOpenChange={(o) => { setAddOpen(o); if (!o) setPrefill(null) }}
+        onOpenChange={(o) => { setAddOpen(o); if (!o) { setPrefill(null); setLandingUsed(true) } }}
         showTrigger={false}
         date={selectedDate}
         meal={addMeal}
         onMealChange={setAddMeal}
         prefill={prefill}
+        initial={landing && !landingUsed ? landing : null}
         history={history}
         setHistory={setHistory}
       />

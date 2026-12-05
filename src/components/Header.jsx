@@ -1,39 +1,37 @@
-import { Link } from "react-router-dom";
+import { Link, useLocation, useNavigate } from "react-router-dom";
 import ProfileMenu from "../components/ProfileMenu";
-import { Menu } from "lucide-react";
-import { auth } from "../utils/firebaseConfig";
-import { useAuthState } from "react-firebase-hooks/auth";
+import { ChevronLeft } from "lucide-react";
+import Logo from "./Logo";
 
-export default function Header({ onMenuClick }) {
-  const [user] = useAuthState(auth); // ✅ same hook as ProfileMenu
-
+export default function Header() {
+  const { pathname, key } = useLocation();
+  const navigate = useNavigate();
+  // Back goes to the page you came from; opened directly (no earlier page in the app), it goes Home.
+  const goBack = () => (key !== "default" ? navigate(-1) : navigate("/"));
   return (
     // Stays at the top while the page scrolls (above the content, below the sidebar and dialogs).
     <header className="sticky top-0 z-40 border-b border-gray-200 bg-white/90 backdrop-blur dark:border-gray-700 dark:bg-gray-800/90">
-      <div className="mx-auto flex max-w-2xl flex-col gap-4 px-4 py-3 md:py-6">
+      <div className="mx-auto flex max-w-2xl flex-col gap-4 px-4 py-2 md:py-4">
         
         {/* Top Row: Menu + Logo + Profile */}
-        <div className="flex justify-between items-center">
+        <div className="flex items-center justify-between gap-2">
 
           {/* Left: Mobile Menu Button + Logo */}
-          <div className="flex items-center gap-2">
-            {/* Mobile hamburger */}
-            <button
-              type="button"
-              aria-label="Open menu"
-              className="grid h-11 w-11 shrink-0 place-items-center rounded-2xl bg-blue-50 text-blue-700 ring-1 ring-blue-100 transition active:scale-95 active:bg-blue-100 md:hidden dark:bg-blue-900/30 dark:text-blue-200 dark:ring-blue-800/60 dark:active:bg-blue-900/50"
-              onClick={onMenuClick}
-            >
-              <Menu size={22} strokeWidth={2.4} aria-hidden />
-            </button>
+          <div className="flex min-w-0 items-center gap-2">
+            {pathname !== "/" && (
+              <button type="button" onClick={goBack} aria-label="Back"
+                className="grid h-11 w-11 shrink-0 place-items-center rounded-2xl bg-gray-100 text-gray-700 transition active:scale-95 dark:bg-gray-700/60 dark:text-gray-100">
+                <ChevronLeft size={24} strokeWidth={2.4} aria-hidden />
+              </button>
+            )}
 
-            {/* Logo + Title clickable */}
-            <Link
-              to={user ? "/track" : "/"}
-              className="flex items-center gap-2 hover:opacity-80"
-            >
-              <span className="text-2xl md:text-3xl">🥗</span>
-              <h1 className="text-2xl font-bold md:text-3xl">NutriCheck</h1>
+            {/* Logo + name + tagline: one link to Home */}
+            <Link to="/" aria-label="NutriCheck home" className="flex min-w-0 items-center gap-2.5 rounded-xl hover:opacity-80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500">
+              <Logo size={36} className="md:h-10 md:w-10" />
+              <span className="min-w-0 leading-tight">
+                <span className="block text-xl font-bold md:text-2xl">NutriCheck</span>
+                <span className="block truncate text-[11px] text-gray-500 md:text-xs dark:text-gray-400">Food, workouts &amp; habits in one place</span>
+              </span>
             </Link>
           </div>
 

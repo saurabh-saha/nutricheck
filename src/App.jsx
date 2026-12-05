@@ -7,7 +7,7 @@ import ProfileNutrition from "./pages/ProfileNutrition";
 import GymPlanner from "./pages/GymPlanner";
 import AdminVideos from "./pages/AdminVideos";
 import Settings from "./pages/Settings"
-import CalorieFinder from "./pages/CalorieFinder";
+import Home from "./pages/Home";
 import History from "./pages/History";
 import Workout from "./pages/Workout";
 import Meditate from "./pages/Meditate";
@@ -18,7 +18,7 @@ import { registerWelcomeHandler } from "./utils/firebaseLogin";
 import { trackPageView } from "./utils/track";
 
 export default function App() {
-  const [welcome, setWelcome] = useState({ show: false, name: "" });
+  const [welcome, setWelcome] = useState({ show: false, name: "", isNew: false });
 
   // Register the handler once so loginWithGoogle can trigger the modal
   useEffect(() => {
@@ -33,7 +33,7 @@ export default function App() {
     <DarkModeProvider>
       <IntakeProvider>
         <Routes>
-          <Route path="/" element={<CalorieFinder />} />
+          <Route path="/" element={<Home />} />
           <Route path="/track" element={<NutritionTracker />} />
           <Route path="/history" element={<History />} />
           <Route path="/workout" element={<Workout />} />
@@ -50,8 +50,9 @@ export default function App() {
         {/* Celebration Popup */}
         <WelcomeModal
           name={welcome.name}
+          isNew={welcome.isNew}
           show={welcome.show}
-          onClose={() => setWelcome({ show: false, name: "" })}
+          onClose={() => setWelcome({ show: false, name: "", isNew: false })}
         />
       </IntakeProvider>
     </DarkModeProvider>
