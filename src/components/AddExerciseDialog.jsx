@@ -169,6 +169,9 @@ export default function AddExerciseDialog({ open, onOpenChange, date = null, wei
       })
       setPicked(null)
       setQuery("")
+      // Opened from one exercise's sets (Workout, a body part): logging it is the whole job, so close.
+      // Opened with "Add exercise": stay open to log the next one (the green "Added" summary keeps count).
+      if (prefill?.exerciseId) onOpenChange(false)
     } catch (err) {
       console.error("Couldn't add exercise:", err)
       toast({ title: "Couldn't add that", description: "Please try again.", variant: "destructive" })
