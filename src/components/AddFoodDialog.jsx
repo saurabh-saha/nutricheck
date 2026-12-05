@@ -15,7 +15,7 @@ import { handleAddEntry, getRecentDishes, getTodayDate } from "../utils/nutritio
 import { getFavorites, addFavorite, removeFavorite } from "../utils/favorites"
 import { cleanDishLabel } from "../utils/units"
 
-export default function AddFoodDialog({ history = [], setHistory, setTodayData, open, onOpenChange, date = null, meal = null, onMealChange, prefill = null, showTrigger = true }) {
+export default function AddFoodDialog({ history = [], setHistory, setTodayData, open, onOpenChange, date = null, meal = null, onMealChange, prefill = null, initial = null, showTrigger = true }) {
   const [selectedDate, setSelectedDate] = useState(getTodayDate())
   const [favorites, setFavorites] = useState([])
   const closeRef = useRef(null)
@@ -73,6 +73,7 @@ export default function AddFoodDialog({ history = [], setHistory, setTodayData, 
             meal={meal ?? undefined}
             onMealChange={onMealChange}
             prefill={prefill}
+            initial={initial}
             onSelect={(dish, quantity, unit, nutrition, photos, date, meal, thumb, extras) => {
                 handleAddEntry({
                   dish, quantity, unit, photos, thumb, extras, nutrition, meal,
