@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { ChevronDown, ChevronUp, Minus, Plus, X } from "lucide-react";
 import { nutritionFor, isMeasure } from "../utils/units";
+import WeightEdit from "./WeightEdit";
 import { amountLabel, breakdownTotal } from "../utils/multiFood";
 
 const STEP = (unit) => (isMeasure(unit) ? 25 : 0.5);
@@ -46,6 +47,12 @@ export default function MealBreakdown({ rows, onChange }) {
                   <span className="block text-xs text-gray-500 dark:text-gray-400">
                     {n.calories ?? 0} kcal · {n.protein ?? 0} g protein
                   </span>
+                  {!r.removed && (
+                    <span className="mt-1 block">
+                      <WeightEdit item={r.item} quantity={r.quantity} unit={r.unit} name={r.item.name}
+                        onChange={(a) => update(i, a)} />
+                    </span>
+                  )}
                 </span>
                 {!r.removed && (
                   <span className="flex items-center gap-1">

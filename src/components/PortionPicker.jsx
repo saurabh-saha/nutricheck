@@ -1,5 +1,6 @@
 import { Minus, Plus } from "lucide-react";
-import { UNITS, unitInfo, isMeasure } from "../utils/units";
+import WeightEdit from "./WeightEdit";
+import { UNITS, unitInfo, isMeasure, convertAmount } from "../utils/units";
 
 const COUNT_STEPS = [0.25, 0.5, 0.75, 1, 1.5, 2, 2.5, 3, 4, 5, 6, 8, 10, 12, 15, 20];
 const MEASURE_PRESETS = { g: [50, 100, 150, 200, 300], ml: [100, 150, 200, 250, 500] };
@@ -19,9 +20,12 @@ const fmt = (q) => ({ 0.25: "¼", 0.5: "½", 0.75: "¾", 1.5: "1½", 2.5: "2½" 
 const roundBtn = "grid h-9 w-9 shrink-0 place-items-center rounded-full bg-white text-gray-800 shadow-sm active:scale-95 disabled:opacity-40 dark:bg-gray-700 dark:text-gray-100";
 
 // Inline amount editor: a quantity control and unit pills, no extra chrome.
-export default function PortionPicker({ quantity, setQuantity, unit, setUnit }) {
+export default function PortionPicker({ quantity, setQuantity, unit, setUnit, item = null, setAmount = null }) {
   const chooseUnit = (key) => {
     if (key === unit) return;
+    // Keep the weight the same when the food's grams are known.
+    const same = item && setAmount ? convertAmount(item, quantity, unit, key) : null;
+    if (same) return setAmount(same);
     if (isMeasure(key)) setQuantity(MEASURE_PRESETS[key][1]);
     else if (isMeasure(unit)) setQuantity(1);
     setUnit(key);
@@ -65,6 +69,12 @@ export default function PortionPicker({ quantity, setQuantity, unit, setUnit }) 
             disabled={quantity >= COUNT_STEPS[COUNT_STEPS.length - 1]} aria-label="More" className={roundBtn}>
             <Plus size={16} />
           </button>
+        </div>
+      )}
+
+      {item && setAmount && (
+        <div className="flex justify-center">
+          <WeightEdit item={item} quantity={quantity} unit={unit} name={item.name} onChange={setAmount} />
         </div>
       )}
 
