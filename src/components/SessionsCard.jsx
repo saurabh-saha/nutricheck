@@ -1,9 +1,10 @@
 import { useState } from "react";
-import { Flower2, Minus, Plus } from "lucide-react";
+import { Minus, Plus } from "lucide-react";
 import ListCard, { ListRow } from "./ListCard";
 import AddButton from "./AddButton";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "./ui/dialog";
 import { MEDITATION_PRESETS, MEDITATION_MAX, fmtMinutes, fmtTime } from "../utils/meditationMath";
+import MeditationIcon from "./MeditationIcon";
 
 const roundBtn = "grid h-10 w-10 shrink-0 place-items-center rounded-full bg-white text-gray-800 shadow-sm active:scale-95 disabled:opacity-40 dark:bg-gray-700 dark:text-gray-100";
 
@@ -42,7 +43,7 @@ export default function SessionsCard({ minutes, logs, goal, onAdd }) {
     <ListCard aria-label="Meditation">
       <ListRow first>
         <div className="flex items-center gap-2">
-          <Flower2 size={18} className="text-violet-600 dark:text-violet-400" aria-hidden />
+          <MeditationIcon size={18} className="text-violet-600 dark:text-violet-400" aria-hidden />
           <span className="font-semibold">Meditation</span>
           {minutes > 0 && <span className="text-sm text-gray-500 dark:text-gray-400">· {fmtMinutes(minutes)}</span>}
           <AddButton className="ml-auto" ariaLabel="Add meditation" onClick={() => setOpen(true)} />
@@ -51,7 +52,7 @@ export default function SessionsCard({ minutes, logs, goal, onAdd }) {
           <ul className="mt-2 space-y-1.5">
             {[...logs].reverse().map((l) => (
               <li key={l.id} className="flex items-center gap-3 rounded-2xl bg-white/60 p-1.5 dark:bg-gray-900/40">
-                <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-violet-500 text-white"><Flower2 size={18} aria-hidden /></span>
+                <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-violet-500 text-white"><MeditationIcon size={18} aria-hidden /></span>
                 <span className="min-w-0 flex-1">
                   <span className="block truncate text-sm">Meditation</span>
                   <span className="block text-xs text-gray-500 dark:text-gray-400">{fmtTime(l.at)}</span>

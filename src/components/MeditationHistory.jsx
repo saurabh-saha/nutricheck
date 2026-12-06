@@ -1,12 +1,13 @@
 import { useEffect, useMemo, useState } from "react";
 import { onAuthStateChanged } from "firebase/auth";
-import { Pencil, Trash2, Check, X, Flower2 } from "lucide-react";
+import { Pencil, Trash2, Check, X } from "lucide-react";
 import Layout from "./Layout";
 import { Skeleton } from "./ui/skeleton";
 import { HistorySkeleton } from "./skeletons";
 import { auth } from "../utils/firebaseConfig";
 import { getMeditationDays, saveMeditationDay, getMeditationGoal } from "../utils/meditation";
 import { meditationGoalOf, fmtMinutes, meditationPct, editLog, removeLog, fmtTime, goalMet } from "../utils/meditationMath";
+import MeditationIcon from "./MeditationIcon";
 
 const PAGE_SIZE = 30;
 
@@ -52,7 +53,7 @@ function DayCard({ date, day, goal, busy, onChange }) {
   return (
     <section className="overflow-hidden rounded-lg border border-gray-200 dark:border-gray-700">
       <header className="flex items-center gap-3 bg-gray-100 p-3 dark:bg-gray-800">
-        <span className={`grid h-10 w-10 shrink-0 place-items-center rounded-lg text-white ${done ? "bg-emerald-500" : "bg-violet-500"}`} aria-hidden><Flower2 size={18} /></span>
+        <span className={`grid h-10 w-10 shrink-0 place-items-center rounded-lg text-white ${done ? "bg-emerald-500" : "bg-violet-500"}`} aria-hidden><MeditationIcon size={18} /></span>
         <div className="min-w-0 flex-1">
           <div className="flex items-baseline justify-between gap-2">
             <span className="font-medium">{formatDay(date)}</span>

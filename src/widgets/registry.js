@@ -1,4 +1,4 @@
-import { Utensils, Droplet, Dumbbell, Flower2 } from "lucide-react";
+import { Utensils, Droplet, Dumbbell } from "lucide-react";
 import FoodWidget from "./FoodWidget";
 import WaterWidget from "./WaterWidget";
 import WorkoutWidget from "./WorkoutWidget";
@@ -6,6 +6,7 @@ import MeditationWidget from "./MeditationWidget";
 import GoalsWidget from "./GoalsWidget";
 import ReviewWidget from "./ReviewWidget";
 import { orderWidgets } from "../utils/homeSummary";
+import MeditationIcon from "../components/MeditationIcon";
 
 /**
  * Home is a dashboard in three sections; it renders this list and nothing else. Each page owns its summary (`Widget`, in this folder).
@@ -26,7 +27,7 @@ export const HOME_SECTIONS = [
       { id: "food", title: "Nutrition", icon: Utensils, route: "/track", Widget: FoodWidget, wide: true, order: 10 },
       { id: "workout", title: "Body", icon: Dumbbell, route: "/workout", Widget: WorkoutWidget, wide: true, order: 20 },
       { id: "water", title: "Hydration", icon: Droplet, route: "/water", Widget: WaterWidget, wide: true, order: 30 },
-      { id: "meditation", title: "Mind", icon: Flower2, route: "/meditate", Widget: MeditationWidget, wide: true, order: 40 },
+      { id: "meditation", title: "Mind", icon: MeditationIcon, route: "/meditate", Widget: MeditationWidget, wide: true, order: 40 },
     ]),
   },
   { id: "goals", title: "Set your goals", widgets: [{ id: "goals", title: "Your goals", icon: Utensils, route: "/profile/nutrition", Widget: GoalsWidget, wide: true }] },

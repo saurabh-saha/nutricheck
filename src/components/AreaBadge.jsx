@@ -1,12 +1,13 @@
 import { createElement } from "react";
-import { Utensils, Droplet, Dumbbell, Flower2 } from "lucide-react";
+import { Utensils, Droplet, Dumbbell } from "lucide-react";
+import MeditationIcon from "./MeditationIcon";
 
 // The four areas, each with its own icon and colour (the same ones as the Home tiles).
 const AREAS = {
   nutrition: { icon: Utensils, tone: "bg-blue-500" },
   hydration: { icon: Droplet, tone: "bg-sky-500" },
   body: { icon: Dumbbell, tone: "bg-orange-500" },
-  mind: { icon: Flower2, tone: "bg-violet-500" },
+  mind: { icon: MeditationIcon, tone: "bg-violet-500" },
 };
 
 /** The coloured icon tile beside an area page's title. area: "nutrition" | "hydration" | "body" | "mind" */

@@ -1,12 +1,13 @@
 import { NavLink } from "react-router-dom";
-import { LayoutDashboard, Utensils, Droplet, Dumbbell, Flower2 } from "lucide-react";
+import { LayoutDashboard, Utensils, Droplet, Dumbbell } from "lucide-react";
+import MeditationIcon from "./MeditationIcon";
 
 const TABS = [
   { to: "/", label: "Home", icon: LayoutDashboard, end: true },
   { to: "/track", label: "Nutrition", icon: Utensils },
   { to: "/workout", label: "Body", icon: Dumbbell },
   { to: "/water", label: "Hydration", icon: Droplet },
-  { to: "/meditate", label: "Mind", icon: Flower2 },
+  { to: "/meditate", label: "Mind", icon: MeditationIcon },
 ];
 
 const base = "flex min-h-14 flex-1 flex-col items-center justify-center gap-0.5 text-[11px] font-medium transition active:scale-95";
