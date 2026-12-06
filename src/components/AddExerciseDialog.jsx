@@ -6,7 +6,7 @@ import ExerciseIcon from "./ExerciseIcon"
 import SetsEditor from "./SetsEditor"
 import { toast } from "../hooks/use-toast"
 import { fuzzyFilter } from "../utils/fuzzy"
-import { groupLogs, setsSummary } from "../utils/workoutStats"
+import { groupLogs } from "../utils/workoutStats"
 import { logExercise } from "../utils/exerciseTracker"
 import { getTodayDate } from "../utils/nutritionTracker"
 import { matchExerciseWithAI } from "../utils/gemini"
@@ -48,6 +48,26 @@ function Stepper({ label, value, onChange, step = 1, min = 1, max = 99999, suffi
           ))}
         </div>
       )}
+    </div>
+  )
+}
+
+/** The sets already logged for the day, laid out like the editor below (same boxes) with a green tick, so they are easy to see. */
+function DoneSets({ sets, day }) {
+  const box = "rounded-xl bg-emerald-50 px-3 py-2 text-center text-lg font-bold tabular-nums text-emerald-900 dark:bg-emerald-500/15 dark:text-emerald-100"
+  return (
+    <div className="rounded-2xl bg-emerald-50/60 p-3 ring-1 ring-emerald-200 dark:bg-emerald-500/10 dark:ring-emerald-500/30" aria-label={`Done ${day}: ${sets.length} sets`}>
+      <p className="mb-1 flex items-center gap-1.5 px-1 text-xs font-semibold text-emerald-700 dark:text-emerald-300"><Check size={14} aria-hidden /> Done {day} · {sets.length} {sets.length === 1 ? "set" : "sets"}</p>
+      <ul className="space-y-2">
+        {sets.map((x, i) => (
+          <li key={i} className="grid grid-cols-[2rem_1fr_1fr_2rem] items-center gap-2">
+            <span className="text-center text-sm font-semibold text-gray-500">{i + 1}</span>
+            <span className={box}>{x.reps}</span>
+            <span className={box}>{x.kg ? x.kg : <span className="text-sm font-normal">body</span>}</span>
+            <span className="grid h-8 w-8 place-items-center rounded-full bg-emerald-500 text-white"><Check size={16} strokeWidth={3} aria-label="Done" /></span>
+          </li>
+        ))}
+      </ul>
     </div>
   )
 }
@@ -310,11 +330,7 @@ export default function AddExerciseDialog({ open, onOpenChange, date = null, wei
               </div>
             </div>
 
-            {exercise.kind === "reps" && doneToday && (
-              <p className="rounded-xl bg-emerald-50 px-3 py-2 text-xs text-emerald-900 dark:bg-emerald-900/30 dark:text-emerald-100">
-                Done {selectedDate === getTodayDate() ? "today" : "that day"}: {doneToday.sets.length} {doneToday.sets.length === 1 ? "set" : "sets"} · {setsSummary(doneToday.sets)}
-              </p>
-            )}
+            {exercise.kind === "reps" && doneToday && <DoneSets sets={doneToday.sets} day={selectedDate === getTodayDate() ? "today" : "that day"} />}
             {exercise.kind === "reps" && lastTime && lastTime.date !== selectedDate && (
               <p className="rounded-xl bg-blue-50 px-3 py-2 text-xs text-blue-900 dark:bg-blue-900/30 dark:text-blue-100">
                 Last time ({parseDate(lastTime.date).toLocaleDateString(undefined, { day: "numeric", month: "short" })}): {describeAmount(exercise, lastTime.amount)}. Filled in below: beat it.
