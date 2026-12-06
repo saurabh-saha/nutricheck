@@ -4,25 +4,30 @@ import { Plus, CalendarClock, Info, Undo2 } from "lucide-react"
 import Layout from "../components/Layout"
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "../components/ui/dialog"
 import DateChip from "../components/DateChip"
+import AreaMeta from "../components/AreaMeta"
+import AreaBadge from "../components/AreaBadge"
 import { WorkoutSummary, ExerciseFeed } from "../components/WorkoutToday"
 import TodayPlan from "../components/TodayPlan"
 import { useHowTo } from "../hooks/useHowTo"
-import { WorkoutWeekChart, ExerciseProgress } from "../components/WorkoutInsights"
+import { WorkoutWeekChart } from "../components/WorkoutInsights"
 import AddExerciseDialog from "../components/AddExerciseDialog"
 import { Link } from "react-router-dom"
 import GuestBanner from "../components/GuestBanner"
 import { Skeleton } from "../components/ui/skeleton"
-import { SummarySkeleton, ExerciseListSkeleton, WeekChartSkeleton, LiftsSkeleton } from "../components/skeletons"
+import { SummarySkeleton, ExerciseListSkeleton, WeekChartSkeleton } from "../components/skeletons"
 import { auth } from "../utils/firebaseConfig"
 import { getTodayDate } from "../utils/nutritionTracker"
 import { useExerciseDay } from "../utils/useExerciseDay"
-import { remainingSets, daySummary } from "../utils/planDisplay"
+import { remainingSets, daySummary, plannedCardKeys } from "../utils/planDisplay"
 import { currentPlan, plannerAnswers } from "../utils/currentPlan"
 import { adaptToday } from "../utils/adaptToday"
 import { loadProfile, saveProfile } from "../utils/profile"
 import { toast } from "../hooks/use-toast"
 import { scheduleFor, sessionDays, shiftAfterMove, weekdayOf, mondayOf, plannedSchedule, dayOfSession, LONG_DAY } from "../utils/weekSchedule"
-import { workoutDaysInWeek, groupLogs, dayStreak, sessionName } from "../utils/workoutStats"
+import { workoutDaysInWeek, groupLogs, dayStreak, sessionName, partWeek } from "../utils/workoutStats"
+import { PARTS, plannedVolume } from "../utils/gymPlan"
+import MuscleProgress from "../components/MuscleProgress"
+import { MuscleProgressSkeleton } from "../components/skeletons"
 
 // Workout: like Track, for the gym. The day's numbers, the week by muscle, then the exercises done.
 export default function Workout() {
@@ -85,7 +90,12 @@ export default function Workout() {
   // The day's sets against today's planned workout (just what was logged when there is no plan, or on another day).
   const summary = useMemo(() => daySummary(todaySession, cards), [todaySession, cards])
   const session = useMemo(() => sessionName(cards), [cards])
+  // Exercises from today's plan show their sets on the plan rows; the list below is only for the rest.
+  const otherCards = useMemo(() => { const shown = plannedCardKeys(shownSession, cards); return cards.filter((c) => !shown.has(c.key)) }, [shownSession, cards])
   const days = useMemo(() => dayStreak(exercises), [exercises])
+  // The week by body part (sets done of planned), the same list as on Home.
+  const partsWeek = useMemo(() => partWeek(exercises, PARTS), [exercises])
+  const volumes = useMemo(() => (plan ? plannedVolume(plan) : {}), [plan])
 
   const openSheet = (category = null, p = null) => {
     setGroup(category)
@@ -150,15 +160,21 @@ export default function Workout() {
       <div className="space-y-4 pb-28">
         {!authLoading && !user && <GuestBanner />}
 
-        <div className="flex items-start justify-between gap-3">
+        <div>
           <div className="min-w-0">
-            <div className="flex flex-wrap items-center gap-2">
-              <h1 className="text-2xl font-bold">{loaded ? (planName ?? session.title) : <Skeleton className="my-1 h-6 w-40" />}</h1>
-              {isToday && days > 0 && <span className="rounded-full bg-emerald-100 px-2 py-0.5 text-[11px] font-semibold text-emerald-800 dark:bg-emerald-500/15 dark:text-emerald-300">{days}d streak</span>}
+            <div className="flex items-center justify-between gap-3">
+              <div className="flex min-w-0 items-center gap-2">
+                <AreaBadge area="body" />
+                <h1 className="text-2xl font-bold">Body</h1>
+              </div>
+              <DateChip value={date} onChange={setDate} ahead={28} />
             </div>
+            <div className="mt-2"><AreaMeta streak={loaded ? days : null} historyTo="/history?type=exercise" goalTo="/planner" /></div>
+            {loaded && !planName && session.title && <p className="mt-0.5 text-xs font-semibold text-gray-800 dark:text-gray-100">{session.title}</p>}
             {!loaded && <div className="mt-0.5 flex h-11 items-start gap-3"><Skeleton className="h-4 w-20" /><Skeleton className="h-7 w-44 rounded-full" /></div>}
             {planName && (
               <p className="mt-0.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs">
+                <span className="font-semibold text-gray-800 dark:text-gray-100">{planName}</span>
                 {(isFuture ? ahead.weekLabel : weekLabel) && <span className={`mr-2 font-semibold ${(isFuture ? ahead.deload : deload) ? "text-emerald-700 dark:text-emerald-300" : "text-gray-500 dark:text-gray-400"}`}>{isFuture ? ahead.weekLabel : weekLabel}</span>}
                 <Link to="/planner" className="font-medium text-blue-600 dark:text-blue-400">Edit plan</Link>
                 {canMove && (
@@ -177,8 +193,6 @@ export default function Workout() {
             )}
             {isToday && missedNames.length > 0 && <p className="mt-1 text-xs font-medium text-amber-700 dark:text-amber-400">Missed this week: {missedNames.join(", ")}</p>}
           </div>
-          {/* Same place as on Track: the right of the title */}
-          <DateChip value={date} onChange={setDate} ahead={28} />
         </div>
 
         {loaded ? <WorkoutSummary summary={summary} /> : <SummarySkeleton rows={2} label="Loading today's workout" />}
@@ -191,11 +205,14 @@ export default function Workout() {
         )}
         {loaded && isFuture && !todaySession && <p className="rounded-2xl bg-gray-50 p-4 text-sm text-gray-500 dark:bg-gray-800/70 dark:text-gray-400">No workout planned for this day.</p>}
 
-        {loaded && !isFuture && <ExerciseFeed cards={cards} onAddSet={addSet} onAddPart={(part) => openSheet(part)} onHowTo={howTo.open} has={howTo.has} />}
+        {loaded && !isFuture && (otherCards.length > 0 || cards.length === 0) && <ExerciseFeed cards={otherCards} onAddSet={addSet} onAddPart={(part) => openSheet(part)} onHowTo={howTo.open} has={howTo.has} />}
+
+        {!loaded ? <MuscleProgressSkeleton /> : plan && (
+          <MuscleProgress plan={plan} week={partsWeek} volumes={volumes} filter="all" weekLabel={weekLabel}
+            hint="Tap a body part to add sets" onFilter={(p) => p !== "all" && openSheet(p)} />
+        )}
 
         {loaded ? <WorkoutWeekChart entries={exercises} selectedDate={date} onSelectDate={setDate} part={part} onPart={setPart} /> : <WeekChartSkeleton chart={110} chips={4} sub />}
-
-        {loaded ? <ExerciseProgress entries={exercises} part={part} /> : <LiftsSkeleton />}
 
       </div>
 

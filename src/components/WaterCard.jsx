@@ -1,24 +1,15 @@
 import { useState } from "react";
-import { Droplet, Minus, Plus } from "lucide-react";
+import { Link } from "react-router-dom";
+import { ChevronRight, Droplet, Minus, Plus } from "lucide-react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "./ui/dialog";
 import { WaterCardSkeleton } from "./skeletons";
 import { useWater } from "../hooks/useWater";
-import { GLASS_ML, WATER_UNITS, WATER_AMOUNTS, fmtWater, waterPct, glassFills, mlOf, stepAmount, fmtAmount } from "../utils/waterMath";
+import { GLASS_ML, WATER_UNITS, WATER_AMOUNTS, fmtWater, waterPct, mlOf, stepAmount, fmtAmount } from "../utils/waterMath";
 
 const roundBtn = "grid h-10 w-10 shrink-0 place-items-center rounded-full bg-white text-gray-800 shadow-sm active:scale-95 disabled:opacity-40 dark:bg-gray-700 dark:text-gray-100";
 
-// One glass, filled from the bottom by `fill` (0 to 1). A + shows until it is full.
-function Glass({ fill }) {
-  return (
-    <span className="relative grid h-9 w-6 shrink-0 place-items-center overflow-hidden rounded-b-lg rounded-t-sm border-2 border-sky-300 bg-white dark:border-sky-700 dark:bg-gray-900" aria-hidden>
-      <span className="absolute inset-x-0 bottom-0 bg-sky-400 transition-all duration-500" style={{ height: `${fill * 100}%` }} />
-      {fill < 1 && <Plus size={12} strokeWidth={3} className="relative text-sky-500 dark:text-sky-400" />}
-    </span>
-  );
-}
-
 /** Add water like food: an amount (¼, ½, 1, 1¼, 1½ …) in glasses, bottles or litres. */
-function AddWaterSheet({ open, onOpenChange, onAdd }) {
+export function AddWaterSheet({ open, onOpenChange, onAdd }) {
   const [quantity, setQuantity] = useState(1);
   const [unit, setUnit] = useState("glass");
   const ml = mlOf(quantity, unit);
@@ -63,40 +54,49 @@ function AddWaterSheet({ open, onOpenChange, onAdd }) {
  * icon to open the amount picker (¼ glass, 1½ glasses, a bottle …). `date` is the day shown on the page.
  */
 export default function WaterCard({ date }) {
-  const { ml, goal, add, loaded } = useWater(date);
+  return <WaterCardView water={useWater(date)} />;
+}
+
+/** The card for state you already hold (the Water page shares one useWater with its ring and chart, so they move together). */
+export function WaterCardView({ water: { ml, goal, add, loaded } }) {
   const [open, setOpen] = useState(false);
   const pct = waterPct(ml, goal);
   const done = ml >= goal;
 
   if (!loaded) return <WaterCardSkeleton />;
 
+  // How many glasses are left.
+  const left = Math.max(0, Math.ceil((goal - ml) / GLASS_ML));
+
   return (
-    <section className="rounded-3xl bg-gray-50 p-4 dark:bg-gray-800/70" aria-label="Water">
+    <section className="rounded-3xl bg-gray-50 p-4 dark:bg-gray-800/70" aria-label="Hydration">
       <div className="flex items-center gap-3">
         <span className={`grid h-10 w-10 shrink-0 place-items-center rounded-2xl ${done ? "bg-emerald-500" : "bg-sky-500"} text-white`}>
           <Droplet size={20} aria-hidden />
         </span>
         <div className="min-w-0 flex-1">
           <p className="flex items-baseline justify-between gap-2 text-sm">
-            <span className="font-semibold">Water</span>
+            <span className="font-semibold">Hydration</span>
             <span className="text-gray-500 dark:text-gray-400"><b className="text-gray-900 dark:text-white">{fmtWater(ml)}</b> / {fmtWater(goal)}</span>
           </p>
           <div className="mt-1.5 h-2 overflow-hidden rounded-full bg-gray-200 dark:bg-gray-700" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={pct} aria-label="Water goal">
             <div className={`h-full rounded-full transition-all ${done ? "bg-emerald-500" : "bg-sky-500"}`} style={{ width: `${pct}%` }} />
           </div>
         </div>
-        <button type="button" onClick={() => setOpen(true)} aria-label="Add water"
-          className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-sky-600 text-white active:scale-95">
-          <Plus size={20} aria-hidden />
-        </button>
+        <Link to="/water" aria-label="Open water" className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-white text-gray-700 shadow-sm active:scale-95 dark:bg-gray-700 dark:text-gray-100">
+          <ChevronRight size={20} aria-hidden />
+        </Link>
       </div>
 
-      {/* Tap the glasses to add an amount */}
+      {/* How many glasses are left; tap to add */}
       <button type="button" onClick={() => setOpen(true)} aria-label={`Add water. ${fmtWater(ml)} of ${fmtWater(goal)} so far`}
-        className="mt-3 flex w-full flex-wrap gap-1.5 rounded-xl text-left active:opacity-70">
-        {glassFills(ml, goal).map((fill, i) => <Glass key={i} fill={fill} />)}
+        className="mt-3 flex w-full items-center gap-3 rounded-2xl bg-white/60 p-2 text-left active:opacity-70 dark:bg-gray-900/40">
+        <span className="min-w-0 flex-1">
+          <span className="block text-sm font-semibold">{done ? "Goal reached" : `${left} more ${left === 1 ? "glass" : "glasses"} to go`}</span>
+          <span className="block text-xs text-gray-500 dark:text-gray-400">1 glass = {GLASS_ML} ml · tap to add</span>
+        </span>
+        <span className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-sky-600 text-white" aria-hidden><Plus size={18} /></span>
       </button>
-      <p className="mt-1 text-xs text-gray-500 dark:text-gray-400">1 glass = {GLASS_ML} ml · tap a glass to add</p>
 
       <AddWaterSheet open={open} onOpenChange={setOpen} onAdd={add} />
     </section>

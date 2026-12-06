@@ -51,7 +51,7 @@ export function DayCardSkeleton() {
   )
 }
 
-/** The Water card (Home and Track). */
+/** The Water card (Home). */
 export function WaterCardSkeleton() {
   return (
     <SkeletonRegion as="section" label="Loading water" className="rounded-3xl bg-gray-50 p-4 dark:bg-gray-800/70">
@@ -63,15 +63,12 @@ export function WaterCardSkeleton() {
         </div>
         <Skeleton className="h-10 w-10 shrink-0 rounded-full" />
       </div>
-      <div className="mt-3 flex flex-wrap gap-1.5">
-        {Array.from({ length: 8 }, (_, i) => <Skeleton key={i} className="h-9 w-6 rounded-b-lg rounded-t-sm" />)}
-      </div>
-      <div className="mt-1 flex h-4 items-center"><Skeleton className="h-2.5 w-52" /></div>
+      <Skeleton className="mt-3 h-[56px] w-full rounded-2xl" />
     </SkeletonRegion>
   )
 }
 
-/** The Meditation card (Home and Track). */
+/** The Meditation card (Home). */
 export function MeditationCardSkeleton() {
   return (
     <SkeletonRegion as="section" label="Loading meditation" className="rounded-3xl bg-gray-50 p-4 dark:bg-gray-800/70">
@@ -83,26 +80,25 @@ export function MeditationCardSkeleton() {
         </div>
         <Skeleton className="h-10 w-10 shrink-0 rounded-full" />
       </div>
-      <div className="mt-3 flex items-center justify-between gap-2">
-        <div className="flex gap-1">{Array.from({ length: 7 }, (_, i) => <Skeleton key={i} className="h-6 w-6 rounded-full" />)}</div>
-        <Skeleton className="h-10 w-28 shrink-0 rounded-full" />
-      </div>
-      <div className="mt-1 flex h-4 items-center"><Skeleton className="h-2.5 w-24" /></div>
+      <div className="mt-3 flex gap-1">{Array.from({ length: 7 }, (_, i) => <Skeleton key={i} className="h-6 w-6 rounded-full" />)}</div>
+      <div className="mt-1.5 flex h-4 items-center"><Skeleton className="h-2.5 w-24" /></div>
     </SkeletonRegion>
   )
 }
 
-/** The Meditate page: the timer card and the week card. */
+/** The Meditate page: the ring, the log card, the bars and the week card. */
 export function MeditatePageSkeleton() {
   return (
     <div className="space-y-4">
+      <SummarySkeleton rows={3} label="Loading meditation" />
       <SkeletonRegion as="section" label="Loading meditation" className="rounded-3xl bg-gray-50 p-4 dark:bg-gray-800/70">
         <div className="flex h-5 items-center justify-between"><Skeleton className="h-3 w-24" /><Skeleton className="h-3 w-20" /></div>
         <div className="mt-2"><Skeleton className="h-2 w-full rounded-full" /></div>
         <div className="mt-4 flex justify-center"><Skeleton className="h-12 w-40" /></div>
-        <div className="mt-4 flex justify-center gap-2">{[0, 1, 2, 3].map((i) => <Skeleton key={i} className="h-9 w-14 rounded-full" />)}</div>
-        <Skeleton className="mt-4 h-12 w-full rounded-2xl" />
+        <div className="mt-3 flex justify-center gap-2">{[0, 1, 2, 3].map((i) => <Skeleton key={i} className="h-9 w-14 rounded-full" />)}</div>
+        <Skeleton className="mt-3 h-12 w-full rounded-2xl" />
       </SkeletonRegion>
+      <WeekChartSkeleton chart={140} chips={0} />
       <CardSkeleton label="Loading the week"><Skeleton className="h-8 w-full" /></CardSkeleton>
     </div>
   )
@@ -140,9 +136,9 @@ export function WeekChartSkeleton({ chart = 140, chips = 5, sub = false }) {
     <SkeletonRegion as="section" label="Loading this week" className="rounded-3xl bg-gray-50 p-4 dark:bg-gray-800/70">
       <div className="flex h-6 items-center justify-between"><Skeleton className="h-4 w-24" /><Skeleton className="h-3 w-36" /></div>
       {sub && <div className="mt-1 flex h-4 items-center"><Skeleton className="h-2.5 w-56 max-w-full" /></div>}
-      <div className="-mx-1 mt-3 flex gap-1.5 px-1">
+      {chips > 0 && <div className="-mx-1 mt-3 flex gap-1.5 px-1">
         {Array.from({ length: chips }, (_, i) => <Skeleton key={i} className="h-6 w-16 shrink-0 rounded-full" />)}
-      </div>
+      </div>}
       <div className="relative mt-4" style={{ height: chart + 22 }}>
         <div className="absolute inset-x-0 top-0 flex items-end justify-between gap-2" style={{ height: chart }}>
           {heights.map((h, i) => <Skeleton key={i} className="flex-1 rounded-b-none rounded-t-lg" style={{ height: `${h}%` }} />)}

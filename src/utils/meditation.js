@@ -5,6 +5,7 @@ import { getFirestore, collection, getDocs, doc, setDoc } from "firebase/firesto
 import { getAuth } from "firebase/auth";
 import { normalizeDay, meditationGoalOf } from "./meditationMath";
 import { loadProfile, saveProfile } from "./profile";
+import { shareInflight } from "./inflight.js";
 
 const db = getFirestore();
 const auth = getAuth();
@@ -28,7 +29,7 @@ export function mergeDays(local, remote) {
 }
 
 /** { "2026-12-02": { minutes, logs }, ... }. Never throws. */
-export async function getMeditationDays() {
+async function getMeditationDaysRaw() {
   const local = readLocal();
   const user = auth.currentUser;
   if (!user) return local;
@@ -60,7 +61,7 @@ export async function saveMeditationDay(date, day) {
 }
 
 /** The daily goal in minutes: the account's profile first, else this device. */
-export async function getMeditationGoal() {
+async function getMeditationGoalRaw() {
   let local = null;
   try { local = localStorage.getItem(GOAL_KEY); } catch { /* ignore */ }
   const profile = await loadProfile().catch(() => null);
@@ -77,3 +78,8 @@ export async function saveMeditationGoal(minutes) {
   } catch (err) { console.error("Couldn't save the meditation goal to your account:", err); }
   return goal;
 }
+
+// Widgets on Home ask for these at the same moment: share one request (see inflight.js).
+const uidKey = () => getAuth().currentUser?.uid ?? "guest";
+export const getMeditationDays = shareInflight(getMeditationDaysRaw, uidKey);
+export const getMeditationGoal = shareInflight(getMeditationGoalRaw, uidKey);
