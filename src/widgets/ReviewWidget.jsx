@@ -1,0 +1,51 @@
+import { useEffect, useMemo, useState } from "react";
+import { onAuthStateChanged } from "firebase/auth";
+import { Utensils, Droplet, Dumbbell, Flower2 } from "lucide-react";
+import { RowsCard } from "../components/HomeWidget";
+import { auth } from "../utils/firebaseConfig";
+import { useFoodLog } from "../hooks/useFoodLog";
+import { useIntake } from "../context/ProfileContext";
+import { useExerciseDay } from "../utils/useExerciseDay";
+import { getWaterDays } from "../utils/water";
+import { getMeditationDays, getMeditationGoal } from "../utils/meditation";
+import { loadProfile } from "../utils/profile";
+import { currentPlan } from "../utils/currentPlan";
+import { getDefaultIntake, getTodayDate } from "../utils/nutritionTracker";
+import { waterGoalOf } from "../utils/waterMath";
+import { meditationGoalOf } from "../utils/meditationMath";
+import { partWeek } from "../utils/workoutStats";
+import { PARTS } from "../utils/gymPlan";
+import { nutritionReview, hydrationReview, bodyReview, mindReview } from "../utils/homeSummary";
+
+/** The week so far, one line per area: what looked good and what lacked. Tap a row for that area's History. */
+export default function ReviewWidget() {
+  const { history, loaded: foodLoaded } = useFoodLog();
+  const { recommendedIntake, intakeLoaded } = useIntake();
+  const { loaded: gymLoaded, profile, exercises } = useExerciseDay({ date: getTodayDate() });
+  const [water, setWater] = useState({ days: {}, goal: 2000 });
+  const [mind, setMind] = useState({ days: {}, goal: 10 });
+  const [loaded, setLoaded] = useState(false);
+  useEffect(() => onAuthStateChanged(auth, () => {
+    Promise.allSettled([
+      getWaterDays().then((days) => setWater((w) => ({ ...w, days }))),
+      loadProfile().then((p) => setWater((w) => ({ ...w, goal: waterGoalOf(p) }))),
+      getMeditationDays().then((days) => setMind((m) => ({ ...m, days }))),
+      getMeditationGoal().then((g) => setMind((m) => ({ ...m, goal: meditationGoalOf(g) }))),
+    ]).then(() => setLoaded(true));
+  }), []);
+
+  const rows = useMemo(() => {
+    const today = new Date();
+    const intake = recommendedIntake || getDefaultIntake();
+    const plan = currentPlan(profile, exercises).plan;
+    const mk = (id, title, icon, tone, to, r) => ({ id, title, icon, tone, to, text: r.text, verdict: r.verdict });
+    return [
+      mk("nutrition", "Nutrition", Utensils, "blue", "/history", nutritionReview(history, intake.calories, today)),
+      mk("hydration", "Hydration", Droplet, "sky", "/history?type=water", hydrationReview(water.days, water.goal, today)),
+      mk("body", "Body", Dumbbell, "orange", "/history?type=exercise", bodyReview(plan, partWeek(exercises, PARTS, today), today)),
+      mk("mind", "Mind", Flower2, "violet", "/history?type=meditation", mindReview(mind.days, mind.goal, today)),
+    ];
+  }, [history, recommendedIntake, profile, exercises, water, mind]);
+
+  return <RowsCard label="Your week" rows={rows} loading={!(loaded && foodLoaded && gymLoaded && intakeLoaded)} />;
+}

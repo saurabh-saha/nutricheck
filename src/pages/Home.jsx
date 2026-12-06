@@ -5,7 +5,7 @@ import Layout from "../components/Layout";
 import GuestBanner from "../components/GuestBanner";
 import { auth } from "../utils/firebaseConfig";
 import { landingSearchFrom } from "../utils/landingSearch";
-import { HOME_WIDGETS } from "../widgets/registry";
+import { HOME_SECTIONS } from "../widgets/registry";
 
 const greeting = (name) => {
   const h = new Date().getHours();
@@ -32,11 +32,14 @@ export default function Home() {
 
       {!authLoading && !user && <GuestBanner />}
 
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-        {HOME_WIDGETS.map(({ id, Widget, wide }) => (
-          <div key={id} data-widget={id} className={wide ? "sm:col-span-2" : ""}>{createElement(Widget)}</div>
-        ))}
-      </div>
+      {HOME_SECTIONS.map((section) => (
+        <section key={section.id} aria-labelledby={`home-${section.id}`} className="space-y-3">
+          <h2 id={`home-${section.id}`} className="text-sm font-semibold uppercase tracking-wider text-gray-500 dark:text-gray-400">{section.title}</h2>
+          <div className="grid grid-cols-1 gap-4">
+            {section.widgets.map(({ id, Widget }) => <div key={id} data-widget={id}>{createElement(Widget)}</div>)}
+          </div>
+        </section>
+      ))}
     </Layout>
   );
 }

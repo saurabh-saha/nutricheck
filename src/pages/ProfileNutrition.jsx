@@ -1,28 +1,44 @@
-import { Link } from "react-router-dom";
-import { RotateCcw, ChevronLeft, Droplet } from "lucide-react";
+import { useEffect } from "react";
+import { Link, useLocation } from "react-router-dom";
+import { RotateCcw, ChevronLeft, Droplet, Flower2, Minus, Plus } from "lucide-react";
 import Layout from "../components/Layout";
 import { Card, TargetSlider, SaveBar, GoalWeightCard, ActivityCard } from "../components/GoalParts";
-import { NutritionSkeleton } from "../components/skeletons";
+import { NutritionSkeleton, CardSkeleton } from "../components/skeletons";
+import { Skeleton } from "../components/ui/skeleton";
+import { useMeditation } from "../hooks/useMeditation";
+import { MEDITATION_MIN, MEDITATION_MAX, fmtMinutes } from "../utils/meditationMath";
 import { useGoals } from "../hooks/useGoals";
 import { macroSplit, targetNotes } from "../utils/goals";
 import { WATER_MIN, WATER_MAX, WATER_STEP, GLASS_ML, fmtWater } from "../utils/waterMath";
 
 const COLORS = { protein: "bg-emerald-500", carbs: "bg-amber-400", fat: "bg-rose-400" };
 
-// Daily calorie, macro and water goals. They follow the plan from the Profile page unless tuned here.
+const roundBtn = "grid h-10 w-10 shrink-0 place-items-center rounded-full bg-white text-gray-800 shadow-sm active:scale-95 disabled:opacity-40 dark:bg-gray-700 dark:text-gray-100";
+
+// The goals page: daily calories and macros, water, and meditation. Nutrition and water follow the plan from the Profile
+// page unless tuned here (saved with the bar below); the meditation goal saves as you change it.
+// Home's goal rows open this page at their own card (#targets, #water, #mind).
 export default function ProfileNutrition() {
   const g = useGoals();
+  const mind = useMeditation();
+  const { hash } = useLocation();
   const { loaded, complete, plan, targets, custom, profile } = g;
   const w = profile.weight || 1;
   const split = targets ? macroSplit(targets) : null;
   const notes = targets ? targetNotes(targets, profile.weight) : [];
+
+  // Arriving from a Home goal row: scroll to its card once the cards exist.
+  useEffect(() => {
+    if (!hash || !loaded || !mind.loaded) return;
+    document.getElementById(hash.slice(1))?.scrollIntoView({ block: "start" });
+  }, [hash, loaded, mind.loaded]);
 
   return (
     <Layout>
       <div className="mx-auto max-w-md space-y-4 pb-24">
         <div>
           <Link to="/profile" className="mb-1 flex items-center gap-1 text-sm font-medium text-blue-600 dark:text-blue-400"><ChevronLeft size={16} /> Your goals</Link>
-          <h1 className="text-2xl font-bold">Nutrition targets</h1>
+          <h1 className="text-2xl font-bold">Goals</h1>
         </div>
 
         {!loaded && <NutritionSkeleton />}
@@ -38,7 +54,7 @@ export default function ProfileNutrition() {
         {complete && plan && <GoalWeightCard g={g} />}
 
         {complete && targets && (
-          <Card title="Daily targets"
+          <Card id="targets" title="Daily targets"
             right={custom && (
               <button type="button" onClick={g.resetTargets} className="flex items-center gap-1 text-xs font-medium text-blue-600 dark:text-blue-400">
                 <RotateCcw size={12} /> Recommended
@@ -81,7 +97,7 @@ export default function ProfileNutrition() {
         )}
 
         {complete && (
-          <Card title="Water" Icon={Droplet}
+          <Card id="water" title="Water" Icon={Droplet}
             right={g.waterCustom && (
               <button type="button" onClick={g.resetWater} className="flex items-center gap-1 text-xs font-medium text-blue-600 dark:text-blue-400">
                 <RotateCcw size={12} /> Recommended
@@ -92,6 +108,25 @@ export default function ProfileNutrition() {
               sub={`${Math.round(g.water / GLASS_ML)} glasses of ${GLASS_ML} ml · about ${fmtWater(g.waterSuggested)} suits your weight`} />
           </Card>
         )}
+
+        {!mind.loaded ? (
+          <CardSkeleton label="Loading meditation goal"><div className="flex h-10 items-center justify-between"><Skeleton className="h-3 w-24" /><Skeleton className="h-8 w-32" /></div></CardSkeleton>
+        ) : (
+          <Card id="mind" title="Meditation" Icon={Flower2}>
+            <div className="flex items-center justify-between gap-3">
+              <span className="text-sm text-gray-500 dark:text-gray-400">Minutes a day</span>
+              <div className="flex items-center gap-3">
+                <button type="button" onClick={() => mind.setGoal(mind.goal - 1)} disabled={mind.goal <= MEDITATION_MIN} aria-label="Lower meditation goal" className={roundBtn}><Minus size={16} /></button>
+                <span className="min-w-[3.5rem] text-center text-xl font-semibold tabular-nums" aria-live="polite">{fmtMinutes(mind.goal)}</span>
+                <button type="button" onClick={() => mind.setGoal(mind.goal + 1)} disabled={mind.goal >= MEDITATION_MAX} aria-label="Raise meditation goal" className={roundBtn}><Plus size={16} /></button>
+              </div>
+            </div>
+          </Card>
+        )}
+
+        <Link to="/planner" className="flex items-center justify-between rounded-3xl bg-gray-50 p-4 text-sm font-semibold dark:bg-gray-800/70">
+          Body: your workout plan <span className="text-blue-600 dark:text-blue-400">Open →</span>
+        </Link>
       </div>
 
       <SaveBar show={g.dirty && complete} saving={g.saving} onSave={g.save} label={`Save · ${targets?.calories ?? ""} kcal · ${fmtWater(g.water)} water`} />

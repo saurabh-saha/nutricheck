@@ -63,8 +63,12 @@ function AddWaterSheet({ open, onOpenChange, onAdd }) {
  * Water for a day: how much so far, and glasses that fill up with a + until they are full. Tap a glass or the +
  * icon to open the amount picker (¼ glass, 1½ glasses, a bottle …). `date` is the day shown on the page.
  */
-export default function WaterCard({ date }) {
-  const { ml, goal, add, loaded } = useWater(date);
+export default function WaterCard({ date, full = false }) {
+  return <WaterCardView water={useWater(date)} full={full} />;
+}
+
+/** The card for state you already hold (the Water page shares one useWater with its ring and chart, so they move together). */
+export function WaterCardView({ water: { ml, goal, add, loaded }, full = false }) {
   const [open, setOpen] = useState(false);
   const pct = waterPct(ml, goal);
   const done = ml >= goal;
@@ -86,9 +90,11 @@ export default function WaterCard({ date }) {
             <div className={`h-full rounded-full transition-all ${done ? "bg-emerald-500" : "bg-sky-500"}`} style={{ width: `${pct}%` }} />
           </div>
         </div>
-        <Link to="/history?type=water" aria-label="Water history" className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-white text-gray-700 shadow-sm active:scale-95 dark:bg-gray-700 dark:text-gray-100">
-          <ChevronRight size={20} aria-hidden />
-        </Link>
+        {!full && (
+          <Link to="/water" aria-label="Open water" className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-white text-gray-700 shadow-sm active:scale-95 dark:bg-gray-700 dark:text-gray-100">
+            <ChevronRight size={20} aria-hidden />
+          </Link>
+        )}
       </div>
 
       {/* Tap the glasses to add an amount */}

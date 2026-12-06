@@ -70,7 +70,7 @@ export default function Profile() {
           <Link to="/profile/nutrition" className="flex items-center gap-3 rounded-3xl bg-gray-50 p-4 dark:bg-gray-800/70">
             <span className="grid h-10 w-10 shrink-0 place-items-center rounded-2xl bg-emerald-500 text-white"><Apple size={20} /></span>
             <span className="min-w-0 flex-1">
-              <span className="block font-semibold">Nutrition targets</span>
+              <span className="block font-semibold">Goals</span>
               <span className="block text-xs text-gray-500 dark:text-gray-400">
                 {g.gw} kg goal · {targets.calories} kcal · {fmtWater(g.water)} water
               </span>
@@ -83,7 +83,7 @@ export default function Profile() {
         <Link to="/planner" className="flex items-center gap-3 rounded-3xl bg-gray-50 p-4 dark:bg-gray-800/70">
           <span className="grid h-10 w-10 shrink-0 place-items-center rounded-2xl bg-blue-600 text-white"><Dumbbell size={20} /></span>
           <span className="min-w-0 flex-1">
-            <span className="block font-semibold">Gym planner</span>
+            <span className="block font-semibold">Workout plan</span>
             <span className="block text-xs text-gray-500 dark:text-gray-400">
               {gym?.set && gym.perWeek === 0 ? "No gym plan" : gym?.set ? `${gym.perWeek} days · ${LEVELS.find((l) => l.key === gym.level)?.label} · ${FOCUSES.find((f) => f.key === gym.focus)?.label}` : "Get a week of workouts built from your log"}
             </span>

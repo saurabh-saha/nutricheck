@@ -21,7 +21,7 @@ export default function WorkoutWidget() {
   const { planned, done, total } = summary;
 
   return (
-    <HomeWidget title="Workout" icon={Dumbbell} tone="orange" to="/workout" loading={!loaded}>
+    <HomeWidget title="Body" icon={Dumbbell} tone="orange" to="/workout" loading={!loaded}>
       {planned
         ? <WidgetStat value={done} unit={`of ${planned} sets${done >= planned ? " · done" : ""}`} pct={Math.min(100, Math.round((done / planned) * 100))} tone={done >= planned ? "bg-emerald-500" : "bg-orange-500"}
             caption={`${name} · ${Math.round(burned)} kcal burned · ${week}`} />
