@@ -30,7 +30,7 @@ const IconTile = ({ icon, tone, size = "h-8 w-8", glyph = 16 }) => (
 
 /**
  * A "how is your day going" tile: icon, title, one headline number, a thin bar and a short caption.
- * The whole tile is one link (the title link is stretched over it); `action` is an optional small button at the end of the number line (it sits above the link).
+ * The whole tile is one link (the title link is stretched over it); `action` is an optional small button at the end of the number line (it needs `relative z-10` to sit above the link; no tile uses one now).
  * While `loading` the real title stays and the numbers show a skeleton of the same size.
  */
 export function HomeTile({ title, icon, tone = "blue", to, loading = false, value, unit, pct = 0, bar, caption, action }) {
