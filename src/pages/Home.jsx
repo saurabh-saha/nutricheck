@@ -34,7 +34,10 @@ export default function Home() {
 
       {HOME_SECTIONS.map((section) => (
         <section key={section.id} aria-labelledby={`home-${section.id}`} className="-mb-2 space-y-2 last:mb-0">
-          <h2 id={`home-${section.id}`} className="text-xs font-semibold uppercase tracking-wider text-gray-500 dark:text-gray-400">{section.title}</h2>
+          <div className="flex items-baseline justify-between gap-2">
+            <h2 id={`home-${section.id}`} className="text-xs font-semibold uppercase tracking-wider text-gray-500 dark:text-gray-400">{section.title}</h2>
+            {section.hint && <span className="text-xs text-gray-500 dark:text-gray-400">{section.hint()}</span>}
+          </div>
           {/* "tiles": the day, two across. "mini": the widget draws its own four-across row. */}
           <div className={section.layout === "tiles" ? "grid grid-cols-2 gap-3" : ""}>
             {section.widgets.map(({ id, Widget }) => <div key={id} data-widget={id} className="contents">{createElement(Widget)}</div>)}

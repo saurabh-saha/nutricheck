@@ -5,7 +5,7 @@ import WorkoutWidget from "./WorkoutWidget";
 import MeditationWidget from "./MeditationWidget";
 import GoalsWidget from "./GoalsWidget";
 import ReviewWidget from "./ReviewWidget";
-import { orderWidgets } from "../utils/homeSummary";
+import { orderWidgets, weekRange } from "../utils/homeSummary";
 
 /**
  * Home is a dashboard in three sections; it renders this list and nothing else. Each page owns its summary (`Widget`, in this folder).
@@ -17,6 +17,7 @@ import { orderWidgets } from "../utils/homeSummary";
  *   route   the page a tap opens
  *   Widget  the component; it shows its own skeleton while loading (HomeTile / MiniTile do that for you)
  *   order   lower first; ties keep list order
+ * A section may have a `hint()`: short text shown at the end of its heading (the week shows its first and last day).
  * Each section has a `layout`: "tiles" (2 across, HomeTile) for "how is your day going"; "mini" (4 across, MiniTile) for the week and the goals.
  */
 export const HOME_SECTIONS = [
@@ -29,7 +30,7 @@ export const HOME_SECTIONS = [
       { id: "meditation", title: "Mind", icon: Flower2, route: "/meditate", Widget: MeditationWidget, order: 40 },
     ]),
   },
-  { id: "week", title: "Your week", layout: "mini", widgets: [{ id: "review", title: "Your week", icon: Dumbbell, route: "/history", Widget: ReviewWidget }] },
+  { id: "week", title: "Your week", layout: "mini", hint: () => weekRange(), widgets: [{ id: "review", title: "Your week", icon: Dumbbell, route: "/history", Widget: ReviewWidget }] },
   { id: "goals", title: "Set your goals", layout: "mini", widgets: [{ id: "goals", title: "Your goals", icon: Utensils, route: "/profile/nutrition", Widget: GoalsWidget }] },
 ];
 
