@@ -5,6 +5,7 @@ import { Switch } from "../components/ui/switch";
 import Layout from '../components/Layout'
 import { Skeleton } from "../components/ui/skeleton";
 import { auth } from "../utils/firebaseConfig";
+import { amIAdmin } from "../utils/videos";
 import { getReminderSettings, setEmailReminders, sendTestReminder, loginWithGoogle } from "../utils/firebaseLogin";
 
 export default function Settings() {
@@ -12,6 +13,8 @@ export default function Settings() {
   const [user, authLoading] = useAuthState(auth);
   const [emailReminders, setEmailRemindersState] = useState(null);
   const [error, setError] = useState("");
+  const [admin, setAdmin] = useState(false); // the test email is for admins only (the server checks too)
+  useEffect(() => { if (!user) { setAdmin(false); return; } amIAdmin().then(setAdmin); }, [user]);
   const [testState, setTestState] = useState({ sending: false, message: "", dryRun: null });
 
   const handleTest = async () => {
@@ -80,7 +83,7 @@ export default function Settings() {
                         </button>
                     )}
                 </div>
-                {user && (
+                {user && admin && (
                     <div className="p-4 space-y-2">
                         <button
                             onClick={handleTest}

@@ -2,6 +2,7 @@
 // - Builds the real, personalised email from the caller's own log (evening
 //   version by default; send {"bucket": "morning"} for the other one).
 // - Requires a logged-in Firebase user with a verified email.
+// - Admins only (ADMIN_EMAILS, the same list as the video admin, or the GMAIL_USER account); everyone else gets 403.
 // - Only ever emails that user's own address, max 3 per user per day.
 // - If the caller is the admin (email == GMAIL_USER), also returns a dry run:
 //   who would get the morning/evening reminders right now (counts only).
@@ -9,6 +10,9 @@ import { checkOrigin, verifyFirebaseToken, consumeDaily } from '../lib/guard.mjs
 import { getDb, makeSender, isAdminEmail } from '../lib/services.mjs';
 import { runReminders, emailFor, loadHistory, zonedParts } from '../lib/reminders.mjs';
 import * as advice from '../lib/advice.mjs';
+
+const admins = () => (process.env.ADMIN_EMAILS || '').split(',').map((s) => s.trim().toLowerCase()).filter(Boolean);
+const isAdmin = (email) => Boolean(email) && (admins().includes(String(email).toLowerCase()) || isAdminEmail(email));
 
 const json = (status, body) =>
   new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } });
@@ -27,6 +31,8 @@ export default async (req) => {
   if (!claims.email || claims.email_verified !== true) {
     return json(400, { error: 'Your account has no verified email address.' });
   }
+
+  if (!isAdmin(claims.email)) return json(403, { error: 'Test reminders are for admins only.' });
 
   try {
     if (!(await consumeDaily(`test-reminder/${claims.sub}`, 3))) {
@@ -48,14 +54,12 @@ export default async (req) => {
     const { subject, html } = await emailFor({ user, history, bucket, today, hour: bucket === 'morning' ? 10 : Math.max(hour, 18), advice });
     await send(claims.email, `[Test] ${subject}`, html);
 
-    let dryRun;
-    if (isAdminEmail(claims.email)) {
-      const [morning, evening] = await Promise.all([
-        runReminders({ db, send, bucket: 'morning', dryRun: true }),
-        runReminders({ db, send, bucket: 'evening', dryRun: true }),
-      ]);
-      dryRun = { morning, evening };
-    }
+    // Admin only (checked above): also a dry run of who would get the morning/evening reminders right now (counts only).
+    const [morning, evening] = await Promise.all([
+      runReminders({ db, send, bucket: 'morning', dryRun: true }),
+      runReminders({ db, send, bucket: 'evening', dryRun: true }),
+    ]);
+    const dryRun = { morning, evening };
     return json(200, { sentTo: claims.email, dryRun });
   } catch (err) {
     console.error('Test reminder failed:', err.message);
