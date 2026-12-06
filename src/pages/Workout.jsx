@@ -22,7 +22,10 @@ import { adaptToday } from "../utils/adaptToday"
 import { loadProfile, saveProfile } from "../utils/profile"
 import { toast } from "../hooks/use-toast"
 import { scheduleFor, sessionDays, shiftAfterMove, weekdayOf, mondayOf, plannedSchedule, dayOfSession, LONG_DAY } from "../utils/weekSchedule"
-import { workoutDaysInWeek, groupLogs, dayStreak, sessionName } from "../utils/workoutStats"
+import { workoutDaysInWeek, groupLogs, dayStreak, sessionName, partWeek } from "../utils/workoutStats"
+import { PARTS, plannedVolume } from "../utils/gymPlan"
+import MuscleProgress from "../components/MuscleProgress"
+import { MuscleProgressSkeleton } from "../components/skeletons"
 
 // Workout: like Track, for the gym. The day's numbers, the week by muscle, then the exercises done.
 export default function Workout() {
@@ -88,6 +91,9 @@ export default function Workout() {
   // Exercises from today's plan show their sets on the plan rows; the list below is only for the rest.
   const otherCards = useMemo(() => { const shown = plannedCardKeys(shownSession, cards); return cards.filter((c) => !shown.has(c.key)) }, [shownSession, cards])
   const days = useMemo(() => dayStreak(exercises), [exercises])
+  // The week by body part (sets done of planned), the same list as on Home.
+  const partsWeek = useMemo(() => partWeek(exercises, PARTS), [exercises])
+  const volumes = useMemo(() => plannedVolume(plan), [plan])
 
   const openSheet = (category = null, p = null) => {
     setGroup(category)
@@ -194,6 +200,11 @@ export default function Workout() {
         {loaded && isFuture && !todaySession && <p className="rounded-2xl bg-gray-50 p-4 text-sm text-gray-500 dark:bg-gray-800/70 dark:text-gray-400">No workout planned for this day.</p>}
 
         {loaded && !isFuture && (otherCards.length > 0 || cards.length === 0) && <ExerciseFeed cards={otherCards} onAddSet={addSet} onAddPart={(part) => openSheet(part)} onHowTo={howTo.open} has={howTo.has} />}
+
+        {!loaded ? <MuscleProgressSkeleton /> : plan && (
+          <MuscleProgress plan={plan} week={partsWeek} volumes={volumes} filter="all" weekLabel={weekLabel}
+            hint="Tap a body part to add sets" onFilter={(p) => p !== "all" && openSheet(p)} />
+        )}
 
         {loaded ? <WorkoutWeekChart entries={exercises} selectedDate={date} onSelectDate={setDate} part={part} onPart={setPart} /> : <WeekChartSkeleton chart={110} chips={4} sub />}
 
