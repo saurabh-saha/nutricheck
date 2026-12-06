@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { onAuthStateChanged } from "firebase/auth";
 import { Utensils, Droplet, Dumbbell, Flower2 } from "lucide-react";
-import { RowsCard } from "../components/HomeWidget";
+import { MiniTile } from "../components/HomeWidget";
 import { auth } from "../utils/firebaseConfig";
 import { useFoodLog } from "../hooks/useFoodLog";
 import { useIntake } from "../context/ProfileContext";
@@ -38,7 +38,7 @@ export default function ReviewWidget() {
     const today = new Date();
     const intake = recommendedIntake || getDefaultIntake();
     const plan = currentPlan(profile, exercises).plan;
-    const mk = (id, title, icon, tone, to, r, spark) => ({ id, title, icon, tone, to, text: r.text, verdict: r.verdict, spark });
+    const mk = (id, title, icon, tone, to, r, spark) => ({ id, title, icon, tone, to, value: spark.stat, spark: { values: spark.values, goal: spark.goal }, verdict: r.verdict, hint: `${spark.stat} ${spark.label}. ${r.text}` });
     const sets = {};
     exercises.forEach((e) => { if (e.kind === "reps") sets[e.date] = { sets: (sets[e.date]?.sets || 0) + entryStats(e).sets }; });
     const week = partWeek(exercises, PARTS, today);
@@ -50,5 +50,10 @@ export default function ReviewWidget() {
     ];
   }, [history, recommendedIntake, profile, exercises, water, mind]);
 
-  return <RowsCard label="Your week" rows={rows} loading={!(loaded && foodLoaded && gymLoaded && intakeLoaded)} />;
+  const loading = !(loaded && foodLoaded && gymLoaded && intakeLoaded);
+  return (
+    <div className="grid grid-cols-4 gap-2">
+      {rows.map(({ id, ...r }) => <MiniTile key={id} {...r} loading={loading} />)}
+    </div>
+  );
 }

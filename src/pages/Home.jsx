@@ -25,18 +25,19 @@ export default function Home() {
   const first = user?.displayName?.split(" ")[0];
   return (
     <Layout>
-      <div>
-        <h1 className="text-2xl font-bold">{greeting(first)}</h1>
-        <p className="text-sm text-gray-500 dark:text-gray-400">{new Date().toLocaleDateString(undefined, { weekday: "long", day: "numeric", month: "long" })}</p>
+      <div className="-mb-2 flex flex-wrap items-baseline justify-between gap-x-3">
+        <h1 className="text-xl font-bold">{greeting(first)}</h1>
+        <p className="text-sm text-gray-500 dark:text-gray-400">{new Date().toLocaleDateString(undefined, { weekday: "short", day: "numeric", month: "short" })}</p>
       </div>
 
       {!authLoading && !user && <GuestBanner />}
 
       {HOME_SECTIONS.map((section) => (
-        <section key={section.id} aria-labelledby={`home-${section.id}`} className="space-y-3">
-          <h2 id={`home-${section.id}`} className="text-sm font-semibold uppercase tracking-wider text-gray-500 dark:text-gray-400">{section.title}</h2>
-          <div className="grid grid-cols-1 gap-4">
-            {section.widgets.map(({ id, Widget }) => <div key={id} data-widget={id}>{createElement(Widget)}</div>)}
+        <section key={section.id} aria-labelledby={`home-${section.id}`} className="-mb-2 space-y-2 last:mb-0">
+          <h2 id={`home-${section.id}`} className="text-xs font-semibold uppercase tracking-wider text-gray-500 dark:text-gray-400">{section.title}</h2>
+          {/* "tiles": the day, two across. "mini": the widget draws its own four-across row. */}
+          <div className={section.layout === "tiles" ? "grid grid-cols-2 gap-3" : ""}>
+            {section.widgets.map(({ id, Widget }) => <div key={id} data-widget={id} className="contents">{createElement(Widget)}</div>)}
           </div>
         </section>
       ))}
