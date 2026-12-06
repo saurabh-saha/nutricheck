@@ -12,6 +12,7 @@ import History from "./pages/History";
 import Workout from "./pages/Workout";
 import Meditate from "./pages/Meditate";
 import Water from "./pages/Water";
+import Terms from "./pages/Terms";
 import WelcomeModal from "./components/WelcomeModal";
 import { Toaster } from "./components/ui/toaster";
 import { useState, useEffect } from "react";
@@ -40,6 +41,7 @@ export default function App() {
           <Route path="/workout" element={<Workout />} />
           <Route path="/meditate" element={<Meditate />} />
           <Route path="/water" element={<Water />} />
+          <Route path="/terms" element={<Terms />} />
           <Route path="/profile" element={<Profile />} />
           <Route path="/profile/nutrition" element={<ProfileNutrition />} />
           <Route path="/planner" element={<GymPlanner />} />
