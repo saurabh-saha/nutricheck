@@ -199,6 +199,10 @@ export default function Workout() {
         )}
         {loaded && isFuture && !todaySession && <p className="rounded-2xl bg-gray-50 p-4 text-sm text-gray-500 dark:bg-gray-800/70 dark:text-gray-400">No workout planned for this day.</p>}
 
+        {/* The feed carries the History link; when every logged exercise is on the plan rows above, the link stands alone. */}
+        {loaded && !isFuture && cards.length > 0 && otherCards.length === 0 && (
+          <Link to="/history?type=exercise" className="block text-center text-xs font-medium text-gray-500 hover:text-blue-600 dark:text-gray-400">Edit or delete in History →</Link>
+        )}
         {loaded && !isFuture && (otherCards.length > 0 || cards.length === 0) && <ExerciseFeed cards={otherCards} onAddSet={addSet} onAddPart={(part) => openSheet(part)} onHowTo={howTo.open} has={howTo.has} />}
 
         {!loaded ? <MuscleProgressSkeleton /> : plan && (
