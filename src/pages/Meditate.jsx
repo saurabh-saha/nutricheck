@@ -1,9 +1,8 @@
 import { useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import DateChip from "../components/DateChip";
-import HistoryLink from "../components/HistoryLink";
+import AreaMeta from "../components/AreaMeta";
 import AreaBadge from "../components/AreaBadge";
-import StreakBadge from "../components/StreakBadge";
 import { getTodayDate } from "../utils/nutritionTracker";
 import Layout from "../components/Layout";
 import DayBars from "../components/DayBars";
@@ -26,11 +25,11 @@ export default function Meditate() {
     <Layout>
       <div className="space-y-4 pb-8">
         <div className="flex items-center justify-between gap-3">
-          <div className="flex min-w-0 items-center gap-2"><AreaBadge area="mind" /><h1 className="text-2xl font-bold">Mind</h1><HistoryLink to="/history?type=meditation" /></div>
+          <div className="flex min-w-0 items-center gap-2"><AreaBadge area="mind" /><h1 className="text-2xl font-bold">Mind</h1></div>
           <DateChip value={date} onChange={setDate} />
         </div>
 
-        {loaded && <div className="-mt-2"><StreakBadge days={streak} /></div>}
+        <div className="-mt-2"><AreaMeta streak={loaded ? streak : null} historyTo="/history?type=meditation" goalTo="/profile/nutrition#mind" /></div>
 
         {!loaded ? <MeditatePageSkeleton /> : (
           <>

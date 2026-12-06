@@ -2,9 +2,8 @@ import { useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import Layout from "../components/Layout";
 import DateChip from "../components/DateChip";
-import HistoryLink from "../components/HistoryLink";
+import AreaMeta from "../components/AreaMeta";
 import AreaBadge from "../components/AreaBadge";
-import StreakBadge from "../components/StreakBadge";
 import DrinksCard from "../components/DrinksCard";
 import DayBars from "../components/DayBars";
 import RingSummary from "../components/RingSummary";
@@ -29,11 +28,11 @@ export default function Water() {
     <Layout>
       <div className="space-y-4 pb-8">
         <div className="flex items-center justify-between gap-3">
-          <div className="flex min-w-0 items-center gap-2"><AreaBadge area="hydration" /><h1 className="text-2xl font-bold">Hydration</h1><HistoryLink to="/history?type=water" /></div>
+          <div className="flex min-w-0 items-center gap-2"><AreaBadge area="hydration" /><h1 className="text-2xl font-bold">Hydration</h1></div>
           <DateChip value={date} onChange={setDate} />
         </div>
 
-        {loaded && <div className="-mt-2"><StreakBadge days={goalStreak(days, "ml", goal)} /></div>}
+        <div className="-mt-2"><AreaMeta streak={loaded ? goalStreak(days, "ml", goal) : null} historyTo="/history?type=water" goalTo="/profile/nutrition#water" /></div>
 
         {loaded
           ? <RingSummary label="Water today" big={fmtWater(left)} small={ml >= goal ? "goal reached" : "to go"} pct={waterPct(ml, goal)} done={ml >= goal} stroke="#0ea5e9"

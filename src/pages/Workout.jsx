@@ -4,9 +4,8 @@ import { Plus, CalendarClock, Info, Undo2 } from "lucide-react"
 import Layout from "../components/Layout"
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "../components/ui/dialog"
 import DateChip from "../components/DateChip"
-import HistoryLink from "../components/HistoryLink"
+import AreaMeta from "../components/AreaMeta"
 import AreaBadge from "../components/AreaBadge"
-import StreakBadge from "../components/StreakBadge"
 import { WorkoutSummary, ExerciseFeed } from "../components/WorkoutToday"
 import TodayPlan from "../components/TodayPlan"
 import { useHowTo } from "../hooks/useHowTo"
@@ -167,11 +166,10 @@ export default function Workout() {
               <div className="flex min-w-0 items-center gap-2">
                 <AreaBadge area="body" />
                 <h1 className="text-2xl font-bold">Body</h1>
-                <HistoryLink to="/history?type=exercise" />
               </div>
               <DateChip value={date} onChange={setDate} ahead={28} />
             </div>
-            {loaded && <div className="mt-2"><StreakBadge days={days} /></div>}
+            <div className="mt-2"><AreaMeta streak={loaded ? days : null} historyTo="/history?type=exercise" goalTo="/planner" /></div>
             {loaded && !planName && session.title && <p className="mt-0.5 text-xs font-semibold text-gray-800 dark:text-gray-100">{session.title}</p>}
             {!loaded && <div className="mt-0.5 flex h-11 items-start gap-3"><Skeleton className="h-4 w-20" /><Skeleton className="h-7 w-44 rounded-full" /></div>}
             {planName && (

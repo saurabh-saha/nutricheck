@@ -9,9 +9,8 @@ import { toast } from "../hooks/use-toast"
 import GuestBanner from "../components/GuestBanner"
 import AddFoodDialog from '../components/AddFoodDialog'
 import DateChip from '../components/DateChip'
-import HistoryLink from '../components/HistoryLink'
+import AreaMeta from '../components/AreaMeta'
 import AreaBadge from '../components/AreaBadge'
-import StreakBadge from '../components/StreakBadge'
 import MissesCard from '../components/MissesCard'
 import MealsCard from '../components/MealsCard'
 import WeekChart from '../components/WeekChart'
@@ -135,10 +134,10 @@ export default function NutritionTracker() {
         {!authLoading && !user && <GuestBanner />}
 
         <div className="flex items-center justify-between gap-3">
-          <div className="flex min-w-0 items-center gap-2"><AreaBadge area="nutrition" /><h1 className="text-2xl font-bold">Nutrition</h1><HistoryLink to="/history" /></div>
+          <div className="flex min-w-0 items-center gap-2"><AreaBadge area="nutrition" /><h1 className="text-2xl font-bold">Nutrition</h1></div>
           <DateChip value={selectedDate} onChange={setSelectedDate} />
         </div>
-        {loaded && <div className="-mt-2"><StreakBadge days={streakOf(history)} /></div>}
+        <div className="-mt-2"><AreaMeta streak={loaded ? streakOf(history) : null} historyTo="/history" goalTo="/profile/nutrition#targets" /></div>
 
         {loaded && intakeLoaded ? <DaySummary summary={summary} intake={intake} /> : <SummarySkeleton />}
 
