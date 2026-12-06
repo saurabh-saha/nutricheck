@@ -10,13 +10,14 @@ const TABS = [
 ];
 
 const base = "flex min-h-14 flex-1 flex-col items-center justify-center gap-0.5 text-[11px] font-medium transition active:scale-95";
-const idle = "text-gray-500 dark:text-gray-400";
+const idle = "text-gray-700 dark:text-white"; // white in dark mode, a readable dark grey in light mode
 const active = "text-blue-600 dark:text-blue-400";
 
-/** Phone-only tab bar: Home and the four areas (nutrition, body, hydration, mind). */
+/** The tab bar on every screen size: Home and the four areas (nutrition, body, hydration, mind). On wide screens it stays as wide as the page column. */
 export default function BottomNav() {
   return (
-    <nav aria-label="Main" className="fixed inset-x-0 bottom-0 z-40 flex border-t border-gray-200 bg-white/95 pb-[env(safe-area-inset-bottom)] backdrop-blur md:hidden dark:border-gray-700 dark:bg-gray-900/95">
+    <nav aria-label="Main" className="fixed inset-x-0 bottom-0 z-40 border-t border-gray-200 bg-white/95 pb-[env(safe-area-inset-bottom)] backdrop-blur dark:border-gray-700 dark:bg-gray-900/95">
+      <div className="mx-auto flex max-w-2xl">
       {TABS.map(({ to, label, icon, end }) => (
         <NavLink key={to} to={to} end={end} className={({ isActive }) => `${base} ${isActive ? active : idle}`}>
           {({ isActive }) => (<>
@@ -27,6 +28,7 @@ export default function BottomNav() {
           </>)}
         </NavLink>
       ))}
+      </div>
     </nav>
   );
 }
