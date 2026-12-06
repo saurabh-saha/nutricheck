@@ -152,3 +152,13 @@ export function goalStreak(days, field, goal, today = new Date()) {
   while (met(formatDate(d))) { n += 1; d.setDate(d.getDate() - 1); }
   return n;
 }
+
+/** The 7 days "your week" covers, start to end ("1 – 7 Dec", or "28 Nov – 4 Dec" across a month): the last 7 days up to and including today. */
+export function weekRange(today = new Date(), locale = "en-GB") {
+  const start = new Date(today.getFullYear(), today.getMonth(), today.getDate() - 6);
+  const end = new Date(today.getFullYear(), today.getMonth(), today.getDate());
+  const month = (d) => d.toLocaleDateString(locale, { month: "short" });
+  return start.getMonth() === end.getMonth()
+    ? `${start.getDate()} – ${end.getDate()} ${month(end)}`
+    : `${start.getDate()} ${month(start)} – ${end.getDate()} ${month(end)}`;
+}

@@ -2,7 +2,7 @@ import { useState } from "react";
 import { GlassWater } from "lucide-react";
 import ListCard, { ListRow } from "./ListCard";
 import AddButton from "./AddButton";
-import { AddWaterSheet } from "./WaterCard";
+import AddWaterSheet from "./AddWaterSheet";
 import { fmtWater, fmtTime, GLASS_ML } from "../utils/waterMath";
 
 /** The day's drinks laid out like the meals on Nutrition: a heading with the total and its own Add, the drinks under it. */

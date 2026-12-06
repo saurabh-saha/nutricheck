@@ -167,3 +167,13 @@ describe("goalStreak", () => {
     expect(goalStreak({ "2026-12-09": { ml: 1 } }, "ml", 0, today)).toBe(1);
   });
 });
+
+import { weekRange } from "../src/utils/homeSummary.js";
+describe("weekRange", () => {
+  it("shows the first and last of the 7 days", () => {
+    expect(weekRange(new Date(2026, 11, 7))).toBe("1 – 7 Dec");
+  });
+  it("names both months when the week crosses one", () => {
+    expect(weekRange(new Date(2026, 11, 3))).toBe("27 Nov – 3 Dec");
+  });
+});

@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { onAuthStateChanged } from "firebase/auth";
 import { Utensils, Droplet, Dumbbell, Flower2 } from "lucide-react";
-import { RowsCard } from "../components/HomeWidget";
+import { MiniTile } from "../components/HomeWidget";
 import { auth } from "../utils/firebaseConfig";
 import { useIntake } from "../context/ProfileContext";
 import { loadProfile } from "../utils/profile";
@@ -22,12 +22,16 @@ export default function GoalsWidget() {
 
   const perWeek = plannerAnswers(profile).perWeek;
   const rows = [
-    { id: "nutrition", title: "Nutrition", icon: Utensils, tone: "blue", to: "/profile/nutrition#targets",
-      text: t ? `${Math.round(t.calories).toLocaleString()} kcal · ${Math.round(t.protein)} g protein a day` : "Not set yet · tap to set your daily targets" },
-    { id: "body", title: "Body", icon: Dumbbell, tone: "orange", to: "/planner",
-      text: perWeek ? `Workout plan · ${perWeek} workouts a week` : "No workout plan yet · tap to build one" },
-    { id: "hydration", title: "Hydration", icon: Droplet, tone: "sky", to: "/profile/nutrition#water", text: `${fmtWater(waterGoalOf(profile))} a day` },
-    { id: "mind", title: "Mind", icon: Flower2, tone: "violet", to: "/profile/nutrition#mind", text: mind ? `${fmtMinutes(mind)} of meditation a day` : "10 min a day (tap to change)" },
+    { id: "nutrition", title: "Nutrition", icon: Utensils, tone: "blue", to: "/profile/nutrition#targets", value: t ? `${Math.round(t.calories).toLocaleString()}` : "Set",
+      hint: t ? `${Math.round(t.calories).toLocaleString()} kcal and ${Math.round(t.protein)} g protein a day` : "not set yet, tap to set your daily targets" },
+    { id: "body", title: "Body", icon: Dumbbell, tone: "orange", to: "/planner", value: perWeek ? `${perWeek}/wk` : "Plan",
+      hint: perWeek ? `workout plan, ${perWeek} workouts a week` : "no workout plan yet, tap to build one" },
+    { id: "hydration", title: "Hydration", icon: Droplet, tone: "sky", to: "/profile/nutrition#water", value: fmtWater(waterGoalOf(profile)), hint: `${fmtWater(waterGoalOf(profile))} of water a day` },
+    { id: "mind", title: "Mind", icon: Flower2, tone: "violet", to: "/profile/nutrition#mind", value: fmtMinutes(mind || 10), hint: `${fmtMinutes(mind || 10)} of meditation a day` },
   ];
-  return <RowsCard label="Your goals" rows={rows} loading={!loaded || !intakeLoaded} />;
+  return (
+    <div className="grid grid-cols-4 gap-2">
+      {rows.map(({ id, ...r }) => <MiniTile key={id} {...r} loading={!loaded || !intakeLoaded} />)}
+    </div>
+  );
 }
