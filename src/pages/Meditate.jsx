@@ -4,7 +4,7 @@ import DateChip from "../components/DateChip";
 import HistoryLink from "../components/HistoryLink";
 import AreaBadge from "../components/AreaBadge";
 import { getTodayDate } from "../utils/nutritionTracker";
-import { Flower2, Minus, Plus, Flame } from "lucide-react";
+import { Minus, Plus, Flame } from "lucide-react";
 import Layout from "../components/Layout";
 import { Card } from "../components/GoalParts";
 import MeditationDaySheet from "../components/MeditationDaySheet";
@@ -46,7 +46,6 @@ export default function Meditate() {
 
             <section className="rounded-3xl bg-gray-50 p-4 dark:bg-gray-800/70" aria-label="Today">
               <div className="flex items-center gap-3">
-                <span className={`grid h-10 w-10 shrink-0 place-items-center rounded-2xl text-white ${met ? "bg-emerald-500" : "bg-violet-500"}`}><Flower2 size={20} aria-hidden /></span>
                 <div className="min-w-0 flex-1">
                   <p className="flex items-baseline justify-between gap-2 text-sm">
                     <span className="font-semibold">{met ? (isToday ? "Done today" : "Goal met") : (isToday ? "Today" : "That day")}</span>

@@ -4,9 +4,29 @@ import { ChevronRight, Droplet, Minus, Plus } from "lucide-react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "./ui/dialog";
 import { WaterCardSkeleton } from "./skeletons";
 import { useWater } from "../hooks/useWater";
-import { GLASS_ML, WATER_UNITS, WATER_AMOUNTS, fmtWater, waterPct, mlOf, stepAmount, fmtAmount } from "../utils/waterMath";
+import { GLASS_ML, WATER_UNITS, WATER_AMOUNTS, fmtWater, waterPct, glassFills, mlOf, stepAmount, fmtAmount } from "../utils/waterMath";
 
 const roundBtn = "grid h-10 w-10 shrink-0 place-items-center rounded-full bg-white text-gray-800 shadow-sm active:scale-95 disabled:opacity-40 dark:bg-gray-700 dark:text-gray-100";
+
+// One tumbler (wider at the top), filled from the bottom by `fill` (0 to 1). The next empty one carries a small + (`next`).
+const GLASS = "M3 2.5h22l-2.6 28.2a2.4 2.4 0 0 1-2.4 2.2H8a2.4 2.4 0 0 1-2.4-2.2z"; // 28 x 36
+function Glass({ fill, next, id }) {
+  const top = 34 - fill * 30; // water surface y (34 = empty, 4 = full)
+  return (
+    <svg width="28" height="36" viewBox="0 0 28 36" className="shrink-0" aria-hidden focusable="false">
+      <defs><clipPath id={`wg${id}`}><path d={GLASS} /></clipPath></defs>
+      <path d={GLASS} className="fill-white dark:fill-gray-900" />
+      {fill > 0 && (
+        <g clipPath={`url(#wg${id})`}>
+          <rect x="0" y={top} width="28" height="36" className="fill-sky-400" style={{ transition: "y .5s ease" }} />
+          {fill < 1 && <rect x="0" y={top} width="28" height="1.6" className="fill-sky-200" />}
+        </g>
+      )}
+      <path d={GLASS} fill="none" strokeWidth="2" strokeLinejoin="round" className={fill >= 1 ? "stroke-sky-400" : "stroke-sky-300 dark:stroke-sky-700"} />
+      {next && <path d="M14 13v10M9 18h10" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" className="text-sky-500 dark:text-sky-400" />}
+    </svg>
+  );
+}
 
 /** Add water like food: an amount (¼, ½, 1, 1¼, 1½ …) in glasses, bottles or litres. */
 function AddWaterSheet({ open, onOpenChange, onAdd }) {
@@ -65,15 +85,21 @@ export function WaterCardView({ water: { ml, goal, add, loaded }, full = false }
 
   if (!loaded) return <WaterCardSkeleton />;
 
-  // How many glasses are left.
+  // How many glasses are left, and the glasses for the Hydration page (at most 8 a row, in even rows).
   const left = Math.max(0, Math.ceil((goal - ml) / GLASS_ML));
+  const fills = full ? glassFills(ml, goal) : [];
+  const next = fills.findIndex((f) => f < 1);
+  const perRow = Math.max(1, Math.ceil(fills.length / Math.ceil(fills.length / 8)));
 
   return (
     <section className="rounded-3xl bg-gray-50 p-4 dark:bg-gray-800/70" aria-label="Hydration">
       <div className="flex items-center gap-3">
-        <span className={`grid h-10 w-10 shrink-0 place-items-center rounded-2xl ${done ? "bg-emerald-500" : "bg-sky-500"} text-white`}>
-          <Droplet size={20} aria-hidden />
-        </span>
+        {/* On the Hydration page the title already carries the drop, so the card drops its own */}
+        {!full && (
+          <span className={`grid h-10 w-10 shrink-0 place-items-center rounded-2xl ${done ? "bg-emerald-500" : "bg-sky-500"} text-white`}>
+            <Droplet size={20} aria-hidden />
+          </span>
+        )}
         <div className="min-w-0 flex-1">
           <p className="flex items-baseline justify-between gap-2 text-sm">
             <span className="font-semibold">Hydration</span>
@@ -89,6 +115,14 @@ export function WaterCardView({ water: { ml, goal, add, loaded }, full = false }
           </Link>
         )}
       </div>
+
+      {/* On the Hydration page: every glass of the goal, filling up (even rows: 9 become 5 + 4); tap one to add */}
+      {full && (
+        <button type="button" onClick={() => setOpen(true)} aria-label={`Add water. ${fmtWater(ml)} of ${fmtWater(goal)} so far`}
+          className="mt-3 grid w-full justify-items-center gap-y-2 rounded-xl active:opacity-70" style={{ gridTemplateColumns: `repeat(${perRow}, minmax(0, 1fr))` }}>
+          {fills.map((fill, i) => <Glass key={i} id={i} fill={fill} next={i === next} />)}
+        </button>
+      )}
 
       {/* One glass (the one being filled) and how many are left; tap to add */}
       <button type="button" onClick={() => setOpen(true)} aria-label={`Add water. ${fmtWater(ml)} of ${fmtWater(goal)} so far`}
