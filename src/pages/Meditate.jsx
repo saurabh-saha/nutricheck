@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 import DateChip from "../components/DateChip";
 import HistoryLink from "../components/HistoryLink";
 import AreaBadge from "../components/AreaBadge";
+import StreakBadge from "../components/StreakBadge";
 import { getTodayDate } from "../utils/nutritionTracker";
 import { Minus, Plus, Flame } from "lucide-react";
 import Layout from "../components/Layout";
@@ -35,8 +36,9 @@ export default function Meditate() {
       <div className="space-y-4 pb-8">
         <div className="flex items-center justify-between gap-3">
           <div className="flex min-w-0 items-center gap-2"><AreaBadge area="mind" /><h1 className="text-2xl font-bold">Mind</h1><HistoryLink to="/history?type=meditation" /></div>
-          <DateChip value={date} onChange={setDate} />
         </div>
+
+        <div className="-mt-2 flex items-center justify-between gap-3">{loaded ? <StreakBadge days={streak} /> : <span />}<DateChip value={date} onChange={setDate} /></div>
 
         {!loaded ? <MeditatePageSkeleton /> : (
           <>

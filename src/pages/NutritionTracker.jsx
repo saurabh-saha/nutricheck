@@ -4,13 +4,14 @@ import { auth } from "../utils/firebaseConfig";
 import { onAuthStateChanged } from "firebase/auth";
 import { Plus } from 'lucide-react'
 import Layout from '../components/Layout'
-import { refreshTrackerState, hasGuestEntries, getTodayDate, computeSummary, getDefaultIntake, defaultMealForNow } from '../utils/nutritionTracker.js'
+import { refreshTrackerState, hasGuestEntries, getTodayDate, computeSummary, getDefaultIntake, defaultMealForNow, streakOf } from '../utils/nutritionTracker.js'
 import { toast } from "../hooks/use-toast"
 import GuestBanner from "../components/GuestBanner"
 import AddFoodDialog from '../components/AddFoodDialog'
 import DateChip from '../components/DateChip'
 import HistoryLink from '../components/HistoryLink'
 import AreaBadge from '../components/AreaBadge'
+import StreakBadge from '../components/StreakBadge'
 import MissesCard from '../components/MissesCard'
 import MealsCard from '../components/MealsCard'
 import WeekChart from '../components/WeekChart'
@@ -113,7 +114,6 @@ export default function NutritionTracker() {
 
   const dayEntries = useMemo(() => history.filter((e) => e.date === selectedDate), [history, selectedDate])
   const summary = useMemo(() => computeSummary(dayEntries), [dayEntries])
-  const isToday = selectedDate === getTodayDate()
 
   const openAdd = (meal = defaultMealForNow(), fill = null) => {
     setAddMeal(meal)
@@ -135,9 +135,9 @@ export default function NutritionTracker() {
         {!authLoading && !user && <GuestBanner />}
 
         <div className="flex items-center justify-between gap-3">
-          <div className="flex min-w-0 items-center gap-2"><AreaBadge area="nutrition" /><h1 className="text-2xl font-bold">{isToday ? "Today" : new Date(`${selectedDate}T00:00:00`).toLocaleDateString(undefined, { weekday: "long", day: "numeric", month: "short" })}</h1><HistoryLink to="/history" /></div>
-          <DateChip value={selectedDate} onChange={setSelectedDate} />
+          <div className="flex min-w-0 items-center gap-2"><AreaBadge area="nutrition" /><h1 className="text-2xl font-bold">Nutrition</h1><HistoryLink to="/history" /></div>
         </div>
+        <div className="-mt-2 flex items-center justify-between gap-3">{loaded ? <StreakBadge days={streakOf(history)} /> : <span />}<DateChip value={selectedDate} onChange={setSelectedDate} /></div>
 
         {loaded && intakeLoaded ? <DaySummary summary={summary} intake={intake} /> : <SummarySkeleton />}
 

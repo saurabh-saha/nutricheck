@@ -6,6 +6,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from "../components/
 import DateChip from "../components/DateChip"
 import HistoryLink from "../components/HistoryLink"
 import AreaBadge from "../components/AreaBadge"
+import StreakBadge from "../components/StreakBadge"
 import { WorkoutSummary, ExerciseFeed } from "../components/WorkoutToday"
 import TodayPlan from "../components/TodayPlan"
 import { useHowTo } from "../hooks/useHowTo"
@@ -160,14 +161,14 @@ export default function Workout() {
       <div className="space-y-4 pb-28">
         {!authLoading && !user && <GuestBanner />}
 
-        <div className="flex items-start justify-between gap-3">
+        <div>
           <div className="min-w-0">
-            <div className="flex flex-wrap items-center gap-2">
+            <div className="flex items-center gap-2">
               <AreaBadge area="body" />
-              <h1 className="text-2xl font-bold">{loaded ? (planName ?? session.title) : <Skeleton className="my-1 h-6 w-40" />}</h1>
-              <HistoryLink to="/history?type=exercise" />
-              {isToday && days > 0 && <span className="rounded-full bg-emerald-100 px-2 py-0.5 text-[11px] font-semibold text-emerald-800 dark:bg-emerald-500/15 dark:text-emerald-300">{days}d streak</span>}
+              {/* The History icon rides inline after the last word, so a long workout name wraps with it */}
+              <h1 className="min-w-0 text-2xl font-bold">{loaded ? (planName ?? session.title) : <Skeleton className="my-1 h-6 w-40" />}{" "}<span className="inline-block align-middle"><HistoryLink to="/history?type=exercise" /></span></h1>
             </div>
+            <div className="mt-2 flex items-center justify-between gap-3">{loaded ? <StreakBadge days={days} /> : <span />}<DateChip value={date} onChange={setDate} ahead={28} /></div>
             {!loaded && <div className="mt-0.5 flex h-11 items-start gap-3"><Skeleton className="h-4 w-20" /><Skeleton className="h-7 w-44 rounded-full" /></div>}
             {planName && (
               <p className="mt-0.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs">
@@ -189,8 +190,6 @@ export default function Workout() {
             )}
             {isToday && missedNames.length > 0 && <p className="mt-1 text-xs font-medium text-amber-700 dark:text-amber-400">Missed this week: {missedNames.join(", ")}</p>}
           </div>
-          {/* Same place as on Track: the right of the title */}
-          <DateChip value={date} onChange={setDate} ahead={28} />
         </div>
 
         {loaded ? <WorkoutSummary summary={summary} /> : <SummarySkeleton rows={2} label="Loading today's workout" />}

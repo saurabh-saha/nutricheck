@@ -4,6 +4,7 @@ import Layout from "../components/Layout";
 import DateChip from "../components/DateChip";
 import HistoryLink from "../components/HistoryLink";
 import AreaBadge from "../components/AreaBadge";
+import StreakBadge from "../components/StreakBadge";
 import DrinksCard from "../components/DrinksCard";
 import DayBars from "../components/DayBars";
 import RingSummary from "../components/RingSummary";
@@ -11,7 +12,7 @@ import { SummarySkeleton, WeekChartSkeleton, WaterCardSkeleton } from "../compon
 import { useWater } from "../hooks/useWater";
 import { getTodayDate } from "../utils/nutritionTracker";
 import { fmtWater, waterPct } from "../utils/waterMath";
-import { daySeries } from "../utils/homeSummary";
+import { daySeries, goalStreak } from "../utils/homeSummary";
 
 // Water: like Track. The day's ring on top, the add card, the week as bars below, and that day's drinks.
 export default function Water() {
@@ -29,8 +30,9 @@ export default function Water() {
       <div className="space-y-4 pb-8">
         <div className="flex items-center justify-between gap-3">
           <div className="flex min-w-0 items-center gap-2"><AreaBadge area="hydration" /><h1 className="text-2xl font-bold">Hydration</h1><HistoryLink to="/history?type=water" /></div>
-          <DateChip value={date} onChange={setDate} />
         </div>
+
+        <div className="-mt-2 flex items-center justify-between gap-3">{loaded ? <StreakBadge days={goalStreak(days, "ml", goal)} /> : <span />}<DateChip value={date} onChange={setDate} /></div>
 
         {loaded
           ? <RingSummary label="Water today" big={fmtWater(left)} small={ml >= goal ? "goal reached" : "to go"} pct={waterPct(ml, goal)} done={ml >= goal} stroke="#0ea5e9"

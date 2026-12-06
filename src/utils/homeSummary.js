@@ -139,3 +139,16 @@ export function sparkFor(area, { today = new Date(), days = {}, goal = 0, field,
   const count = area === "nutrition" ? values.filter((v) => v > 0).length : values.filter((v) => goal > 0 && v >= goal).length;
   return { values, goal, stat: `${count}/${values.length}`, label: area === "nutrition" ? "days logged" : "days on goal" };
 }
+
+/**
+ * Days in a row the goal was met, counting back from today (today not met yet doesn't break it: it counts from yesterday).
+ * days: { "YYYY-MM-DD": { [field]: number } }; the day counts when its number reaches `goal` (any amount above 0 when goal is 0).
+ */
+export function goalStreak(days, field, goal, today = new Date()) {
+  const met = (d) => { const v = Number(days?.[d]?.[field]) || 0; return goal > 0 ? v >= goal : v > 0; };
+  const d = new Date(today.getFullYear(), today.getMonth(), today.getDate());
+  if (!met(formatDate(d))) d.setDate(d.getDate() - 1);
+  let n = 0;
+  while (met(formatDate(d))) { n += 1; d.setDate(d.getDate() - 1); }
+  return n;
+}

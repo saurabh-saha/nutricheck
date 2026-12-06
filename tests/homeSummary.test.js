@@ -151,3 +151,19 @@ describe("sparkFor", () => {
     expect(sparkFor("body", { today, days: { "2026-12-09": { sets: 3 } }, plan, week: { chest: { sets: 3 } } })).toMatchObject({ stat: "3/8", label: "sets done" });
   });
 });
+
+import { goalStreak } from "../src/utils/homeSummary.js";
+describe("goalStreak", () => {
+  const today = new Date(2026, 11, 9);
+  const days = { "2026-12-09": { ml: 2100 }, "2026-12-08": { ml: 2000 }, "2026-12-07": { ml: 2500 }, "2026-12-05": { ml: 3000 } };
+  it("counts the days in a row the goal was met, ending today", () => {
+    expect(goalStreak(days, "ml", 2000, today)).toBe(3);
+  });
+  it("does not break when today is not met yet", () => {
+    expect(goalStreak({ ...days, "2026-12-09": { ml: 100 } }, "ml", 2000, today)).toBe(2);
+  });
+  it("is 0 with nothing logged, and counts any amount when there is no goal", () => {
+    expect(goalStreak({}, "ml", 2000, today)).toBe(0);
+    expect(goalStreak({ "2026-12-09": { ml: 1 } }, "ml", 0, today)).toBe(1);
+  });
+});
