@@ -34,8 +34,8 @@ export default defineConfig({
         }],
       },
       manifest: {
-        name: 'NutriCheck🥗',
-        short_name: 'NutriCheck🥗',
+        name: 'NutriCheck',
+        short_name: 'NutriCheck',
         start_url: '/',
         display: 'standalone',
         background_color: '#ffffff',

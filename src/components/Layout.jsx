@@ -1,10 +1,20 @@
-import { useState } from 'react';
-import { Link } from 'react-router-dom';
+import { useEffect, useState } from 'react';
+import { Link, useLocation } from 'react-router-dom';
 import Header from '../components/Header';
 import Sidebar from './Sidebar';
 import BottomNav from './BottomNav';
 
+// The tab title for each page (Home keeps the long title from index.html, which search engines read).
+const TITLES = {
+  '/track': 'Nutrition', '/workout': 'Body', '/water': 'Hydration', '/meditate': 'Mind', '/planner': 'Workout plan',
+  '/history': 'History', '/profile/nutrition': 'Goals', '/profile': 'Profile', '/settings': 'Settings',
+  '/admin': 'Admin', '/admin/videos': 'Exercise videos', '/terms': 'Terms & disclaimer',
+};
+const HOME_TITLE = document.title;
+
 export default function Layout({ children }) {
+  const { pathname } = useLocation();
+  useEffect(() => { document.title = TITLES[pathname] ? `${TITLES[pathname]} · NutriCheck` : HOME_TITLE; }, [pathname]);
   const [collapsed, setCollapsed] = useState(true);
 
   return (
