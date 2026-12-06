@@ -4,7 +4,7 @@ import { ChevronRight, Droplet, Minus, Plus } from "lucide-react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "./ui/dialog";
 import { WaterCardSkeleton } from "./skeletons";
 import { useWater } from "../hooks/useWater";
-import { GLASS_ML, WATER_UNITS, WATER_AMOUNTS, fmtWater, waterPct, glassFills, mlOf, stepAmount, fmtAmount } from "../utils/waterMath";
+import { GLASS_ML, WATER_UNITS, WATER_AMOUNTS, fmtWater, waterPct, mlOf, stepAmount, fmtAmount } from "../utils/waterMath";
 
 const roundBtn = "grid h-10 w-10 shrink-0 place-items-center rounded-full bg-white text-gray-800 shadow-sm active:scale-95 disabled:opacity-40 dark:bg-gray-700 dark:text-gray-100";
 
@@ -85,10 +85,9 @@ export function WaterCardView({ water: { ml, goal, add, loaded }, full = false }
 
   if (!loaded) return <WaterCardSkeleton />;
 
-  // Glasses in even rows (9 become 5 + 4, not 8 + 1), at most 8 a row so they stay big enough to tap.
-  const fills = glassFills(ml, goal);
-  const next = fills.findIndex((f) => f < 1);
-  const perRow = Math.ceil(fills.length / Math.ceil(fills.length / 8));
+  // The glass being filled (a part-full one, or an empty one when the last is complete) and how many glasses are left.
+  const left = Math.max(0, Math.ceil((goal - ml) / GLASS_ML));
+  const current = done ? 1 : (ml % GLASS_ML) / GLASS_ML;
 
   return (
     <section className="rounded-3xl bg-gray-50 p-4 dark:bg-gray-800/70" aria-label="Water">
@@ -112,12 +111,16 @@ export function WaterCardView({ water: { ml, goal, add, loaded }, full = false }
         )}
       </div>
 
-      {/* Tap the glasses to add an amount */}
+      {/* One glass (the one being filled) and how many are left; tap to add */}
       <button type="button" onClick={() => setOpen(true)} aria-label={`Add water. ${fmtWater(ml)} of ${fmtWater(goal)} so far`}
-        className="mt-3 grid w-full justify-items-center gap-y-2 rounded-xl text-left active:opacity-70" style={{ gridTemplateColumns: `repeat(${perRow}, minmax(0, 1fr))` }}>
-        {fills.map((fill, i) => <Glass key={i} id={i} fill={fill} next={i === next} />)}
+        className="mt-3 flex w-full items-center gap-3 rounded-2xl bg-white/60 p-2 text-left active:opacity-70 dark:bg-gray-900/40">
+        <Glass id={0} fill={current} next={current === 0} />
+        <span className="min-w-0 flex-1">
+          <span className="block text-sm font-semibold">{done ? "Goal reached" : `${left} more ${left === 1 ? "glass" : "glasses"} to go`}</span>
+          <span className="block text-xs text-gray-500 dark:text-gray-400">1 glass = {GLASS_ML} ml · tap to add</span>
+        </span>
+        <span className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-sky-600 text-white" aria-hidden><Plus size={18} /></span>
       </button>
-      <p className="mt-1 text-xs text-gray-500 dark:text-gray-400">1 glass = {GLASS_ML} ml · tap a glass to add</p>
 
       <AddWaterSheet open={open} onOpenChange={setOpen} onAdd={add} />
     </section>
