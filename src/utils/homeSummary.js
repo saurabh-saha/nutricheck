@@ -114,3 +114,28 @@ export function bodyReview(plan, week, today = new Date()) {
 export function daySeries(days, field, today = new Date(), n = 7) {
   return lastDates(today, n).reverse().map((date) => ({ date, value: Number(days?.[date]?.[field]) || 0 }));
 }
+
+/** Per-day numbers for the sparklines, from the food log: kcal a day. */
+export const kcalByDay = (history) => {
+  const out = {};
+  (history || []).forEach((e) => { out[e.date] = { kcal: (out[e.date]?.kcal || 0) + (Number(e.nutrition?.calories) || 0) }; });
+  return out;
+};
+
+/**
+ * What the Home week review draws for one area: { values (7 days, oldest first), goal, stat ("5/7"), label ("days logged") }.
+ * Kept apart from the reviews' text so the row can show a chart and one number, and the words only for screen readers.
+ */
+export function sparkFor(area, { today = new Date(), days = {}, goal = 0, field, history, plan, week } = {}) {
+  if (area === "body") {
+    const values = daySeries(days, "sets", today).map((d) => d.value);
+    const parts = Object.keys(plan?.days || {}).filter((p) => plan.days[p] > 0);
+    const planned = parts.reduce((t, p) => t + (plan.weeklySets?.[p] || 0), 0);
+    const done = parts.reduce((t, p) => t + (week?.[p]?.sets || 0), 0);
+    return { values, goal: 0, stat: planned ? `${done}/${planned}` : `${values.reduce((a, b) => a + b, 0)}`, label: "sets done" };
+  }
+  const series = daySeries(area === "nutrition" ? kcalByDay(history) : days, field, today);
+  const values = series.map((d) => d.value);
+  const count = area === "nutrition" ? values.filter((v) => v > 0).length : values.filter((v) => goal > 0 && v >= goal).length;
+  return { values, goal, stat: `${count}/${values.length}`, label: area === "nutrition" ? "days logged" : "days on goal" };
+}

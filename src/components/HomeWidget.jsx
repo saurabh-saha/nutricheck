@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 import { ChevronRight } from "lucide-react";
 import { Skeleton, SkeletonRegion } from "./ui/skeleton";
 import { WidgetBodySkeleton } from "./skeletons";
+import Sparkline from "./Sparkline";
 
 // One look for every tile on Home (same radius, padding, icon tile, title row and chevron as WaterCard and MeditationCard).
 const TONES = {
@@ -93,14 +94,23 @@ export function RowsCard({ label, rows, loading = false }) {
   return (
     <section aria-label={label} className={shell}>
       <ul className="divide-y divide-gray-200 dark:divide-gray-700">
-        {rows.map(({ id, title, icon, tone, text, verdict = "none", to }) => (
+        {rows.map(({ id, title, icon, tone, text, verdict = "none", to, spark }) => (
           <li key={id}>
             <Link to={to} className="flex items-center gap-3 rounded-2xl px-2 py-2.5 active:bg-gray-100/70 dark:active:bg-gray-700/40">
               <span className={`grid h-10 w-10 shrink-0 place-items-center rounded-2xl text-white ${TONES[tone] || TONES.blue}`}>{createElement(icon, { size: 20, "aria-hidden": true })}</span>
               <span className="min-w-0 flex-1">
                 <span className="block text-sm font-semibold">{title}</span>
-                <span className={`block text-xs ${VERDICT[verdict]}`}>{text}</span>
+                {spark
+                  ? <span className="block truncate text-[11px] text-gray-500 dark:text-gray-400">{spark.label}</span>
+                  : <span className={`block text-xs ${VERDICT[verdict]}`}>{text}</span>}
               </span>
+              {spark && (
+                <>
+                  <Sparkline values={spark.values} goal={spark.goal} verdict={verdict} />
+                  <span className={`w-12 shrink-0 text-right text-base font-bold tabular-nums ${VERDICT[verdict]}`}>{spark.stat}</span>
+                  <span className="sr-only">{text}</span>
+                </>
+              )}
               <ChevronRight size={20} className="shrink-0 text-gray-400 dark:text-gray-500" aria-hidden />
             </Link>
           </li>

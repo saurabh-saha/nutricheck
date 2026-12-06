@@ -130,3 +130,24 @@ describe("review wording", () => {
     expect(bodyReview(plan, { chest: { sets: 1 } }, new Date(2026, 11, 13)).text).toBe("1 of 32 sets done · Chest, Back and 2 more to catch up");
   });
 });
+
+import { sparkFor, kcalByDay } from "../src/utils/homeSummary.js";
+describe("sparkFor", () => {
+  const today = new Date(2026, 11, 9);
+  it("hydration: seven values and days on goal", () => {
+    const s = sparkFor("hydration", { today, days: { "2026-12-09": { ml: 2000 }, "2026-12-08": { ml: 500 } }, field: "ml", goal: 2000 });
+    expect(s.values).toEqual([0, 0, 0, 0, 0, 500, 2000]);
+    expect(s).toMatchObject({ stat: "1/7", label: "days on goal", goal: 2000 });
+  });
+  it("nutrition: kcal a day and days logged", () => {
+    const history = [{ date: "2026-12-09", nutrition: { calories: 300 } }, { date: "2026-12-09", nutrition: { calories: 200 } }];
+    expect(kcalByDay(history)["2026-12-09"].kcal).toBe(500);
+    const s = sparkFor("nutrition", { today, history, field: "kcal", goal: 2000 });
+    expect(s.values[6]).toBe(500);
+    expect(s).toMatchObject({ stat: "1/7", label: "days logged" });
+  });
+  it("body: sets done of planned this week", () => {
+    const plan = { days: { chest: 2 }, weeklySets: { chest: 8 } };
+    expect(sparkFor("body", { today, days: { "2026-12-09": { sets: 3 } }, plan, week: { chest: { sets: 3 } } })).toMatchObject({ stat: "3/8", label: "sets done" });
+  });
+});

@@ -63,8 +63,8 @@ export function WaterCardSkeleton() {
         </div>
         <Skeleton className="h-10 w-10 shrink-0 rounded-full" />
       </div>
-      <div className="mt-3 flex flex-wrap gap-1.5">
-        {Array.from({ length: 8 }, (_, i) => <Skeleton key={i} className="h-9 w-6 rounded-b-lg rounded-t-sm" />)}
+      <div className="mt-3 flex flex-wrap gap-2">
+        {Array.from({ length: 8 }, (_, i) => <Skeleton key={i} className="h-9 w-7 rounded-b-lg rounded-t-sm" />)}
       </div>
       <div className="mt-1 flex h-4 items-center"><Skeleton className="h-2.5 w-52" /></div>
     </SkeletonRegion>

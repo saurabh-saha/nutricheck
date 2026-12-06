@@ -27,7 +27,7 @@ export default function Header() {
 
             {/* Logo + name + tagline: one link to Home */}
             <Link to="/" aria-label="NutriCheck home" className="flex min-w-0 items-center gap-2.5 rounded-xl hover:opacity-80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500">
-              <Logo size={36} className="md:h-10 md:w-10" />
+              <Logo size={40} />
               <span className="min-w-0 leading-tight">
                 <span className="block text-xl font-bold md:text-2xl">NutriCheck</span>
                 <span className="block truncate text-[11px] text-gray-500 md:text-xs dark:text-gray-400">Food, workouts &amp; habits in one place</span>

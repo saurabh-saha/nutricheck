@@ -8,13 +8,23 @@ import { GLASS_ML, WATER_UNITS, WATER_AMOUNTS, fmtWater, waterPct, glassFills, m
 
 const roundBtn = "grid h-10 w-10 shrink-0 place-items-center rounded-full bg-white text-gray-800 shadow-sm active:scale-95 disabled:opacity-40 dark:bg-gray-700 dark:text-gray-100";
 
-// One glass, filled from the bottom by `fill` (0 to 1). A + shows until it is full.
-function Glass({ fill }) {
+// One tumbler (wider at the top), filled from the bottom by `fill` (0 to 1). The next empty one carries a small + (`next`).
+const GLASS = "M3 2.5h22l-2.6 28.2a2.4 2.4 0 0 1-2.4 2.2H8a2.4 2.4 0 0 1-2.4-2.2z"; // 28 x 36
+function Glass({ fill, next, id }) {
+  const top = 34 - fill * 30; // water surface y (34 = empty, 4 = full)
   return (
-    <span className="relative grid h-9 w-6 shrink-0 place-items-center overflow-hidden rounded-b-lg rounded-t-sm border-2 border-sky-300 bg-white dark:border-sky-700 dark:bg-gray-900" aria-hidden>
-      <span className="absolute inset-x-0 bottom-0 bg-sky-400 transition-all duration-500" style={{ height: `${fill * 100}%` }} />
-      {fill < 1 && <Plus size={12} strokeWidth={3} className="relative text-sky-500 dark:text-sky-400" />}
-    </span>
+    <svg width="28" height="36" viewBox="0 0 28 36" className="shrink-0" aria-hidden focusable="false">
+      <defs><clipPath id={`wg${id}`}><path d={GLASS} /></clipPath></defs>
+      <path d={GLASS} className="fill-white dark:fill-gray-900" />
+      {fill > 0 && (
+        <g clipPath={`url(#wg${id})`}>
+          <rect x="0" y={top} width="28" height="36" className="fill-sky-400" style={{ transition: "y .5s ease" }} />
+          {fill < 1 && <rect x="0" y={top} width="28" height="1.6" className="fill-sky-200" />}
+        </g>
+      )}
+      <path d={GLASS} fill="none" strokeWidth="2" strokeLinejoin="round" className={fill >= 1 ? "stroke-sky-400" : "stroke-sky-300 dark:stroke-sky-700"} />
+      {next && <path d="M14 13v10M9 18h10" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" className="text-sky-500 dark:text-sky-400" />}
+    </svg>
   );
 }
 
@@ -75,6 +85,11 @@ export function WaterCardView({ water: { ml, goal, add, loaded }, full = false }
 
   if (!loaded) return <WaterCardSkeleton />;
 
+  // Glasses in even rows (9 become 5 + 4, not 8 + 1), at most 8 a row so they stay big enough to tap.
+  const fills = glassFills(ml, goal);
+  const next = fills.findIndex((f) => f < 1);
+  const perRow = Math.ceil(fills.length / Math.ceil(fills.length / 8));
+
   return (
     <section className="rounded-3xl bg-gray-50 p-4 dark:bg-gray-800/70" aria-label="Water">
       <div className="flex items-center gap-3">
@@ -99,8 +114,8 @@ export function WaterCardView({ water: { ml, goal, add, loaded }, full = false }
 
       {/* Tap the glasses to add an amount */}
       <button type="button" onClick={() => setOpen(true)} aria-label={`Add water. ${fmtWater(ml)} of ${fmtWater(goal)} so far`}
-        className="mt-3 flex w-full flex-wrap gap-1.5 rounded-xl text-left active:opacity-70">
-        {glassFills(ml, goal).map((fill, i) => <Glass key={i} fill={fill} />)}
+        className="mt-3 grid w-full justify-items-center gap-y-2 rounded-xl text-left active:opacity-70" style={{ gridTemplateColumns: `repeat(${perRow}, minmax(0, 1fr))` }}>
+        {fills.map((fill, i) => <Glass key={i} id={i} fill={fill} next={i === next} />)}
       </button>
       <p className="mt-1 text-xs text-gray-500 dark:text-gray-400">1 glass = {GLASS_ML} ml · tap a glass to add</p>
 

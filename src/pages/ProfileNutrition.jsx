@@ -35,7 +35,7 @@ export default function ProfileNutrition() {
 
   return (
     <Layout>
-      <div className="mx-auto max-w-md space-y-4 pb-24">
+      <div className="space-y-4 pb-24">
         <div>
           <Link to="/profile" className="mb-1 flex items-center gap-1 text-sm font-medium text-blue-600 dark:text-blue-400"><ChevronLeft size={16} /> Your goals</Link>
           <h1 className="text-2xl font-bold">Goals</h1>

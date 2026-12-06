@@ -33,7 +33,7 @@ export default function Profile() {
 
   return (
     <Layout>
-      <div className="mx-auto max-w-md space-y-4 pb-24">
+      <div className="space-y-4 pb-24">
         <h1 className="text-2xl font-bold">Your goals</h1>
 
         {!loaded ? <><YouCardSkeleton /><LinkCardSkeleton /><LinkCardSkeleton /></> : <>

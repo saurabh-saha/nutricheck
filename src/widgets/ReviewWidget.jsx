@@ -13,9 +13,9 @@ import { currentPlan } from "../utils/currentPlan";
 import { getDefaultIntake, getTodayDate } from "../utils/nutritionTracker";
 import { waterGoalOf } from "../utils/waterMath";
 import { meditationGoalOf } from "../utils/meditationMath";
-import { partWeek } from "../utils/workoutStats";
+import { partWeek, entryStats } from "../utils/workoutStats";
 import { PARTS } from "../utils/gymPlan";
-import { nutritionReview, hydrationReview, bodyReview, mindReview } from "../utils/homeSummary";
+import { nutritionReview, hydrationReview, bodyReview, mindReview, sparkFor } from "../utils/homeSummary";
 
 /** The week so far, one line per area: what looked good and what lacked. Tap a row for that area's History. */
 export default function ReviewWidget() {
@@ -38,12 +38,15 @@ export default function ReviewWidget() {
     const today = new Date();
     const intake = recommendedIntake || getDefaultIntake();
     const plan = currentPlan(profile, exercises).plan;
-    const mk = (id, title, icon, tone, to, r) => ({ id, title, icon, tone, to, text: r.text, verdict: r.verdict });
+    const mk = (id, title, icon, tone, to, r, spark) => ({ id, title, icon, tone, to, text: r.text, verdict: r.verdict, spark });
+    const sets = {};
+    exercises.forEach((e) => { if (e.kind === "reps") sets[e.date] = { sets: (sets[e.date]?.sets || 0) + entryStats(e).sets }; });
+    const week = partWeek(exercises, PARTS, today);
     return [
-      mk("nutrition", "Nutrition", Utensils, "blue", "/history", nutritionReview(history, intake.calories, today)),
-      mk("hydration", "Hydration", Droplet, "sky", "/history?type=water", hydrationReview(water.days, water.goal, today)),
-      mk("body", "Body", Dumbbell, "orange", "/history?type=exercise", bodyReview(plan, partWeek(exercises, PARTS, today), today)),
-      mk("mind", "Mind", Flower2, "violet", "/history?type=meditation", mindReview(mind.days, mind.goal, today)),
+      mk("nutrition", "Nutrition", Utensils, "blue", "/history", nutritionReview(history, intake.calories, today), sparkFor("nutrition", { today, history, field: "kcal", goal: intake.calories })),
+      mk("hydration", "Hydration", Droplet, "sky", "/history?type=water", hydrationReview(water.days, water.goal, today), sparkFor("hydration", { today, days: water.days, field: "ml", goal: water.goal })),
+      mk("body", "Body", Dumbbell, "orange", "/history?type=exercise", bodyReview(plan, week, today), sparkFor("body", { today, days: sets, plan, week })),
+      mk("mind", "Mind", Flower2, "violet", "/history?type=meditation", mindReview(mind.days, mind.goal, today), sparkFor("mind", { today, days: mind.days, field: "minutes", goal: mind.goal })),
     ];
   }, [history, recommendedIntake, profile, exercises, water, mind]);
 

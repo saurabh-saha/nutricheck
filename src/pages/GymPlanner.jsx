@@ -218,7 +218,7 @@ export default function GymPlanner() {
 
   return (
     <Layout>
-      <div className="mx-auto max-w-md space-y-4 pb-28">
+      <div className="space-y-4 pb-28">
         <div>
           <h1 className="flex items-center gap-2 text-2xl font-bold"><Dumbbell size={22} className="text-blue-600" /> Workout plan</h1>
           {loaded && !hasPlan && <p className="mt-1 text-sm text-gray-500 dark:text-gray-400">Answer three questions and get a week of workouts built from your log.</p>}
