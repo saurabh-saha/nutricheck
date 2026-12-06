@@ -5,6 +5,7 @@ import Layout from "../components/Layout"
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "../components/ui/dialog"
 import DateChip from "../components/DateChip"
 import HistoryLink from "../components/HistoryLink"
+import AreaBadge from "../components/AreaBadge"
 import { WorkoutSummary, ExerciseFeed } from "../components/WorkoutToday"
 import TodayPlan from "../components/TodayPlan"
 import { useHowTo } from "../hooks/useHowTo"
@@ -162,6 +163,7 @@ export default function Workout() {
         <div className="flex items-start justify-between gap-3">
           <div className="min-w-0">
             <div className="flex flex-wrap items-center gap-2">
+              <AreaBadge area="body" />
               <h1 className="text-2xl font-bold">{loaded ? (planName ?? session.title) : <Skeleton className="my-1 h-6 w-40" />}</h1>
               <HistoryLink to="/history?type=exercise" />
               {isToday && days > 0 && <span className="rounded-full bg-emerald-100 px-2 py-0.5 text-[11px] font-semibold text-emerald-800 dark:bg-emerald-500/15 dark:text-emerald-300">{days}d streak</span>}

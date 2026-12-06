@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 import Layout from "../components/Layout";
 import DateChip from "../components/DateChip";
 import HistoryLink from "../components/HistoryLink";
+import AreaBadge from "../components/AreaBadge";
 import { WaterCardView } from "../components/WaterCard";
 import DayBars from "../components/DayBars";
 import RingSummary from "../components/RingSummary";
@@ -27,7 +28,7 @@ export default function Water() {
     <Layout>
       <div className="space-y-4 pb-8">
         <div className="flex items-center justify-between gap-3">
-          <div className="flex min-w-0 items-center gap-1"><h1 className="text-2xl font-bold">Hydration</h1><HistoryLink to="/history?type=water" /></div>
+          <div className="flex min-w-0 items-center gap-2"><AreaBadge area="hydration" /><h1 className="text-2xl font-bold">Hydration</h1><HistoryLink to="/history?type=water" /></div>
           <DateChip value={date} onChange={setDate} />
         </div>
 

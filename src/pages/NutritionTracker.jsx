@@ -10,6 +10,7 @@ import GuestBanner from "../components/GuestBanner"
 import AddFoodDialog from '../components/AddFoodDialog'
 import DateChip from '../components/DateChip'
 import HistoryLink from '../components/HistoryLink'
+import AreaBadge from '../components/AreaBadge'
 import MissesCard from '../components/MissesCard'
 import MealsCard from '../components/MealsCard'
 import WeekChart from '../components/WeekChart'
@@ -134,7 +135,7 @@ export default function NutritionTracker() {
         {!authLoading && !user && <GuestBanner />}
 
         <div className="flex items-center justify-between gap-3">
-          <div className="flex min-w-0 items-center gap-1"><h1 className="text-2xl font-bold">{isToday ? "Today" : new Date(`${selectedDate}T00:00:00`).toLocaleDateString(undefined, { weekday: "long", day: "numeric", month: "short" })}</h1><HistoryLink to="/history" /></div>
+          <div className="flex min-w-0 items-center gap-2"><AreaBadge area="nutrition" /><h1 className="text-2xl font-bold">{isToday ? "Today" : new Date(`${selectedDate}T00:00:00`).toLocaleDateString(undefined, { weekday: "long", day: "numeric", month: "short" })}</h1><HistoryLink to="/history" /></div>
           <DateChip value={selectedDate} onChange={setSelectedDate} />
         </div>
 
