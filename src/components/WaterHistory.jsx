@@ -1,3 +1,4 @@
+import { Link } from "react-router-dom";
 import { useEffect, useMemo, useState } from "react";
 import { onAuthStateChanged } from "firebase/auth";
 import { Pencil, Trash2, Check, X, Droplet } from "lucide-react";
@@ -113,7 +114,7 @@ export default function WaterHistory({ switcher }) {
         </div>
 
         {loading ? <HistorySkeleton rows={1} groups={4} />
-          : list.length === 0 ? <p className="text-gray-500 dark:text-gray-400">No water logged yet. Add some from the Nutrition Tracker.</p>
+          : list.length === 0 ? <p className="text-gray-500 dark:text-gray-400">No water logged yet. Add some from <Link to="/" className="font-medium text-blue-600 dark:text-blue-400">Home</Link>.</p>
           : (
             <>
               <div className="space-y-3">

@@ -1,5 +1,6 @@
 import { useState } from "react";
-import { Droplet, Minus, Plus } from "lucide-react";
+import { Link } from "react-router-dom";
+import { ChevronRight, Droplet, Minus, Plus } from "lucide-react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "./ui/dialog";
 import { WaterCardSkeleton } from "./skeletons";
 import { useWater } from "../hooks/useWater";
@@ -85,6 +86,9 @@ export default function WaterCard({ date }) {
             <div className={`h-full rounded-full transition-all ${done ? "bg-emerald-500" : "bg-sky-500"}`} style={{ width: `${pct}%` }} />
           </div>
         </div>
+        <Link to="/history?type=water" aria-label="Water history" className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-white text-gray-700 shadow-sm active:scale-95 dark:bg-gray-700 dark:text-gray-100">
+          <ChevronRight size={20} aria-hidden />
+        </Link>
       </div>
 
       {/* Tap the glasses to add an amount */}
