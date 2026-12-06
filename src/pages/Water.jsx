@@ -38,7 +38,7 @@ export default function Water() {
               lines={[{ label: isToday ? "Today" : "That day", value: `${waterPct(ml, goal)}% of goal` }, { label: "Goal met", value: `${met} of 7 days` }, { label: "Drinks", value: `${logs.length}` }]} />
           : <SummarySkeleton rows={2} label="Loading water" />}
 
-        {loaded ? <DrinksCard water={water} date={date} isToday={isToday} /> : <WaterCardSkeleton />}
+        {loaded ? <DrinksCard water={water} date={date} /> : <WaterCardSkeleton />}
 
         {loaded
           ? <DayBars series={series} goal={goal} format={fmtWater} tone="bg-sky-500" selectedDate={date} onSelectDate={setDate} />
