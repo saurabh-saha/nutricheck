@@ -86,19 +86,19 @@ describe("weekly review", () => {
   it("hydration: goal days and average", () => {
     const days = { "2026-12-09": { ml: 2000 }, "2026-12-08": { ml: 2200 }, "2026-12-07": { ml: 1000 } };
     const r = hydrationReview(days, 2000, today);
-    expect(r.text).toMatch(/Goal met 2 of 7 days/);
+    expect(r.text).toMatch(/Reached your goal on 2 of 7 days/);
     expect(r.verdict).toBe("low");
     expect(hydrationReview({}, 2000, today).verdict).toBe("none");
   });
   it("mind: days on goal and minutes", () => {
     const days = Object.fromEntries([9, 8, 7, 6, 5].map((d) => [`2026-12-0${d}`, { minutes: 10 }]));
-    expect(mindReview(days, 10, today)).toEqual({ verdict: "good", text: "5 of 7 days on goal · 50 min in all" });
+    expect(mindReview(days, 10, today)).toEqual({ verdict: "good", text: "Meditated on 5 of 7 days · 50 min in all" });
     expect(mindReview({}, 10, today).verdict).toBe("none");
   });
   it("nutrition: days logged and the average against the goal", () => {
     const h = [{ date: "2026-12-09", nutrition: { calories: 1000 } }, { date: "2026-12-09", nutrition: { calories: 1000 } }, { date: "2026-12-01", nutrition: { calories: 9999 } }];
     const r = nutritionReview(h, 2000, today);
-    expect(r.text).toBe("1 of 7 days logged · avg 2,000 kcal · on target");
+    expect(r.text).toBe("Logged on 1 of 7 days. Log more meals to see how you're doing.");
     expect(r.verdict).toBe("low"); // only one day logged
     expect(nutritionReview([], 2000, today).verdict).toBe("none");
   });
@@ -106,7 +106,7 @@ describe("weekly review", () => {
     const plan = { days: { chest: 2, back: 2 }, weeklySets: { chest: 8, back: 8 } };
     const r = bodyReview(plan, { chest: { sets: 8 }, back: { sets: 0 } }, new Date(2026, 11, 11)); // Fri
     expect(r.verdict).toBe("low");
-    expect(r.text).toBe("8/16 sets · behind on Back");
+    expect(r.text).toBe("8 of 16 sets done · Back to catch up");
     expect(bodyReview(null, {}).verdict).toBe("none");
   });
 });
@@ -116,5 +116,17 @@ describe("daySeries", () => {
   it("is n days oldest first, zero where nothing was logged", () => {
     const s = daySeries({ "2026-12-09": { ml: 500 }, "2026-12-07": { ml: 250 } }, "ml", new Date(2026, 11, 9), 4);
     expect(s).toEqual([{ date: "2026-12-06", value: 0 }, { date: "2026-12-07", value: 250 }, { date: "2026-12-08", value: 0 }, { date: "2026-12-09", value: 500 }]);
+  });
+});
+
+describe("review wording", () => {
+  const today = new Date(2026, 11, 9);
+  it("says how the food is going once enough days are logged", () => {
+    const h = [5, 6, 7, 8, 9].map((d) => ({ date: `2026-12-0${d}`, nutrition: { calories: 1950 } }));
+    expect(nutritionReview(h, 2000, today)).toEqual({ verdict: "good", text: "Logged on 5 of 7 days · about 1,950 kcal a day, right on target" });
+  });
+  it("shortens a long list of body parts", () => {
+    const plan = { days: { chest: 1, back: 1, legs: 1, arms: 1 }, weeklySets: { chest: 8, back: 8, legs: 8, arms: 8 } };
+    expect(bodyReview(plan, { chest: { sets: 1 } }, new Date(2026, 11, 13)).text).toBe("1 of 32 sets done · Chest, Back and 2 more to catch up");
   });
 });

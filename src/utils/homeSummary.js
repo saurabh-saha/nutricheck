@@ -58,7 +58,7 @@ export const orderWidgets = (widgets) => widgets.map((w, i) => ({ w, i })).sort(
 // ---- The weekly review on Home: one line per area, each with a verdict ("good", "ok", "low" or "none") ----
 
 const lastDates = (today, n) => Array.from({ length: n }, (_, i) => formatDate(new Date(today.getFullYear(), today.getMonth(), today.getDate() - i)));
-const list = (xs) => (xs.length <= 2 ? xs.join(" and ") : `${xs.slice(0, 2).join(", ")} +${xs.length - 2} more`);
+const list = (xs) => (xs.length <= 2 ? xs.join(" and ") : `${xs.slice(0, 2).join(", ")} and ${xs.length - 2} more`);
 
 /** Hydration over the last n days: how many days the goal was met and the daily average. days: { "YYYY-MM-DD": { ml } } */
 export function hydrationReview(days, goalMl, today = new Date(), n = 7) {
@@ -66,9 +66,9 @@ export function hydrationReview(days, goalMl, today = new Date(), n = 7) {
   const ml = dates.map((d) => Number(days?.[d]?.ml) || 0);
   const total = ml.reduce((a, b) => a + b, 0);
   const met = goalMl > 0 ? ml.filter((v) => v >= goalMl).length : 0;
-  if (!total) return { verdict: "none", text: "No water logged this week" };
+  if (!total) return { verdict: "none", text: "No water logged yet this week" };
   const avg = Math.round(total / n / 50) * 50;
-  return { verdict: met >= 5 ? "good" : met >= 3 || avg >= goalMl * 0.75 ? "ok" : "low", text: `Goal met ${met} of ${n} days · about ${fmtWater(avg)} a day` };
+  return { verdict: met >= 5 ? "good" : met >= 3 || avg >= goalMl * 0.75 ? "ok" : "low", text: `Reached your goal on ${met} of ${n} days · about ${fmtWater(avg)} a day` };
 }
 
 /** Meditation over the last n days: days on goal and minutes in all. days: { date: { minutes } } */
@@ -77,8 +77,8 @@ export function mindReview(days, goalMin, today = new Date(), n = 7) {
   const mins = dates.map((d) => Number(days?.[d]?.minutes) || 0);
   const total = mins.reduce((a, b) => a + b, 0);
   const met = goalMin > 0 ? mins.filter((v) => v >= goalMin).length : 0;
-  if (!total) return { verdict: "none", text: "No meditation this week" };
-  return { verdict: met >= 5 ? "good" : met >= 3 ? "ok" : "low", text: `${met} of ${n} days on goal · ${total} min in all` };
+  if (!total) return { verdict: "none", text: "No meditation yet this week" };
+  return { verdict: met >= 5 ? "good" : met >= 3 ? "ok" : "low", text: `Meditated on ${mins.filter((v) => v > 0).length} of ${n} days · ${total} min in all` };
 }
 
 /** Food over the last n days: days logged, the average on those days against the goal. history: [{ date, nutrition }] */
@@ -87,25 +87,27 @@ export function nutritionReview(history, goalKcal, today = new Date(), n = 7) {
   const byDay = {};
   (history || []).forEach((e) => { if (dates.has(e.date)) byDay[e.date] = (byDay[e.date] || 0) + (Number(e.nutrition?.calories) || 0); });
   const logged = Object.keys(byDay).length;
-  if (!logged) return { verdict: "none", text: "No food logged this week" };
+  if (!logged) return { verdict: "none", text: "Nothing logged yet this week. Add a meal to get started." };
   const avg = Math.round(Object.values(byDay).reduce((a, b) => a + b, 0) / logged);
   const off = goalKcal > 0 ? avg / goalKcal : 1;
-  const side = off > 1.1 ? " · over your goal" : off < 0.8 ? " · under your goal" : " · on target";
-  return { verdict: logged >= 5 && off >= 0.8 && off <= 1.1 ? "good" : logged <= 2 || off > 1.25 || off < 0.6 ? "low" : "ok", text: `${logged} of ${n} days logged · avg ${avg.toLocaleString()} kcal${side}` };
+  // One or two days is too little to judge the food: just say so.
+  if (logged <= 2) return { verdict: "low", text: `Logged on ${logged} of ${n} days. Log more meals to see how you're doing.` };
+  const how = off > 1.1 ? "a bit over your goal" : off < 0.8 ? "under your goal" : "right on target";
+  return { verdict: logged >= 5 && off >= 0.8 && off <= 1.1 ? "good" : off > 1.25 || off < 0.6 ? "low" : "ok", text: `Logged on ${logged} of ${n} days · about ${avg.toLocaleString()} kcal a day, ${how}` };
 }
 
 /** Training this week against the plan: which body parts are behind or done. week: partWeek(...), plan: the current plan */
 export function bodyReview(plan, week, today = new Date()) {
-  if (!plan) return { verdict: "none", text: "No workout plan yet" };
+  if (!plan) return { verdict: "none", text: "No workout plan yet. Build one to track your week." };
   const parts = Object.keys(plan.days || {}).filter((p) => plan.days[p] > 0);
   const states = parts.map((p) => ({ p, ...partStatus({ doneSets: week?.[p]?.sets || 0, plannedSets: plan.weeklySets?.[p] || 0 }, today) }));
   const behind = states.filter((s) => s.state === "behind").map((s) => PART_LABEL[s.p] || s.p);
   const done = states.filter((s) => s.state === "done").map((s) => PART_LABEL[s.p] || s.p);
   const sets = parts.reduce((t, p) => t + (week?.[p]?.sets || 0), 0);
   const planned = parts.reduce((t, p) => t + (plan.weeklySets?.[p] || 0), 0);
-  if (!sets) return { verdict: today.getDay() === 1 || today.getDay() === 0 ? "none" : "low", text: `Nothing logged yet · ${planned} sets planned` };
-  if (behind.length) return { verdict: "low", text: `${sets}/${planned} sets · behind on ${list(behind)}` };
-  return { verdict: done.length ? "good" : "ok", text: `${sets}/${planned} sets · ${done.length ? `${list(done)} done` : "on track"}` };
+  if (!sets) return { verdict: today.getDay() === 1 || today.getDay() === 0 ? "none" : "low", text: `No workouts yet this week · ${planned} sets planned` };
+  if (behind.length) return { verdict: "low", text: `${sets} of ${planned} sets done · ${list(behind)} to catch up` };
+  return { verdict: done.length ? "good" : "ok", text: `${sets} of ${planned} sets done · ${done.length ? `${list(done)} finished` : "on track"}` };
 }
 
 /** The last n days ending today, oldest first, for a bar chart: [{ date, value }] from a { date: day } map and the day's number field. */
