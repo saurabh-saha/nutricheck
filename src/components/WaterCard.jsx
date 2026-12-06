@@ -93,13 +93,12 @@ export function WaterCardView({ water: { ml, goal, add, loaded }, full = false }
 
   return (
     <section className="rounded-3xl bg-gray-50 p-4 dark:bg-gray-800/70" aria-label="Hydration">
+      {/* The tile, title and bar: Home only. The Hydration page has the ring and the title above, so the card starts at the glasses */}
+      {!full && (
       <div className="flex items-center gap-3">
-        {/* On the Hydration page the title already carries the drop, so the card drops its own */}
-        {!full && (
-          <span className={`grid h-10 w-10 shrink-0 place-items-center rounded-2xl ${done ? "bg-emerald-500" : "bg-sky-500"} text-white`}>
-            <Droplet size={20} aria-hidden />
-          </span>
-        )}
+        <span className={`grid h-10 w-10 shrink-0 place-items-center rounded-2xl ${done ? "bg-emerald-500" : "bg-sky-500"} text-white`}>
+          <Droplet size={20} aria-hidden />
+        </span>
         <div className="min-w-0 flex-1">
           <p className="flex items-baseline justify-between gap-2 text-sm">
             <span className="font-semibold">Hydration</span>
@@ -109,25 +108,25 @@ export function WaterCardView({ water: { ml, goal, add, loaded }, full = false }
             <div className={`h-full rounded-full transition-all ${done ? "bg-emerald-500" : "bg-sky-500"}`} style={{ width: `${pct}%` }} />
           </div>
         </div>
-        {!full && (
-          <Link to="/water" aria-label="Open water" className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-white text-gray-700 shadow-sm active:scale-95 dark:bg-gray-700 dark:text-gray-100">
-            <ChevronRight size={20} aria-hidden />
-          </Link>
-        )}
+        <Link to="/water" aria-label="Open water" className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-white text-gray-700 shadow-sm active:scale-95 dark:bg-gray-700 dark:text-gray-100">
+          <ChevronRight size={20} aria-hidden />
+        </Link>
       </div>
+      )}
 
       {/* On the Hydration page: every glass of the goal, filling up (even rows: 9 become 5 + 4); tap one to add */}
       {full && (
         <button type="button" onClick={() => setOpen(true)} aria-label={`Add water. ${fmtWater(ml)} of ${fmtWater(goal)} so far`}
-          className="mt-3 grid w-full justify-items-center gap-y-2 rounded-xl active:opacity-70" style={{ gridTemplateColumns: `repeat(${perRow}, minmax(0, 1fr))` }}>
+          className="grid w-full justify-items-center gap-y-2 rounded-xl active:opacity-70" style={{ gridTemplateColumns: `repeat(${perRow}, minmax(0, 1fr))` }}>
           {fills.map((fill, i) => <Glass key={i} id={i} fill={fill} next={i === next} />)}
         </button>
       )}
 
       {/* One glass (the one being filled) and how many are left; tap to add */}
       <button type="button" onClick={() => setOpen(true)} aria-label={`Add water. ${fmtWater(ml)} of ${fmtWater(goal)} so far`}
-        className="mt-3 flex w-full items-center gap-3 rounded-2xl bg-white/60 p-2 text-left active:opacity-70 dark:bg-gray-900/40">
+        className={`${full ? "mt-4" : "mt-3"} flex w-full items-center gap-3 rounded-2xl bg-white/60 p-2 text-left active:opacity-70 dark:bg-gray-900/40`}>
         <span className="min-w-0 flex-1">
+          {full && <span className="block text-sm"><b className="text-base">{fmtWater(ml)}</b> <span className="text-gray-500 dark:text-gray-400">/ {fmtWater(goal)}</span></span>}
           <span className="block text-sm font-semibold">{done ? "Goal reached" : `${left} more ${left === 1 ? "glass" : "glasses"} to go`}</span>
           <span className="block text-xs text-gray-500 dark:text-gray-400">1 glass = {GLASS_ML} ml · tap to add</span>
         </span>
