@@ -165,13 +165,15 @@ export default function Workout() {
           <div className="min-w-0">
             <div className="flex items-center gap-2">
               <AreaBadge area="body" />
-              {/* The History icon rides inline after the last word, so a long workout name wraps with it */}
-              <h1 className="min-w-0 text-2xl font-bold">{loaded ? (planName ?? session.title) : <Skeleton className="my-1 h-6 w-40" />}{" "}<span className="inline-block align-middle"><HistoryLink to="/history?type=exercise" /></span></h1>
+              <h1 className="text-2xl font-bold">Body</h1>
+              <HistoryLink to="/history?type=exercise" />
             </div>
             <div className="mt-2 flex items-center justify-between gap-3">{loaded ? <StreakBadge days={days} /> : <span />}<DateChip value={date} onChange={setDate} ahead={28} /></div>
+            {loaded && !planName && session.title && <p className="mt-0.5 text-xs font-semibold text-gray-800 dark:text-gray-100">{session.title}</p>}
             {!loaded && <div className="mt-0.5 flex h-11 items-start gap-3"><Skeleton className="h-4 w-20" /><Skeleton className="h-7 w-44 rounded-full" /></div>}
             {planName && (
               <p className="mt-0.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs">
+                <span className="font-semibold text-gray-800 dark:text-gray-100">{planName}</span>
                 {(isFuture ? ahead.weekLabel : weekLabel) && <span className={`mr-2 font-semibold ${(isFuture ? ahead.deload : deload) ? "text-emerald-700 dark:text-emerald-300" : "text-gray-500 dark:text-gray-400"}`}>{isFuture ? ahead.weekLabel : weekLabel}</span>}
                 <Link to="/planner" className="font-medium text-blue-600 dark:text-blue-400">Edit plan</Link>
                 {canMove && (
