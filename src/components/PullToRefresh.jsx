@@ -15,7 +15,7 @@ function scrollsOnItsOwn(el) {
   return false;
 }
 
-const isInstalled = () => window.matchMedia?.('(display-mode: standalone)').matches || window.navigator.standalone === true || localStorage.ptrTest === '1'; //TMPTEST
+const isInstalled = () => window.matchMedia?.('(display-mode: standalone)').matches || window.navigator.standalone === true;
 const isTouch = () => navigator.maxTouchPoints > 0 || 'ontouchstart' in window;
 
 /** Pull down from the top of the page to refresh. Installed app on a touch screen only. */
