@@ -3,8 +3,7 @@ import { Link, useLocation } from "react-router-dom";
 import { onAuthStateChanged } from "firebase/auth";
 import { auth } from "../utils/firebaseConfig";
 import { amIAdmin } from "../utils/videos";
-import { ChevronLeft, ChevronRight, Menu, LayoutDashboard, Utensils, History, Dumbbell, CalendarRange, Video, Target, Droplet } from "lucide-react";
-import MeditationIcon from "./MeditationIcon";
+import { ChevronLeft, ChevronRight, Menu, LayoutDashboard, Utensils, History, Dumbbell, CalendarRange, Video, Target, Flower2, Droplet } from "lucide-react";
 
 // Desktop only: phones use the bottom tab bar and its More sheet.
 export default function Sidebar({ collapsed, toggleCollapse }) {
@@ -18,7 +17,7 @@ export default function Sidebar({ collapsed, toggleCollapse }) {
     { path: "/track", label: "Nutrition", icon: <Utensils size={18} /> },
     { path: "/workout", label: "Body", icon: <Dumbbell size={18} /> },
     { path: "/water", label: "Hydration", icon: <Droplet size={18} /> },
-    { path: "/meditate", label: "Mind", icon: <MeditationIcon size={18} /> },
+    { path: "/meditate", label: "Mind", icon: <Flower2 size={18} /> },
     { path: "/planner", label: "Workout plan", icon: <CalendarRange size={18} /> },
     { path: "/profile/nutrition", label: "Goals", icon: <Target size={18} /> },
     { path: "/history", label: "History", icon: <History size={18} /> },

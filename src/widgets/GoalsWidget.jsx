@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { onAuthStateChanged } from "firebase/auth";
-import { Utensils, Droplet, Dumbbell } from "lucide-react";
+import { Utensils, Droplet, Dumbbell, Flower2 } from "lucide-react";
 import { RowsCard } from "../components/HomeWidget";
 import { auth } from "../utils/firebaseConfig";
 import { useIntake } from "../context/ProfileContext";
@@ -9,7 +9,6 @@ import { getMeditationGoal } from "../utils/meditation";
 import { plannerAnswers } from "../utils/currentPlan";
 import { waterGoalOf, fmtWater } from "../utils/waterMath";
 import { fmtMinutes } from "../utils/meditationMath";
-import MeditationIcon from "../components/MeditationIcon";
 
 /** Set your goals: one row per area (nutrition, hydration, body, mind) with today's goal; tap one to change it. */
 export default function GoalsWidget() {
@@ -28,7 +27,7 @@ export default function GoalsWidget() {
     { id: "body", title: "Body", icon: Dumbbell, tone: "orange", to: "/planner",
       text: perWeek ? `Workout plan · ${perWeek} workouts a week` : "No workout plan yet · tap to build one" },
     { id: "hydration", title: "Hydration", icon: Droplet, tone: "sky", to: "/profile/nutrition#water", text: `${fmtWater(waterGoalOf(profile))} a day` },
-    { id: "mind", title: "Mind", icon: MeditationIcon, tone: "violet", to: "/profile/nutrition#mind", text: mind ? `${fmtMinutes(mind)} of meditation a day` : "10 min a day (tap to change)" },
+    { id: "mind", title: "Mind", icon: Flower2, tone: "violet", to: "/profile/nutrition#mind", text: mind ? `${fmtMinutes(mind)} of meditation a day` : "10 min a day (tap to change)" },
   ];
   return <RowsCard label="Your goals" rows={rows} loading={!loaded || !intakeLoaded} />;
 }

@@ -1,6 +1,6 @@
 import { useEffect } from "react";
 import { Link, useLocation } from "react-router-dom";
-import { RotateCcw, ChevronLeft, Droplet, Minus, Plus } from "lucide-react";
+import { RotateCcw, ChevronLeft, Droplet, Flower2, Minus, Plus } from "lucide-react";
 import Layout from "../components/Layout";
 import { Card, TargetSlider, SaveBar, GoalWeightCard, ActivityCard } from "../components/GoalParts";
 import { NutritionSkeleton, CardSkeleton } from "../components/skeletons";
@@ -10,7 +10,6 @@ import { MEDITATION_MIN, MEDITATION_MAX, fmtMinutes } from "../utils/meditationM
 import { useGoals } from "../hooks/useGoals";
 import { macroSplit, targetNotes } from "../utils/goals";
 import { WATER_MIN, WATER_MAX, WATER_STEP, GLASS_ML, fmtWater } from "../utils/waterMath";
-import MeditationIcon from "../components/MeditationIcon";
 
 const COLORS = { protein: "bg-emerald-500", carbs: "bg-amber-400", fat: "bg-rose-400" };
 
@@ -113,7 +112,7 @@ export default function ProfileNutrition() {
         {!mind.loaded ? (
           <CardSkeleton label="Loading meditation goal"><div className="flex h-10 items-center justify-between"><Skeleton className="h-3 w-24" /><Skeleton className="h-8 w-32" /></div></CardSkeleton>
         ) : (
-          <Card id="mind" title="Mind" Icon={MeditationIcon}>
+          <Card id="mind" title="Mind" Icon={Flower2}>
             <div className="flex items-center justify-between gap-3">
               <span className="text-sm text-gray-500 dark:text-gray-400">Minutes a day</span>
               <div className="flex items-center gap-3">

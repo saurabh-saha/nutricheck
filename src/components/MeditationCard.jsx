@@ -1,11 +1,10 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
-import { ChevronRight, Check, Flame } from "lucide-react";
+import { Flower2, ChevronRight, Check, Flame } from "lucide-react";
 import { MeditationCardSkeleton } from "./skeletons";
 import MeditationDaySheet from "./MeditationDaySheet";
 import { useMeditation } from "../hooks/useMeditation";
 import { fmtMinutes, meditationPct } from "../utils/meditationMath";
-import MeditationIcon from "./MeditationIcon";
 
 const dayLetter = (date) => new Date(`${date}T12:00:00`).toLocaleDateString(undefined, { weekday: "narrow" });
 
@@ -34,7 +33,7 @@ export default function MeditationCard() {
     <section className="rounded-3xl bg-gray-50 p-4 dark:bg-gray-800/70" aria-label="Mind">
       <div className="flex items-center gap-3">
         <span className={`grid h-10 w-10 shrink-0 place-items-center rounded-2xl text-white ${met ? "bg-emerald-500" : "bg-violet-500"}`}>
-          <MeditationIcon size={20} aria-hidden />
+          <Flower2 size={20} aria-hidden />
         </span>
         <div className="min-w-0 flex-1">
           <p className="flex items-baseline justify-between gap-2 text-sm">
