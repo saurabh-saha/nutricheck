@@ -90,7 +90,7 @@ export function MeditationCardSkeleton() {
 export function MeditatePageSkeleton() {
   return (
     <div className="space-y-4">
-      <SummarySkeleton rows={2} label="Loading meditation" />
+      <SummarySkeleton rows={3} label="Loading meditation" />
       <SkeletonRegion as="section" label="Loading meditation" className="rounded-3xl bg-gray-50 p-4 dark:bg-gray-800/70">
         <div className="flex h-5 items-center justify-between"><Skeleton className="h-3 w-24" /><Skeleton className="h-3 w-20" /></div>
         <div className="mt-2"><Skeleton className="h-2 w-full rounded-full" /></div>

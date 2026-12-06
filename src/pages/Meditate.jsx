@@ -26,6 +26,8 @@ export default function Meditate() {
   const isToday = date === today;
   const [pick, setPick] = useState(null);
   const series = useMemo(() => daySeries(days, "minutes", new Date()), [days]);
+  const onGoal = series.filter((d) => d.value >= goal).length;
+  const avg = Math.round(series.reduce((t, d) => t + d.value, 0) / series.length);
   const [length, setLength] = useState(null); // minutes to add; starts at the goal
   const [justDone, setJustDone] = useState(null);
   const len = length ?? goal;
@@ -44,8 +46,8 @@ export default function Meditate() {
         {!loaded ? <MeditatePageSkeleton /> : (
           <>
             <RingSummary label="Meditation today" big={fmtMinutes(Math.max(0, goal - minutes))} small={met ? "goal reached" : "to go"} pct={meditationPct(minutes, goal)} done={met} stroke="#8b5cf6"
-              headline={`${fmtMinutes(minutes)} / ${fmtMinutes(goal)}`}
-              lines={[{ label: isToday ? "Today" : "That day", value: `${meditationPct(minutes, goal)}% of goal` }, { label: "On goal", value: `${series.filter((d) => d.value >= goal).length} of 7 days` }, { label: "Streak", value: streak > 0 ? `${streak} ${streak === 1 ? "day" : "days"}` : "none yet" }]} />
+              value={fmtMinutes(minutes)} of={fmtMinutes(goal)} bar="bg-violet-500"
+              rows={[{ label: isToday ? "Today" : "That day", value: `${meditationPct(minutes, goal)}%`, pct: meditationPct(minutes, goal) }, { label: "Daily average", value: fmtMinutes(avg), pct: goal ? (avg / goal) * 100 : 0 }, { label: "Goal met", value: `${onGoal} of 7 days`, pct: (onGoal / 7) * 100 }]} />
 
             <section className="rounded-3xl bg-gray-50 p-4 dark:bg-gray-800/70" aria-label="Today">
               <div className="flex items-center gap-3">

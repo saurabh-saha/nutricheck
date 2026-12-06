@@ -21,8 +21,8 @@ export default function Water() {
   const { ml, goal, loaded, days } = water;
   const series = useMemo(() => daySeries(days, "ml", new Date()), [days]);
   const met = series.filter((d) => d.value >= goal).length;
+  const avg = Math.round(series.reduce((t, d) => t + d.value, 0) / series.length / 50) * 50;
   const left = Math.max(0, goal - ml);
-  const logs = days[date]?.logs ?? [];
   const isToday = date === getTodayDate();
 
   return (
@@ -37,9 +37,9 @@ export default function Water() {
 
         {loaded
           ? <RingSummary label="Water today" big={fmtWater(left)} small={ml >= goal ? "goal reached" : "to go"} pct={waterPct(ml, goal)} done={ml >= goal} stroke="#0ea5e9"
-              headline={`${fmtWater(ml)} / ${fmtWater(goal)}`}
-              lines={[{ label: isToday ? "Today" : "That day", value: `${waterPct(ml, goal)}% of goal` }, { label: "Goal met", value: `${met} of 7 days` }, { label: "Drinks", value: `${logs.length}` }]} />
-          : <SummarySkeleton rows={2} label="Loading water" />}
+              value={fmtWater(ml)} of={fmtWater(goal)} bar="bg-sky-500"
+              rows={[{ label: isToday ? "Today" : "That day", value: `${waterPct(ml, goal)}%`, pct: waterPct(ml, goal) }, { label: "Daily average", value: `${fmtWater(avg)}`, pct: goal ? (avg / goal) * 100 : 0 }, { label: "Goal met", value: `${met} of 7 days`, pct: (met / 7) * 100 }]} />
+          : <SummarySkeleton rows={3} label="Loading water" />}
 
         {loaded ? <DrinksCard water={water} date={date} /> : <WaterCardSkeleton />}
 
