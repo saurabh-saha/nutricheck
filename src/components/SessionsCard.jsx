@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Minus, Plus } from "lucide-react";
 import ListCard, { ListRow } from "./ListCard";
 import AddButton from "./AddButton";
@@ -11,6 +11,8 @@ const roundBtn = "grid h-10 w-10 shrink-0 place-items-center rounded-full bg-whi
 /** Add minutes like water: a stepper, a few presets and one button that says what it will do. */
 function AddMinutesSheet({ open, onOpenChange, defaultMinutes, onAdd }) {
   const [len, setLen] = useState(defaultMinutes);
+  // Start from the goal each time it opens (not by re-keying: that would cut the close animation)
+  useEffect(() => { if (open) setLen(defaultMinutes); }, [open, defaultMinutes]);
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent onOpenAutoFocus={(e) => e.preventDefault()}
@@ -63,7 +65,7 @@ export default function SessionsCard({ minutes, logs, goal, onAdd }) {
           </ul>
         )}
       </ListRow>
-      <AddMinutesSheet key={open ? "open" : "closed"} open={open} onOpenChange={setOpen} defaultMinutes={goal} onAdd={onAdd} />
+      <AddMinutesSheet open={open} onOpenChange={setOpen} defaultMinutes={goal} onAdd={onAdd} />
     </ListCard>
   );
 }

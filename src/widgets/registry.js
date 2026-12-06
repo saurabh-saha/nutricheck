@@ -33,4 +33,3 @@ export const HOME_SECTIONS = [
   { id: "week", title: "Your week", widgets: [{ id: "review", title: "Your week", icon: Dumbbell, route: "/history", Widget: ReviewWidget, wide: true }] },
 ];
 
-export const HOME_WIDGETS = HOME_SECTIONS.flatMap((s) => s.widgets);

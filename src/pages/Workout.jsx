@@ -95,7 +95,7 @@ export default function Workout() {
   const days = useMemo(() => dayStreak(exercises), [exercises])
   // The week by body part (sets done of planned), the same list as on Home.
   const partsWeek = useMemo(() => partWeek(exercises, PARTS), [exercises])
-  const volumes = useMemo(() => plannedVolume(plan), [plan])
+  const volumes = useMemo(() => (plan ? plannedVolume(plan) : {}), [plan])
 
   const openSheet = (category = null, p = null) => {
     setGroup(category)

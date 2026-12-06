@@ -1,4 +1,4 @@
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { Link, useLocation } from "react-router-dom";
 import { RotateCcw, ChevronLeft, Droplet, Flower2, Minus, Plus } from "lucide-react";
 import Layout from "../components/Layout";
@@ -22,6 +22,8 @@ export default function ProfileNutrition() {
   const g = useGoals();
   const mind = useMeditation();
   const { hash } = useLocation();
+  const [savedFlash, setSavedFlash] = useState(false); // "Saved" after the meditation goal changes (it saves as you tap, unlike the Save bar goals)
+  const changeMind = (m) => { mind.setGoal(m); setSavedFlash(true); setTimeout(() => setSavedFlash(false), 1600); };
   const { loaded, complete, plan, targets, custom, profile } = g;
   const w = profile.weight || 1;
   const split = targets ? macroSplit(targets) : null;
@@ -112,13 +114,13 @@ export default function ProfileNutrition() {
         {!mind.loaded ? (
           <CardSkeleton label="Loading meditation goal"><div className="flex h-10 items-center justify-between"><Skeleton className="h-3 w-24" /><Skeleton className="h-8 w-32" /></div></CardSkeleton>
         ) : (
-          <Card id="mind" title="Mind" Icon={Flower2}>
+          <Card id="mind" title="Mind" Icon={Flower2} right={<span className={`text-xs font-medium text-emerald-600 transition-opacity dark:text-emerald-400 ${savedFlash ? "opacity-100" : "opacity-0"}`} role="status">{savedFlash ? "Saved ✓" : ""}</span>}>
             <div className="flex items-center justify-between gap-3">
               <span className="text-sm text-gray-500 dark:text-gray-400">Minutes a day</span>
               <div className="flex items-center gap-3">
-                <button type="button" onClick={() => mind.setGoal(mind.goal - 1)} disabled={mind.goal <= MEDITATION_MIN} aria-label="Lower meditation goal" className={roundBtn}><Minus size={16} /></button>
+                <button type="button" onClick={() => changeMind(mind.goal - 1)} disabled={mind.goal <= MEDITATION_MIN} aria-label="Lower meditation goal" className={roundBtn}><Minus size={16} /></button>
                 <span className="min-w-[3.5rem] text-center text-xl font-semibold tabular-nums" aria-live="polite">{fmtMinutes(mind.goal)}</span>
-                <button type="button" onClick={() => mind.setGoal(mind.goal + 1)} disabled={mind.goal >= MEDITATION_MAX} aria-label="Raise meditation goal" className={roundBtn}><Plus size={16} /></button>
+                <button type="button" onClick={() => changeMind(mind.goal + 1)} disabled={mind.goal >= MEDITATION_MAX} aria-label="Raise meditation goal" className={roundBtn}><Plus size={16} /></button>
               </div>
             </div>
           </Card>

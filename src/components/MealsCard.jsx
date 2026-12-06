@@ -1,5 +1,6 @@
-import { Link } from "react-router-dom"
 import { Sunrise, Sun, Cookie, Moon } from "lucide-react"
+import { useState } from "react"
+import FoodDetailSheet from "./FoodDetailSheet"
 import ListCard, { ListRow } from "./ListCard"
 import AddButton from "./AddButton"
 import { MEALS } from "../utils/nutritionTracker"
@@ -18,7 +19,8 @@ function Thumb({ entry }) {
 }
 
 /** The day's food by meal, each with its own "Add" so logging is one tap away. */
-export default function MealsCard({ entries, onAdd }) {
+export default function MealsCard({ entries, onAdd, intake }) {
+  const [open, setOpen] = useState(null) // the food whose details are showing
   return (
     <ListCard>
       {MEALS.map((m, i) => {
@@ -36,7 +38,9 @@ export default function MealsCard({ entries, onAdd }) {
             {items.length > 0 && (
               <ul className="mt-2 space-y-1.5">
                 {items.map((e) => (
-                  <li key={e.id} className="flex items-center gap-3 rounded-2xl bg-white/60 p-1.5 dark:bg-gray-900/40">
+                  <li key={e.id}>
+                    <button type="button" onClick={() => setOpen(e)} aria-label={`Details of ${cleanDishLabel(e.dish)}`}
+                      className="flex w-full items-center gap-3 rounded-2xl bg-white/60 p-1.5 text-left active:bg-white dark:bg-gray-900/40 dark:active:bg-gray-900/70">
                     <Thumb entry={e} />
                     <span className="min-w-0 flex-1">
                       <span className="block truncate text-sm">{cleanDishLabel(e.dish)}</span>
@@ -45,6 +49,7 @@ export default function MealsCard({ entries, onAdd }) {
                       </span>
                     </span>
                     <span className="pr-2 text-sm font-semibold">{kcal(e)}</span>
+                    </button>
                   </li>
                 ))}
               </ul>
@@ -52,6 +57,7 @@ export default function MealsCard({ entries, onAdd }) {
           </ListRow>
         )
       })}
+      <FoodDetailSheet entry={open} intake={intake} onClose={() => setOpen(null)} />
     </ListCard>
   )
 }

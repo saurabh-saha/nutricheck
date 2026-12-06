@@ -107,7 +107,12 @@ export default function NutritionTracker() {
 
   useEffect(() => {
     if (!landing) return
-    track('landing_search', { search_term: landing.dish, quantity: landing.quantity, unit: landing.unit })
+    // Once per visit: StrictMode and a remount with ?q= still in the address must not count it twice
+    const sentKey = 'nutricheck-landing-sent'
+    if (sessionStorage.getItem(sentKey) !== window.location.search) {
+      try { sessionStorage.setItem(sentKey, window.location.search) } catch { /* private mode */ }
+      track('landing_search', { search_term: landing.dish, quantity: landing.quantity, unit: landing.unit })
+    }
     setAddOpen(true)
   }, [landing])
 
@@ -143,7 +148,7 @@ export default function NutritionTracker() {
 
         <MissesCard history={history} loaded={loaded} intake={intake} onAddFix={addFix} />
 
-        {loaded ? <MealsCard entries={dayEntries} onAdd={(meal) => openAdd(meal)} /> : <MealsSkeleton />}
+        {loaded ? <MealsCard entries={dayEntries} onAdd={(meal) => openAdd(meal)} intake={intake} /> : <MealsSkeleton />}
 
         {loaded && intakeLoaded ? <WeekChart history={history} intake={intake} selectedDate={selectedDate} onSelectDate={setSelectedDate} /> : <WeekChartSkeleton />}
       </div>
