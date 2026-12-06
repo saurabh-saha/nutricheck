@@ -24,8 +24,8 @@ export const HOME_SECTIONS = [
     id: "today", title: "How is your day going?",
     widgets: orderWidgets([
       { id: "food", title: "Nutrition", icon: Utensils, route: "/track", Widget: FoodWidget, wide: true, order: 10 },
-      { id: "water", title: "Hydration", icon: Droplet, route: "/water", Widget: WaterWidget, wide: true, order: 20 },
-      { id: "workout", title: "Body", icon: Dumbbell, route: "/workout", Widget: WorkoutWidget, wide: true, order: 30 },
+      { id: "workout", title: "Body", icon: Dumbbell, route: "/workout", Widget: WorkoutWidget, wide: true, order: 20 },
+      { id: "water", title: "Hydration", icon: Droplet, route: "/water", Widget: WaterWidget, wide: true, order: 30 },
       { id: "meditation", title: "Mind", icon: Flower2, route: "/meditate", Widget: MeditationWidget, wide: true, order: 40 },
     ]),
   },

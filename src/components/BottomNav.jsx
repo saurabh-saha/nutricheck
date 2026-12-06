@@ -4,8 +4,8 @@ import { LayoutDashboard, Utensils, Droplet, Dumbbell, Flower2 } from "lucide-re
 const TABS = [
   { to: "/", label: "Home", icon: LayoutDashboard, end: true },
   { to: "/track", label: "Nutrition", icon: Utensils },
-  { to: "/water", label: "Hydration", icon: Droplet },
   { to: "/workout", label: "Body", icon: Dumbbell },
+  { to: "/water", label: "Hydration", icon: Droplet },
   { to: "/meditate", label: "Mind", icon: Flower2 },
 ];
 
@@ -13,7 +13,7 @@ const base = "flex min-h-14 flex-1 flex-col items-center justify-center gap-0.5 
 const idle = "text-gray-500 dark:text-gray-400";
 const active = "text-blue-600 dark:text-blue-400";
 
-/** Phone-only tab bar: Home and the four areas (nutrition, hydration, body, mind). */
+/** Phone-only tab bar: Home and the four areas (nutrition, body, hydration, mind). */
 export default function BottomNav() {
   return (
     <nav aria-label="Main" className="fixed inset-x-0 bottom-0 z-40 flex border-t border-gray-200 bg-white/95 pb-[env(safe-area-inset-bottom)] backdrop-blur md:hidden dark:border-gray-700 dark:bg-gray-900/95">

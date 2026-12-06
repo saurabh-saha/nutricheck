@@ -24,9 +24,9 @@ export default function GoalsWidget() {
   const rows = [
     { id: "nutrition", title: "Nutrition", icon: Utensils, tone: "blue", to: "/profile/nutrition#targets",
       text: t ? `${Math.round(t.calories).toLocaleString()} kcal · ${Math.round(t.protein)} g protein a day` : "Not set yet · tap to set your daily targets" },
-    { id: "hydration", title: "Hydration", icon: Droplet, tone: "sky", to: "/profile/nutrition#water", text: `${fmtWater(waterGoalOf(profile))} a day` },
     { id: "body", title: "Body", icon: Dumbbell, tone: "orange", to: "/planner",
       text: perWeek ? `Workout plan · ${perWeek} workouts a week` : "No workout plan yet · tap to build one" },
+    { id: "hydration", title: "Hydration", icon: Droplet, tone: "sky", to: "/profile/nutrition#water", text: `${fmtWater(waterGoalOf(profile))} a day` },
     { id: "mind", title: "Mind", icon: Flower2, tone: "violet", to: "/profile/nutrition#mind", text: mind ? `${fmtMinutes(mind)} of meditation a day` : "10 min a day (tap to change)" },
   ];
   return <RowsCard label="Your goals" rows={rows} loading={!loaded || !intakeLoaded} />;

@@ -44,8 +44,8 @@ export default function ReviewWidget() {
     const week = partWeek(exercises, PARTS, today);
     return [
       mk("nutrition", "Nutrition", Utensils, "blue", "/history", nutritionReview(history, intake.calories, today), sparkFor("nutrition", { today, history, field: "kcal", goal: intake.calories })),
-      mk("hydration", "Hydration", Droplet, "sky", "/history?type=water", hydrationReview(water.days, water.goal, today), sparkFor("hydration", { today, days: water.days, field: "ml", goal: water.goal })),
       mk("body", "Body", Dumbbell, "orange", "/history?type=exercise", bodyReview(plan, week, today), sparkFor("body", { today, days: sets, plan, week })),
+      mk("hydration", "Hydration", Droplet, "sky", "/history?type=water", hydrationReview(water.days, water.goal, today), sparkFor("hydration", { today, days: water.days, field: "ml", goal: water.goal })),
       mk("mind", "Mind", Flower2, "violet", "/history?type=meditation", mindReview(mind.days, mind.goal, today), sparkFor("mind", { today, days: mind.days, field: "minutes", goal: mind.goal })),
     ];
   }, [history, recommendedIntake, profile, exercises, water, mind]);
