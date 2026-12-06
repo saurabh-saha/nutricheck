@@ -9,7 +9,7 @@ import MeditationIcon from "./MeditationIcon";
 const roundBtn = "grid h-10 w-10 shrink-0 place-items-center rounded-full bg-white text-gray-800 shadow-sm active:scale-95 disabled:opacity-40 dark:bg-gray-700 dark:text-gray-100";
 
 /** Add minutes like water: a stepper, a few presets and one button that says what it will do. */
-function AddMinutesSheet({ open, onOpenChange, defaultMinutes, onAdd }) {
+export function AddMinutesSheet({ open, onOpenChange, defaultMinutes, onAdd }) {
   const [len, setLen] = useState(defaultMinutes);
   // Start from the goal each time it opens (not by re-keying: that would cut the close animation)
   useEffect(() => { if (open) setLen(defaultMinutes); }, [open, defaultMinutes]);

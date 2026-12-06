@@ -68,24 +68,6 @@ export function WaterCardSkeleton() {
   )
 }
 
-/** The Meditation card (Home). */
-export function MeditationCardSkeleton() {
-  return (
-    <SkeletonRegion as="section" label="Loading meditation" className="rounded-3xl bg-gray-50 p-4 dark:bg-gray-800/70">
-      <div className="flex items-center gap-3">
-        <Skeleton className="h-10 w-10 shrink-0 rounded-2xl" />
-        <div className="min-w-0 flex-1">
-          <div className="flex h-5 items-center justify-between"><Skeleton className="h-3 w-20" /><Skeleton className="h-3 w-20" /></div>
-          <div className="mt-1.5"><Skeleton className="h-2 w-full rounded-full" /></div>
-        </div>
-        <Skeleton className="h-10 w-10 shrink-0 rounded-full" />
-      </div>
-      <div className="mt-3 flex gap-1">{Array.from({ length: 7 }, (_, i) => <Skeleton key={i} className="h-6 w-6 rounded-full" />)}</div>
-      <div className="mt-1.5 flex h-4 items-center"><Skeleton className="h-2.5 w-24" /></div>
-    </SkeletonRegion>
-  )
-}
-
 /** The Meditate page: the ring, the log card, the bars and the week card. */
 export function MeditatePageSkeleton() {
   return (
@@ -316,16 +298,5 @@ export function PlannerSkeleton() {
         </div>
       </SkeletonRegion>
     </>
-  )
-}
-
-/** The body of a Home widget (HomeWidget in components/HomeWidget.jsx): a big line, a bar, a small line. Same heights as the real bodies. */
-export function WidgetBodySkeleton() {
-  return (
-    <div className="mt-3">
-      <div className="flex h-7 items-center"><Skeleton className="h-5 w-32" /></div>
-      <Skeleton className="mt-1.5 h-2 w-full rounded-full" />
-      <div className="mt-1.5 flex h-4 items-center"><Skeleton className="h-2.5 w-40 max-w-full" /></div>
-    </div>
   )
 }
