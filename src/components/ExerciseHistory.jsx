@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from "react"
 import { useAuthState } from "react-firebase-hooks/auth"
 import { onAuthStateChanged } from "firebase/auth"
-import { History, Check, Minus, Pencil, Plus, Search, Trash2, X } from "lucide-react"
+import { Check, Minus, Pencil, Plus, Search, Trash2, X } from "lucide-react"
 import Layout from "./Layout"
 import GuestBanner from "./GuestBanner"
 import DayChip from "./DayChip"
@@ -171,7 +171,7 @@ export default function ExerciseHistory({ switcher }) {
         <div>
           <div className="flex items-center justify-between gap-2">
             <div className="flex min-w-0 items-center gap-2">
-              <AreaBadge area="body" icon={History} />
+              <AreaBadge area="history" />
               <h1 className="text-2xl font-bold">History</h1>
             </div>
             <DayChip value={day} onChange={(v) => { setDay(v); setVisible(PAGE_SIZE) }} />

@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { onAuthStateChanged } from "firebase/auth";
-import { History, Pencil, Trash2, Check, X, Flower2 } from "lucide-react";
+import { Pencil, Trash2, Check, X, Flower2 } from "lucide-react";
 import Layout from "./Layout";
 import { Skeleton } from "./ui/skeleton";
 import { HistorySkeleton } from "./skeletons";
@@ -108,7 +108,7 @@ export default function MeditationHistory({ switcher }) {
         <div>
           <div className="flex items-center justify-between gap-2">
             <div className="flex min-w-0 items-center gap-2">
-              <AreaBadge area="mind" icon={History} />
+              <AreaBadge area="history" />
               <h1 className="text-2xl font-bold">History</h1>
             </div>
           </div>

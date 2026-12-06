@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { useAuthState } from "react-firebase-hooks/auth";
 import { useSearchParams } from "react-router-dom";
 import { onAuthStateChanged } from "firebase/auth";
-import { History as HistoryIcon, Pencil, Trash2, Search, Star, Utensils } from "lucide-react";
+import { Pencil, Trash2, Search, Star, Utensils } from "lucide-react";
 import Layout from "../components/Layout";
 import { auth } from "../utils/firebaseConfig";
 import GuestBanner from "../components/GuestBanner";
@@ -191,7 +191,7 @@ function FoodHistory({ switcher }) {
         <div>
           <div className="flex items-center justify-between gap-2">
             <div className="flex min-w-0 items-center gap-2">
-              <AreaBadge area="nutrition" icon={HistoryIcon} />
+              <AreaBadge area="history" />
               <h1 className="text-2xl font-bold">History</h1>
             </div>
             <DayChip value={day} onChange={(v) => { setDay(v); setVisible(PAGE_SIZE); }} />
