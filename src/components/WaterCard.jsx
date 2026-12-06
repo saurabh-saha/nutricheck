@@ -8,26 +8,6 @@ import { GLASS_ML, WATER_UNITS, WATER_AMOUNTS, fmtWater, waterPct, mlOf, stepAmo
 
 const roundBtn = "grid h-10 w-10 shrink-0 place-items-center rounded-full bg-white text-gray-800 shadow-sm active:scale-95 disabled:opacity-40 dark:bg-gray-700 dark:text-gray-100";
 
-// One tumbler (wider at the top), filled from the bottom by `fill` (0 to 1). The next empty one carries a small + (`next`).
-const GLASS = "M3 2.5h22l-2.6 28.2a2.4 2.4 0 0 1-2.4 2.2H8a2.4 2.4 0 0 1-2.4-2.2z"; // 28 x 36
-function Glass({ fill, next, id }) {
-  const top = 34 - fill * 30; // water surface y (34 = empty, 4 = full)
-  return (
-    <svg width="28" height="36" viewBox="0 0 28 36" className="shrink-0" aria-hidden focusable="false">
-      <defs><clipPath id={`wg${id}`}><path d={GLASS} /></clipPath></defs>
-      <path d={GLASS} className="fill-white dark:fill-gray-900" />
-      {fill > 0 && (
-        <g clipPath={`url(#wg${id})`}>
-          <rect x="0" y={top} width="28" height="36" className="fill-sky-400" style={{ transition: "y .5s ease" }} />
-          {fill < 1 && <rect x="0" y={top} width="28" height="1.6" className="fill-sky-200" />}
-        </g>
-      )}
-      <path d={GLASS} fill="none" strokeWidth="2" strokeLinejoin="round" className={fill >= 1 ? "stroke-sky-400" : "stroke-sky-300 dark:stroke-sky-700"} />
-      {next && <path d="M14 13v10M9 18h10" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" className="text-sky-500 dark:text-sky-400" />}
-    </svg>
-  );
-}
-
 /** Add water like food: an amount (¼, ½, 1, 1¼, 1½ …) in glasses, bottles or litres. */
 function AddWaterSheet({ open, onOpenChange, onAdd }) {
   const [quantity, setQuantity] = useState(1);
@@ -85,9 +65,8 @@ export function WaterCardView({ water: { ml, goal, add, loaded }, full = false }
 
   if (!loaded) return <WaterCardSkeleton />;
 
-  // The glass being filled (a part-full one, or an empty one when the last is complete) and how many glasses are left.
+  // How many glasses are left.
   const left = Math.max(0, Math.ceil((goal - ml) / GLASS_ML));
-  const current = done ? 1 : (ml % GLASS_ML) / GLASS_ML;
 
   return (
     <section className="rounded-3xl bg-gray-50 p-4 dark:bg-gray-800/70" aria-label="Hydration">
@@ -114,7 +93,6 @@ export function WaterCardView({ water: { ml, goal, add, loaded }, full = false }
       {/* One glass (the one being filled) and how many are left; tap to add */}
       <button type="button" onClick={() => setOpen(true)} aria-label={`Add water. ${fmtWater(ml)} of ${fmtWater(goal)} so far`}
         className="mt-3 flex w-full items-center gap-3 rounded-2xl bg-white/60 p-2 text-left active:opacity-70 dark:bg-gray-900/40">
-        <Glass id={0} fill={current} next={current === 0} />
         <span className="min-w-0 flex-1">
           <span className="block text-sm font-semibold">{done ? "Goal reached" : `${left} more ${left === 1 ? "glass" : "glasses"} to go`}</span>
           <span className="block text-xs text-gray-500 dark:text-gray-400">1 glass = {GLASS_ML} ml · tap to add</span>
