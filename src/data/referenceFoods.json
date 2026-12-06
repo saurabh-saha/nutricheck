@@ -1,0 +1,212 @@
+{
+ "about": "Per 100 g, as described by each source. Built by scripts/build-reference.mjs.",
+ "foods": [
+  {
+   "key": "egg",
+   "category": "animal",
+   "aliases": [
+    "egg",
+    "eggs",
+    "anda",
+    "boiled egg",
+    "omelette",
+    "egg omelette"
+   ],
+   "per100g": {
+    "calories": 143,
+    "protein": 12.6,
+    "fat": 9.5,
+    "carbs": 0.7,
+    "fiber": 0
+   },
+   "source": "USDA FDC 171287: Egg, whole, raw, fresh",
+   "fdcId": 171287,
+   "reviewed": true
+  },
+  {
+   "key": "chicken thigh",
+   "category": "animal",
+   "aliases": [
+    "chicken thigh",
+    "chicken leg",
+    "drumstick"
+   ],
+   "per100g": {
+    "calories": 121,
+    "protein": 19.7,
+    "fat": 4.1,
+    "carbs": 0,
+    "fiber": 0
+   },
+   "source": "USDA FDC 173627: Chicken, broilers or fryers, dark meat, thigh, meat only, raw",
+   "fdcId": 173627,
+   "reviewed": false
+  },
+  {
+   "key": "goat",
+   "category": "animal",
+   "aliases": [
+    "goat",
+    "mutton",
+    "goat meat"
+   ],
+   "per100g": {
+    "calories": 109,
+    "protein": 20.6,
+    "fat": 2.3,
+    "carbs": 0,
+    "fiber": 0
+   },
+   "source": "USDA FDC 175303: Game meat, goat, raw",
+   "fdcId": 175303,
+   "reviewed": true
+  },
+  {
+   "key": "shrimp",
+   "category": "animal",
+   "aliases": [
+    "shrimp",
+    "prawn",
+    "prawns",
+    "chingri"
+   ],
+   "per100g": {
+    "calories": 85,
+    "protein": 20.1,
+    "fat": 0.5,
+    "carbs": 0,
+    "fiber": 0
+   },
+   "source": "USDA FDC 175179: Crustaceans, shrimp, raw",
+   "fdcId": 175179,
+   "reviewed": true
+  },
+  {
+   "key": "carp",
+   "category": "animal",
+   "aliases": [
+    "carp"
+   ],
+   "per100g": {
+    "calories": 127,
+    "protein": 17.8,
+    "fat": 5.6,
+    "carbs": 0,
+    "fiber": 0
+   },
+   "source": "USDA FDC 171952: Fish, carp, raw",
+   "fdcId": 171952,
+   "reviewed": true
+  },
+  {
+   "key": "salmon",
+   "category": "animal",
+   "aliases": [
+    "salmon"
+   ],
+   "per100g": {
+    "calories": 208,
+    "protein": 20.4,
+    "fat": 13.4,
+    "carbs": 0,
+    "fiber": 0
+   },
+   "source": "USDA FDC 175167: Fish, salmon, Atlantic, farmed, raw",
+   "fdcId": 175167,
+   "reviewed": true
+  },
+  {
+   "key": "tuna",
+   "category": "animal",
+   "aliases": [
+    "tuna"
+   ],
+   "per100g": {
+    "calories": 109,
+    "protein": 24.4,
+    "fat": 0.5,
+    "carbs": 0,
+    "fiber": 0
+   },
+   "source": "USDA FDC 175159: Fish, tuna, fresh, yellowfin, raw",
+   "fdcId": 175159,
+   "reviewed": true
+  },
+  {
+   "key": "milk",
+   "category": "dairy",
+   "aliases": [
+    "milk",
+    "doodh",
+    "whole milk"
+   ],
+   "per100g": {
+    "calories": 61,
+    "protein": 3.2,
+    "fat": 3.3,
+    "carbs": 4.8,
+    "fiber": 0
+   },
+   "source": "USDA FDC 171265: Milk, whole, 3.25% milkfat, with added vitamin D",
+   "fdcId": 171265,
+   "reviewed": true
+  },
+  {
+   "key": "curd",
+   "category": "dairy",
+   "aliases": [
+    "curd",
+    "dahi",
+    "yogurt",
+    "yoghurt"
+   ],
+   "per100g": {
+    "calories": 61,
+    "protein": 3.5,
+    "fat": 3.3,
+    "carbs": 4.7,
+    "fiber": 0
+   },
+   "source": "USDA FDC 171284: Yogurt, plain, whole milk",
+   "fdcId": 171284,
+   "reviewed": true
+  },
+  {
+   "key": "butter",
+   "category": "fat",
+   "aliases": [
+    "butter"
+   ],
+   "per100g": {
+    "calories": 717,
+    "protein": 0.9,
+    "fat": 81.1,
+    "carbs": 0.1,
+    "fiber": 0
+   },
+   "source": "USDA FDC 173410: Butter, salted",
+   "fdcId": 173410,
+   "reviewed": true
+  },
+  {
+   "key": "catla",
+   "category": "animal",
+   "aliases": [
+    "catla",
+    "katla",
+    "catla fish",
+    "katla fish",
+    "bhakur"
+   ],
+   "per100g": {
+    "calories": 96,
+    "protein": 18.4,
+    "fat": 2.6,
+    "carbs": 0,
+    "fiber": 0
+   },
+   "source": "Retail label (Licious, Bengali cut); other listings 95-111 kcal, 2-3 g fat",
+   "reviewed": false
+  }
+ ]
+}

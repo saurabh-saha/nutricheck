@@ -20,6 +20,8 @@ export default defineConfig({
         skipWaiting: true,
         clientsClaim: true,
         cleanupOutdatedCaches: true,
+        // The public /calories pages are separate HTML files, not part of the app: don't answer them with the app shell.
+        navigateFallbackDenylist: [/^\/calories/, /^\/sitemap\.xml/, /^\/robots\.txt/],
         // Exercise clips from the R2 bucket: kept on the phone once saved, so they play at the gym with no signal.
         // Range requests (how video players ask for clips) are answered from the saved copy.
         runtimeCaching: [{
