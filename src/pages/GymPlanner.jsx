@@ -374,7 +374,7 @@ export default function GymPlanner() {
 
       {/* Generate and Save, side by side. Generate wakes up when your answers change (or while the week is only our own build, not an AI one yet); Save when anything changed. */}
       {loaded && (dirty || workouts > 0) && (
-        <div className="fixed inset-x-0 bottom-[calc(3.5rem+env(safe-area-inset-bottom))] md:bottom-0 z-30 border-t border-gray-200 bg-white/95 px-4 pb-4 pt-3 backdrop-blur dark:border-gray-800 dark:bg-gray-900/95">
+        <div className="fixed inset-x-0 bottom-[calc(3.5rem+env(safe-area-inset-bottom))] z-30 border-t border-gray-200 bg-white/95 px-4 pb-4 pt-3 backdrop-blur dark:border-gray-800 dark:bg-gray-900/95">
           <div className="mx-auto flex w-full max-w-md gap-2">
             {workouts > 0 && (
               <button type="button" onClick={canGenerate ? generateNow : askForChange} disabled={aiStatus === "loading"} aria-disabled={!canGenerate}

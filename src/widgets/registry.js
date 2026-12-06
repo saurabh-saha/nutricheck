@@ -13,7 +13,7 @@ import { orderWidgets } from "../utils/homeSummary";
  * Fields of a widget:
  *   id      stable key (also used for tests and analytics)
  *   title   name shown on the tile and by screen readers
- *   icon    lucide icon (same one the Sidebar uses)
+ *   icon    lucide icon
  *   route   the page a tap opens
  *   Widget  the component; it shows its own skeleton while loading (HomeWidget / RowsCard do that for you)
  *   wide    true: full width on desktop (cards with controls); false: half width from the sm breakpoint
