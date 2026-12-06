@@ -63,3 +63,19 @@ describe("plan rows show their own sets", () => {
     expect(loggedSetsFor({ id: "lat-pulldown" }, cards)).toEqual([]);
   });
 });
+
+import { pickTodayIndex } from "../src/utils/todayWorkout.js";
+describe("pickTodayIndex", () => {
+  const plan = { sessions: [{ exercises: [{ id: "a" }] }, { exercises: [{ id: "b" }] }, { exercises: [{ id: "c" }] }] };
+  const monday = new Date(2026, 11, 7), wednesday = new Date(2026, 11, 9);
+  it("follows what you've started", () => {
+    expect(pickTodayIndex({ plan, dayExercises: [{ exerciseId: "b" }], exercises: [], schedule: { Mon: 0 }, today: monday, todayYmd: "2026-12-07" })).toBe(1);
+  });
+  it("uses the plan's day for the weekday", () => {
+    expect(pickTodayIndex({ plan, dayExercises: [], exercises: [], schedule: { Mon: 2 }, today: monday, todayYmd: "2026-12-07" })).toBe(2);
+  });
+  it("on a rest day takes the next one not done this week", () => {
+    const done = [{ date: "2026-12-07", exerciseId: "a" }];
+    expect(pickTodayIndex({ plan, dayExercises: [], exercises: done, schedule: { Mon: 0 }, today: wednesday, todayYmd: "2026-12-09" })).toBe(1);
+  });
+});

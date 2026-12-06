@@ -4,7 +4,7 @@ import HomeWidget, { WidgetStat } from "../components/HomeWidget";
 import { useExerciseDay } from "../utils/useExerciseDay";
 import { getTodayDate } from "../utils/nutritionTracker";
 import { currentPlan } from "../utils/currentPlan";
-import { plannerToday } from "../utils/homeSummary";
+import { todayWorkout } from "../utils/todayWorkout";
 import { daySummary } from "../utils/planDisplay";
 import { groupLogs, workoutDaysInWeek } from "../utils/workoutStats";
 
@@ -13,9 +13,8 @@ export default function WorkoutWidget() {
   const { loaded, profile, dayExercises, exercises, burned } = useExerciseDay({ date: getTodayDate() });
   const { summary, name } = useMemo(() => {
     const plan = loaded ? currentPlan(profile, exercises).plan : null;
-    const t = plannerToday(plan, profile?.gym?.shift || null);
-    const session = t.index !== null ? plan.sessions[t.index] : null;
-    return { summary: daySummary(session, groupLogs(dayExercises)), name: session?.name ?? null };
+    const { session, name } = todayWorkout({ plan, profile, exercises, dayExercises, todayYmd: getTodayDate() });
+    return { summary: daySummary(session, groupLogs(dayExercises)), name };
   }, [loaded, profile, exercises, dayExercises]);
   const days = workoutDaysInWeek(exercises);
   const week = `${days} ${days === 1 ? "day" : "days"} this week`;
