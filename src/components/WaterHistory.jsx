@@ -1,7 +1,7 @@
 import { Link } from "react-router-dom";
 import { useEffect, useMemo, useState } from "react";
 import { onAuthStateChanged } from "firebase/auth";
-import { Pencil, Trash2, Check, X, Droplet } from "lucide-react";
+import { History, Pencil, Trash2, Check, X, Droplet } from "lucide-react";
 import Layout from "./Layout";
 import { Skeleton } from "./ui/skeleton";
 import { HistorySkeleton } from "./skeletons";
@@ -9,6 +9,7 @@ import { auth } from "../utils/firebaseConfig";
 import { loadProfile } from "../utils/profile";
 import { getWaterDays, saveWaterDay } from "../utils/water";
 import { waterGoalOf, fmtWater, waterPct, editLog, removeLog, fmtTime } from "../utils/waterMath";
+import AreaBadge from "./AreaBadge";
 
 const PAGE_SIZE = 30;
 
@@ -107,10 +108,11 @@ export default function WaterHistory({ switcher }) {
       <div className="space-y-4">
         <div>
           <div className="flex items-center gap-2">
-            <h1 className="text-xl font-semibold">History</h1>
+            <AreaBadge area="hydration" icon={History} />
+              <h1 className="text-2xl font-bold">History</h1>
             {switcher}
           </div>
-          {loading ? <div className="flex h-5 items-center"><Skeleton className="h-3 w-16" /></div> : <span className="text-sm text-gray-500 dark:text-gray-400">{list.length} {list.length === 1 ? "day" : "days"}</span>}
+          {loading ? <div className="mt-1 flex h-5 items-center"><Skeleton className="h-3 w-16" /></div> : <span className="mt-1 block text-sm text-gray-500 dark:text-gray-400">{list.length} {list.length === 1 ? "day" : "days"}</span>}
         </div>
 
         {loading ? <HistorySkeleton rows={1} groups={4} />

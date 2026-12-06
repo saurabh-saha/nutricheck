@@ -4,12 +4,13 @@ import { auth } from "../utils/firebaseConfig";
 import { onAuthStateChanged } from "firebase/auth";
 import { Plus } from 'lucide-react'
 import Layout from '../components/Layout'
-import { refreshTrackerState, hasGuestEntries, getTodayDate, computeSummary, getDefaultIntake, defaultMealForNow, streakOf } from '../utils/nutritionTracker.js'
+import { refreshTrackerState, updateEntry, hasGuestEntries, getTodayDate, computeSummary, getDefaultIntake, defaultMealForNow, streakOf } from '../utils/nutritionTracker.js'
 import { toast } from "../hooks/use-toast"
 import GuestBanner from "../components/GuestBanner"
 import AddFoodDialog from '../components/AddFoodDialog'
 import DateChip from '../components/DateChip'
 import AreaMeta from '../components/AreaMeta'
+import FoodEditSheet from '../components/FoodEditSheet'
 import AreaBadge from '../components/AreaBadge'
 import MissesCard from '../components/MissesCard'
 import MealsCard from '../components/MealsCard'
@@ -84,6 +85,8 @@ export default function NutritionTracker() {
   const [addOpen, setAddOpen] = useState(false)
   const [addMeal, setAddMeal] = useState(defaultMealForNow)
   const [prefill, setPrefill] = useState(null)
+  const [editing, setEditing] = useState(null) // the logged food being edited
+  const [savingEdit, setSavingEdit] = useState(false)
   // A campaign link (/?q=paneer%20tikka&qty=2 lands here) opens the add sheet with that food searched.
   const landing = useMemo(() => landingSearchFrom(window.location.search), [])
   const [landingUsed, setLandingUsed] = useState(false)
@@ -119,6 +122,20 @@ export default function NutritionTracker() {
   const dayEntries = useMemo(() => history.filter((e) => e.date === selectedDate), [history, selectedDate])
   const summary = useMemo(() => computeSummary(dayEntries), [dayEntries])
 
+  // Save an edited food (amount, meal or day): the nutrition already follows the amount.
+  const saveEdit = async (changes) => {
+    setSavingEdit(true)
+    try {
+      await updateEntry(editing.id, changes)
+      setHistory((list) => list.map((e) => (e.id === editing.id ? { ...e, ...changes } : e)))
+      setEditing(null)
+    } catch (err) {
+      console.error("Couldn't save that change:", err)
+      toast({ title: "Couldn't save that", description: "Please try again.", variant: "destructive" })
+    }
+    setSavingEdit(false)
+  }
+
   const openAdd = (meal = defaultMealForNow(), fill = null) => {
     setAddMeal(meal)
     setPrefill(fill)
@@ -148,7 +165,7 @@ export default function NutritionTracker() {
 
         <MissesCard history={history} loaded={loaded} intake={intake} onAddFix={addFix} />
 
-        {loaded ? <MealsCard entries={dayEntries} onAdd={(meal) => openAdd(meal)} intake={intake} /> : <MealsSkeleton />}
+        {loaded ? <MealsCard entries={dayEntries} onAdd={(meal) => openAdd(meal)} intake={intake} onEdit={setEditing} /> : <MealsSkeleton />}
 
         {loaded && intakeLoaded ? <WeekChart history={history} intake={intake} selectedDate={selectedDate} onSelectDate={setSelectedDate} /> : <WeekChartSkeleton />}
       </div>
@@ -158,6 +175,8 @@ export default function NutritionTracker() {
         className="fixed bottom-[calc(4.5rem+env(safe-area-inset-bottom))] md:bottom-6 right-4 z-30 flex items-center gap-2 rounded-full bg-blue-600 py-3.5 pl-4 pr-5 text-base font-semibold text-white shadow-xl shadow-blue-600/30 active:scale-95 sm:right-8">
         <Plus size={20} /> Add food
       </button>
+
+      <FoodEditSheet entry={editing} saving={savingEdit} onClose={() => setEditing(null)} onSave={saveEdit} />
 
       <AddFoodDialog
         open={addOpen}

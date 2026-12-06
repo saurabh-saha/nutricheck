@@ -19,7 +19,7 @@ function Thumb({ entry }) {
 }
 
 /** The day's food by meal, each with its own "Add" so logging is one tap away. */
-export default function MealsCard({ entries, onAdd, intake }) {
+export default function MealsCard({ entries, onAdd, intake, onEdit }) {
   const [open, setOpen] = useState(null) // the food whose details are showing
   return (
     <ListCard>
@@ -57,7 +57,7 @@ export default function MealsCard({ entries, onAdd, intake }) {
           </ListRow>
         )
       })}
-      <FoodDetailSheet entry={open} intake={intake} onClose={() => setOpen(null)} />
+      <FoodDetailSheet entry={open} intake={intake} onClose={() => setOpen(null)} onEdit={onEdit && ((e) => { setOpen(null); onEdit(e) })} />
     </ListCard>
   )
 }

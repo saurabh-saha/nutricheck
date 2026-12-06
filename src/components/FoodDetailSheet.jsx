@@ -17,7 +17,7 @@ const when = (e) => {
 };
 
 /** What one logged food is made of: its calories, and protein, carbs, fat and fiber (with a bar each against the day's goal when given). */
-export default function FoodDetailSheet({ entry, intake, onClose }) {
+export default function FoodDetailSheet({ entry, intake, onClose, onEdit }) {
   const n = entry?.nutrition || {};
   const kcal = Math.round(Number(n.calories) || 0);
   const photo = entry?.imageUrl?.startsWith("data:") ? entry.imageUrl : null;
@@ -60,6 +60,8 @@ export default function FoodDetailSheet({ entry, intake, onClose }) {
                 })}
               </div>
             </div>
+
+            {onEdit && <button type="button" onClick={() => onEdit(entry)} className="h-12 w-full rounded-2xl bg-blue-600 font-semibold text-white active:scale-[0.98]">Edit amount, meal or day</button>}
           </>
         )}
       </DialogContent>
