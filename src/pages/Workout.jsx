@@ -163,12 +163,15 @@ export default function Workout() {
 
         <div>
           <div className="min-w-0">
-            <div className="flex items-center gap-2">
-              <AreaBadge area="body" />
-              <h1 className="text-2xl font-bold">Body</h1>
-              <HistoryLink to="/history?type=exercise" />
+            <div className="flex items-center justify-between gap-3">
+              <div className="flex min-w-0 items-center gap-2">
+                <AreaBadge area="body" />
+                <h1 className="text-2xl font-bold">Body</h1>
+                <HistoryLink to="/history?type=exercise" />
+              </div>
+              <DateChip value={date} onChange={setDate} ahead={28} />
             </div>
-            <div className="mt-2 flex items-center justify-between gap-3">{loaded ? <StreakBadge days={days} /> : <span />}<DateChip value={date} onChange={setDate} ahead={28} /></div>
+            {loaded && <div className="mt-2"><StreakBadge days={days} /></div>}
             {loaded && !planName && session.title && <p className="mt-0.5 text-xs font-semibold text-gray-800 dark:text-gray-100">{session.title}</p>}
             {!loaded && <div className="mt-0.5 flex h-11 items-start gap-3"><Skeleton className="h-4 w-20" /><Skeleton className="h-7 w-44 rounded-full" /></div>}
             {planName && (

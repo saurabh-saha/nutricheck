@@ -136,8 +136,9 @@ export default function NutritionTracker() {
 
         <div className="flex items-center justify-between gap-3">
           <div className="flex min-w-0 items-center gap-2"><AreaBadge area="nutrition" /><h1 className="text-2xl font-bold">Nutrition</h1><HistoryLink to="/history" /></div>
+          <DateChip value={selectedDate} onChange={setSelectedDate} />
         </div>
-        <div className="-mt-2 flex items-center justify-between gap-3">{loaded ? <StreakBadge days={streakOf(history)} /> : <span />}<DateChip value={selectedDate} onChange={setSelectedDate} /></div>
+        {loaded && <div className="-mt-2"><StreakBadge days={streakOf(history)} /></div>}
 
         {loaded && intakeLoaded ? <DaySummary summary={summary} intake={intake} /> : <SummarySkeleton />}
 
