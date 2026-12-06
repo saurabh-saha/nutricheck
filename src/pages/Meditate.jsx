@@ -1,6 +1,8 @@
 import { useMemo, useState } from "react";
 import { Link } from "react-router-dom";
-import { Flower2, Minus, Plus, Flame, History as HistoryIcon } from "lucide-react";
+import PageTools from "../components/PageTools";
+import { getTodayDate } from "../utils/nutritionTracker";
+import { Flower2, Minus, Plus, Flame } from "lucide-react";
 import Layout from "../components/Layout";
 import { Card } from "../components/GoalParts";
 import MeditationDaySheet from "../components/MeditationDaySheet";
@@ -15,7 +17,10 @@ import { MEDITATION_PRESETS, fmtMinutes, meditationPct, fmtTime } from "../utils
 const roundBtn = "grid h-10 w-10 shrink-0 place-items-center rounded-full bg-white text-gray-800 shadow-sm active:scale-95 disabled:opacity-40 dark:bg-gray-700 dark:text-gray-100";
 
 export default function Meditate() {
-  const { minutes, logs, goal, met, streak, week, add, addFor, removeFor, days, today, loaded } = useMeditation();
+  const [date, setDate] = useState(getTodayDate());
+  const { minutes, logs, goal, met, streak, week, add, addFor, removeFor, days, loaded } = useMeditation(date);
+  const today = getTodayDate();
+  const isToday = date === today;
   const [pick, setPick] = useState(null);
   const series = useMemo(() => daySeries(days, "minutes", new Date()), [days]);
   const [length, setLength] = useState(null); // minutes to add; starts at the goal
@@ -28,21 +33,21 @@ export default function Meditate() {
       <div className="space-y-4 pb-8">
         <div className="flex items-center justify-between gap-3">
           <h1 className="text-2xl font-bold">Mind</h1>
-          <Link to="/history?type=meditation" className="flex items-center gap-1 text-sm font-medium text-blue-600 dark:text-blue-400"><HistoryIcon size={15} /> History</Link>
+          <PageTools historyTo="/history?type=meditation" date={date} onDate={setDate} />
         </div>
 
         {!loaded ? <MeditatePageSkeleton /> : (
           <>
             <RingSummary label="Meditation today" big={fmtMinutes(Math.max(0, goal - minutes))} small={met ? "goal reached" : "to go"} pct={meditationPct(minutes, goal)} done={met} stroke="#8b5cf6"
               headline={`${fmtMinutes(minutes)} / ${fmtMinutes(goal)}`}
-              lines={[{ label: "Today", value: `${meditationPct(minutes, goal)}% of goal` }, { label: "On goal", value: `${series.filter((d) => d.value >= goal).length} of 7 days` }, { label: "Streak", value: streak > 0 ? `${streak} ${streak === 1 ? "day" : "days"}` : "none yet" }]} />
+              lines={[{ label: isToday ? "Today" : "That day", value: `${meditationPct(minutes, goal)}% of goal` }, { label: "On goal", value: `${series.filter((d) => d.value >= goal).length} of 7 days` }, { label: "Streak", value: streak > 0 ? `${streak} ${streak === 1 ? "day" : "days"}` : "none yet" }]} />
 
             <section className="rounded-3xl bg-gray-50 p-4 dark:bg-gray-800/70" aria-label="Today">
               <div className="flex items-center gap-3">
                 <span className={`grid h-10 w-10 shrink-0 place-items-center rounded-2xl text-white ${met ? "bg-emerald-500" : "bg-violet-500"}`}><Flower2 size={20} aria-hidden /></span>
                 <div className="min-w-0 flex-1">
                   <p className="flex items-baseline justify-between gap-2 text-sm">
-                    <span className="font-semibold">{met ? "Done today" : "Today"}</span>
+                    <span className="font-semibold">{met ? (isToday ? "Done today" : "Goal met") : (isToday ? "Today" : "That day")}</span>
                     <span className="text-gray-500 dark:text-gray-400"><b className="text-gray-900 dark:text-white">{fmtMinutes(minutes)}</b> / {fmtMinutes(goal)}</span>
                   </p>
                   <div className="mt-1.5 h-2 overflow-hidden rounded-full bg-gray-200 dark:bg-gray-700" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={meditationPct(minutes, goal)} aria-label="Meditation goal">
@@ -68,7 +73,7 @@ export default function Meditate() {
               </div>
             </section>
 
-            <DayBars series={series} goal={goal} format={fmtMinutes} tone="bg-violet-500" selectedDate={today} onSelectDate={setPick} />
+            <DayBars series={series} goal={goal} format={fmtMinutes} tone="bg-violet-500" selectedDate={date} onSelectDate={setDate} />
 
             <Card title="This week" Icon={Flame}
               right={<span className="text-xs text-gray-500 dark:text-gray-400">{streak > 0 ? `${streak} ${streak === 1 ? "day" : "days"} in a row` : "No streak yet"}</span>}>

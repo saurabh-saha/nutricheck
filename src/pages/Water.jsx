@@ -1,8 +1,7 @@
 import { useMemo, useState } from "react";
 import { Link } from "react-router-dom";
-import { History as HistoryIcon } from "lucide-react";
 import Layout from "../components/Layout";
-import DateChip from "../components/DateChip";
+import PageTools from "../components/PageTools";
 import { WaterCardView } from "../components/WaterCard";
 import DayBars from "../components/DayBars";
 import RingSummary from "../components/RingSummary";
@@ -28,10 +27,7 @@ export default function Water() {
       <div className="space-y-4 pb-8">
         <div className="flex items-center justify-between gap-3">
           <h1 className="text-2xl font-bold">Hydration</h1>
-          <div className="flex items-center gap-3">
-            <Link to="/history?type=water" className="flex items-center gap-1 text-sm font-medium text-blue-600 dark:text-blue-400"><HistoryIcon size={15} /> History</Link>
-            <DateChip value={date} onChange={setDate} />
-          </div>
+          <PageTools historyTo="/history?type=water" date={date} onDate={setDate} />
         </div>
 
         {loaded

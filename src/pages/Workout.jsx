@@ -3,7 +3,7 @@ import { useAuthState } from "react-firebase-hooks/auth"
 import { Plus, CalendarClock, Info, Undo2 } from "lucide-react"
 import Layout from "../components/Layout"
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "../components/ui/dialog"
-import DateChip from "../components/DateChip"
+import PageTools from "../components/PageTools"
 import { WorkoutSummary, ExerciseFeed } from "../components/WorkoutToday"
 import TodayPlan from "../components/TodayPlan"
 import { useHowTo } from "../hooks/useHowTo"
@@ -186,7 +186,7 @@ export default function Workout() {
             {isToday && missedNames.length > 0 && <p className="mt-1 text-xs font-medium text-amber-700 dark:text-amber-400">Missed this week: {missedNames.join(", ")}</p>}
           </div>
           {/* Same place as on Track: the right of the title */}
-          <DateChip value={date} onChange={setDate} ahead={28} />
+          <PageTools historyTo="/history?type=exercise" date={date} onDate={setDate} ahead={28} />
         </div>
 
         {loaded ? <WorkoutSummary summary={summary} /> : <SummarySkeleton rows={2} label="Loading today's workout" />}
