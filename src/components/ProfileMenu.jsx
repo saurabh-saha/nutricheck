@@ -1,4 +1,6 @@
-import { useState, useEffect } from "react";
+import { useState } from "react";
+import { createPortal } from "react-dom";
+import { UserRound } from "lucide-react";
 import { Link, useNavigate } from "react-router-dom";
 import { loginWithGoogle, logout } from "../utils/firebaseLogin";
 import { auth } from "../utils/firebaseConfig";
@@ -8,11 +10,6 @@ export default function ProfileMenu() {
   const [open, setOpen] = useState(false);
   const [user] = useAuthState(auth);
   const navigate = useNavigate();
-
-  // Force default dark theme
-  useEffect(() => {
-    document.documentElement.classList.add("dark");
-  }, []);
 
   const handleLogout = async () => {
     setOpen(false);
@@ -29,14 +26,24 @@ export default function ProfileMenu() {
   return (
     <div className="relative">
       <button
+        type="button"
         onClick={() => setOpen(prev => !prev)}
-        className="w-10 h-10 rounded-full bg-gray-300 dark:bg-gray-600 flex items-center justify-center text-lg font-semibold"
+        aria-label={user ? `Account menu for ${user.displayName || user.email}` : "Account menu"}
+        aria-haspopup="menu"
+        aria-expanded={open}
+        className="grid h-10 w-10 shrink-0 place-items-center overflow-hidden rounded-full bg-blue-50 text-blue-700 ring-1 ring-blue-100 transition active:scale-95 dark:bg-blue-900/30 dark:text-blue-200 dark:ring-blue-800/60"
       >
-        👤
+        {user?.photoURL
+          ? <img src={user.photoURL} alt="" referrerPolicy="no-referrer" className="h-full w-full object-cover" />
+          : user
+            ? <span className="text-base font-bold" aria-hidden>{(user.displayName || user.email || "?").trim()[0].toUpperCase()}</span>
+            : <UserRound size={20} strokeWidth={2.2} aria-hidden />}
       </button>
 
+      {/* In the body, not here: the header's backdrop-blur would shrink a fixed overlay to the header's own size */}
+      {open && createPortal(<button type="button" aria-label="Close menu" tabIndex={-1} className="fixed inset-0 z-[35] cursor-default" onClick={() => setOpen(false)} />, document.body)}
       {open && (
-        <div className="absolute right-0 mt-2 w-56 bg-white dark:bg-gray-800 border dark:border-gray-700 rounded shadow-md z-50">
+        <div role="menu" className="absolute right-0 z-50 mt-2 w-56 overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-lg dark:border-gray-700 dark:bg-gray-800">
           <div className="px-4 py-2 border-b border-gray-200 dark:border-gray-700">
             {user ? (
               <p className="text-sm text-gray-600 dark:text-gray-300">{user.email}</p>

@@ -7,6 +7,7 @@ import { getFirestore, collection, addDoc, getDocs, doc, setDoc, updateDoc, dele
 import { getAuth } from "firebase/auth";
 import { getTodayDate } from "./nutritionTracker";
 import { track } from "./track";
+import { shareInflight } from "./inflight.js";
 
 const db = getFirestore();
 const auth = getAuth();
@@ -41,7 +42,7 @@ export const byNewest = (a, b) =>
   (b.date || "").localeCompare(a.date || "") || (b.createdAt || 0) - (a.createdAt || 0);
 
 /** Every logged exercise, newest first. Never throws: no exercise is better than a broken page. */
-export async function getExerciseEntries() {
+async function getExerciseEntriesRaw() {
   try {
     const user = auth.currentUser;
     if (!user) return readGuest().sort(byNewest);
@@ -91,3 +92,7 @@ export async function updateExercise(id, changes) {
   }
   writeGuest(readGuest().map((e) => (e.id === id ? { ...e, ...changes } : e)));
 }
+
+// Widgets on Home ask for these at the same moment: share one request (see inflight.js).
+const uidKey = () => getAuth().currentUser?.uid ?? "guest";
+export const getExerciseEntries = shareInflight(getExerciseEntriesRaw, uidKey);

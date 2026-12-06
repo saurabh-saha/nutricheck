@@ -4,6 +4,7 @@
 import { getFirestore, collection, getDocs, doc, setDoc } from "firebase/firestore";
 import { getAuth } from "firebase/auth";
 import { normalizeDay } from "./waterMath";
+import { shareInflight } from "./inflight.js";
 
 const db = getFirestore();
 const auth = getAuth();
@@ -21,7 +22,7 @@ const readLocal = () => {
 const writeLocal = (map) => { try { localStorage.setItem(KEY, JSON.stringify(map)); } catch { /* private mode */ } };
 
 /** { "2026-12-02": { ml, logs }, ... }: this device's days merged with the account's (the account wins). Never throws. */
-export async function getWaterDays() {
+async function getWaterDaysRaw() {
   const local = readLocal();
   const user = auth.currentUser;
   if (!user) return local;
@@ -52,3 +53,7 @@ export async function saveWaterDay(date, day) {
   }
   return saved;
 }
+
+// Widgets on Home ask for these at the same moment: share one request (see inflight.js).
+const uidKey = () => getAuth().currentUser?.uid ?? "guest";
+export const getWaterDays = shareInflight(getWaterDaysRaw, uidKey);

@@ -27,5 +27,5 @@ export function useWater(date) {
     return saveWaterDay(date, next);
   }, [days, date]);
 
-  return { ml, goal, add, loaded };
+  return { ml, goal, add, loaded, days };
 }

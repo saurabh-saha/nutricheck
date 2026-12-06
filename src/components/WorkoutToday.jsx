@@ -98,9 +98,6 @@ export function ExerciseFeed({ cards, onAddSet, onAddPart, onHowTo, has }) {
           </ListRow>
         )
       })}
-      <Link to="/history?type=exercise" className="block px-2 pb-1 pt-2 text-center text-xs font-medium text-gray-500 hover:text-blue-600 dark:text-gray-400">
-        Edit or delete in History →
-      </Link>
     </ListCard>
   )
 }

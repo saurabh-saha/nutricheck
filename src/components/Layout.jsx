@@ -1,11 +1,20 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
+import { Link, useLocation } from 'react-router-dom';
 import Header from '../components/Header';
 import Sidebar from './Sidebar';
 import BottomNav from './BottomNav';
-import MoreSheet from './MoreSheet';
+
+// The tab title for each page (Home keeps the long title from index.html, which search engines read).
+const TITLES = {
+  '/track': 'Nutrition', '/workout': 'Body', '/water': 'Hydration', '/meditate': 'Mind', '/planner': 'Workout plan',
+  '/history': 'History', '/profile/nutrition': 'Goals', '/profile': 'Profile', '/settings': 'Settings',
+  '/admin': 'Admin', '/admin/videos': 'Exercise videos', '/terms': 'Terms & disclaimer',
+};
+const HOME_TITLE = document.title;
 
 export default function Layout({ children }) {
-  const [moreOpen, setMoreOpen] = useState(false);
+  const { pathname } = useLocation();
+  useEffect(() => { document.title = TITLES[pathname] ? `${TITLES[pathname]} · NutriCheck` : HOME_TITLE; }, [pathname]);
   const [collapsed, setCollapsed] = useState(true);
 
   return (
@@ -25,16 +34,11 @@ export default function Layout({ children }) {
         </main>
 
         {/* Footer */}
-        <footer className="pt-4 pb-[calc(5rem+env(safe-area-inset-bottom))] md:pb-4 border-t border-gray-200 dark:border-gray-700 text-sm text-center text-gray-600 dark:text-gray-400">
-          <p>© {new Date().getFullYear()} NutriCheck. Built with 💙</p>
-          <p className="mt-1 px-4 text-xs max-w-2xl mx-auto">
-            Nutrition values are AI-generated estimates for general information only and are not medical advice.
-            Talk to a doctor or registered dietitian before making health decisions.
-          </p>
+        <footer className="border-t border-gray-200 pb-[calc(5rem+env(safe-area-inset-bottom))] pt-3 text-center text-xs text-gray-500 dark:border-gray-700 dark:text-gray-400 md:pb-3">
+          © {new Date().getFullYear()} NutriCheck · <Link to="/terms" className="underline underline-offset-2 hover:text-blue-600">Terms &amp; disclaimer</Link>
         </footer>
 
-        <BottomNav onMore={() => setMoreOpen(true)} />
-        <MoreSheet open={moreOpen} onOpenChange={setMoreOpen} />
+        <BottomNav />
 
       </div>
     </div>

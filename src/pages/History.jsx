@@ -2,21 +2,23 @@ import { useEffect, useMemo, useState } from "react";
 import { useAuthState } from "react-firebase-hooks/auth";
 import { useSearchParams } from "react-router-dom";
 import { onAuthStateChanged } from "firebase/auth";
-import { Pencil, Trash2, Check, X, Search, Star, Utensils } from "lucide-react";
+import { Pencil, Trash2, Search, Star, Utensils } from "lucide-react";
 import Layout from "../components/Layout";
 import { auth } from "../utils/firebaseConfig";
 import GuestBanner from "../components/GuestBanner";
 import { cleanDishLabel } from "../utils/units";
 import { getFavorites, addFavorite, removeFavorite, favoriteKey } from "../utils/favorites";
-import { getAllEntries, updateEntry, deleteEntry, nutrientMap, MEALS, mealOrder } from "../utils/nutritionTracker";
+import { getAllEntries, updateEntry, deleteEntry, MEALS, mealOrder } from "../utils/nutritionTracker";
 import { fuzzyScore } from "../utils/fuzzy";
 import DayChip from "../components/DayChip";
-import SelectPill from "../components/SelectPill";
+import AreaSwitcher from "../components/AreaSwitcher";
 import ExerciseHistory from "../components/ExerciseHistory";
+import FoodEditSheet from "../components/FoodEditSheet";
 import WaterHistory from "../components/WaterHistory";
 import MeditationHistory from "../components/MeditationHistory";
 import { Skeleton } from "../components/ui/skeleton";
 import { HistorySkeleton } from "../components/skeletons";
+import AreaBadge from "../components/AreaBadge";
 
 const PAGE_SIZE = 50;
 
@@ -39,77 +41,6 @@ const formatDay = (date) => {
     ? date
     : d.toLocaleDateString(undefined, { weekday: "short", day: "numeric", month: "short", year: "numeric" });
 };
-
-const inputClass =
-  "border rounded px-2 py-1 bg-white text-gray-800 dark:bg-gray-800 dark:text-gray-100 dark:border-gray-600 w-full";
-
-function EditRow({ entry, onCancel, onSave, saving }) {
-  const [date, setDate] = useState(entry.date || "");
-  const [dish, setDish] = useState(cleanDishLabel(entry.dish || ""));
-  const [meal, setMeal] = useState(entry.meal || "");
-  const [nutrition, setNutrition] = useState(() =>
-    Object.fromEntries(nutrientMap.map(({ key }) => [key, toNumber(entry.nutrition?.[key])]))
-  );
-
-  const submit = (e) => {
-    e.preventDefault();
-    if (!dish.trim() || !date) return;
-    onSave({
-      date,
-      dish: dish.trim(),
-      meal: meal || undefined,
-      nutrition: { ...entry.nutrition, ...Object.fromEntries(Object.entries(nutrition).map(([k, v]) => [k, toNumber(v)])) },
-    });
-  };
-
-  return (
-    <form onSubmit={submit} className="p-3 space-y-3 bg-gray-50 dark:bg-gray-800/60 rounded">
-      <div className="flex flex-col sm:flex-row gap-2">
-        <label className="flex-1 text-xs text-gray-500 dark:text-gray-400">
-          Dish
-          <input className={inputClass} value={dish} onChange={(e) => setDish(e.target.value)} required />
-        </label>
-        <label className="text-xs text-gray-500 dark:text-gray-400 sm:w-32">
-          Meal
-          <select className={inputClass} value={meal} onChange={(e) => setMeal(e.target.value)}>
-            <option value="">—</option>
-            {MEALS.map((m) => <option key={m.key} value={m.key}>{m.label}</option>)}
-          </select>
-        </label>
-        <label className="text-xs text-gray-500 dark:text-gray-400 sm:w-40">
-          Date
-          <input type="date" className={inputClass} value={date} onChange={(e) => setDate(e.target.value)} required />
-        </label>
-      </div>
-      <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
-        {nutrientMap.map(({ key, label, unit }) => (
-          <label key={key} className="text-xs text-gray-500 dark:text-gray-400">
-            {label} ({unit})
-            <input
-              type="number"
-              min="0"
-              step="any"
-              inputMode="decimal"
-              className={inputClass}
-              value={nutrition[key]}
-              onChange={(e) => setNutrition((n) => ({ ...n, [key]: e.target.value }))}
-            />
-          </label>
-        ))}
-      </div>
-      <div className="flex justify-end gap-2">
-        <button type="button" onClick={onCancel} disabled={saving}
-          className="flex items-center gap-1 px-3 py-1.5 rounded border border-gray-300 dark:border-gray-600 hover:bg-gray-100 dark:hover:bg-gray-700">
-          <X size={16} /> Cancel
-        </button>
-        <button type="submit" disabled={saving}
-          className="flex items-center gap-1 px-3 py-1.5 rounded bg-blue-600 hover:bg-blue-700 text-white disabled:opacity-60">
-          <Check size={16} /> {saving ? "Saving…" : "Save"}
-        </button>
-      </div>
-    </form>
-  );
-}
 
 function EntryRow({ entry, onEdit, onDelete, onToggleFavorite, isFavorite, busy }) {
   const n = entry.nutrition || {};
@@ -257,19 +188,18 @@ function FoodHistory({ switcher }) {
   return (
     <Layout>
       <div className="space-y-4">
-        <div className="flex items-center justify-between gap-2">
-          <div>
-            <div className="flex items-center gap-2">
-              <h1 className="text-xl font-semibold">History</h1>
-              {switcher}
+        <div>
+          <div className="flex items-center justify-between gap-2">
+            <div className="flex min-w-0 items-center gap-2">
+              <AreaBadge area="history" />
+              <h1 className="text-2xl font-bold">History</h1>
             </div>
-            {loading ? <div className="flex h-5 items-center"><Skeleton className="h-3 w-16" /></div> : (
-              <span className="text-sm text-gray-500 dark:text-gray-400">
-                {filtered.length} {filtered.length === 1 ? "entry" : "entries"}
-              </span>
-            )}
+            <DayChip value={day} onChange={(v) => { setDay(v); setVisible(PAGE_SIZE); }} />
           </div>
-          <DayChip value={day} onChange={(v) => { setDay(v); setVisible(PAGE_SIZE); }} />
+          <div className="mt-2 flex items-center gap-3">
+            {switcher}
+            {loading ? <Skeleton className="h-3 w-16" /> : <span className="text-sm text-gray-500 dark:text-gray-400">{filtered.length} {filtered.length === 1 ? "entry" : "entries"}</span>}
+          </div>
         </div>
 
         {!authLoading && !user && <GuestBanner />}
@@ -292,7 +222,7 @@ function FoodHistory({ switcher }) {
           <HistorySkeleton />
         ) : filtered.length === 0 ? (
           <p className="text-gray-500 dark:text-gray-400">
-            {entries.length === 0 ? "Nothing tracked yet. Add food from the Nutrition Tracker."
+            {entries.length === 0 ? "Nothing tracked yet. Add food from the Nutrition page."
               : day && !query.trim() ? "Nothing logged on this day."
               : "No entries match your search."}
           </p>
@@ -307,27 +237,17 @@ function FoodHistory({ switcher }) {
                     <span className="text-gray-500 dark:text-gray-400">{Math.round(dayCalories)} kcal</span>
                   </header>
                   <div className="divide-y divide-gray-200 dark:divide-gray-700">
-                    {dayEntries.map((entry) =>
-                      editingId === entry.id ? (
-                        <EditRow
-                          key={entry.id}
-                          entry={entry}
-                          saving={busyId === entry.id}
-                          onCancel={() => setEditingId(null)}
-                          onSave={(changes) => handleSave(entry.id, changes)}
-                        />
-                      ) : (
-                        <EntryRow
-                          key={entry.id}
-                          entry={entry}
-                          busy={busyId === entry.id}
-                          isFavorite={favoriteKeys.has(favoriteKey(entry.dish))}
-                          onToggleFavorite={() => handleToggleFavorite(entry)}
-                          onEdit={() => setEditingId(entry.id)}
-                          onDelete={() => handleDelete(entry)}
-                        />
-                      )
-                    )}
+                    {dayEntries.map((entry) => (
+                      <EntryRow
+                        key={entry.id}
+                        entry={entry}
+                        busy={busyId === entry.id}
+                        isFavorite={favoriteKeys.has(favoriteKey(entry.dish))}
+                        onToggleFavorite={() => handleToggleFavorite(entry)}
+                        onEdit={() => setEditingId(entry.id)}
+                        onDelete={() => handleDelete(entry)}
+                      />
+                    ))}
                   </div>
                 </section>
               );
@@ -344,6 +264,7 @@ function FoodHistory({ switcher }) {
           </>
         )}
       </div>
+      <FoodEditSheet entry={entries.find((e) => e.id === editingId) || null} saving={busyId === editingId} onClose={() => setEditingId(null)} onSave={(changes) => handleSave(editingId, changes)} />
     </Layout>
   );
 }
@@ -354,7 +275,7 @@ export default function History() {
   const raw = params.get("type");
   const type = raw === "exercise" || raw === "water" || raw === "meditation" ? raw : "food";
   const switcher = (
-    <SelectPill value={type} ariaLabel="What to show" options={[{ value: "food", label: "Food" }, { value: "exercise", label: "Exercise" }, { value: "water", label: "Water" }, { value: "meditation", label: "Meditation" }]}
+    <AreaSwitcher value={type}
       onChange={(v) => setParams(v === "food" ? {} : { type: v }, { replace: true })} />
   );
   if (type === "water") return <WaterHistory switcher={switcher} />;

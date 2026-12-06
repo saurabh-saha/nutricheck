@@ -16,7 +16,7 @@ export default function FoodWidget() {
   const protein = Math.round(summary.protein || 0);
 
   return (
-    <HomeWidget title="Food today" icon={Utensils} tone="blue" to="/track" loading={!loaded || !intakeLoaded}>
+    <HomeWidget title="Nutrition" icon={Utensils} tone="blue" to="/track" loading={!loaded || !intakeLoaded}>
       {f.empty
         ? <WidgetStat value="Nothing yet" pct={0} caption={`Tap to log your first meal · goal ${f.goal.toLocaleString()} kcal`} />
         : <WidgetStat value={(f.over ? f.over : f.left).toLocaleString()} unit={f.over ? "kcal over" : "kcal left"} pct={f.pct}

@@ -1,10 +1,11 @@
 import { useEffect, useMemo, useRef, useState } from "react"
 import { useAuthState } from "react-firebase-hooks/auth"
-import { Loader2, Trash2, Upload, Video, ShieldAlert } from "lucide-react"
+import { Loader2, Trash2, Upload, Video, ShieldAlert, Search } from "lucide-react"
 import Layout from "../components/Layout"
 import ExerciseIcon from "../components/ExerciseIcon"
 import { auth } from "../utils/firebaseConfig"
 import { EXERCISES } from "../utils/exercises"
+import { fuzzyFilter } from "../utils/fuzzy"
 import { PARTS, PART_LABEL } from "../utils/gymPlan"
 import { CORE } from "../utils/planRules"
 import { amIAdmin, checkVideos, uploadVideo, deleteVideo, videoUrl } from "../utils/videos"
@@ -22,6 +23,7 @@ export default function AdminVideos() {
   const [have, setHave] = useState(new Set())
   const [busy, setBusy] = useState({}) // id -> progress 0..1, or "delete"
   const [filter, setFilter] = useState("all")
+  const [query, setQuery] = useState("")
   const pick = useRef(null)
   const target = useRef(null)
 
@@ -29,7 +31,8 @@ export default function AdminVideos() {
   const list = useMemo(() => EXERCISES.filter((e) => e.kind === "reps" && GROUPS.includes(partOfEx(e))), [])
   // Which exercises have a clip: asked of the bucket itself, fresh each time this page opens.
   useEffect(() => { if (admin) checkVideos(list.map((e) => e.id), Date.now(), true).then(setHave) }, [admin, list])
-  const shown = list.filter((e) => filter === "all" || (filter === "missing" ? !have.has(e.id) : partOfEx(e) === filter))
+  const byFilter = list.filter((e) => filter === "all" || (filter === "missing" ? !have.has(e.id) : partOfEx(e) === filter))
+  const shown = query.trim() ? fuzzyFilter(query, byFilter, (e) => e.name) : byFilter
 
   const choose = (id) => { target.current = id; pick.current.value = ""; pick.current.click() }
   const onFile = async (file) => {
@@ -76,6 +79,13 @@ export default function AdminVideos() {
           </p>
         </div>
 
+        <label className="relative block">
+          <span className="sr-only">Search exercises</span>
+          <Search size={16} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" aria-hidden />
+          <input type="search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search exercises (bench, squat, curl…)"
+            className="w-full rounded-2xl bg-gray-100 py-2.5 pl-9 pr-3 text-sm outline-none focus:ring-2 focus:ring-blue-500 dark:bg-gray-800" />
+        </label>
+
         <div className="-mx-1 flex gap-1.5 overflow-x-auto px-1 pb-1">
           {["all", "missing", ...GROUPS].map((f) => (
             <button key={f} type="button" onClick={() => setFilter(f)}
@@ -86,6 +96,8 @@ export default function AdminVideos() {
         </div>
 
         <input ref={pick} type="file" accept="video/mp4" className="hidden" onChange={(e) => onFile(e.target.files?.[0])} />
+
+        {shown.length === 0 && <p className="rounded-2xl bg-gray-50 p-4 text-center text-sm text-gray-500 dark:bg-gray-800/70 dark:text-gray-400">No exercise matches “{query}”{filter !== "all" ? " in this filter" : ""}.</p>}
 
         <ul className="divide-y divide-gray-100 rounded-3xl bg-white dark:divide-gray-800 dark:bg-gray-900">
           {shown.map((e) => {

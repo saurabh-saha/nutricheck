@@ -1,3 +1,4 @@
+import { Link } from "react-router-dom";
 import { useEffect, useMemo, useState } from "react";
 import { onAuthStateChanged } from "firebase/auth";
 import { Pencil, Trash2, Check, X, Droplet } from "lucide-react";
@@ -8,6 +9,7 @@ import { auth } from "../utils/firebaseConfig";
 import { loadProfile } from "../utils/profile";
 import { getWaterDays, saveWaterDay } from "../utils/water";
 import { waterGoalOf, fmtWater, waterPct, editLog, removeLog, fmtTime } from "../utils/waterMath";
+import AreaBadge from "./AreaBadge";
 
 const PAGE_SIZE = 30;
 
@@ -105,15 +107,20 @@ export default function WaterHistory({ switcher }) {
     <Layout>
       <div className="space-y-4">
         <div>
-          <div className="flex items-center gap-2">
-            <h1 className="text-xl font-semibold">History</h1>
-            {switcher}
+          <div className="flex items-center justify-between gap-2">
+            <div className="flex min-w-0 items-center gap-2">
+              <AreaBadge area="history" />
+              <h1 className="text-2xl font-bold">History</h1>
+            </div>
           </div>
-          {loading ? <div className="flex h-5 items-center"><Skeleton className="h-3 w-16" /></div> : <span className="text-sm text-gray-500 dark:text-gray-400">{list.length} {list.length === 1 ? "day" : "days"}</span>}
+          <div className="mt-2 flex items-center gap-3">
+            {switcher}
+            {loading ? <Skeleton className="h-3 w-16" /> : <span className="text-sm text-gray-500 dark:text-gray-400">{list.length} {list.length === 1 ? "day" : "days"}</span>}
+          </div>
         </div>
 
         {loading ? <HistorySkeleton rows={1} groups={4} />
-          : list.length === 0 ? <p className="text-gray-500 dark:text-gray-400">No water logged yet. Add some from the Nutrition Tracker.</p>
+          : list.length === 0 ? <p className="text-gray-500 dark:text-gray-400">No water logged yet. Add some from <Link to="/" className="font-medium text-blue-600 dark:text-blue-400">Home</Link>.</p>
           : (
             <>
               <div className="space-y-3">
