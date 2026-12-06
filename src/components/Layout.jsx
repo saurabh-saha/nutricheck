@@ -2,6 +2,7 @@ import { useEffect } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import Header from '../components/Header';
 import BottomNav from './BottomNav';
+import PullToRefresh from './PullToRefresh';
 
 // The tab title for each page (Home keeps the long title from index.html, which search engines read).
 const TITLES = {
@@ -33,6 +34,7 @@ export default function Layout({ children }) {
         </footer>
 
         <BottomNav />
+        <PullToRefresh />
 
       </div>
     </div>
