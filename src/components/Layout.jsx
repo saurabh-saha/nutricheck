@@ -1,7 +1,6 @@
-import { useEffect, useState } from 'react';
+import { useEffect } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import Header from '../components/Header';
-import Sidebar from './Sidebar';
 import BottomNav from './BottomNav';
 
 // The tab title for each page (Home keeps the long title from index.html, which search engines read).
@@ -15,14 +14,9 @@ const HOME_TITLE = document.title;
 export default function Layout({ children }) {
   const { pathname } = useLocation();
   useEffect(() => { document.title = TITLES[pathname] ? `${TITLES[pathname]} · NutriCheck` : HOME_TITLE; }, [pathname]);
-  const [collapsed, setCollapsed] = useState(true);
-
   return (
     <div className="min-h-dvh bg-white text-gray-800 dark:bg-gray-900 dark:text-white transition-colors duration-300 font-sans flex">
-      {/* Sidebar */}
-      <Sidebar collapsed={collapsed} toggleCollapse={() => setCollapsed(prev => !prev)} />
-
-      {/* Main Content Area */}
+      {/* One navigation for every screen size: the tab bar at the bottom (no sidebar) */}
       <div className="flex-1 flex flex-col min-h-0 min-w-0">
         
         {/* Header */}
@@ -34,7 +28,7 @@ export default function Layout({ children }) {
         </main>
 
         {/* Footer */}
-        <footer className="border-t border-gray-200 pb-[calc(5rem+env(safe-area-inset-bottom))] pt-3 text-center text-xs text-gray-500 dark:border-gray-700 dark:text-gray-400 md:pb-3">
+        <footer className="border-t border-gray-200 pb-[calc(5rem+env(safe-area-inset-bottom))] pt-3 text-center text-xs text-gray-500 dark:border-gray-700 dark:text-gray-400">
           © {new Date().getFullYear()} NutriCheck · <Link to="/terms" className="underline underline-offset-2 hover:text-blue-600">Terms &amp; disclaimer</Link>
         </footer>
 
