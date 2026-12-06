@@ -1,4 +1,5 @@
-import { useState, useEffect } from "react";
+import { useState } from "react";
+import { createPortal } from "react-dom";
 import { UserRound } from "lucide-react";
 import { Link, useNavigate } from "react-router-dom";
 import { loginWithGoogle, logout } from "../utils/firebaseLogin";
@@ -9,11 +10,6 @@ export default function ProfileMenu() {
   const [open, setOpen] = useState(false);
   const [user] = useAuthState(auth);
   const navigate = useNavigate();
-
-  // Force default dark theme
-  useEffect(() => {
-    document.documentElement.classList.add("dark");
-  }, []);
 
   const handleLogout = async () => {
     setOpen(false);
@@ -44,7 +40,8 @@ export default function ProfileMenu() {
             : <UserRound size={20} strokeWidth={2.2} aria-hidden />}
       </button>
 
-      {open && <button type="button" aria-label="Close menu" tabIndex={-1} className="fixed inset-0 z-40 cursor-default" onClick={() => setOpen(false)} />}
+      {/* In the body, not here: the header's backdrop-blur would shrink a fixed overlay to the header's own size */}
+      {open && createPortal(<button type="button" aria-label="Close menu" tabIndex={-1} className="fixed inset-0 z-[35] cursor-default" onClick={() => setOpen(false)} />, document.body)}
       {open && (
         <div role="menu" className="absolute right-0 z-50 mt-2 w-56 overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-lg dark:border-gray-700 dark:bg-gray-800">
           <div className="px-4 py-2 border-b border-gray-200 dark:border-gray-700">

@@ -1,31 +1,18 @@
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useState } from "react";
+
+const KEY = "nutricheck-theme";
+
+// Dark is the default; a choice made in Settings is remembered on this device.
+const read = () => { try { return localStorage.getItem(KEY) !== "light"; } catch { return true; } };
 
 export default function useDarkMode() {
-  // const [isDark, setIsDark] = useState(() => {
-  //   return localStorage.getItem('theme')
-  // })
-
-  // useEffect(() => {
-  //   const html = document.documentElement
-  //   if (isDark) {
-  //     html.classList.add('dark')
-  //     localStorage.setItem('theme', 'dark')
-  //   } else {
-  //     html.classList.remove('dark')
-  //     localStorage.setItem('theme', 'light')
-  //   }
-  // }, [isDark])
-
-  // const toggle = () => setIsDark(!isDark)
+  const [isDark, setIsDark] = useState(read);
 
   useEffect(() => {
-    const html = document.documentElement
-    html.classList.add('dark')
-  }, [])
+    document.documentElement.classList.toggle("dark", isDark);
+    try { localStorage.setItem(KEY, isDark ? "dark" : "light"); } catch { /* private mode */ }
+  }, [isDark]);
 
-  const toggle = () => {
-    // No toggle, do nothing or just keep it dark
-  }
-
-  return { isDark: true, toggle }
+  const toggle = useCallback(() => setIsDark((d) => !d), []);
+  return { isDark, toggle };
 }

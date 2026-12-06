@@ -13,6 +13,7 @@ import Workout from "./pages/Workout";
 import Meditate from "./pages/Meditate";
 import Water from "./pages/Water";
 import Terms from "./pages/Terms";
+import Admin from "./pages/Admin";
 import WelcomeModal from "./components/WelcomeModal";
 import { Toaster } from "./components/ui/toaster";
 import { useState, useEffect } from "react";
@@ -45,6 +46,7 @@ export default function App() {
           <Route path="/profile" element={<Profile />} />
           <Route path="/profile/nutrition" element={<ProfileNutrition />} />
           <Route path="/planner" element={<GymPlanner />} />
+          <Route path="/admin" element={<Admin />} />
           <Route path="/admin/videos" element={<AdminVideos />} />
           <Route path="/settings" element={<Settings />} />
         </Routes>

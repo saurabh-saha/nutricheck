@@ -1,18 +1,20 @@
 import { Link } from "react-router-dom"
-import { Sunrise, Sun, Cookie, Moon, Utensils } from "lucide-react"
+import { Sunrise, Sun, Cookie, Moon } from "lucide-react"
 import ListCard, { ListRow } from "./ListCard"
 import AddButton from "./AddButton"
 import { MEALS } from "../utils/nutritionTracker"
 import { cleanDishLabel } from "../utils/units"
+import { foodIcon } from "../utils/foodIcon"
 
 const MEAL_ICONS = { breakfast: Sunrise, lunch: Sun, snack: Cookie, dinner: Moon }
 const kcal = (e) => Math.round(Number(e.nutrition?.calories) || 0)
 
+// Your own photo when you took one; otherwise a food emoji picked from the name.
 function Thumb({ entry }) {
-  const src = entry.imageUrl?.startsWith("data:") ? entry.imageUrl : entry.image ? `/${entry.image}` : null
-  return src
-    ? <img src={src} alt="" className="h-10 w-10 shrink-0 rounded-xl bg-white object-cover" />
-    : <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-white text-gray-400 dark:bg-gray-900"><Utensils size={16} /></span>
+  const photo = entry.imageUrl?.startsWith("data:") ? entry.imageUrl : null
+  return photo
+    ? <img src={photo} alt="" className="h-10 w-10 shrink-0 rounded-xl bg-white object-cover" />
+    : <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-white text-xl dark:bg-gray-900" aria-hidden>{foodIcon(entry.dish, entry.nutrition)}</span>
 }
 
 /** The day's food by meal, each with its own "Add" so logging is one tap away. */

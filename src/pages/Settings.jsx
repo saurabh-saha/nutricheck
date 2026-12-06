@@ -7,7 +7,7 @@ import Layout from '../components/Layout'
 import { Skeleton } from "../components/ui/skeleton";
 import { auth } from "../utils/firebaseConfig";
 import { amIAdmin } from "../utils/videos";
-import { getReminderSettings, setEmailReminders, sendTestReminder, loginWithGoogle } from "../utils/firebaseLogin";
+import { getReminderSettings, setEmailReminders, loginWithGoogle } from "../utils/firebaseLogin";
 
 export default function Settings() {
   const { isDark, toggle } = useDarkModeContext();
@@ -16,17 +16,6 @@ export default function Settings() {
   const [error, setError] = useState("");
   const [admin, setAdmin] = useState(false); // the test email is for admins only (the server checks too)
   useEffect(() => { if (!user) { setAdmin(false); return; } amIAdmin().then(setAdmin); }, [user]);
-  const [testState, setTestState] = useState({ sending: false, message: "", dryRun: null });
-
-  const handleTest = async () => {
-    setTestState({ sending: true, message: "", dryRun: null });
-    try {
-      const { sentTo, dryRun } = await sendTestReminder();
-      setTestState({ sending: false, message: `Test email sent to ${sentTo}. Check your inbox (and spam).`, dryRun });
-    } catch (err) {
-      setTestState({ sending: false, message: err.message, dryRun: null, failed: true });
-    }
-  };
 
   useEffect(() => {
     if (!user) { setEmailRemindersState(null); return; }
@@ -86,41 +75,9 @@ export default function Settings() {
                 </div>
             </div>
             {user && admin && (
-                <section className="mt-6" aria-label="Admin">
-                    <h2 className="mb-2 text-xs font-semibold uppercase tracking-wider text-gray-500 dark:text-gray-400">Admin</h2>
-                    <div className="bg-white dark:bg-gray-800 rounded shadow border border-gray-200 dark:border-gray-700 divide-y divide-gray-200 dark:divide-gray-700">
-                        <Link to="/admin/videos" className="flex items-center justify-between p-4 text-sm text-gray-700 dark:text-gray-300">
-                            Exercise videos <span className="text-gray-400" aria-hidden>›</span>
-                        </Link>
-                        <div className="p-4 space-y-2">
-                        <button
-                            onClick={handleTest}
-                            disabled={testState.sending}
-                            className="text-sm px-3 py-1.5 rounded border border-gray-300 dark:border-gray-600 hover:bg-gray-100 dark:hover:bg-gray-700 disabled:opacity-50"
-                        >
-                            {testState.sending ? "Sending…" : "Send me a test reminder"}
-                        </button>
-                        {testState.message && (
-                            <p className={`text-sm ${testState.failed ? "text-red-600 dark:text-red-400" : "text-green-700 dark:text-green-400"}`}>
-                                {testState.message}
-                            </p>
-                        )}
-                        {testState.dryRun && (
-                            <div className="text-xs text-gray-600 dark:text-gray-400 space-y-1">
-                                <p className="font-medium">Admin dry run (nothing sent):</p>
-                                {["morning", "evening"].map((b) => {
-                                    const r = testState.dryRun[b];
-                                    return (
-                                        <p key={b}>
-                                            {b === "morning" ? "10:00" : "20:00"} ({r.day}): {r.eligible} of {r.users} users would get an email
-                                        </p>
-                                    );
-                                })}
-                            </div>
-                        )}
-                    </div>
-                    </div>
-                </section>
+                <Link to="/admin" className="mt-6 flex items-center justify-between rounded border border-gray-200 bg-white p-4 text-sm text-gray-700 shadow dark:border-gray-700 dark:bg-gray-800 dark:text-gray-300">
+                    Admin tools <span className="text-gray-400" aria-hidden>›</span>
+                </Link>
             )}
             {error && <p className="mt-3 text-sm text-red-600 dark:text-red-400">{error}</p>}
         </div>
