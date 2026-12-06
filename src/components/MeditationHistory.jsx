@@ -106,12 +106,16 @@ export default function MeditationHistory({ switcher }) {
     <Layout>
       <div className="space-y-4">
         <div>
-          <div className="flex items-center gap-2">
-            <AreaBadge area="mind" icon={History} />
+          <div className="flex items-center justify-between gap-2">
+            <div className="flex min-w-0 items-center gap-2">
+              <AreaBadge area="mind" icon={History} />
               <h1 className="text-2xl font-bold">History</h1>
-            {switcher}
+            </div>
           </div>
-          {loading ? <div className="mt-1 flex h-5 items-center"><Skeleton className="h-3 w-16" /></div> : <span className="mt-1 block text-sm text-gray-500 dark:text-gray-400">{list.length} {list.length === 1 ? "day" : "days"}</span>}
+          <div className="mt-2 flex items-center gap-3">
+            {switcher}
+            {loading ? <Skeleton className="h-3 w-16" /> : <span className="text-sm text-gray-500 dark:text-gray-400">{list.length} {list.length === 1 ? "day" : "days"}</span>}
+          </div>
         </div>
 
         {loading ? <HistorySkeleton rows={1} groups={4} />

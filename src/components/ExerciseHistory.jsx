@@ -173,11 +173,13 @@ export default function ExerciseHistory({ switcher }) {
             <div className="flex min-w-0 items-center gap-2">
               <AreaBadge area="body" icon={History} />
               <h1 className="text-2xl font-bold">History</h1>
-              {switcher}
             </div>
             <DayChip value={day} onChange={(v) => { setDay(v); setVisible(PAGE_SIZE) }} />
           </div>
-          {loading ? <div className="mt-1 flex h-5 items-center"><Skeleton className="h-3 w-16" /></div> : <p className="mt-1 text-sm text-gray-500 dark:text-gray-400">{filtered.length} {filtered.length === 1 ? "exercise" : "exercises"}</p>}
+          <div className="mt-2 flex items-center gap-3">
+            {switcher}
+            {loading ? <Skeleton className="h-3 w-16" /> : <span className="text-sm text-gray-500 dark:text-gray-400">{filtered.length} {filtered.length === 1 ? "exercise" : "exercises"}</span>}
+          </div>
         </div>
 
         {!authLoading && !user && <GuestBanner />}

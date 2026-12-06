@@ -193,13 +193,13 @@ function FoodHistory({ switcher }) {
             <div className="flex min-w-0 items-center gap-2">
               <AreaBadge area="nutrition" icon={HistoryIcon} />
               <h1 className="text-2xl font-bold">History</h1>
-              {switcher}
             </div>
             <DayChip value={day} onChange={(v) => { setDay(v); setVisible(PAGE_SIZE); }} />
           </div>
-          {loading ? <div className="mt-1 flex h-5 items-center"><Skeleton className="h-3 w-16" /></div> : (
-            <p className="mt-1 text-sm text-gray-500 dark:text-gray-400">{filtered.length} {filtered.length === 1 ? "entry" : "entries"}</p>
-          )}
+          <div className="mt-2 flex items-center gap-3">
+            {switcher}
+            {loading ? <Skeleton className="h-3 w-16" /> : <span className="text-sm text-gray-500 dark:text-gray-400">{filtered.length} {filtered.length === 1 ? "entry" : "entries"}</span>}
+          </div>
         </div>
 
         {!authLoading && !user && <GuestBanner />}
@@ -222,7 +222,7 @@ function FoodHistory({ switcher }) {
           <HistorySkeleton />
         ) : filtered.length === 0 ? (
           <p className="text-gray-500 dark:text-gray-400">
-            {entries.length === 0 ? "Nothing tracked yet. Add food from the Nutrition Tracker."
+            {entries.length === 0 ? "Nothing tracked yet. Add food from the Nutrition page."
               : day && !query.trim() ? "Nothing logged on this day."
               : "No entries match your search."}
           </p>
