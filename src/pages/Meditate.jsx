@@ -27,7 +27,7 @@ export default function Meditate() {
     <Layout>
       <div className="space-y-4 pb-8">
         <div className="flex items-center justify-between gap-3">
-          <h1 className="text-2xl font-bold">Meditate</h1>
+          <h1 className="text-2xl font-bold">Mind</h1>
           <Link to="/history?type=meditation" className="flex items-center gap-1 text-sm font-medium text-blue-600 dark:text-blue-400"><HistoryIcon size={15} /> History</Link>
         </div>
 

@@ -354,7 +354,7 @@ export default function History() {
   const raw = params.get("type");
   const type = raw === "exercise" || raw === "water" || raw === "meditation" ? raw : "food";
   const switcher = (
-    <SelectPill value={type} ariaLabel="What to show" options={[{ value: "food", label: "Food" }, { value: "exercise", label: "Exercise" }, { value: "water", label: "Water" }, { value: "meditation", label: "Meditation" }]}
+    <SelectPill value={type} ariaLabel="What to show" options={[{ value: "food", label: "Nutrition" }, { value: "exercise", label: "Body" }, { value: "water", label: "Hydration" }, { value: "meditation", label: "Mind" }]}
       onChange={(v) => setParams(v === "food" ? {} : { type: v }, { replace: true })} />
   );
   if (type === "water") return <WaterHistory switcher={switcher} />;

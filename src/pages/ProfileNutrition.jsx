@@ -97,7 +97,7 @@ export default function ProfileNutrition() {
         )}
 
         {complete && (
-          <Card id="water" title="Water" Icon={Droplet}
+          <Card id="water" title="Hydration" Icon={Droplet}
             right={g.waterCustom && (
               <button type="button" onClick={g.resetWater} className="flex items-center gap-1 text-xs font-medium text-blue-600 dark:text-blue-400">
                 <RotateCcw size={12} /> Recommended
@@ -112,7 +112,7 @@ export default function ProfileNutrition() {
         {!mind.loaded ? (
           <CardSkeleton label="Loading meditation goal"><div className="flex h-10 items-center justify-between"><Skeleton className="h-3 w-24" /><Skeleton className="h-8 w-32" /></div></CardSkeleton>
         ) : (
-          <Card id="mind" title="Meditation" Icon={Flower2}>
+          <Card id="mind" title="Mind" Icon={Flower2}>
             <div className="flex items-center justify-between gap-3">
               <span className="text-sm text-gray-500 dark:text-gray-400">Minutes a day</span>
               <div className="flex items-center gap-3">

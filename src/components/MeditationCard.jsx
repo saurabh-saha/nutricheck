@@ -30,14 +30,14 @@ export default function MeditationCard() {
   const pct = meditationPct(minutes, goal);
 
   return (
-    <section className="rounded-3xl bg-gray-50 p-4 dark:bg-gray-800/70" aria-label="Meditation">
+    <section className="rounded-3xl bg-gray-50 p-4 dark:bg-gray-800/70" aria-label="Mind">
       <div className="flex items-center gap-3">
         <span className={`grid h-10 w-10 shrink-0 place-items-center rounded-2xl text-white ${met ? "bg-emerald-500" : "bg-violet-500"}`}>
           <Flower2 size={20} aria-hidden />
         </span>
         <div className="min-w-0 flex-1">
           <p className="flex items-baseline justify-between gap-2 text-sm">
-            <span className="font-semibold">Meditation</span>
+            <span className="font-semibold">Mind</span>
             <span className="text-gray-500 dark:text-gray-400"><b className="text-gray-900 dark:text-white">{fmtMinutes(minutes)}</b> / {fmtMinutes(goal)}</span>
           </p>
           <div className="mt-1.5 h-2 overflow-hidden rounded-full bg-gray-200 dark:bg-gray-700" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={pct} aria-label="Meditation goal">

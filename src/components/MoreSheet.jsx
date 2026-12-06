@@ -1,13 +1,12 @@
 import { createElement, useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { onAuthStateChanged } from "firebase/auth";
-import { CalendarRange, Target, History, Video, Droplet, ChevronRight } from "lucide-react";
+import { CalendarRange, Target, History, Video, ChevronRight } from "lucide-react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "./ui/dialog";
 import { auth } from "../utils/firebaseConfig";
 import { amIAdmin } from "../utils/videos";
 
 const ITEMS = [
-  { to: "/water", label: "Water", icon: Droplet },
   { to: "/planner", label: "Workout plan", icon: CalendarRange },
   { to: "/profile/nutrition", label: "Goals", icon: Target },
   { to: "/history", label: "History", icon: History },
