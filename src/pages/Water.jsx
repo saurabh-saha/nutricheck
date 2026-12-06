@@ -4,13 +4,13 @@ import Layout from "../components/Layout";
 import DateChip from "../components/DateChip";
 import HistoryLink from "../components/HistoryLink";
 import AreaBadge from "../components/AreaBadge";
-import { WaterCardView } from "../components/WaterCard";
+import DrinksCard from "../components/DrinksCard";
 import DayBars from "../components/DayBars";
 import RingSummary from "../components/RingSummary";
-import { SummarySkeleton, WeekChartSkeleton } from "../components/skeletons";
+import { SummarySkeleton, WeekChartSkeleton, WaterCardSkeleton } from "../components/skeletons";
 import { useWater } from "../hooks/useWater";
 import { getTodayDate } from "../utils/nutritionTracker";
-import { fmtWater, waterPct, fmtTime } from "../utils/waterMath";
+import { fmtWater, waterPct } from "../utils/waterMath";
 import { daySeries } from "../utils/homeSummary";
 
 // Water: like Track. The day's ring on top, the add card, the week as bars below, and that day's drinks.
@@ -38,22 +38,11 @@ export default function Water() {
               lines={[{ label: isToday ? "Today" : "That day", value: `${waterPct(ml, goal)}% of goal` }, { label: "Goal met", value: `${met} of 7 days` }, { label: "Drinks", value: `${logs.length}` }]} />
           : <SummarySkeleton rows={2} label="Loading water" />}
 
-        <WaterCardView water={water} full />
+        {loaded ? <DrinksCard water={water} date={date} isToday={isToday} /> : <WaterCardSkeleton />}
 
         {loaded
           ? <DayBars series={series} goal={goal} format={fmtWater} tone="bg-sky-500" selectedDate={date} onSelectDate={setDate} />
           : <WeekChartSkeleton chart={140} chips={0} />}
-
-        {loaded && logs.length > 0 && (
-          <section className="rounded-3xl bg-gray-50 p-4 dark:bg-gray-800/70" aria-label="Drinks">
-            <h2 className="font-semibold">{isToday ? "Today's drinks" : "Drinks that day"}</h2>
-            <ul className="mt-2 divide-y divide-gray-200 text-sm dark:divide-gray-700">
-              {[...logs].reverse().map((l) => (
-                <li key={l.id} className="flex justify-between py-1.5"><span className="text-gray-500 dark:text-gray-400">{fmtTime(l.at)}</span><span className="font-medium">{fmtWater(l.ml)}</span></li>
-              ))}
-            </ul>
-          </section>
-        )}
 
         <Link to="/profile/nutrition#water" className="block text-center text-xs font-medium text-gray-500 hover:text-blue-600 dark:text-gray-400">Change your daily water goal →</Link>
       </div>
