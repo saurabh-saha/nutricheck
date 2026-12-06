@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { Link } from "react-router-dom";
 import { useAuthState } from "react-firebase-hooks/auth";
 import { useDarkModeContext } from "../context/DarkModeContext";
 import { Switch } from "../components/ui/switch";
@@ -49,7 +50,7 @@ export default function Settings() {
 
   return (
     <Layout>
-        <div className="max-w-2xl mx-auto px-4 py-8">
+        <div className="space-y-2 pb-8">
             <h1 className="text-2xl font-bold mb-6 text-gray-800 dark:text-gray-100">Settings</h1>
 
             <div className="bg-white dark:bg-gray-800 rounded shadow border border-gray-200 dark:border-gray-700 divide-y divide-gray-200 dark:divide-gray-700">
@@ -83,8 +84,15 @@ export default function Settings() {
                         </button>
                     )}
                 </div>
-                {user && admin && (
-                    <div className="p-4 space-y-2">
+            </div>
+            {user && admin && (
+                <section className="mt-6" aria-label="Admin">
+                    <h2 className="mb-2 text-xs font-semibold uppercase tracking-wider text-gray-500 dark:text-gray-400">Admin</h2>
+                    <div className="bg-white dark:bg-gray-800 rounded shadow border border-gray-200 dark:border-gray-700 divide-y divide-gray-200 dark:divide-gray-700">
+                        <Link to="/admin/videos" className="flex items-center justify-between p-4 text-sm text-gray-700 dark:text-gray-300">
+                            Exercise videos <span className="text-gray-400" aria-hidden>›</span>
+                        </Link>
+                        <div className="p-4 space-y-2">
                         <button
                             onClick={handleTest}
                             disabled={testState.sending}
@@ -111,8 +119,9 @@ export default function Settings() {
                             </div>
                         )}
                     </div>
-                )}
-            </div>
+                    </div>
+                </section>
+            )}
             {error && <p className="mt-3 text-sm text-red-600 dark:text-red-400">{error}</p>}
         </div>
     </Layout>

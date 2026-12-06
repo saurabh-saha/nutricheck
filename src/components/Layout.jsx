@@ -3,10 +3,8 @@ import { Link } from 'react-router-dom';
 import Header from '../components/Header';
 import Sidebar from './Sidebar';
 import BottomNav from './BottomNav';
-import MoreSheet from './MoreSheet';
 
 export default function Layout({ children }) {
-  const [moreOpen, setMoreOpen] = useState(false);
   const [collapsed, setCollapsed] = useState(true);
 
   return (
@@ -30,8 +28,7 @@ export default function Layout({ children }) {
           © {new Date().getFullYear()} NutriCheck · <Link to="/terms" className="underline underline-offset-2 hover:text-blue-600">Terms &amp; disclaimer</Link>
         </footer>
 
-        <BottomNav onMore={() => setMoreOpen(true)} />
-        <MoreSheet open={moreOpen} onOpenChange={setMoreOpen} />
+        <BottomNav />
 
       </div>
     </div>
