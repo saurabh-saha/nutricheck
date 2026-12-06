@@ -22,9 +22,9 @@ export function WeekDots({ week, onPick }) {
   );
 }
 
-/** Today's meditation on Home and Track: minutes against the goal, the last week, a one-tap "Done" and a way into the page. */
+/** Today's meditation on Home: progress only (minutes against the goal, the last week, the streak). Logging happens on the Meditate page or by tapping a day. */
 export default function MeditationCard() {
-  const { minutes, goal, met, streak, week, add, addFor, removeFor, days, today, loaded } = useMeditation();
+  const { minutes, goal, met, streak, week, addFor, removeFor, days, today, loaded } = useMeditation();
   const [pick, setPick] = useState(null);
   if (!loaded) return <MeditationCardSkeleton />;
   const pct = meditationPct(minutes, goal);
@@ -49,13 +49,8 @@ export default function MeditationCard() {
         </Link>
       </div>
 
-      <div className="mt-3 flex items-center justify-between gap-2">
-        <WeekDots week={week} onPick={setPick} />
-        <button type="button" onClick={() => add(goal)} className="h-10 shrink-0 rounded-full bg-violet-600 px-3.5 text-sm font-semibold text-white active:scale-95">
-          Done {goal} min
-        </button>
-      </div>
-      <p className="mt-1 flex h-4 items-center gap-1 text-xs text-gray-500 dark:text-gray-400">
+      <div className="mt-3"><WeekDots week={week} onPick={setPick} /></div>
+      <p className="mt-1.5 flex h-4 items-center gap-1 text-xs text-gray-500 dark:text-gray-400">
         {streak > 0 ? <><Flame size={12} className="text-orange-500" aria-hidden /> {streak} {streak === 1 ? "day" : "days"} in a row</> : met ? "Done today" : "Not yet today"}
       </p>
       <MeditationDaySheet key={pick || "closed"} date={pick} today={today} days={days} goal={goal} defaultMinutes={goal} onAdd={addFor} onRemove={removeFor} onClose={() => setPick(null)} />

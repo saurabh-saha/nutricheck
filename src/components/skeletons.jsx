@@ -83,11 +83,8 @@ export function MeditationCardSkeleton() {
         </div>
         <Skeleton className="h-10 w-10 shrink-0 rounded-full" />
       </div>
-      <div className="mt-3 flex items-center justify-between gap-2">
-        <div className="flex gap-1">{Array.from({ length: 7 }, (_, i) => <Skeleton key={i} className="h-6 w-6 rounded-full" />)}</div>
-        <Skeleton className="h-10 w-28 shrink-0 rounded-full" />
-      </div>
-      <div className="mt-1 flex h-4 items-center"><Skeleton className="h-2.5 w-24" /></div>
+      <div className="mt-3 flex gap-1">{Array.from({ length: 7 }, (_, i) => <Skeleton key={i} className="h-6 w-6 rounded-full" />)}</div>
+      <div className="mt-1.5 flex h-4 items-center"><Skeleton className="h-2.5 w-24" /></div>
     </SkeletonRegion>
   )
 }
