@@ -50,11 +50,6 @@ export default function MealsCard({ entries, onAdd }) {
           </ListRow>
         )
       })}
-      {entries.length > 0 && (
-        <Link to="/history" className="block px-2 pb-1 pt-2 text-center text-xs font-medium text-gray-500 hover:text-blue-600 dark:text-gray-400">
-          Edit or delete in History →
-        </Link>
-      )}
     </ListCard>
   )
 }

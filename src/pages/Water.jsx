@@ -1,7 +1,8 @@
 import { useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import Layout from "../components/Layout";
-import PageTools from "../components/PageTools";
+import DateChip from "../components/DateChip";
+import HistoryLink from "../components/HistoryLink";
 import { WaterCardView } from "../components/WaterCard";
 import DayBars from "../components/DayBars";
 import RingSummary from "../components/RingSummary";
@@ -26,8 +27,8 @@ export default function Water() {
     <Layout>
       <div className="space-y-4 pb-8">
         <div className="flex items-center justify-between gap-3">
-          <h1 className="text-2xl font-bold">Hydration</h1>
-          <PageTools historyTo="/history?type=water" date={date} onDate={setDate} />
+          <div className="flex min-w-0 items-center gap-1"><h1 className="text-2xl font-bold">Hydration</h1><HistoryLink to="/history?type=water" /></div>
+          <DateChip value={date} onChange={setDate} />
         </div>
 
         {loaded
@@ -50,7 +51,6 @@ export default function Water() {
                 <li key={l.id} className="flex justify-between py-1.5"><span className="text-gray-500 dark:text-gray-400">{fmtTime(l.at)}</span><span className="font-medium">{fmtWater(l.ml)}</span></li>
               ))}
             </ul>
-            <Link to="/history?type=water" className="mt-2 block text-center text-xs font-medium text-gray-500 hover:text-blue-600 dark:text-gray-400">Edit or delete in History →</Link>
           </section>
         )}
 

@@ -1,6 +1,7 @@
 import { useMemo, useState } from "react";
 import { Link } from "react-router-dom";
-import PageTools from "../components/PageTools";
+import DateChip from "../components/DateChip";
+import HistoryLink from "../components/HistoryLink";
 import { getTodayDate } from "../utils/nutritionTracker";
 import { Flower2, Minus, Plus, Flame } from "lucide-react";
 import Layout from "../components/Layout";
@@ -32,8 +33,8 @@ export default function Meditate() {
     <Layout>
       <div className="space-y-4 pb-8">
         <div className="flex items-center justify-between gap-3">
-          <h1 className="text-2xl font-bold">Mind</h1>
-          <PageTools historyTo="/history?type=meditation" date={date} onDate={setDate} />
+          <div className="flex min-w-0 items-center gap-1"><h1 className="text-2xl font-bold">Mind</h1><HistoryLink to="/history?type=meditation" /></div>
+          <DateChip value={date} onChange={setDate} />
         </div>
 
         {!loaded ? <MeditatePageSkeleton /> : (

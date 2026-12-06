@@ -3,7 +3,8 @@ import { useAuthState } from "react-firebase-hooks/auth"
 import { Plus, CalendarClock, Info, Undo2 } from "lucide-react"
 import Layout from "../components/Layout"
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "../components/ui/dialog"
-import PageTools from "../components/PageTools"
+import DateChip from "../components/DateChip"
+import HistoryLink from "../components/HistoryLink"
 import { WorkoutSummary, ExerciseFeed } from "../components/WorkoutToday"
 import TodayPlan from "../components/TodayPlan"
 import { useHowTo } from "../hooks/useHowTo"
@@ -162,6 +163,7 @@ export default function Workout() {
           <div className="min-w-0">
             <div className="flex flex-wrap items-center gap-2">
               <h1 className="text-2xl font-bold">{loaded ? (planName ?? session.title) : <Skeleton className="my-1 h-6 w-40" />}</h1>
+              <HistoryLink to="/history?type=exercise" />
               {isToday && days > 0 && <span className="rounded-full bg-emerald-100 px-2 py-0.5 text-[11px] font-semibold text-emerald-800 dark:bg-emerald-500/15 dark:text-emerald-300">{days}d streak</span>}
             </div>
             {!loaded && <div className="mt-0.5 flex h-11 items-start gap-3"><Skeleton className="h-4 w-20" /><Skeleton className="h-7 w-44 rounded-full" /></div>}
@@ -186,7 +188,7 @@ export default function Workout() {
             {isToday && missedNames.length > 0 && <p className="mt-1 text-xs font-medium text-amber-700 dark:text-amber-400">Missed this week: {missedNames.join(", ")}</p>}
           </div>
           {/* Same place as on Track: the right of the title */}
-          <PageTools historyTo="/history?type=exercise" date={date} onDate={setDate} ahead={28} />
+          <DateChip value={date} onChange={setDate} ahead={28} />
         </div>
 
         {loaded ? <WorkoutSummary summary={summary} /> : <SummarySkeleton rows={2} label="Loading today's workout" />}
@@ -199,10 +201,6 @@ export default function Workout() {
         )}
         {loaded && isFuture && !todaySession && <p className="rounded-2xl bg-gray-50 p-4 text-sm text-gray-500 dark:bg-gray-800/70 dark:text-gray-400">No workout planned for this day.</p>}
 
-        {/* The feed carries the History link; when every logged exercise is on the plan rows above, the link stands alone. */}
-        {loaded && !isFuture && cards.length > 0 && otherCards.length === 0 && (
-          <Link to="/history?type=exercise" className="block text-center text-xs font-medium text-gray-500 hover:text-blue-600 dark:text-gray-400">Edit or delete in History →</Link>
-        )}
         {loaded && !isFuture && (otherCards.length > 0 || cards.length === 0) && <ExerciseFeed cards={otherCards} onAddSet={addSet} onAddPart={(part) => openSheet(part)} onHowTo={howTo.open} has={howTo.has} />}
 
         {!loaded ? <MuscleProgressSkeleton /> : plan && (
