@@ -64,16 +64,37 @@ describe("editable nutrient targets", () => {
     expect(hook).toMatch(/tuneNutrient/);
     expect(hook).toMatch(/resetNutrient/);
     expect(read("src/context/ProfileContext.jsx")).toMatch(/setTargetOverrides\(recommendedIntake\?\.nutrients\)/);
-    const ui = read("src/components/health/NutrientTargets.jsx");
+    const ui = read("src/components/GoalParts.jsx");
     expect(ui).toMatch(/type="range"/);
     expect(ui).toMatch(/COPY\.targets\.reset/);
     expect(ui).toMatch(/aria-label=\{`\$\{COPY\.targets\.info\}/);
   });
   it("rows show no long paragraph: the explanation sits behind the (i) and the shared note is one line", () => {
-    const ui = read("src/components/health/NutrientTargets.jsx");
+    const ui = read("src/components/GoalParts.jsx");
     expect(ui).toMatch(/<InfoSheet/);
-    expect(ui).toMatch(/truncate/); // the hint is one line
     expect(COPY.targets.sharedNote.split(/\s+/).length).toBeLessThan(22);
     expect(allCopy().some((t) => t === COPY.targets.lowered)).toBe(true);
+  });
+  it("every Goals row is the one GoalRow, and the two extra sections start collapsed with a count and an edited dot", () => {
+    const page = read("src/pages/ProfileNutrition.jsx");
+    const parts = read("src/components/GoalParts.jsx");
+    const nt = read("src/components/health/NutrientTargets.jsx");
+    expect(page).not.toMatch(/<TargetSlider|roundBtn|Lower meditation goal/); // no second row look (the stepper is gone)
+    expect((page.match(/<GoalRow/g) || []).length).toBeGreaterThanOrEqual(7); // calories, protein, fat, carbs, fibre, water, minutes
+    expect(nt).not.toMatch(/<input|rounded-2xl bg-white/); // no own row styling
+    expect((nt.match(/<GoalRow/g) || []).length).toBe(1); // one row, used for all twelve nutrients
+    expect(parts).toMatch(/export const TargetSlider = GoalRow/);
+    expect(parts).toMatch(/const \[open, setOpen\] = useState\(false\);\s*\n\s*return \(\s*\n\s*<section id=\{id\}/); // collapsed on every visit, nothing remembered
+    expect(parts).not.toMatch(/localStorage|sessionStorage/);
+    expect(parts).toMatch(/\{title\} · \{count\} items/);
+    expect(parts).toMatch(/aria-label="edited"/);
+    expect(nt).toMatch(/count=\{EXTRA_ROWS\.length\}/);
+    expect(nt).toMatch(/count=\{micros\.length\}/);
+    expect(nt).toMatch(/edited=\{EXTRA_ROWS\.some/);
+    expect(nt).toMatch(/edited=\{micros\.some/);
+    // Daily targets stays open; Hydration and Mind come right after the two collapsed cards
+    expect(page.indexOf("<ExtraTargets")).toBeGreaterThan(page.indexOf('title="Daily targets"'));
+    expect(page.indexOf("<MicroTargets")).toBeLessThan(page.indexOf('id="water"'));
+    expect(page.indexOf('id="water"')).toBeLessThan(page.indexOf('id="mind"'));
   });
 });
