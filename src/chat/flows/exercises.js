@@ -6,7 +6,8 @@ export const EQUIPMENT = ["barbell", "dumbbell", "machine", "bodyweight"];
 export const EQUIPMENT_LABEL = { barbell: "Barbell", dumbbell: "Dumbbells", machine: "Machine / cable", bodyweight: "Bodyweight" };
 
 const byId = (id) => EXERCISES.find((e) => e.id === id);
-const brief = (e) => ({ id: e.id, name: e.name.replace(/\s*\((?:time|distance)\)$/, ""), kind: e.kind === "reps" ? "reps" : "time", category: e.category });
+// "Running / jogging (time)" is just "Running" in a sentence.
+const brief = (e) => ({ id: e.id, name: e.kind === "reps" ? e.name : e.name.replace(/\s*\((?:time|distance)\)$/, "").split(" / ")[0], kind: e.kind === "reps" ? "reps" : "time", category: e.category });
 
 // What people call things -> exercise ids. Checked in order; first hit wins.
 const ALIASES = [

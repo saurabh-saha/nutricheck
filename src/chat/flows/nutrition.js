@@ -15,7 +15,7 @@ function itemFields(item, root) {
   if (!f) {
     return [
       {
-        slot: "portion", type: "number", min: 10, max: 3000, hint: `grams of ${item.name} eaten (small about 100, regular 200, large 300)`,
+        slot: "portion", keep: false, type: "number", min: 10, max: 3000, hint: `grams of ${item.name} eaten (small about 100, regular 200, large 300)`,
         ask: () => `How much ${item.name.toLowerCase()} did you have?`, help: () => "A rough weight is fine: “about 150 g”, or tap a size.", chips: PORTIONS,
         image: () => "A photo of the plate helps me estimate the portion and calories.",
         read: (t) => { const g = t.match(/(\d+(?:\.\d+)?)\s*(?:g|gm|gms|grams?)\b/i); return g ? Number(g[1]) : /\bsmall\b/i.test(t) ? 100 : /\bregular|medium|normal\b/i.test(t) ? 200 : /\blarge|big\b/i.test(t) ? 300 : undefined; },

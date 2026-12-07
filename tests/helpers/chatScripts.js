@@ -34,6 +34,14 @@ export const SCRIPTS = [
     expect: (e) => { same(e[0].exerciseId, "bench-incline", "exercise"); same(sets(e), [[10, 12], [10, 12], [8, 14]], "sets (reps, kg per hand)"); },
   },
   {
+    name: "machine: weight is the stack, no bar question",
+    domain: "body",
+    first: "lat pulldown, 3 sets",
+    answers: [[/Set 1 /i, "12 @ 40"], [/Set 2 /i, "10 @ 45"], [/Set 3 /i, "8 @ 45"], [/right|anything off/i, "Looks right"], [/another exercise/i, "That's all"]],
+    expect: (e) => { same(e[0].exerciseId, "lat-pull", "exercise"); same(sets(e), [[12, 40], [10, 45], [8, 45]], "sets (reps, stack kg)"); },
+    never: [/bar itself|each side|per hand/i],
+  },
+  {
     name: "a bodyweight exercise never asks about weight or equipment",
     domain: "body",
     first: "pull-ups 3 sets of 8",
@@ -116,6 +124,14 @@ export const SCRIPTS = [
     expect: (e) => { same(e.length, 1, "one item"); ok(/veg pizza/i.test(e[0].name), `name: ${e[0].name}`); ok(e[0].grams > 60 && e[0].grams < 400, `grams look wrong: ${e[0].grams}`); ok(e[0].calories > 100 && e[0].calories < 900, `kcal look wrong: ${e[0].calories}`); },
   },
   {
+    name: "a food not in the list: portion and preparation asked, estimate flagged as rough",
+    domain: "nutrition",
+    first: "a bowl of mystery stew",
+    answers: [[/how much/i, "about 250 g"], [/how was the/i, "Boiled or steamed"]],
+    expect: (e) => { same(e.length, 1, "one item"); same(e[0].grams, 250, "grams"); ok(e[0].calories > 50 && e[0].calories < 1200, `kcal look wrong: ${e[0].calories}`); },
+    lowConfidence: true,
+  },
+  {
     name: "multi-food breakfast: every item accounted for, only unclear ones asked about",
     domain: "nutrition",
     first: "hummus on sourdough, 1 slice, and 2 eggs, 1 had the entire yolk",
@@ -152,6 +168,7 @@ export async function play(script, send) {
   if (script.never) for (const re of script.never) for (const t of turns) if (re.test(`${t.text} ${t.questions?.[0]?.text || ""}`)) problems.push(`asked something it should not have: ${re}`);
   if (script.maxQuestions != null && turns.filter((t) => t.type === "clarify").length > script.maxQuestions) problems.push(`more than ${script.maxQuestions} questions (the flow should have skipped ahead)`);
   if (script.domain === "body" && turn.proposal.entries.some((x) => x.sets) && !turns.some((t) => t.table)) problems.push("the set table was never read back");
+  if (script.lowConfidence && turn.proposal.confidence !== "low") problems.push("an unknown food must be flagged as a rough estimate (confidence low)");
   if (script.notes && !script.notes.test(turn.proposal.note || "")) problems.push(`the proposal note does not say what was assumed (${script.notes})`);
   return { turns, questions: turns.filter((t) => t.type === "clarify").length, entries: turn.proposal.entries, problems };
 }

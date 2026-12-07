@@ -133,7 +133,7 @@ describe("other areas", () => {
     await c.send({ text: "30 min" });
     await c.send({ text: "skip" });
     await c.send({ text: "That's all" });
-    expect(last(c).proposal.entry).toMatchObject({ name: "Running / jogging", minutes: 30, intensity: "moderate" });
+    expect(last(c).proposal.entry).toMatchObject({ name: "Running", minutes: 30, intensity: "moderate" });
   });
   it("typing without picking an area still finds it, or asks", async () => {
     const { chat } = setup();
