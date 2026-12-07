@@ -151,3 +151,11 @@ Therefore:
 - Cards are grouped by area, show "now / goal" in one line, a progress bar from baseline to goal, a state chip (Improving, Same, Worse, Reached, Waiting for next report) and a sparkline with 2+ reports. Furthest from goal comes first.
 - Tapping a card opens the editor: stepper or number input, "Reset to usual range", "Remove this goal". "Add a goal" is a collapsed searchable list.
 - The Goals page reads `goalRows` in `healthGoals.js` (there is no Home widget). The saved data (`{goals, tracked, removed, intervalMonths}`) is unchanged.
+
+## Supplement ideas and "See options"
+
+- Each idea card on the Health page is a nutrient, one short line ("Your vitamin D is low."), a "See options" button and "Add to my supplements". One disclaimer block sits under the list, with a line that brand names are AI suggestions that may be wrong.
+- "See options" opens a sheet with generic label tips and a plain web search link (always shown), and up to 3 AI product ideas for the person's country (region from the saved choice or the browser language; a country picker if unknown; never precise location).
+- Function `netlify/functions/supplement-options.mjs` (logic in `netlify/lib/supplementOptions.mjs`): sign-in required, per-user daily limit (`SUPPLEMENT_OPTIONS_DAILY_LIMIT_USER`, default 10). The body is exactly `{nutrient, country, form}`; no lab values or personal data reach the model. Nothing is stored or logged. Answers pass a strict schema and a denylist (doses, claims, rankings, prices, links); on any failure the sheet shows only the generic tips and search links.
+- Not tested: the real model's output quality and brand accuracy. Brand names can be wrong or not sold nearby.
+- Health is no longer a Home tile (removed at the user's request).

@@ -8,8 +8,8 @@ const field = "min-h-11 w-full rounded-xl border border-gray-200 bg-white px-3 t
  * Add or edit a supplement: a name, the nutrient it gives, the dose per tablet or capsule, and the days. No advice about what to take:
  * the schedule is whatever the person enters.
  */
-export default function SupplementSheet({ supp, nutrient: preset, onClose, onSave }) {
-  const start = supp || { name: "", nutrient: preset || "vitaminD", dose: { amount: "", unit: NUTRIENTS[preset || "vitaminD"].units[0] }, schedule: { type: "daily", days: [] } };
+export default function SupplementSheet({ supp, nutrient: preset, presetName = "", onClose, onSave }) {
+  const start = supp || { name: presetName, nutrient: preset || "vitaminD", dose: { amount: "", unit: NUTRIENTS[preset || "vitaminD"].units[0] }, schedule: { type: "daily", days: [] } };
   const [name, setName] = useState(start.name);
   const [nutrient, setNutrient] = useState(start.nutrient);
   const [amount, setAmount] = useState(start.dose.amount === "" ? "" : String(start.dose.amount));

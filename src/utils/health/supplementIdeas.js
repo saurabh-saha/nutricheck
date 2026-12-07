@@ -10,9 +10,9 @@ import { inSentence } from "./markers.js";
 export const IDEA_RULES = [
   { id: "vitaminD", markers: ["vitamin_d"], dir: "low", nutrient: "vitaminD" },
   { id: "b12", markers: ["vitamin_b12"], dir: "low", nutrient: "b12" },
-  { id: "iron", markers: ["ferritin", "iron", "hemoglobin"], dir: "low", nutrient: "iron", note: "iron" },
-  { id: "omega3", markers: ["ldl", "triglycerides", "non_hdl", "total_cholesterol"], dir: "high", nutrient: "omega3", note: "omega3" },
-  { id: "calcium", markers: ["calcium"], dir: "low", nutrient: "calcium", note: "calcium" },
+  { id: "iron", markers: ["ferritin", "iron", "hemoglobin"], dir: "low", nutrient: "iron" },
+  { id: "omega3", markers: ["ldl", "triglycerides", "non_hdl", "total_cholesterol"], dir: "high", nutrient: "omega3" },
+  { id: "calcium", markers: ["calcium"], dir: "low", nutrient: "calcium" },
 ];
 
 /**
@@ -29,7 +29,6 @@ export function supplementIdeas(markers, supplements = []) {
     if (have.has(rule.nutrient)) continue; // already logged: no need to suggest it
     ideas.push({
       id: rule.id, nutrient: rule.nutrient, marker, reason: COPY.ideas.reason[rule.id === "b12" ? "b12" : rule.id](inSentence(marker.name)),
-      often: COPY.ideas.often, note: rule.note ? COPY.ideas[rule.note] : null, caution: ["iron", "vitaminD", "calcium"].includes(rule.nutrient) ? COPY.ideas.caution : null,
     });
   }
   return { ideas, severe };

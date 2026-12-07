@@ -16,16 +16,15 @@ describe("worth asking your doctor about", () => {
     expect(out.ideas.map((i) => i.id).sort()).toEqual(["calcium", "iron", "omega3", "vitaminD"]);
     expect(out.ideas.find((i) => i.id === "vitaminD").reason).toBe("Your vitamin D is low.");
     expect(out.ideas.find((i) => i.id === "omega3").reason).toBe("Your LDL cholesterol is high.");
-    expect(out.ideas[0].often).toBe("Doctors often look at food, sunlight and sometimes a supplement.");
   });
-  it("iron says it is only worth adding after a doctor has checked; iron, vitamin D and calcium carry the interaction caution", () => {
-    expect(out.ideas.find((i) => i.id === "iron").note).toMatch(/after a doctor has checked/);
-    for (const id of ["iron", "vitaminD", "calcium"]) expect(out.ideas.find((i) => i.id === id).caution).toMatch(/medicines/);
-    expect(out.ideas.find((i) => i.id === "omega3").caution).toBeNull();
+  it("each idea is only a nutrient and one short reason; the doctor line is shown once for the whole section", () => {
+    for (const i of out.ideas) expect(Object.keys(i).sort()).toEqual(["id", "marker", "nutrient", "reason"]);
+    expect(COPY.ideas.disclaimer).toBe("Ask your doctor or pharmacist before starting any supplement. This is general information, not medical advice.");
+    expect(COPY.ideas.brandNote).toMatch(/AI suggestions/);
   });
   it("no dose, unit, 'take' or 'should' anywhere in what is shown", () => {
-    for (const i of out.ideas) for (const t of [i.reason, i.often, i.note, i.caution].filter(Boolean)) expect(BAD.test(t), t).toBe(false);
-    for (const t of [COPY.ideas.heading, COPY.ideas.intro, COPY.ideas.add, COPY.ideas.severe]) expect(BAD.test(t), t).toBe(false);
+    for (const i of out.ideas) for (const t of [i.reason]) expect(BAD.test(t), t).toBe(false);
+    for (const t of [COPY.ideas.heading, COPY.ideas.seeOptions, COPY.ideas.add, COPY.ideas.severe]) expect(BAD.test(t), t).toBe(false);
   });
   it("a severe value never produces a supplement idea, only 'talk to your doctor soon'", () => {
     const worse = [m("vitamin_d", "Vitamin D", 6, 30, 100, "ng/mL"), m("ferritin", "Ferritin", 3, 30, 400, "ng/mL")];

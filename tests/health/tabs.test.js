@@ -203,7 +203,6 @@ describe("Results opens on Out of range", () => {
 
 describe("results groups: Expand all / Collapse all", () => {
   it("the list has the toggle, starts collapsed and opens only on a tap or while searching", () => {
-    const { readFileSync } = require("node:fs");
     const src = readFileSync(`${process.cwd()}/src/components/health/HealthViews.jsx`, "utf8");
     expect(src).toMatch(/Collapse all/);
     expect(src).toMatch(/Expand all/);
