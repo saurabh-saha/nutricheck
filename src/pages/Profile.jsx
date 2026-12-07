@@ -1,6 +1,8 @@
 import { useEffect, useRef } from "react";
 import { Link, useLocation } from "react-router-dom";
 import { HEALTH_PATH } from "../utils/health/routes";
+import { useHealth } from "../hooks/useHealth";
+import { healthStatus } from "../utils/health/summary";
 import { Dumbbell, Scale, ChevronRight, Apple, HeartPulse } from "lucide-react";
 import Layout from "../components/Layout";
 import { Card, NumberTile, SaveBar } from "../components/GoalParts";
@@ -20,6 +22,7 @@ const ago = (iso) => {
 
 export default function Profile() {
   const g = useGoals();
+  const health = useHealth();
   const location = useLocation();
   const focusWeight = new URLSearchParams(location.search).get("focus") === "weight";
   const weightRef = useRef(null);
@@ -84,8 +87,8 @@ export default function Profile() {
         <Link to={HEALTH_PATH} className="flex items-center gap-3 rounded-3xl bg-gray-50 p-4 dark:bg-gray-800/70">
           <span className="grid h-10 w-10 shrink-0 place-items-center rounded-2xl bg-rose-500 text-white"><HeartPulse size={20} /></span>
           <span className="min-w-0 flex-1">
-            <span className="block font-semibold">Health reports</span>
-            <span className="block text-xs text-gray-500 dark:text-gray-400">Add a lab report to get food tips made for you</span>
+            <span className="block font-semibold">Health</span>
+            <span className="block text-xs text-gray-500 dark:text-gray-400">{health.loaded && health.consented ? healthStatus(health.reports, health.guidance) : "Add a lab report to get food tips made for you"}</span>
           </span>
           <ChevronRight size={18} className="shrink-0 text-gray-400" />
         </Link>

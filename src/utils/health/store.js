@@ -1,6 +1,6 @@
 // Health data in Firestore, owner only, signed in only. Nothing is written to the device and nothing here logs values.
 //   users/{uid}/healthMeta/consent
-//   users/{uid}/healthPeople/me                      { name, sex, createdAt }  (the account owner; the path keeps room for more people later)
+//   users/{uid}/healthPeople/me                      (the account owner; the path keeps room for more people later)
 //   users/{uid}/healthPeople/me/reports/{reportId}
 import { collection, doc, getDoc, getDocs, setDoc, deleteDoc, writeBatch } from "firebase/firestore";
 import { db, auth } from "../firebaseConfig";
@@ -23,21 +23,6 @@ export async function hasConsent() {
   return snap.exists() && snap.data().version >= CONSENT_VERSION;
 }
 export const giveConsent = () => setDoc(doc(db, "users", uid(), "healthMeta", "consent"), { version: CONSENT_VERSION, at: Date.now() });
-
-/** The owner's small profile (sex, used for reference food targets). Created on first read. */
-export async function getOwner() {
-  const snap = await getDoc(ownerRef());
-  if (snap.exists()) return { id: OWNER_ID, name: "Me", sex: null, ...snap.data() };
-  const fresh = { name: "Me", sex: null, createdAt: Date.now() };
-  await setDoc(ownerRef(), fresh);
-  return { id: OWNER_ID, ...fresh };
-}
-export async function saveSex(sex) {
-  const owner = await getOwner();
-  const next = { name: owner.name, sex: sex === "female" || sex === "male" ? sex : null, createdAt: owner.createdAt || Date.now() };
-  await setDoc(ownerRef(), next);
-  return { id: OWNER_ID, ...next };
-}
 
 export async function listReports() {
   const snap = await getDocs(reportsCol());

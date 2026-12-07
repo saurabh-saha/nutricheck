@@ -1,16 +1,19 @@
 import { useMemo, useState } from "react";
-import { Search, ChevronDown, ChevronRight, ArrowUp, ArrowDown, Minus, PencilLine, Trash2, Plus, HeartPulse } from "lucide-react";
+import { Search, ChevronDown, ArrowUp, ArrowDown, Minus, Plus, HeartPulse } from "lucide-react";
 import Sparkline from "../Sparkline";
 import { ResultRow, ResultsBlock, EditValue } from "./ResultsBlock";
-import FoodFocus, { Chips, SevereLines } from "./FoodFocus";
+import FoodFocus, { SevereLines } from "./FoodFocus";
 import { allRows, filterRows, groupRows, countRows } from "../../utils/health/results";
-import { compactRows } from "../../utils/health/summary";
 import { trendOf } from "../../utils/health/markers";
 import { DOCTOR_NOTES_ID, OTHER_RESULTS_ID } from "../../utils/health/routes";
 
 const card = "rounded-3xl bg-gray-50 p-4 dark:bg-gray-800/70";
 const primary = "flex min-h-12 w-full items-center justify-center gap-2 rounded-2xl bg-rose-500 px-4 text-sm font-semibold text-white active:scale-[0.98]";
-const fmtDate = (d) => new Date(`${d}T00:00:00`).toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" });
+
+/** The one way to wipe everything: a small, quiet text link (it still asks to confirm). */
+export function DeleteAllLink({ onClick }) {
+  return <button type="button" onClick={onClick} className="min-h-10 text-xs font-medium text-gray-500 underline dark:text-gray-400">Delete all my health data</button>;
+}
 
 /** Before the first report: what this is and one button. No empty sections. */
 export function EmptyHealth({ onAdd, onDeleteAll }) {
@@ -20,48 +23,8 @@ export function EmptyHealth({ onAdd, onDeleteAll }) {
       <h2 className="text-lg font-semibold">Food tips from your lab results</h2>
       <p className="text-sm text-gray-600 dark:text-gray-300">Add the results of a blood test. We show where each value sits, suggest foods that fit, and keep your reports private in your account.</p>
       <button type="button" onClick={onAdd} className={primary}><Plus size={16} aria-hidden /> Add results</button>
-      <button type="button" onClick={onDeleteAll} className="min-h-10 text-xs font-medium text-gray-500 underline dark:text-gray-400">Delete my health data</button>
+      <DeleteAllLink onClick={onDeleteAll} />
     </section>
-  );
-}
-
-/** One screen: the latest report, three counts, the top two food focuses, and the Add button. No long lists. */
-export function OverviewTab({ reports, markers, guidance, onAdd, onOpenFocus, goTo }) {
-  const out = markers.filter((m) => m.flag === "low" || m.flag === "high").length;
-  const inRange = markers.filter((m) => m.flag === "normal").length;
-  const rows = compactRows(guidance.cards, { rows: 2 });
-  const stat = (n, label, tab) => (
-    <button type="button" onClick={() => goTo(tab)} className="min-h-16 rounded-2xl bg-white p-3 text-left active:scale-[0.98] dark:bg-gray-900/60">
-      <span className="block text-2xl font-bold tabular-nums">{n}</span><span className="block text-xs text-gray-500 dark:text-gray-400">{label}</span>
-    </button>
-  );
-  return (
-    <div className="space-y-3">
-      <section className={`${card} space-y-3`}>
-        <p className="text-xs text-gray-500 dark:text-gray-400">Latest report: <b className="font-semibold text-gray-800 dark:text-gray-100">{fmtDate(reports[0].date)}</b>{reports.length > 1 ? ` · ${reports.length} saved` : ""}</p>
-        <div className="grid grid-cols-3 gap-2">
-          {stat(inRange, "in range", "results")}
-          {stat(out, "out of range", "results")}
-          {stat(guidance.cards.length, "food focuses", "food")}
-        </div>
-      </section>
-      {rows.length > 0 && (
-        <section className={`${card} space-y-1.5`}>
-          <h2 className="text-sm font-semibold">Top food focuses</h2>
-          <ul className="space-y-1.5">
-            {rows.map((r) => (
-              <li key={r.id}>
-                <button type="button" onClick={() => onOpenFocus(r.id)} className="flex min-h-12 w-full items-center gap-2 rounded-2xl bg-white p-3 text-left active:scale-[0.99] dark:bg-gray-900/60">
-                  <span className="min-w-0 flex-1"><span className="block text-sm font-medium">{r.title}</span><span className="mt-1 block"><Chips chips={r.chips} /></span></span>
-                  <ChevronRight size={16} className="shrink-0 text-gray-400" aria-hidden />
-                </button>
-              </li>
-            ))}
-          </ul>
-        </section>
-      )}
-      <button type="button" onClick={onAdd} className={primary}><Plus size={16} aria-hidden /> Add results</button>
-    </div>
   );
 }
 
@@ -135,36 +98,6 @@ export function DoctorTab({ guidance, onEdit, highlight }) {
         note="These are outside the usual range. Worth mentioning at your next visit; food alone can't explain or fix them." />
       <ResultsBlock id={OTHER_RESULTS_ID} title="Other results to mention to your doctor" groups={r.other} onEdit={onEdit} defaultOpen highlight={highlight === OTHER_RESULTS_ID}
         note="These have no food link, so no food advice is given. Also worth a mention at your next visit." />
-    </div>
-  );
-}
-
-/** Saved reports, your sex setting, and deleting everything. */
-export function ReportsTab({ reports, person, onEditReport, onDeleteReport, onSex, onDeleteAll }) {
-  return (
-    <div className="space-y-3">
-      <section className={`${card} space-y-2`}>
-        <h2 className="font-semibold">Saved reports</h2>
-        <ul className="space-y-1.5">
-          {reports.map((r) => (
-            <li key={r.id} className="flex items-center gap-2 rounded-2xl bg-white p-2.5 dark:bg-gray-900/60">
-              <span className="min-w-0 flex-1">
-                <span className="block text-sm font-medium">{fmtDate(r.date)}</span>
-                <span className="block text-xs text-gray-500 dark:text-gray-400">{r.markers.length} results{r.lab ? ` · ${r.lab}` : ""}</span>
-              </span>
-              <button type="button" aria-label={`Edit report from ${r.date}`} onClick={() => onEditReport(r)} className="grid h-11 w-11 place-items-center rounded-full active:bg-gray-100 dark:active:bg-gray-800"><PencilLine size={16} /></button>
-              <button type="button" aria-label={`Delete report from ${r.date}`} onClick={() => onDeleteReport(r)} className="grid h-11 w-11 place-items-center rounded-full text-rose-600 active:bg-gray-100 dark:active:bg-gray-800"><Trash2 size={16} /></button>
-            </li>
-          ))}
-        </ul>
-      </section>
-      <section className={`${card} space-y-2`}>
-        <h2 className="font-semibold">Your data</h2>
-        <label className="flex items-center justify-between gap-2 text-sm">Sex (sets reference food targets)
-          <select value={person?.sex || ""} onChange={(e) => onSex(e.target.value || null)} className="min-h-10 rounded-xl border border-gray-200 bg-white px-2 dark:border-gray-700 dark:bg-gray-900"><option value="">Not set</option><option value="male">Male</option><option value="female">Female</option></select>
-        </label>
-        <button type="button" onClick={onDeleteAll} className="min-h-11 w-full rounded-2xl border border-rose-300 text-sm font-semibold text-rose-700 dark:border-rose-800 dark:text-rose-300">Delete all my health data</button>
-      </section>
     </div>
   );
 }

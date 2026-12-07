@@ -4,7 +4,7 @@ General wellness information only. Not medical advice, not a diagnosis, never a 
 
 ## What it does
 
-1. A **Health** page (`/health`, linked from Profile) where a signed-in person pastes their lab results (see below) or types them in, reviews and corrects every value, and saves them.
+1. A **Health** section (Profile > Health, `/profile/health`; saved reports are listed under History > Health) where a signed-in person pastes their lab results (see below) or types them in, reviews and corrects every value, and saves them.
 2. A list of saved reports and a **trend per marker** (sparkline plus the change since the last report).
 3. A **rule table** that turns markers into food focus ("Because your ferritin is low: iron-rich foods"). It is deterministic, readable, and every rule has a test.
 4. A **For you** card on Nutrition (Track), and foods flagged "helps" / "go easy" against the same rules (the Indian foods in `src/data/calorieFoods.js` carry food tags).
@@ -13,13 +13,12 @@ General wellness information only. Not medical advice, not a diagnosis, never a 
 
 ## Person model
 
-One NutriCheck account is one person. There is **no person picker** in the app: someone else simply creates their own account. The data keeps room for more people without a migration: reports live under `users/{uid}/healthPeople/me/reports/{id}` (the owner is the fixed person `me`; earlier saves are already there, so nothing is moved or becomes unreadable), and `healthPeople/me` holds `{ name: "Me", sex, createdAt }` (sex is used for the reference food targets). To add people later, add another `healthPeople/{id}` and a picker; the rules already cover every `healthPeople/{id}` path for the owner. `deleteAllHealthData` also removes any extra person documents left by an earlier version.
+One NutriCheck account is one person. There is **no person picker** in the app: someone else simply creates their own account. The data keeps room for more people without a migration: reports live under `users/{uid}/healthPeople/me/reports/{id}` (the owner is the fixed person `me`; earlier saves are already there, so nothing is moved or becomes unreadable), and there is no stored profile document (sex for the reference food targets is read from the NutriCheck profile). To add people later, add another `healthPeople/{id}` and a picker; the rules already cover every `healthPeople/{id}` path for the owner. `deleteAllHealthData` also removes any extra person documents left by an earlier version.
 
 ## Firestore data model
 
 ```
 users/{uid}/healthMeta/consent                       { version, at }
-users/{uid}/healthPeople/me                          { name, sex?, createdAt }
 users/{uid}/healthPeople/me/reports/{id}     { date: "YYYY-MM-DD", lab?: string, markers: Marker[], createdAt }
 Marker = { key, name, value: number, unit, low: number|null, high: number|null, flag: "low"|"normal"|"high"|"unknown" }
 ```
@@ -51,16 +50,22 @@ Not verifiable from the repo: that `?q=` prefill works on each assistant, and th
 
 Privacy statement (also on the consent screen): what goes to ChatGPT (or Claude or Gemini) is under that service's own settings and terms. What the person pastes back goes to our AI only if they press "Send to our AI". Pasted text is sent to our AI model (Google Gemini) only then, pasted text is sent to our AI model (Google Gemini) the function does not store it; remove personal details first. What they paste into ChatGPT is under that service's own terms. No file is ever uploaded.
 
-## The Health page and food suggestions
+## Where things are (information architecture)
 
-**Tabs** (`Health.jsx`, `HealthViews.jsx`, `routes.js`): a sticky bar under the header with Overview, Results, Food focus, Doctor notes, Reports, and an "Add results" button. Deep links: `/health?tab=results`, or the section anchors from older links (`#food-focus`, `#doctor-notes`). The last tab is remembered (an id only), and each tab keeps its own scroll position. Before the first report there are no tabs: one guided card with an Add button.
-- **Overview**: latest report date, counts (in range, out of range, food focuses), the top two focuses as tappable rows, Add.
-- **Results**: every marker grouped by panel (collapsible), a search box, All / Out of range / In range chips, a range bar and chip per row; tap a row for its trend and an edit link. Blood-count items live here and under Doctor notes, not in Food focus.
-- **Food focus**: one tappable row per focus; opened, it shows one line of advice, a "Why" toggle with marker chips, and **foods to add**.
+- **Profile > Health** (`/profile/health`, row on the Profile page whose subtitle is the status, e.g. "Last report 3 Dec, 2 to mention to your doctor"). The old `/health` redirects here (query and `#section` kept). It holds the detail, as three sections in a segmented bar (Results, Food focus, Doctor notes), plus the guided Add results flow (open ChatGPT, paste, review), a "Saved reports in History" link, and a small quiet "Delete all my health data" text link (with the confirm step). No person picker and no sex field.
+- **History > Health** (`/history?type=health`, also `?filter=health`): the list of saved reports only: date, lab if any, number of results, number out of range; tap one to see and correct its results, delete one with a confirm.
+- **Nutrition**: the slim "For you" card; "See all" and the doctor line link to `/profile/health#food-focus` and `#doctor-notes`.
+- **Goals** (`/profile/nutrition`): the "From your lab report" targets card.
+- Links come from `routes.js` (one place to change when routes are renamed).
+
+**Sections of Profile > Health** (`Health.jsx`, `HealthViews.jsx`, `routes.js`): deep links `?tab=results|food|doctor` or the anchors (`#food-focus`, `#doctor-notes`); the last tab is remembered (an id only) and each keeps its scroll position. Before the first report: one guided card with an Add button instead of empty sections.
+- **Results**: every marker grouped by panel (collapsible), search, All / Out of range / In range, a range bar and chip per row; "Usual up to X", "Usual from X", "Usual X to Y" or "No range given" (no status chip without a range); tap a row for its trend and an edit link. Blood-count items live here and under Doctor notes, not in Food focus.
+- **Food focus**: one tappable row per focus; opened, one line of advice, a "Why" toggle with marker chips, and **foods to add**.
 - **Doctor notes**: severe lines, then the grouped out-of-range list (food-related markers, then "Other results"), the doctor line said once.
-- **Reports**: saved reports (edit, delete), your sex setting, "Delete all my health data".
 
-**Suggestions** (`suggestions.js`, `Suggestions.jsx`): for a focus, foods from `calorieFoods.js` and the tag table, ranked (the focus's main tag counts most, then real fibre or protein per serving, a little for protein, and sugary, fried or fatty foods the focus did not ask for are pushed down; nothing carrying a "go easy" tag). Each shows name, typical portion, calories, one or two nutrients, a "Why this" line and **Add**. "Foods to go easy on" is collapsed. Add uses the Nutrition page's existing suggested-fix flow (`addFix`: today, a meal for the time of day, the add sheet pre-filled). From the Health page it navigates to Nutrition with the food in the navigation state.
+**Sex for targets** comes from the profile (the only place it is set); unknown means the neutral default in `targets.js`.
+
+**Suggestions** (`suggestions.js`, `Suggestions.jsx`): for a focus, foods from `calorieFoods.js` and the tag table, ranked (the focus's main tag counts most, then real fibre or protein per serving, a little for protein, and sugary, fried or fatty foods the focus did not ask for are pushed down; nothing carrying a "go easy" tag). Each shows name, typical portion, calories, one or two nutrients, a "Why this" line and **Add**. "Foods to go easy on" is collapsed. Add uses the Nutrition page's existing suggested-fix flow (`addFix`: today, a meal for the time of day, the add sheet pre-filled); from Profile > Health it navigates to Nutrition with the food in the navigation state.
 
 **On the Nutrition page**: the existing suggestions are unchanged: "Needs attention" with AI "Easy fixes" (`MissesCard`) and the meal log with its add sheet. Lab-report foods join them: the slim "For you" rows open the foods inline, and the same foods appear in the Easy fixes area under "For your lab report" (heart icon) when that card is showing.
 
@@ -101,7 +106,7 @@ Therefore:
 - Consent screen (what is read, where it goes, who sees it, how to delete) before the first use; stored with a version.
 - Sign-in required for Health (storage and the AI step); guests see a sign-in prompt, nothing is kept on the device.
 - Owner-only Firestore rules; no health values in `track()` events, URLs, logs or error messages.
-- **Delete all my health data**: removes every report, the owner's profile and the consent record (with `window.confirm`).
+- **Delete all my health data**: removes every report and the consent record (with `window.confirm`).
 - Disclaimer on every screen that shows guidance; clearly abnormal results send the user to a doctor.
 - Nothing leaves the device before Save, except text the person explicitly sends to our AI (identifiers stripped client-side, editable, capped, not stored or logged by the function). If they use ChatGPT or another assistant, that is under its own terms; the consent screen says so.
 

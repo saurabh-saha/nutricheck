@@ -16,6 +16,7 @@ import ExerciseHistory from "../components/ExerciseHistory";
 import FoodEditSheet from "../components/FoodEditSheet";
 import WaterHistory from "../components/WaterHistory";
 import MeditationHistory from "../components/MeditationHistory";
+import HealthHistory from "../components/health/HealthHistory";
 import { Skeleton } from "../components/ui/skeleton";
 import { HistorySkeleton } from "../components/skeletons";
 import AreaBadge from "../components/AreaBadge";
@@ -272,13 +273,14 @@ function FoodHistory({ switcher }) {
 // Food, exercise, water or meditation: one History page, a dropdown to switch (?type=exercise or ?type=water opens that log).
 export default function History() {
   const [params, setParams] = useSearchParams();
-  const raw = params.get("type");
-  const type = raw === "exercise" || raw === "water" || raw === "meditation" ? raw : "food";
+  const raw = params.get("type") || params.get("filter"); // ?type= today; ?filter= once routes are renamed
+  const type = raw === "exercise" || raw === "water" || raw === "meditation" || raw === "health" ? raw : "food";
   const switcher = (
     <AreaSwitcher value={type}
       onChange={(v) => setParams(v === "food" ? {} : { type: v }, { replace: true })} />
   );
   if (type === "water") return <WaterHistory switcher={switcher} />;
   if (type === "meditation") return <MeditationHistory switcher={switcher} />;
+  if (type === "health") return <HealthHistory switcher={switcher} />;
   return type === "exercise" ? <ExerciseHistory switcher={switcher} /> : <FoodHistory switcher={switcher} />;
 }

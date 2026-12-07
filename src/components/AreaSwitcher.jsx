@@ -1,11 +1,12 @@
 import { useEffect, useRef, useState } from "react";
-import { Check, ChevronDown, Droplet, Dumbbell, Flower2, Utensils } from "lucide-react";
+import { Check, ChevronDown, Droplet, Dumbbell, Flower2, HeartPulse, Utensils } from "lucide-react";
 
 const AREAS = [
   { value: "food", label: "Nutrition", icon: Utensils, tone: "bg-blue-500" },
   { value: "exercise", label: "Body", icon: Dumbbell, tone: "bg-orange-500" },
   { value: "water", label: "Hydration", icon: Droplet, tone: "bg-sky-500" },
   { value: "meditation", label: "Mind", icon: Flower2, tone: "bg-violet-500" },
+  { value: "health", label: "Health", icon: HeartPulse, tone: "bg-rose-500" },
 ];
 
 const Tile = ({ area, size = "h-6 w-6", glyph = 14 }) => {

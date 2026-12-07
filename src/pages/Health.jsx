@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
-import { useNavigate, useLocation, useSearchParams } from "react-router-dom";
-import { Plus } from "lucide-react";
+import { useNavigate, useLocation, useSearchParams, Link } from "react-router-dom";
+import { Plus, ChevronLeft } from "lucide-react";
 import Layout from "../components/Layout";
 import AreaBadge from "../components/AreaBadge";
 import GuestBanner from "../components/GuestBanner";
@@ -8,24 +8,24 @@ import ConsentCard from "../components/health/ConsentCard";
 import ReportReview from "../components/health/ReportReview";
 import PasteResults from "../components/health/PasteResults";
 import Disclaimer from "../components/health/Disclaimer";
-import { EmptyHealth, OverviewTab, ResultsTab, FoodTab, DoctorTab, ReportsTab } from "../components/health/HealthViews";
+import { EmptyHealth, DeleteAllLink, ResultsTab, FoodTab, DoctorTab } from "../components/health/HealthViews";
 import { Skeleton, SkeletonRegion } from "../components/ui/skeleton";
 import { useHealth } from "../hooks/useHealth";
 import { toast } from "../hooks/use-toast";
-import { TABS, pickTab, tabFromUrl, rememberTab, NUTRITION_PATH } from "../utils/health/routes";
-import { giveConsent, saveReport, deleteReport, saveSex, deleteAllHealthData } from "../utils/health/store";
+import { TABS, pickTab, tabFromUrl, rememberTab, NUTRITION_PATH, HISTORY_HEALTH_PATH } from "../utils/health/routes";
+import { healthStatus } from "../utils/health/summary";
+import { giveConsent, saveReport, deleteAllHealthData } from "../utils/health/store";
 
 const today = () => new Date().toISOString().slice(0, 10);
 const sheetCard = "rounded-3xl bg-gray-50 p-4 dark:bg-gray-800/70";
 
 export default function Health() {
   const health = useHealth();
-  const { loaded, signedIn, consented, person, reports, markers, guidance, failed } = health;
+  const { loaded, signedIn, consented, reports, markers, guidance, failed } = health;
   const navigate = useNavigate();
   const location = useLocation();
   const [params, setParams] = useSearchParams();
   const [tab, setTab] = useState(() => pickTab(location));
-  const [openFocus, setOpenFocus] = useState(null);
   const [highlight, setHighlight] = useState(null);
   const [pasting, setPasting] = useState(false);
   const [draft, setDraft] = useState(null); // { id?, date, lab, markers } being reviewed
@@ -82,10 +82,6 @@ export default function Health() {
     }, "Couldn't save the report");
     setSaving(false);
   };
-  const removeReport = (r) => {
-    if (!window.confirm(`Delete the report from ${r.date}? This can't be undone.`)) return;
-    guard(async () => { await deleteReport(r.id); await health.reload(); }, "Couldn't delete the report");
-  };
   const wipe = () => {
     if (!window.confirm("Delete ALL your health data: every report and your consent? This can't be undone.")) return;
     guard(async () => { await deleteAllHealthData(); await health.reload(); toast({ title: "Health data deleted" }); }, "Couldn't delete your health data");
@@ -108,11 +104,13 @@ export default function Health() {
     showTabs = true;
     body = (
       <>
-        {tab === "overview" && <OverviewTab reports={reports} markers={markers} guidance={guidance} onAdd={() => setPasting(true)} goTo={go} onOpenFocus={(id) => { setOpenFocus(id); go("food"); }} />}
         {tab === "results" && <ResultsTab markers={markers} reports={reports} notices={guidance.notices} onEdit={editMarker} />}
-        {tab === "food" && <FoodTab guidance={guidance} onAdd={addFood} openId={openFocus} />}
+        {tab === "food" && <FoodTab guidance={guidance} onAdd={addFood} openId={null} />}
         {tab === "doctor" && <DoctorTab guidance={guidance} onEdit={editMarker} highlight={highlight} />}
-        {tab === "reports" && <ReportsTab reports={reports} person={person} onEditReport={setDraft} onDeleteReport={removeReport} onSex={(s) => guard(async () => { await saveSex(s); await health.reload(); }, "Couldn't save that")} onDeleteAll={wipe} />}
+        <div className="flex flex-wrap items-center justify-between gap-2 pt-2">
+          <Link to={HISTORY_HEALTH_PATH} className="flex min-h-10 items-center text-sm font-medium text-blue-600 dark:text-blue-400">Saved reports ({reports.length}) in History</Link>
+          <DeleteAllLink onClick={wipe} />
+        </div>
       </>
     );
   }
@@ -120,7 +118,11 @@ export default function Health() {
   return (
     <Layout>
       <div className="space-y-3 pb-24">
-        <div className="flex items-center gap-2"><AreaBadge area="health" /><h1 className="text-2xl font-bold">Health</h1></div>
+        <div>
+          <Link to="/profile" className="mb-1 flex items-center gap-1 text-sm font-medium text-blue-600 dark:text-blue-400"><ChevronLeft size={16} /> Your goals</Link>
+          <div className="flex items-center gap-2"><AreaBadge area="health" /><h1 className="text-2xl font-bold">Health</h1></div>
+          {showTabs && <p className="mt-1 text-xs text-gray-500 dark:text-gray-400">{healthStatus(reports, guidance)}</p>}
+        </div>
         {showTabs && (
           <nav aria-label="Health sections" className="sticky z-30 -mx-4 border-b border-gray-200 bg-white/95 px-4 backdrop-blur dark:border-gray-700 dark:bg-gray-900/95" style={{ top }}>
             <div role="tablist" className="flex gap-1 overflow-x-auto py-1.5 [scrollbar-width:none]">
@@ -135,7 +137,7 @@ export default function Health() {
         <Disclaimer />
       </div>
 
-      {showTabs && tab !== "overview" && (
+      {showTabs && (
         <button type="button" onClick={() => setPasting(true)}
           className="fixed bottom-[calc(4.5rem+env(safe-area-inset-bottom))] right-4 z-30 flex min-h-12 items-center gap-2 rounded-full bg-rose-500 py-3 pl-4 pr-5 text-base font-semibold text-white shadow-xl shadow-rose-500/30 active:scale-95 sm:right-8"><Plus size={20} aria-hidden /> Add results</button>
       )}

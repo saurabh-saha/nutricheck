@@ -105,6 +105,7 @@ describe("routes", () => {
     expect(healthLink(DOCTOR_NOTES_ID)).toBe(`${HEALTH_PATH}#doctor-notes`);
     expect(healthLink(OTHER_RESULTS_ID)).toBe(`${HEALTH_PATH}#other-results`);
     expect(healthLink()).toBe(HEALTH_PATH);
+    expect(HEALTH_PATH).toBe("/profile/health");
     expect(healthEditLink("abc")).toBe(`${HEALTH_PATH}?edit=abc`);
   });
 });

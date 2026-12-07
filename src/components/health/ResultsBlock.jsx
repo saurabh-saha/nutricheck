@@ -33,9 +33,9 @@ export function ResultRow({ row, expanded = false, onToggle, children }) {
             <div className={`absolute top-1/2 h-3 w-3 -translate-x-1/2 -translate-y-1/2 rounded-full ring-2 ring-white dark:ring-gray-900 ${t.dot}`} style={{ left: `${row.bar.dot}%` }} />
           </div>
         ) : <div className="flex-1" />}
-        <span className={`shrink-0 rounded-full px-2 py-0.5 text-[11px] font-semibold capitalize ${t.chip}`}>{row.dir}</span>
+        {row.dir && <span className={`shrink-0 rounded-full px-2 py-0.5 text-[11px] font-semibold capitalize ${t.chip}`}>{row.dir}</span>}
       </div>
-      {row.usual && <p className="mt-0.5 text-[11px] text-gray-500 dark:text-gray-400">Usual {row.usual} {row.unit}</p>}
+      <p className="mt-0.5 text-[11px] text-gray-500 dark:text-gray-400">{row.usual ? `Usual ${row.usual} ${row.unit}` : "No range given"}</p>
     </>
   );
   return (

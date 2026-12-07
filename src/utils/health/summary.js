@@ -30,3 +30,12 @@ export function focusSummary(cards, { rows = CARD_ROWS } = {}) {
   const shown = Math.min(total, rows);
   return { total, shown, hidden: total - shown };
 }
+
+const shortDate = (d) => new Date(`${d}T00:00:00`).toLocaleDateString(undefined, { day: "numeric", month: "short" });
+/** The subtitle of the Health row on Profile: "Last report 3 Dec, 2 to mention to your doctor". */
+export function healthStatus(reports, guidance) {
+  if (!reports?.length) return "Add a lab report to get food tips made for you";
+  const r = guidance?.results;
+  const n = r ? [...r.food, ...r.other].reduce((s, g) => s + g.rows.length, 0) : 0;
+  return `Last report ${shortDate(reports[0].date)}${n ? `, ${n} to mention to your doctor` : ", nothing to mention to your doctor"}`;
+}

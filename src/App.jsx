@@ -1,4 +1,4 @@
-import { Routes, Route, useLocation } from "react-router-dom";
+import { Routes, Route, useLocation, Navigate } from "react-router-dom";
 import { IntakeProvider } from "./context/ProfileContext";
 import { DarkModeProvider } from "./context/DarkModeContext";
 import NutritionTracker from "./pages/NutritionTracker";
@@ -13,7 +13,7 @@ import Workout from "./pages/Workout";
 import Meditate from "./pages/Meditate";
 import Water from "./pages/Water";
 import Health from "./pages/Health";
-import { HEALTH_PATH } from "./utils/health/routes";
+import { HEALTH_PATH, LEGACY_HEALTH_PATH } from "./utils/health/routes";
 import Terms from "./pages/Terms";
 import Admin from "./pages/Admin";
 import WelcomeModal from "./components/WelcomeModal";
@@ -21,6 +21,12 @@ import { Toaster } from "./components/ui/toaster";
 import { useState, useEffect } from "react";
 import { registerWelcomeHandler } from "./utils/firebaseLogin";
 import { trackPageView } from "./utils/track";
+
+// The old /health address: same section, new place (the query and #section carry over).
+function LegacyHealth() {
+  const { search, hash } = useLocation();
+  return <Navigate to={{ pathname: HEALTH_PATH, search, hash }} replace />;
+}
 
 export default function App() {
   const [welcome, setWelcome] = useState({ show: false, name: "", isNew: false });
@@ -45,6 +51,7 @@ export default function App() {
           <Route path="/meditate" element={<Meditate />} />
           <Route path="/water" element={<Water />} />
           <Route path={HEALTH_PATH} element={<Health />} />
+          <Route path={LEGACY_HEALTH_PATH} element={<LegacyHealth />} />
           <Route path="/terms" element={<Terms />} />
           <Route path="/profile" element={<Profile />} />
           <Route path="/profile/nutrition" element={<ProfileNutrition />} />
