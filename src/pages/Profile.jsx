@@ -1,6 +1,6 @@
 import { useEffect, useRef } from "react";
 import { Link, useLocation } from "react-router-dom";
-import { Dumbbell, Scale, ChevronRight, Apple } from "lucide-react";
+import { Dumbbell, Scale, ChevronRight, Apple, HeartPulse } from "lucide-react";
 import Layout from "../components/Layout";
 import { Card, NumberTile, SaveBar } from "../components/GoalParts";
 import { YouCardSkeleton, LinkCardSkeleton } from "../components/skeletons";
@@ -78,6 +78,16 @@ export default function Profile() {
             <ChevronRight size={18} className="shrink-0 text-gray-400" />
           </Link>
         )}
+
+        {/* Lab reports: food tips from your results (signed in, stored in your account only) */}
+        <Link to="/health" className="flex items-center gap-3 rounded-3xl bg-gray-50 p-4 dark:bg-gray-800/70">
+          <span className="grid h-10 w-10 shrink-0 place-items-center rounded-2xl bg-rose-500 text-white"><HeartPulse size={20} /></span>
+          <span className="min-w-0 flex-1">
+            <span className="block font-semibold">Health reports</span>
+            <span className="block text-xs text-gray-500 dark:text-gray-400">Add a lab report to get food tips made for you</span>
+          </span>
+          <ChevronRight size={18} className="shrink-0 text-gray-400" />
+        </Link>
 
         {/* The gym plan lives on its own page now */}
         <Link to="/planner" className="flex items-center gap-3 rounded-3xl bg-gray-50 p-4 dark:bg-gray-800/70">

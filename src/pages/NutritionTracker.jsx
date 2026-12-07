@@ -14,6 +14,9 @@ import FoodEditSheet from '../components/FoodEditSheet'
 import AreaBadge from '../components/AreaBadge'
 import MissesCard from '../components/MissesCard'
 import MealsCard from '../components/MealsCard'
+import ForYouCard from '../components/health/ForYouCard'
+import NutrientsCard from '../components/health/NutrientsCard'
+import { useHealth } from '../hooks/useHealth'
 import WeekChart from '../components/WeekChart'
 import { SummarySkeleton, MealsSkeleton, WeekChartSkeleton } from '../components/skeletons'
 import Onboarding, { ONBOARDING_DONE_KEY } from "../components/Onboarding"
@@ -92,6 +95,7 @@ export default function NutritionTracker() {
   const [landingUsed, setLandingUsed] = useState(false)
   const { recommendedIntake, intakeLoaded } = useIntake()
   const intake = recommendedIntake || getDefaultIntake()
+  const health = useHealth() // lab-report guidance (only read once the person has agreed to it)
 
   useEffect(() => {
     // Works for guests (device storage) and logged-in users (Firestore).
@@ -163,9 +167,13 @@ export default function NutritionTracker() {
 
         {loaded && intakeLoaded ? <DaySummary summary={summary} intake={intake} /> : <SummarySkeleton />}
 
+        <ForYouCard health={health} />
+
         <MissesCard history={history} loaded={loaded} intake={intake} onAddFix={addFix} />
 
-        {loaded ? <MealsCard entries={dayEntries} onAdd={(meal) => openAdd(meal)} intake={intake} onEdit={setEditing} /> : <MealsSkeleton />}
+        {loaded ? <MealsCard entries={dayEntries} onAdd={(meal) => openAdd(meal)} intake={intake} onEdit={setEditing} guidance={health.guidance} /> : <MealsSkeleton />}
+
+        {loaded && intakeLoaded && <NutrientsCard entries={dayEntries} intake={intake} person={health.person} markers={health.markers} />}
 
         {loaded && intakeLoaded ? <WeekChart history={history} intake={intake} selectedDate={selectedDate} onSelectDate={setSelectedDate} /> : <WeekChartSkeleton />}
       </div>
