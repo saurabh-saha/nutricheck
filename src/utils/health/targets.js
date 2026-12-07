@@ -2,6 +2,7 @@
 // Base values are rounded general adult reference intakes (WHO, US NIH, EFSA ranges). They are for food, not dosing advice.
 import { flagOf, inSentence } from "./markers.js";
 import { extraTargets } from "../nutrientExtras.js";
+import { COPY } from "./copy.js";
 
 // key: the field an entry's nutrition would use if a lookup ever supplies it. tag: the food tag for "good sources" (foodTags.js).
 export const MICROS = [
@@ -47,7 +48,7 @@ export function microTargets(person, markers) {
   return MICROS.map((m) => {
     const base = m[sex];
     const why = raise[m.key];
-    return { ...m, base, target: why ? Math.round(base * RAISE * 10) / 10 : base, raisedBecause: why ? `Raised because your ${inSentence(why.name)} is low` : null };
+    return { ...m, base, target: why ? Math.round(base * RAISE * 10) / 10 : base, raisedBecause: why ? COPY.reason.microRaised(inSentence(why.name)) : null };
   });
 }
 
@@ -56,7 +57,7 @@ export function macroTargets(intake, markers) {
   const high = highOf(markers, "ldl", "total_cholesterol", "non_hdl");
   const out = { ...intake };
   let fiberWhy = null;
-  if (high && Number.isFinite(out.fiber)) { out.fiber = out.fiber + FIBRE_BOOST_G; fiberWhy = `Raised because your ${inSentence(high.name)} is high`; }
+  if (high && Number.isFinite(out.fiber)) { out.fiber = out.fiber + FIBRE_BOOST_G; fiberWhy = COPY.reason.fibreRaised(inSentence(high.name), FIBRE_BOOST_G); }
   out.sugar = Math.round(((intake?.calories || 2000) * 0.1) / 4);
   return { targets: out, fiberWhy };
 }

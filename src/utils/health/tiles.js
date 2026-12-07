@@ -4,6 +4,7 @@ import { dayExtra, extraTargets, limitState, goalState, extraOf, EXTRA_INFO } fr
 import { microTargets } from "./targets.js";
 import { tagsOfEntry } from "./foodTags.js";
 import { inSentence } from "./markers.js";
+import { COPY } from "./copy.js";
 
 export const TILE_TITLE = "Suggested from your lab report (estimate)";
 
@@ -37,7 +38,7 @@ export function tilesFor({ entries, calories, sex, markers }) {
   if (pick) {
     const micro = microTargets({ sex }, markers).find((m) => m.key === pick.microKey);
     if (micro) {
-      const reason = micro.raisedBecause ? `${micro.raisedBecause}.` : "A general reference intake.";
+      const reason = micro.raisedBecause || COPY.reason.micro();
       if (micro.key === "vitaminD") {
         // Vitamin D from food is estimated like the others (µg). Other vitamins and minerals have no intake data yet.
         const ex = dayExtra(entries, "vitaminD"), st = goalState(ex.value, micro.target);

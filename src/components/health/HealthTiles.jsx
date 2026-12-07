@@ -9,6 +9,7 @@ import { cleanDishLabel } from "../../utils/units";
 import Suggestions from "./Suggestions";
 import SupplementSheet from "./SupplementSheet";
 import Disclaimer from "./Disclaimer";
+import { COPY } from "../../utils/health/copy";
 
 const BAR = { ok: "bg-emerald-500", near: "bg-amber-400", over: "bg-rose-500", under: "bg-lime-500", met: "bg-emerald-500" };
 const fmt = (n) => (Math.round(n * 10) / 10).toLocaleString();
@@ -78,8 +79,9 @@ function TileSheet({ tile, entries, supps, date, onClose, onAddFix, onEstimate, 
           <DialogTitle className="flex items-center gap-2 pr-9 text-left text-lg">{tile.label} <Bot size={16} className="text-gray-400" aria-hidden /></DialogTitle>
         </DialogHeader>
         <p className="text-sm"><b className="text-2xl tabular-nums">{tile.micro ? "Not tracked yet" : tile.state === "none" ? `${tile.missing} not estimated` : fmt(tile.value)}</b>{tile.micro || tile.state === "none" ? "" : ` ${tile.unit}`} <span className="text-gray-500 dark:text-gray-400">· food {tile.kind === "limit" ? "limit under " : "goal "}{fmt(tile.target)} {tile.unit}</span></p>
+        {COPY.what[tile.id] && <p className="text-sm"><b className="font-medium">What is this?</b> {COPY.what[tile.id]}</p>}
         <p className="rounded-2xl bg-white p-3 text-sm dark:bg-gray-800"><b className="font-medium">Why this target:</b> {tile.reason}</p>
-        <p className="text-xs text-gray-600 dark:text-gray-300">Suggested from your lab report. Values come from AI estimates of each food, so treat them as estimates, not lab results.</p>
+        <p className="text-xs text-gray-600 dark:text-gray-300">Suggested from your lab report. {COPY.estimate}</p>
 
         {c && (
           <section className="space-y-1.5">
@@ -98,7 +100,7 @@ function TileSheet({ tile, entries, supps, date, onClose, onAddFix, onEstimate, 
         )}
         {tile.micro && (
           <section className="text-sm">
-            <p className="text-gray-600 dark:text-gray-300">We don't track {tile.label.toLowerCase()} in your foods yet, so no total is shown. The goal is a general reference intake.</p>
+            <p className="text-gray-600 dark:text-gray-300">We don't count {tile.label.toLowerCase()} in your foods yet, so there is no total. The goal is a general daily goal for adults.</p>
             {sources.length > 0 && <p className="mt-1 text-emerald-700 dark:text-emerald-400">Good sources you logged today: {sources.slice(0, 4).map(cleanDishLabel).join(", ")}</p>}
           </section>
         )}
@@ -113,7 +115,7 @@ function TileSheet({ tile, entries, supps, date, onClose, onAddFix, onEstimate, 
             <h3 className="text-[11px] font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400">Supplements (separate from food)</h3>
             {supps.length > 0 && <SupplementRows supps={supps} date={date} onTick={onTick} onEdit={onEditSupp} onRemove={onRemoveSupp} />}
             <button type="button" onClick={() => onAddSupp(nutrient)} className="flex min-h-10 items-center gap-1.5 text-sm font-semibold text-blue-600 dark:text-blue-400"><Plus size={14} aria-hidden /> Add supplement</button>
-            <p className="text-xs text-gray-600 dark:text-gray-300">{NEUTRAL_NOTE}</p>
+            <p className="text-xs text-gray-600 dark:text-gray-300">{COPY.supplements.note}</p>
           </section>
         )}
         <Disclaimer />

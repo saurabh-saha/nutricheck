@@ -1,6 +1,7 @@
 // Three extra nutrients on a food entry: sugar, saturated fat and omega-3 (grams). They are AI-estimated, optional, and unknown unless
 // the lookup returned a number: an entry from before they existed, or a food the AI could not estimate, is "unknown", never 0.
 // Pure (shared by the browser and the Netlify function).
+import { COPY } from "./health/copy.js";
 
 export const EXTRA_KEYS = ["sugar", "saturatedFat", "omega3", "vitaminD"];
 export const EXTRA_INFO = {
@@ -82,10 +83,11 @@ const lowerBy = (markers) => (markers || []).find((m) => ["ldl", "non_hdl", "tot
 export function extraTargets({ calories = 2000, sex = null, markers = [], nameOf = (m) => m.name } = {}) {
   const high = lowerBy(markers);
   const satPct = high ? SATFAT_PCT_LOWERED : SATFAT_PCT;
+  const omega3 = sex === "female" ? OMEGA3_AI.female : OMEGA3_AI.male;
   return {
-    sugar: { amount: Math.round((calories * SUGAR_PCT) / 4), reason: "About 10% of your calories" },
-    saturatedFat: { amount: Math.round((calories * satPct) / 9), reason: high ? `Lowered to about 7% of calories because your ${nameOf(high)} is high` : "About 10% of your calories" },
-    omega3: { amount: sex === "female" ? OMEGA3_AI.female : OMEGA3_AI.male, reason: "Plant omega-3 (ALA) reference intake; fish omega-3 is separate" },
+    sugar: { amount: Math.round((calories * SUGAR_PCT) / 4), reason: COPY.reason.sugar() },
+    saturatedFat: { amount: Math.round((calories * satPct) / 9), reason: high ? COPY.reason.saturatedFatLowered(nameOf(high)) : COPY.reason.saturatedFat(), lowered: Boolean(high) },
+    omega3: { amount: omega3, reason: COPY.reason.omega3(omega3) },
   };
 }
 

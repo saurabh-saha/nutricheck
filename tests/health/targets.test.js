@@ -17,7 +17,7 @@ describe("micro targets", () => {
   it("raises iron when ferritin, iron or haemoglobin is low, and says why", () => {
     const t = microTargets({ sex: "male" }, [m("ferritin", 8, 30, 400)]);
     expect(get(t, "iron").target).toBeCloseTo(11 * RAISE, 0);
-    expect(get(t, "iron").raisedBecause).toBe("Raised because your ferritin is low");
+    expect(get(t, "iron").raisedBecause).toBe("Your ferritin is low, so we raised this goal. Food gives some of it. Your doctor can tell you if you need more.");
     expect(get(microTargets({}, [m("hemoglobin", 9, 13, 17)]), "iron").target).toBeGreaterThan(11);
   });
   it("raises vitamin D and B12 when low, not when normal or high", () => {
@@ -45,7 +45,7 @@ describe("macro targets", () => {
   it("raises fibre when LDL is high", () => {
     const { targets, fiberWhy } = macroTargets(intake, [m("ldl", 160, null, 100)]);
     expect(targets.fiber).toBe(30 + FIBRE_BOOST_G);
-    expect(fiberWhy).toMatch(/^Raised because/);
+    expect(fiberWhy).toMatch(/^Your .* is high, so we added 5 g to your fibre goal/);
   });
   it("does not mutate the intake", () => {
     macroTargets(intake, [m("ldl", 160, null, 100)]);

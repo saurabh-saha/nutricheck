@@ -15,7 +15,7 @@ describe("which tiles", () => {
     expect(tiles.map((t) => t.kind)).toEqual(["limit", "limit", "goal", "goal"]);
     const d = tiles[3];
     expect(d).toMatchObject({ extraKey: "vitaminD", unit: "µg", state: "full", value: 0, target: 18.8 }); // nothing logged: a real zero, and food vitamin D is estimated like the rest
-    expect(d.reason).toBe("Raised because your vitamin D is low.");
+    expect(d.reason).toMatch(/^Your vitamin D is low, so we raised this goal\./);
   });
   it("otherwise the fourth is the biggest food-related low finding, in a fixed order", () => {
     expect(microChoice([m("ferritin", "Ferritin", 10, 30, 400, "low")]).microKey).toBe("iron");
@@ -36,7 +36,7 @@ describe("tile numbers and states", () => {
   it("sums only foods that have an estimate and says the day is partly tracked", () => {
     expect(by("sugar")).toMatchObject({ value: 44, target: 50, state: "partial", level: "near" });
     expect(by("saturatedFat")).toMatchObject({ value: 21, target: 16, level: "over" }); // lowered limit with high LDL
-    expect(by("saturatedFat").reason).toBe("Lowered to about 7% of calories because your LDL cholesterol is high");
+    expect(by("saturatedFat").reason).toBe("Your LDL cholesterol is high, so we lowered your limit to 7 out of every 100 calories. Try dal, vegetables and nuts instead of ghee, butter and fried snacks.");
   });
   it("a tile with no data is 'none', not a false zero, and shows no progress", () => {
     const none = tilesFor({ entries: [e("x", {})], calories: 2000, markers: [m("vitamin_d", "Vitamin D", 5, 30, 100, "low")] });

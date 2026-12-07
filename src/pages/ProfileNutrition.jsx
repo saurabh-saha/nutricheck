@@ -12,6 +12,7 @@ import { useHealth } from "../hooks/useHealth";
 import TargetsCard from "../components/health/TargetsCard";
 import { effectiveTargets } from "../utils/health/targets";
 import { EXTRA_INFO } from "../utils/nutrientExtras";
+import { COPY } from "../utils/health/copy";
 import { inSentence } from "../utils/health/markers";
 import { macroSplit, targetNotes } from "../utils/goals";
 import { WATER_MIN, WATER_MAX, WATER_STEP, GLASS_ML, fmtWater } from "../utils/waterMath";
@@ -87,7 +88,7 @@ export default function ProfileNutrition() {
             <div className="mt-4 space-y-4">
               <TargetSlider label="Calories" unit="kcal" value={targets.calories} min={1200} max={4500} step={10}
                 onChange={g.tune("calories")} accent="accent-blue-600"
-                sub={`${plan && targets.calories !== plan.calories ? `Your plan suggests ${plan.calories} kcal` : "From your goal weight"} · Sugar stays under 10% of calories (${extra.sugar.amount} g)`} />
+                sub={`${plan && targets.calories !== plan.calories ? `Your plan suggests ${plan.calories} kcal` : "From your goal weight"} · Sugar: under ${extra.sugar.amount} g a day`} />
               <TargetSlider label="Protein" unit="g" value={targets.protein} min={Math.round(w * 0.5)} max={Math.round(w * 2.5)}
                 onChange={g.tune("protein")} accent="accent-emerald-500" dot={COLORS.protein}
                 sub={`${(targets.protein / w).toFixed(1)} g per kg of body weight`} />
@@ -109,7 +110,7 @@ export default function ProfileNutrition() {
               {["saturatedFat", "omega3"].map((k) => (
                 <div key={k} className="rounded-2xl bg-white p-2.5 dark:bg-gray-900/60">
                   <div className="flex justify-between gap-2 text-sm"><span className="font-medium">{EXTRA_INFO[k].label} ({EXTRA_INFO[k].kind})</span><span className="font-semibold tabular-nums">{EXTRA_INFO[k].kind === "limit" ? "under " : "goal "}{extra[k].amount} g</span></div>
-                  <p className="text-xs text-gray-500 dark:text-gray-400">{extra[k].reason}. Counted from foods that have an AI estimate.</p>
+                  <p className="text-xs text-gray-500 dark:text-gray-400">{extra[k].reason} {COPY.estimate}</p>
                 </div>
               ))}
             </div>

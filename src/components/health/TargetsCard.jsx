@@ -38,7 +38,7 @@ export default function TargetsCard({ health }) {
             {micros.map((m) => (
               <li key={m.key} className="rounded-2xl bg-white p-2.5 text-sm dark:bg-gray-900/60">
                 <div className="flex justify-between gap-2"><span className="font-medium">{m.label}</span><span className="text-xs text-gray-500 dark:text-gray-400">{m.cap ? "under" : "aim for"} {fmt(m.target)} {m.unit}</span></div>
-                {m.raisedBecause && <p className="text-xs text-amber-700 dark:text-amber-300">{m.raisedBecause}.</p>}
+                {m.raisedBecause && <p className="text-xs text-amber-700 dark:text-amber-300">{m.raisedBecause}</p>}
               </li>
             ))}
           </ul>

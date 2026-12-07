@@ -78,14 +78,15 @@ describe("limits, goals and the lowered saturated-fat limit", () => {
     expect(t.omega3.amount).toBe(1.1);
     expect(extraTargets({ calories: 2000, sex: "male" }).omega3.amount).toBe(1.6);
     expect(extraTargets({}).omega3.amount).toBe(1.6); // unknown sex: the neutral default
-    expect(t.omega3.reason).toMatch(/fish omega-3 is separate/);
+    expect(t.omega3.reason).toMatch(/ALA/);
+    expect(t.omega3.reason).toMatch(/1\.1 g a day/);
   });
   it("high LDL, non-HDL or total cholesterol lowers the saturated-fat limit to 7%, with the reason", () => {
     const g = guidanceFor([mk("ldl", "LDL cholesterol", 160, null, 100)]);
     const t = extraTargets({ calories: 2000, markers: [g.notices[0].marker], nameOf: () => "LDL cholesterol" });
     expect(SATFAT_PCT_LOWERED).toBe(0.07);
     expect(t.saturatedFat.amount).toBe(16);
-    expect(t.saturatedFat.reason).toBe("Lowered to about 7% of calories because your LDL cholesterol is high");
+    expect(t.saturatedFat.reason).toMatch(/^Your LDL cholesterol is high, so we lowered your limit/);
     for (const key of ["non_hdl", "total_cholesterol"]) expect(extraTargets({ calories: 2000, markers: [{ ...mk(key, "x", 300, null, 100), flag: "high" }] }).saturatedFat.amount).toBe(16);
     expect(extraTargets({ calories: 2000, markers: [{ ...mk("ldl", "LDL", 80, null, 100), flag: "normal" }] }).saturatedFat.amount).toBe(22);
   });
