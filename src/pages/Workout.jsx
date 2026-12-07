@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react"
 import { useAuthState } from "react-firebase-hooks/auth"
-import { Plus, CalendarClock, Info, Undo2, Pencil } from "lucide-react"
+import { Plus, CalendarClock, Undo2 } from "lucide-react"
 import Layout from "../components/Layout"
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "../components/ui/dialog"
 import DateChip from "../components/DateChip"
@@ -44,7 +44,7 @@ export default function Workout() {
   const { plan, weekLabel, deload } = useMemo(() => currentPlan(profile, exercises), [profile, exercises])
   // Today's workout from the plan: the one you've started, otherwise the next one not done this week.
   const [locked, setLocked] = useState(null)
-  const [note, setNote] = useState(null) // { title, text }: a short popup about rescheduling
+  const [note, setNote] = useState(null) // { title, text, confirm?: { label, run } }: a short popup about rescheduling
   // Moving a workout to another day this week: the saved move (in the profile), or the one just made.
   const [moved, setMoved] = useState(undefined)
   const shift = moved !== undefined ? moved : profile?.gym?.shift || null
@@ -149,7 +149,9 @@ export default function Workout() {
     const day = own === undefined ? null : dayOfSession(schedule, own)
     return day ? LONG_DAY[day] : null
   }
-  const explainUndo = () => setNote({ title: "Want to train today?", text: movedTo() ? `Moves ${movedTo()} back to today.` : "Moves it back to today." })
+  // The pills open the explanation with the action in it (so there is no separate info button in the row).
+  const askReschedule = () => { if (weekdayOf(new Date()) === "Sun") { explainReschedule(); return } setNote({ title: "Can't train today?", text: `Moves today's session to ${tomorrowLong()}.`, confirm: { label: "Reschedule", run: moveToTomorrow } }) }
+  const askUndo = () => setNote({ title: "Want to train today?", text: movedTo() ? `Moves ${movedTo()} back to today.` : "Moves it back to today.", confirm: { label: "Move it back", run: undoMove } })
   const undoMove = () => { saveMove(null); setLocked(null) }
   const missedNames = shifted ? (shift.missed || []).map((i) => plan.sessions[i]?.name).filter(Boolean) : []
   const canMove = isToday && !restMoved && Boolean(plan) && schedule[weekdayOf(new Date())] !== undefined && dayExercises.length === 0
@@ -172,19 +174,8 @@ export default function Workout() {
             </div>
             <div className="mt-2">
               <AreaMeta streak={loaded ? days : null} historyTo={historyPath("body")} goalTo={ROUTES.bodyGoals}>
-                {planName && <Link to={ROUTES.bodyGoals} className={pill}><Pencil size={14} aria-hidden /> Edit plan</Link>}
-                {planName && canMove && (
-                  <>
-                    <button type="button" onClick={moveToTomorrow} className={pill}><CalendarClock size={14} aria-hidden /> Reschedule</button>
-                    <button type="button" aria-label="What does rescheduling do?" onClick={explainReschedule} className="grid h-7 w-7 shrink-0 place-items-center rounded-full text-gray-400 active:bg-gray-100 dark:active:bg-gray-700"><Info size={14} aria-hidden /></button>
-                  </>
-                )}
-                {shifted && isToday && (
-                  <>
-                    <button type="button" onClick={undoMove} className={pill}><Undo2 size={14} aria-hidden /> Undo reschedule</button>
-                    <button type="button" aria-label="What does undoing do?" onClick={explainUndo} className="grid h-7 w-7 shrink-0 place-items-center rounded-full text-gray-400 active:bg-gray-100 dark:active:bg-gray-700"><Info size={14} aria-hidden /></button>
-                  </>
-                )}
+                {planName && canMove && <button type="button" onClick={askReschedule} className={pill}><CalendarClock size={14} aria-hidden /> Reschedule</button>}
+                {shifted && isToday && <button type="button" onClick={askUndo} className={pill}><Undo2 size={14} aria-hidden /> Undo move</button>}
               </AreaMeta>
             </div>
             {loaded && !planName && session.title && <p className="mt-0.5 text-xs font-semibold text-gray-800 dark:text-gray-100">{session.title}</p>}
@@ -234,7 +225,14 @@ export default function Workout() {
             <DialogTitle className="text-left text-lg">{note?.title}</DialogTitle>
           </DialogHeader>
           <p className="text-base text-gray-700 dark:text-gray-200">{note?.text}</p>
-          <button type="button" onClick={() => setNote(null)} className="w-full rounded-xl bg-blue-600 py-2.5 font-semibold text-white active:scale-[0.98]">Got it</button>
+          {note?.confirm ? (
+            <div className="flex gap-2">
+              <button type="button" onClick={() => setNote(null)} className="flex-1 rounded-xl bg-gray-100 py-2.5 font-semibold text-gray-800 active:scale-[0.98] dark:bg-gray-700 dark:text-gray-100">Not now</button>
+              <button type="button" onClick={() => { const run = note.confirm.run; setNote(null); run() }} className="flex-1 rounded-xl bg-blue-600 py-2.5 font-semibold text-white active:scale-[0.98]">{note.confirm.label}</button>
+            </div>
+          ) : (
+            <button type="button" onClick={() => setNote(null)} className="w-full rounded-xl bg-blue-600 py-2.5 font-semibold text-white active:scale-[0.98]">Got it</button>
+          )}
         </DialogContent>
       </Dialog>
 
