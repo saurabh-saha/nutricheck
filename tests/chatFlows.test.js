@@ -18,13 +18,9 @@ describe("flow scripts, offline (rules parser)", () => {
   for (const script of SCRIPTS) {
     it(script.name, async () => {
       const t = talk(script.domain);
-      const { turns, questions, entries } = await play(script, t.send);
+      const { entries, problems } = await play(script, t.send);
       script.expect(entries);
-      if (script.never) for (const re of script.never) for (const turn of turns) expect(`${turn.text} ${turn.questions?.[0]?.text || ""}`).not.toMatch(re);
-      if (script.questionsAsked != null) expect(questions).toBe(script.questionsAsked);
-      // No slot is ever asked twice: every question in a conversation is different (the read-back may come again after a correction).
-      const asked = turns.filter((x) => x.type === "clarify" && !/check$/.test(x.questions[0].id)).map((x) => x.questions[0].id + x.questions[0].text);
-      expect(new Set(asked).size).toBe(asked.length);
+      expect(problems).toEqual([]); // no repeated question, no forbidden question, read-back shown, assumptions said
     });
   }
 });

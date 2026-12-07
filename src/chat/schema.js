@@ -17,7 +17,7 @@ export const domainLabel = (id) => DOMAINS.find((d) => d.id === id)?.label ?? id
 /** What an assistant turn can be. */
 export const TURN_TYPES = ["message", "clarify", "proposal"];
 
-export const ERROR_CODES = ["invalid_request", "unauthorized", "rate_limited", "payload_too_large", "unavailable", "internal"];
+export const ERROR_CODES = ["invalid_request", "unauthorized", "rate_limited", "payload_too_large", "daily_budget_exceeded", "unavailable", "internal"];
 
 export const LIMITS = {
   text: 2000,
@@ -33,12 +33,14 @@ export const LIMITS = {
 
 /** Error with a contract code, thrown by adapters and handled by the client. */
 export class ChatError extends Error {
-  constructor(code, message, { status, retryAfter } = {}) {
+  constructor(code, message, { status, retryAfter, resetsAt, remainingPct } = {}) {
     super(message || code);
     this.name = "ChatError";
     this.code = ERROR_CODES.includes(code) ? code : "internal";
     this.status = status;
     this.retryAfter = retryAfter;
+    this.resetsAt = resetsAt;
+    this.remainingPct = remainingPct;
   }
 }
 

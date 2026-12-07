@@ -3,7 +3,7 @@
 // Duration is never asked for strength work and never invented.
 import { tidy } from "../schema.js";
 import { matchExercise, exerciseChoices, equipmentFor, EQUIPMENT, EQUIPMENT_LABEL, COMMON_LIFTS } from "./exercises.js";
-import { readReps, readLoad, readSetRows, readMinutes, num } from "./read.js";
+import { readReps, readLoad, readSetRows, readMinutes, flagsOf, num } from "./read.js";
 
 const cur = (root) => root.exercises?.[root.exercises.length - 1] || {};
 const r1 = (n) => Math.round(n * 10) / 10;
@@ -52,7 +52,8 @@ const exerciseField = {
     if (m?.exercise) return m.exercise;
     if (m?.pick) return { pick: m.pick.map((e) => e.id) };
     const name = tidy(String(text).replace(/^(i\s+)?(did|do|was|had|were)\s+/i, ""), 40);
-    return answering && /^[a-z][a-z \-']{2,38}$/i.test(name) && !/\b(skip|yes|no|ok|okay|sure)\b/i.test(name) ? { name } : undefined;
+    const fl = flagsOf(name);
+    return answering && !cur(data).exercisePick && !fl.yes && !fl.no && !fl.skip && !fl.change && /^[a-z][a-z \-']{2,38}$/i.test(name) && !/\b(skip|yes|no|ok|okay|sure)\b/i.test(name) ? { name } : undefined;
   },
   coerce(raw, scope) {
     if (raw?.pick) { const ids = raw.pick.map((p) => p?.id ?? p); const list = exerciseChoices(ids); if (list.length === 1) return list[0]; if (list.length > 1) scope.exercisePick = list.map((e) => e.id); return undefined; }

@@ -20,8 +20,9 @@ describe.skipIf(!live)("flow scripts against the real model", () => {
       } });
       let flow = null;
       const send = async (text) => { const turn = await handleMessage({ domain: script.domain, content: { text }, flow, context: { today: "2026-01-01" } }, { parser }); flow = turn.flow || flow; return turn; };
-      const { entries } = await play(script, send);
+      const { entries, problems } = await play(script, send);
       script.expect(entries);
+      if (problems.length) throw new Error(problems.join("; "));
     }, 120000);
   }
 });

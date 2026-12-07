@@ -20,7 +20,8 @@ The contract between the NutriCheck assistant (the chat on Home) and whatever an
 | Base URL | `/api/v1` (same origin on Netlify). Versioned in the path; additive changes keep `v1`. |
 | Format | JSON, UTF-8, `Content-Type: application/json`. Times are ISO 8601; amounts use the units named in each field. |
 | Auth | Optional `Authorization: Bearer <Firebase ID token>`. A valid token gets the signed-in limits; none gets guest limits (by IP). An invalid or expired token is `401`. Browser requests must come from an allowed origin (`403` otherwise). |
-| Rate limits | Same daily AI allowance as the other lookups (`GEMINI_DAILY_LIMIT_USER`, `_ANON`, `_GLOBAL`; defaults 100 / 15 / 3000 per day, resets 00:00 UTC). Over the limit: `429` with `Retry-After` (seconds). One message = one unit; create/confirm/cancel are free. |
+| Rate limits | Same daily AI allowance as the other lookups (`GEMINI_DAILY_LIMIT_USER`, `_ANON`, `_GLOBAL`; defaults 100 / 15 / 3000 per day, resets 00:00 UTC). Over the limit: `429` with `Retry-After` (seconds). One message that needs the model = one unit (answers the rules read themselves are free); create/confirm/cancel are free. |
+| Daily AI budget | Per person, estimated cost in USD, default $0.10, env `CHAT_DAILY_BUDGET_USD` (4.7). Over it: `429 daily_budget_exceeded`. |
 | Secrets | The model key lives only in server env vars (`GEMINI_API_KEY`, optional `GROQ_API_KEY`). Never in the client or the SDK. |
 
 ## 3. Endpoints
@@ -66,7 +67,7 @@ Request:
 | `flow` | Where the assistant is in its script: the `flow` object of the previous assistant turn, returned unchanged (and `reopen: true` after the person rejected a proposal, so the next message is read as a correction). Omit on the first message. The state is opaque JSON (at most 12 000 bytes), so a server stays stateless; the server re-validates it and starts over if it is missing, from another flow or malformed. |
 | `context` | Free-form hints (`today`, `locale`, units). Servers must ignore unknown keys. |
 
-Response: `{ "message": Turn }`.
+Response: `{ "message": Turn, "budget": { "remainingPct": 87, "resetsAt": "2026-12-08T00:00:00.000Z" } }`. `budget` (also the header `X-Chat-Budget-Remaining`, a 0 to 100 integer) tells the UI how much of today's AI budget is left; `ChatClient` exposes it as `state.budget`.
 
 ## 4. Schemas
 
@@ -172,10 +173,11 @@ Non-2xx responses carry:
 | 401 | `unauthorized` | Invalid or expired token. (Also used with `403` for a disallowed origin.) |
 | 413 | `payload_too_large` | A photo is over the size limit. |
 | 429 | `rate_limited` | Daily allowance used. `Retry-After` header in seconds. |
+| 429 | `daily_budget_exceeded` | The person's daily AI budget (estimated cost, 4.7) is used up. Body: `{ error: { code, message, resetsAt, remainingPct: 0 } }`, `Retry-After` until `resetsAt` (next 00:00 UTC). Only returned when the model is needed: answers the offline rules can read still work. |
 | 502 / 503 | `unavailable` | The model failed, timed out or is not configured. Safe to retry. |
 | 500 | `internal` | Anything else. |
 
-Clients map these to friendly text and a *Try again* button (`friendly()` in `client.js`). A `200` whose turn fails validation is treated as `unavailable`.
+Clients map these to friendly text and a *Try again* button (`friendly()` in `client.js`). `daily_budget_exceeded` is not retried: the client says "You've used today's AI help. It resets tomorrow.", switches to its `fallbackAdapter` (the offline flow engine, same flows and same flow state) for the rest of the conversation and answers the same message with it, so logging keeps working. A `200` whose turn fails validation is treated as `unavailable`.
 
 ### 4.5 Conversation rules (apply to every assistant, mock or model)
 
@@ -256,7 +258,17 @@ user      That's all
 assistant proposal Bench press { exerciseId: "bench", sets: [{12,40},{10,45},{8,45}] }   (no minutes, no intensity)
 ```
 
-**Testing flows.** `tests/helpers/chatScripts.js` holds trainer-style conversations (the bench example, a pyramid with a different weight each set, dumbbells per hand, a bodyweight exercise, everything in one sentence, vague answers, skip, corrections, cardio, hydration, mind, a multi-food meal). Each script gives the first message and how the person answers whichever question comes next. `tests/chatFlows.test.js` runs them offline against the rules parser and also drives the engine with a scripted fake parser (garbage values, reordering, side questions). `GEMINI_API_KEY=… npx vitest run tests/chatFlows.live.test.js` runs the same scripts against the real model (skipped without a key).
+**Testing flows.** `tests/helpers/chatScripts.js` holds trainer-style conversations (the bench example, a pyramid with a different weight each set, dumbbells per hand, a bodyweight exercise, everything in one sentence, vague answers, skip, corrections, cardio, hydration, mind, a multi-food meal). Each script gives the first message and how the person answers whichever question comes next. `tests/chatFlows.test.js` runs them offline against the rules parser and also drives the engine with a scripted fake parser (garbage values, reordering, side questions). `GEMINI_API_KEY=… npx vitest run tests/chatFlows.live.test.js` runs the same scripts against the real model (skipped without a key). `npm run chat:eval` (`scripts/chat-eval.mjs`) runs every script 3× against both Gemini and Groq through the same engine and writes `docs/chat-eval-results.md`: pass rate per conversation and model, model calls vs deterministic turns, tokens and estimated cost.
+
+### 4.7 Deterministic first, and the daily AI budget
+
+**Deterministic first.** The flow engine already knows the question it is asking, so the server runs the offline rules parser first (`createHybridParser`). A message of up to four words that fills what was asked (a chip tap, a bare number, `skip`, `same as last set`, `Looks right`, `12 @ 40`) is read by the rules and the model is **not called**. Longer free text, text the rules could not read, and any message with a photo go to the model. `parser.stats` counts `deterministic` and `model` turns. Deterministic turns cost nothing and use none of the daily allowance.
+
+**Budget.** Each person (Firebase uid; the IP for guests) has a daily AI budget, default **$0.10** (`CHAT_DAILY_BUDGET_USD`, a positive number of US dollars; anything else falls back to the default), counted per UTC day and stored server-side only (Netlify Blobs, store `chat-budget`, key `YYYY-MM-DD/user/{uid}`).
+
+- *Before* the first model call of a request the server reads the spend; if it is at or over the budget the request is `429 daily_budget_exceeded`. The check, the per-call allowance (`rate_limited`) and the spend are only touched when the model is actually needed.
+- *After* each model call the estimated cost is added: `generate({ withMeta: true })` returns `{ value, text, usage: { inputTokens, outputTokens }, model }` (Gemini `usageMetadata`, Groq `usage`), and `estimateCost()` multiplies it by the per-million-token prices in `PRICES` (`src/chat/budget.js`, one config object, easy to change). Photos: the input tokens that stand for photos (assumed `IMAGE.minTokens` per photo) are priced at `IMAGE.priceMultiplier` (2×) the text price. A call that returned an unusable answer is still billed, because the tokens were spent.
+- The numbers are **estimates**, not an invoice. At the default prices one flow turn costs well under a tenth of a cent, so $0.10 is several hundred model turns.
 
 ## 5. Conversation flow (the pizza example)
 
@@ -334,6 +346,7 @@ const chat = new ChatClient({
 | `confirm(messageId, edits?)` | Merge edits, validate with `cleanEntry`, run `handlers[domain].save(entry)`, then tell the adapter (`confirm`, best effort). A failing `save` keeps the proposal open and saves nothing. |
 | `editSet(messageId, entryIndex, setIndex, field, value)` / `removeSet(…)` | Edit one set of a strength item (`field` is `reps` or `kg`; `setIndex` one past the end adds a set). |
 | `skip()` | Sends exactly `skip`: "carry on without that detail". |
+| `new ChatClient({ adapter, fallbackAdapter })` | `fallbackAdapter` (normally `createMockAdapter()`) takes over for the rest of the conversation when the server answers `daily_budget_exceeded`. `state.offline` is then `true`. |
 | `cancel(messageId)` | Reject a proposal (`adapter.cancel`, best effort). The flow is reopened at its read-back, so the next message is read as a correction (“set 2 was 8 reps”). |
 | `getState()` / `subscribe(fn)` | State is `{ conversationId, domain, messages, busy }`; `subscribe` returns an unsubscribe function and fires on every change. |
 

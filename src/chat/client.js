@@ -20,13 +20,14 @@ export const entriesOf = (proposal) => proposal?.entries || (proposal?.entry ? [
 
 /** The adapter interface (see docs): createConversation(), sendMessage(req), confirm(req), cancel(req). */
 export class ChatClient {
-  constructor({ adapter, handlers = {}, context = () => ({}) } = {}) {
+  constructor({ adapter, fallbackAdapter = null, handlers = {}, context = () => ({}) } = {}) {
     if (!adapter) throw new Error("ChatClient needs an adapter");
     this.adapter = adapter;
+    this.fallbackAdapter = fallbackAdapter; // used for the rest of the conversation when the daily AI budget is used up (the offline flow engine)
     this.handlers = handlers;
     this.context = context;
     this.listeners = new Set();
-    this.state = { conversationId: null, domain: null, messages: [], busy: false };
+    this.state = { conversationId: null, domain: null, messages: [], busy: false, budget: null, offline: false };
     this.flow = null; // { id, state }: where the assistant is in its script. Opaque to the client; the server hands it back each turn.
   }
 
@@ -81,6 +82,7 @@ export class ChatClient {
         context: { today: new Date().toISOString().slice(0, 10), ...this.context() },
       });
       const turn = res.message;
+      if (res.budget) this.#set({ budget: res.budget }); // { remainingPct, resetsAt }: the UI may show it
       if (isDomain(turn.domain)) this.#set({ domain: turn.domain });
       if (turn.flow) this.flow = turn.flow;
       // Loop guard: the same question twice in a row means the answer isn't getting through. Say so and offer another way out.
@@ -91,6 +93,14 @@ export class ChatClient {
       }
       this.#push({ role: "assistant", ...turn });
     } catch (err) {
+      // Daily AI budget used up: say so, then carry on with the same flow engine offline. The flow state is the same, so nothing is lost.
+      if (err instanceof ChatError && err.code === "daily_budget_exceeded" && this.fallbackAdapter && this.adapter !== this.fallbackAdapter) {
+        this.adapter = this.fallbackAdapter;
+        this.#set({ offline: true, budget: { remainingPct: 0, resetsAt: err.resetsAt } });
+        this.#push({ role: "assistant", type: "message", text: `${friendly(err)} I'll keep going without it, so you can still log.` });
+        await this.#turn(content);
+        return;
+      }
       this.#push({ role: "assistant", type: "error", retry: content, text: friendly(err) });
     } finally {
       this.#set({ busy: false });
@@ -217,6 +227,7 @@ export class ChatClient {
 export function friendly(err) {
   if (err instanceof ChatError) {
     if (err.code === "rate_limited") return err.retryAfter ? `You've used the assistant a lot today. Try again in ${Math.ceil(err.retryAfter / 60)} min.` : "You've used the assistant a lot today. Try again later.";
+    if (err.code === "daily_budget_exceeded") return "You've used today's AI help. It resets tomorrow.";
     if (err.code === "unauthorized") return "Please sign in again to keep chatting.";
     if (err.code === "payload_too_large") return "That photo is too large. Try a smaller one.";
     if (err.code === "invalid_request") return err.message || "I couldn't read that. Try rephrasing.";
