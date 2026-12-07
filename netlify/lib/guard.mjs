@@ -71,7 +71,8 @@ const store = (name) => {
   }
 };
 
-const today = () => new Date().toISOString().slice(0, 10); // UTC day
+export const getBlobStore = store;
+export const today = () => new Date().toISOString().slice(0, 10); // UTC day
 
 const bump = async (key, limit) => {
   const usage = store('gemini-usage');

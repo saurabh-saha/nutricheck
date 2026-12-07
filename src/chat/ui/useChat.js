@@ -11,7 +11,7 @@ const makeAdapter = () => (import.meta.env.VITE_CHAT_ADAPTER === "http"
 /** One ChatClient for the life of the component: { state, chat }. */
 export function useChat({ onSaved } = {}) {
   const handlers = useChatHandlers({ onSaved });
-  const chat = useMemo(() => new ChatClient({ adapter: makeAdapter(), handlers }), [handlers]);
+  const chat = useMemo(() => new ChatClient({ adapter: makeAdapter(), fallbackAdapter: createMockAdapter(), handlers }), [handlers]);
   const started = useRef(false);
   useEffect(() => { if (!started.current) { started.current = true; chat.start(); } }, [chat]);
   const state = useSyncExternalStore((fn) => chat.subscribe(fn), () => chat.getState());

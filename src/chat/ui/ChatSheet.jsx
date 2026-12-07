@@ -8,6 +8,18 @@ import { LIMITS } from "../schema.js";
 
 const chip = "min-h-9 rounded-full border border-blue-200 bg-white px-3.5 text-sm font-medium text-blue-700 active:scale-95 disabled:opacity-50 dark:border-blue-900 dark:bg-gray-800 dark:text-blue-300";
 
+// A small table the assistant reads back (the sets of a lift, the items of a meal).
+function ReadBack({ table }) {
+  return (
+    <div className="mt-1.5 w-full max-w-[96%] overflow-x-auto rounded-2xl border border-gray-200 bg-white p-2 dark:border-gray-700 dark:bg-gray-800" role="table" aria-label={table.title || "Read-back"}>
+      <table className="w-full text-sm tabular-nums">
+        <thead><tr>{table.columns.map((c) => <th key={c} className="px-2 py-1 text-left text-xs font-medium text-gray-500 dark:text-gray-400">{c}</th>)}</tr></thead>
+        <tbody>{table.rows.map((r, i) => <tr key={i} className="border-t border-gray-100 dark:border-gray-700">{r.map((c, j) => <td key={j} className="px-2 py-1">{c}</td>)}</tr>)}</tbody>
+      </table>
+    </div>
+  );
+}
+
 function Bubble({ m, chat, busy, onPickPhoto }) {
   const mine = m.role === "user";
   const open = !mine && !m.proposal?.status;
@@ -22,6 +34,7 @@ function Bubble({ m, chat, busy, onPickPhoto }) {
           )}
         </div>
       )}
+      {m.table && <ReadBack table={m.table} />}
       {m.questions?.length > 0 && m.type === "clarify" && m.text !== m.questions[0].text && (
         <p className="mt-1 max-w-[88%] rounded-2xl bg-gray-100 px-3.5 py-2 text-sm font-medium dark:bg-gray-800">{m.questions[0].text}</p>
       )}

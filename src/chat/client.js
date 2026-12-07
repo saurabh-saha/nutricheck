@@ -20,13 +20,15 @@ export const entriesOf = (proposal) => proposal?.entries || (proposal?.entry ? [
 
 /** The adapter interface (see docs): createConversation(), sendMessage(req), confirm(req), cancel(req). */
 export class ChatClient {
-  constructor({ adapter, handlers = {}, context = () => ({}) } = {}) {
+  constructor({ adapter, fallbackAdapter = null, handlers = {}, context = () => ({}) } = {}) {
     if (!adapter) throw new Error("ChatClient needs an adapter");
     this.adapter = adapter;
+    this.fallbackAdapter = fallbackAdapter; // used for the rest of the conversation when the daily AI budget is used up (the offline flow engine)
     this.handlers = handlers;
     this.context = context;
     this.listeners = new Set();
-    this.state = { conversationId: null, domain: null, messages: [], busy: false };
+    this.state = { conversationId: null, domain: null, messages: [], busy: false, budget: null, offline: false };
+    this.flow = null; // { id, state }: where the assistant is in its script. Opaque to the client; the server hands it back each turn.
   }
 
   // ---- events -----------------------------------------------------------
@@ -39,6 +41,7 @@ export class ChatClient {
   // ---- conversation -----------------------------------------------------
   /** Begin (or restart): the assistant greets and offers the four areas as chips. */
   async start() {
+    this.flow = null;
     this.#set({ conversationId: null, domain: null, messages: [], busy: false });
     this.#push({ role: "assistant", type: "message", text: "Hi! What would you like to log?", suggestions: DOMAINS.map((d) => ({ label: d.label, domain: d.id })) });
     try { this.#set({ conversationId: (await this.adapter.createConversation()).id }); } catch { /* created lazily on first send */ }
@@ -47,6 +50,7 @@ export class ChatClient {
   /** Tap one of the four chips. */
   async choose(domain) {
     if (!isDomain(domain) || this.state.busy) return;
+    this.flow = null;
     this.#set({ domain });
     this.#push({ role: "user", type: "message", text: domainLabel(domain) });
     const hint = DOMAINS.find((d) => d.id === domain).hint;
@@ -74,10 +78,13 @@ export class ChatClient {
         domain: this.state.domain,
         content,
         history: this.#history(),
+        ...(this.flow ? { flow: this.flow } : {}),
         context: { today: new Date().toISOString().slice(0, 10), ...this.context() },
       });
       const turn = res.message;
+      if (res.budget) this.#set({ budget: res.budget }); // { remainingPct, resetsAt }: the UI may show it
       if (isDomain(turn.domain)) this.#set({ domain: turn.domain });
+      if (turn.flow) this.flow = turn.flow;
       // Loop guard: the same question twice in a row means the answer isn't getting through. Say so and offer another way out.
       if (turn.type === "clarify" && sameQuestion(turn, this.#lastClarify()) && content.text) {
         this.#push({ role: "assistant", type: "message", guard: true, domain: turn.domain, text: "I'm still missing that, and I don't want to keep asking. How would you like to carry on?",
@@ -86,6 +93,14 @@ export class ChatClient {
       }
       this.#push({ role: "assistant", ...turn });
     } catch (err) {
+      // Daily AI budget used up: say so, then carry on with the same flow engine offline. The flow state is the same, so nothing is lost.
+      if (err instanceof ChatError && err.code === "daily_budget_exceeded" && this.fallbackAdapter && this.adapter !== this.fallbackAdapter) {
+        this.adapter = this.fallbackAdapter;
+        this.#set({ offline: true, budget: { remainingPct: 0, resetsAt: err.resetsAt } });
+        this.#push({ role: "assistant", type: "message", text: `${friendly(err)} I'll keep going without it, so you can still log.` });
+        await this.#turn(content);
+        return;
+      }
       this.#push({ role: "assistant", type: "error", retry: content, text: friendly(err) });
     } finally {
       this.#set({ busy: false });
@@ -134,6 +149,29 @@ export class ChatClient {
     this.#patch(messageId, { proposal: { ...m.proposal, entries, entry: entries[0] } });
   }
 
+  /** Edit one set of a strength item in the card: `field` is "reps" or "kg"; `setIndex` may be one past the end to add a set. */
+  editSet(messageId, entryIndex, setIndex, field, value) {
+    const m = this.state.messages.find((x) => x.id === messageId);
+    if (!m?.proposal || m.proposal.status || !["reps", "kg"].includes(field)) return;
+    const n = Number(value);
+    if (!Number.isFinite(n)) return;
+    const entries = entriesOf(m.proposal).map((e, i) => {
+      if (i !== entryIndex || !Array.isArray(e.sets)) return e;
+      const sets = e.sets.map((x, j) => (j === setIndex ? { ...x, [field]: n } : x));
+      if (setIndex === sets.length) sets.push({ reps: e.sets.at(-1)?.reps ?? 10, kg: e.sets.at(-1)?.kg ?? 0, [field]: n });
+      return { ...e, sets };
+    });
+    this.#patch(messageId, { proposal: { ...m.proposal, entries, entry: entries[0] } });
+  }
+
+  /** Remove one set of a strength item (the last set cannot be removed). */
+  removeSet(messageId, entryIndex, setIndex) {
+    const m = this.state.messages.find((x) => x.id === messageId);
+    if (!m?.proposal || m.proposal.status) return;
+    const entries = entriesOf(m.proposal).map((e, i) => (i === entryIndex && Array.isArray(e.sets) && e.sets.length > 1 ? { ...e, sets: e.sets.filter((_, j) => j !== setIndex) } : e));
+    this.#patch(messageId, { proposal: { ...m.proposal, entries, entry: entries[0] } });
+  }
+
   /**
    * The user confirms (with optional last edits to the first item). Every item is validated first, so nothing is saved if one is wrong;
    * then each is saved by the handler in order. If a save fails part-way the ones already saved are removed from the card and the rest stay open.
@@ -166,10 +204,11 @@ export class ChatClient {
     }
     this.#patch(messageId, { proposal: { ...m.proposal, entries, entry: entries[0], saving: false, status: "saved" } });
     this.adapter.confirm?.({ conversationId: this.state.conversationId, proposalId: messageId, domain, entry: entries[0], entries }).catch(() => {}); // the server only records it
-    const text = handler.describeAll ? handler.describeAll(entries, results) : entries.map((e, i) => (handler.describe ? handler.describe(e, results[i]) : "Added.")).join(" ");
+    const text = (entries.length > 1 || !handler.describe) && handler.describeAll?.(entries, results) || entries.map((e, i) => (handler.describe ? handler.describe(e, results[i]) : "Added.")).join(" ");
     this.#push({ role: "assistant", type: "message", domain, text, done: true,
       suggestions: DOMAINS.map((d) => ({ label: d.id === domain ? "Add another" : d.label, domain: d.id })) });
     this.#set({ domain: null });
+    this.flow = null;
     return entries.length === 1 ? results[0] ?? entries[0] : results;
   }
 
@@ -179,6 +218,7 @@ export class ChatClient {
     if (!m?.proposal || m.proposal.status) return;
     this.#patch(messageId, { proposal: { ...m.proposal, status: "cancelled" } });
     this.adapter.cancel?.({ conversationId: this.state.conversationId, proposalId: messageId }).catch(() => {});
+    if (this.flow) this.flow = { ...this.flow, reopen: true }; // the next message is read against what we had, so "set 2 was 12 reps" works
     this.#push({ role: "assistant", type: "message", domain: m.proposal.domain, text: "No problem, I didn't add it. What should I change?" });
   }
 }
@@ -187,6 +227,7 @@ export class ChatClient {
 export function friendly(err) {
   if (err instanceof ChatError) {
     if (err.code === "rate_limited") return err.retryAfter ? `You've used the assistant a lot today. Try again in ${Math.ceil(err.retryAfter / 60)} min.` : "You've used the assistant a lot today. Try again later.";
+    if (err.code === "daily_budget_exceeded") return "You've used today's AI help. It resets tomorrow.";
     if (err.code === "unauthorized") return "Please sign in again to keep chatting.";
     if (err.code === "payload_too_large") return "That photo is too large. Try a smaller one.";
     if (err.code === "invalid_request") return err.message || "I couldn't read that. Try rephrasing.";
