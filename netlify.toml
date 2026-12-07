@@ -1,7 +1,3 @@
 [functions]
   # Ship these as regular node_modules instead of bundling them
   external_node_modules = ["firebase-admin", "nodemailer"]
-
-# Reading a multi-page lab report takes longer than a food lookup.
-[functions."health-extract"]
-  timeout = 26

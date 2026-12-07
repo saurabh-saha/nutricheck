@@ -4,7 +4,7 @@ General wellness information only. Not medical advice, not a diagnosis, never a 
 
 ## What it does
 
-1. A **Health** page (`/health`, linked from Profile) where a signed-in person uploads a lab report (PDF or photo), reviews and corrects every extracted value, and saves it.
+1. A **Health** page (`/health`, linked from Profile) where a signed-in person pastes their lab results (see below) or types them in, reviews and corrects every value, and saves them.
 2. A list of saved reports and a **trend per marker** (sparkline plus the change since the last report).
 3. A **rule table** that turns markers into food focus ("Because your ferritin is low: iron-rich foods"). It is deterministic, readable, and every rule has a test.
 4. A **For you** card on Nutrition (Track), and foods flagged "helps" / "go easy" against the same rules (the Indian foods in `src/data/calorieFoods.js` carry food tags).
@@ -25,28 +25,28 @@ The app has no people concept: one Firebase login = one person (profile at `user
 users/{uid}/healthMeta/consent                       { version, at }
 users/{uid}/healthPeople/{personId}                  { name, sex?, createdAt }
 users/{uid}/healthPeople/{personId}/reports/{id}     { date: "YYYY-MM-DD", lab?: string, markers: Marker[], createdAt }
-Marker = { key, name, value: number, unit, low: number|null, high: number|null, flag: "low"|"normal"|"high"|"unknown", page?: number }
+Marker = { key, name, value: number, unit, low: number|null, high: number|null, flag: "low"|"normal"|"high"|"unknown" }
 ```
 
 - `key` is a stable id from the marker catalogue (`ferritin`, `ldl`, `hba1c`…). A marker the catalogue does not know gets `key: "other:<slug>"`: it is stored and shown but no rule uses it.
 - `flag` is **recomputed from value and range** when the user edits (the lab's own H/L flag is read as a hint, never trusted over the numbers).
-- Patient name, ID, DOB, barcode and lab address are **never extracted or stored** (the prompt says to ignore them and the sanitiser keeps only the fields above). The uploaded file is **never stored and a PDF is never uploaded**: it is read on the device and only text (or page pictures for scans) is sent.
+- Patient name, ID, DOB, barcode and lab address are **never stored** (only the fields above are kept; the prompt tells the person to remove them first). No file is ever uploaded or stored: the person pastes text.
 - No device storage (localStorage) of health data, no cache, no analytics events with values, nothing in URLs.
 
 Rules (`firebase/qa-firestore.rules`): the existing `users/{uid}/**` owner-only match already covers these; we add an explicit, narrower block for `healthMeta` and `healthPeople` so the intent is visible and a future loosening of the general block does not open them. Production rules live outside this repo: **check they allow `users/{uid}/healthPeople/**` and `users/{uid}/healthMeta/**` for the owner only.**
 
-## Extraction (text first, in small pieces)
+## Adding results: paste from your own assistant (decision: no server-side extraction)
 
-A whole report sent to a small model in one call timed out (17 pages, ~35k characters of text). It now works like this:
+We first built upload plus our own AI extraction (PDF read in the browser, chunked, sent to a Netlify function and Gemini). It was **removed** before release because it does not work well enough: a real 17-page report timed out on a small model, chunking and retries made it slow and fragile, every read costs AI quota, and report content still had to leave the device. The simpler flow keeps everything on the device and costs nothing.
 
-1. **On the device** (`src/utils/health/pdfText.js`, pdf.js loaded only when a report is added): the PDF is opened in the browser and **never uploaded**. Each page's text is read, **patient and visit lines are removed** (`stripIdentity`: name, DOB, IDs, barcode, doctor, centre, dates of printing…), and pages with a real text layer become text. A page with no text (a scan or photo) is rendered at modest size (about 1600 px, JPEG) and sent as a picture; photos are sent the same way.
-2. **Chunks** (`chunks.js`): about 4000 characters each, whole pages kept together, a long page cut only at a row start (a text line after a value line), never between a test, its method line and its value. Every page is labelled `=== Page N ===` so each result keeps its page.
-3. **Job** (`job.js`, `useExtractionJobs.js`): chunks go to the function **2 at a time**, a failed chunk is **retried once**, a sign-in or limit error stops everything (no retry can help), **cancel** aborts the calls in flight. A partial result goes to review with "pages X to Y could not be read" and a button to retry just those pages. Finished chunks are kept in memory, never re-sent.
-4. **Function** (`netlify/functions/health-extract.mjs`): `begin` (spends **one daily read per report** plus the app-wide AI cap, once per job id) then one call per chunk (capped at 120 per user per day). It uses its own long-document model (`HEALTH_GEMINI_MODEL`, default `gemini-flash-latest`, backup `gemini-flash-lite-latest`), a 14 s first-try cap and a 20 s budget per chunk, not the 6 s chat cap. Errors carry a code: `timeout`, `unreadable`, `auth`, `limit`, `too_large`, `setup`, so the UI says what happened.
-5. **Merge**: markers from all chunks in page order; the same marker (or same unknown name and value) is kept once, first copy wins; the report date is the one most chunks agree on. Each marker keeps its `page` (shown as `p.3` in the review sheet).
-6. **Progress panel** (`ExtractionJobs.jsx`): one card per report being read with "Reading pages 5 to 7 of 17", a progress bar, per-chunk states (queued, running, retrying, done, failed), elapsed time, Cancel, and a line on what happens to the file. Several reports can be read at once.
+How it works (`src/utils/health/paste.js`, `src/components/health/PasteResults.jsx`):
 
-What leaves the device: text of the pages (identity lines removed) or small page pictures, to the function, then to Gemini (Groq as backup, which reads text but not PDF files). The function logs nothing about content. Nothing is saved until the person presses Save.
+1. **Step 1, copy a prompt.** The sheet shows a ready-made prompt with a Copy button. The person pastes it into ChatGPT (or any assistant) with their report, after removing their name, phone, address and patient ID. The prompt demands **only one JSON block** in this exact schema, skipping text-only results and interpretation tables, units as printed, and it lists our canonical marker names and units so names match the rules:
+   `{"date":"YYYY-MM-DD","lab":"","markers":[{"name":"","value":0,"unit":"","refLow":null,"refHigh":null,"flag":"low|normal|high|null"}]}`
+2. **Step 2, paste the answer.** `parsePaste` reads it on the device. It takes the standard JSON (code fences and chatter around it are fine, a bare array is fine), then falls back to a pipe/markdown table, then to `name: value unit (range)` lines. Names go through the alias table, numbers and ranges are validated, the flag is **recomputed from the numbers** (the assistant's flag is not trusted), a duplicate keeps its first copy, an unusual unit is a warning, a missing date is a warning. Anything it cannot read is listed ("line 7: could not read a number") and never dropped silently. A pasted raw report only works if it already follows the standard format, and the sheet says so.
+3. **Step 3, review and save.** The existing review sheet. Nothing is sent anywhere before Save; Save writes to the person's account.
+
+There is **no network call, no AI cost and no file upload** in this flow (a static test checks that no health code calls `fetch`). What the person gives ChatGPT is governed by that service's own terms and settings, and the consent screen says so.
 
 ## Food guidance (rule table)
 
@@ -69,17 +69,17 @@ Therefore:
 
 ## Privacy and security checklist
 
-- Consent screen (what is read, where it goes, who sees it, how to delete) before the first upload; stored with a version.
-- Sign-in required for Health (extraction and storage); guests see a sign-in prompt, nothing is kept on the device.
+- Consent screen (what is read, where it goes, who sees it, how to delete) before the first use; stored with a version.
+- Sign-in required for Health (storage); guests see a sign-in prompt, nothing is kept on the device.
 - Owner-only Firestore rules; no health values in `track()` events, URLs, logs or error messages.
 - **Delete all my health data**: removes every report, person and the consent record (with `window.confirm`).
 - Disclaimer on every screen that shows guidance; clearly abnormal results send the user to a doctor.
-- The AI provider (Google Gemini, Groq as backup) receives the report content during extraction: the consent screen says so.
+- Nothing leaves the device before Save. If the person uses ChatGPT or another assistant to format results, that is under the assistant's own terms; the consent screen says so.
 
 ## Not covered here / open questions
 
 - Firestore rules were run against the emulator (`tests/rules/health.rules.mjs`, 7 checks pass: owner reads and writes, other users and signed-out are refused). Not in `npm test` because it needs Java and a package not in the lockfile; see the file header.
-- Real-report extraction accuracy is untested (only fake data was used); lab layouts differ a lot.
+- How well real assistants follow the prompt and schema is untested (different assistants format differently); the parser is forgiving, but needs real examples.
 - Person model: do extra people need their own food log and targets (today only the report side is per person)? Should a person be linkable to another login? Age/sex per person for the reference ranges (only sex is stored)?
 - Whether Health should become a fifth tab or stay under Profile (the tab bar has four areas plus Home).
 - Minors and other people's data: consent for a person who is not the account owner is the owner's responsibility; wording needs a lawyer before selling the app.

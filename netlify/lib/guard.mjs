@@ -84,16 +84,6 @@ const bump = async (key, limit) => {
 // Generic daily counter, e.g. for test emails. True if under the limit.
 export const consumeDaily = (name, limit) => bump(`${today()}/${name}`, limit);
 
-// True the first time a key is seen today, false after. Used to count one report as one read however many chunks it has.
-export const firstSeen = async (key) => {
-  const usage = store('gemini-usage');
-  const k = `${today()}/${key}`;
-  if (await usage.get(k, { type: 'json' })) return false;
-  await usage.setJSON(k, 1);
-  return true;
-};
-export const wasSeen = async (key) => Boolean(await store('gemini-usage').get(`${today()}/${key}`, { type: 'json' }));
-
 // Counts one Gemini call. Returns null if allowed, or a reason string.
 export const consumeQuota = async ({ uid, ip }) => {
   const day = today();

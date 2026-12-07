@@ -1,6 +1,6 @@
 /* global process */
 import { describe, it, expect } from "vitest";
-import { readFileSync } from "node:fs";
+import { readFileSync, existsSync } from "node:fs";
 
 const read = (p) => readFileSync(`${process.cwd()}/${p}`, "utf8");
 
@@ -13,15 +13,14 @@ describe("privacy guards (static)", () => {
     }
     expect(rules).not.toMatch(/allow [a-z, ]+: if true/);
   });
-  it("the extraction function requires sign-in and never logs content", () => {
-    const fn = read("netlify/functions/health-extract.mjs");
-    expect(fn).toMatch(/verifyFirebaseUser/);
-    expect(fn).toMatch(/401/);
-    expect(fn).not.toMatch(/console\./);
-    expect(read("netlify/lib/healthExtract.mjs")).not.toMatch(/console\./);
+  it("there is no server-side extraction and no health code makes a network call", () => {
+    for (const f of ["src/utils/health/store.js", "src/utils/health/paste.js", "src/utils/health/markers.js", "src/utils/health/rules.js", "src/hooks/useHealth.js", "src/pages/Health.jsx", "src/components/health/PasteResults.jsx"]) {
+      expect(read(f), f).not.toMatch(/\bfetch\(|XMLHttpRequest|\.netlify|axios|sendBeacon/);
+    }
+    expect(existsSync(`${process.cwd()}/netlify/functions/health-extract.mjs`)).toBe(false);
   });
   it("health code never writes to device storage except the chosen person's id, and never tracks values", () => {
-    for (const f of ["src/utils/health/store.js", "src/hooks/useHealth.js", "src/pages/Health.jsx"]) {
+    for (const f of ["src/utils/health/store.js", "src/utils/health/paste.js", "src/hooks/useHealth.js", "src/pages/Health.jsx", "src/components/health/PasteResults.jsx"]) {
       const src = read(f);
       expect(src, f).not.toMatch(/track\(/);
       expect(src, f).not.toMatch(/console\./);

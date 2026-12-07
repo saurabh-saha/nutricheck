@@ -1,5 +1,5 @@
-import { useRef, useState } from "react";
-import { Upload, PencilLine, Trash2, UserPlus, ArrowUp, ArrowDown, Minus } from "lucide-react";
+import { useState } from "react";
+import { ClipboardPaste, PencilLine, Trash2, UserPlus, ArrowUp, ArrowDown, Minus } from "lucide-react";
 import Layout from "../components/Layout";
 import AreaBadge from "../components/AreaBadge";
 import GuestBanner from "../components/GuestBanner";
@@ -11,9 +11,7 @@ import { GuidanceList } from "../components/health/ForYouCard";
 import { Skeleton, SkeletonRegion } from "../components/ui/skeleton";
 import { useHealth } from "../hooks/useHealth";
 import { toast } from "../hooks/use-toast";
-import { ACCEPT, checkUpload } from "../utils/health/api";
-import { useExtractionJobs } from "../hooks/useExtractionJobs";
-import ExtractionJobs from "../components/health/ExtractionJobs";
+import PasteResults from "../components/health/PasteResults";
 import { trendOf } from "../utils/health/markers";
 import { giveConsent, saveReport, deleteReport, savePerson, deletePerson, deleteAllHealthData } from "../utils/health/store";
 
@@ -46,32 +44,19 @@ function Trend({ reports, marker }) {
 export default function Health() {
   const health = useHealth();
   const { loaded, signedIn, consented, people, person, reports, markers, guidance, failed } = health;
-  const fileRef = useRef(null);
-  const jobs = useExtractionJobs();
-  const [error, setError] = useState("");
+  const [pasting, setPasting] = useState(false);
   const [draft, setDraft] = useState(null); // { id?, date, lab, markers } being reviewed
   const [saving, setSaving] = useState(false);
   const [newName, setNewName] = useState(null); // null = closed
 
   const guard = async (fn, fail) => { try { await fn(); } catch { toast({ title: fail, description: "Please try again.", variant: "destructive" }); } };
 
-  const onFile = (e) => {
-    const files = [...(e.target.files || [])];
-    e.target.value = "";
-    setError("");
-    for (const file of files) {
-      const bad = checkUpload(file);
-      if (bad) setError(bad); else jobs.start(file);
-    }
-  };
-  const review = (job) => setDraft({ date: job.result.date || today(), lab: job.result.lab, markers: job.result.markers, jobId: job.id });
-  const manual = (id) => { jobs.dismiss(id); setDraft({ date: today(), lab: null, markers: [] }); };
+  const review = (r) => { setPasting(false); setDraft({ date: r.date || today(), lab: r.lab, markers: r.markers }); };
 
   const onSave = async (report) => {
     setSaving(true);
     await guard(async () => {
       await saveReport(person.id, { ...report, id: draft?.id, createdAt: draft?.createdAt });
-      if (draft?.jobId) jobs.dismiss(draft.jobId);
       setDraft(null);
       await health.reload();
       toast({ title: "Report saved" });
@@ -123,17 +108,14 @@ export default function Health() {
         </div>
 
         <section className={`${sheetCard} space-y-2`}>
-          <h2 className="font-semibold">Add a lab report{person ? ` for ${person.name}` : ""}</h2>
-          <p className="text-xs text-gray-500 dark:text-gray-400">PDF or photo. A PDF is read on your device and only its text goes to the AI. You review every value before it is saved.</p>
-          <input ref={fileRef} type="file" multiple accept={ACCEPT} onChange={onFile} className="hidden" aria-label="Choose a lab report" />
-          <button type="button" onClick={() => fileRef.current?.click()} className="flex min-h-11 w-full items-center justify-center gap-2 rounded-2xl bg-rose-500 px-4 text-sm font-semibold text-white">
-            <Upload size={16} /> Upload a report
+          <h2 className="font-semibold">Add lab results{person ? ` for ${person.name}` : ""}</h2>
+          <p className="text-xs text-gray-500 dark:text-gray-400">Paste your results from ChatGPT (or any assistant) in a standard format, or type them in. You review every value before it is saved. Nothing leaves your device until you save.</p>
+          <button type="button" onClick={() => setPasting(true)} className="flex min-h-11 w-full items-center justify-center gap-2 rounded-2xl bg-rose-500 px-4 text-sm font-semibold text-white">
+            <ClipboardPaste size={16} /> Paste results
           </button>
           <button type="button" onClick={() => setDraft({ date: today(), lab: null, markers: [] })} className="flex min-h-11 w-full items-center justify-center gap-2 rounded-2xl text-sm font-medium text-gray-700 dark:text-gray-200"><PencilLine size={16} /> Add results by hand</button>
-          {error && <p role="alert" className="rounded-2xl bg-rose-50 p-3 text-sm text-rose-900 dark:bg-rose-900/20 dark:text-rose-100">{error}</p>}
         </section>
 
-        <ExtractionJobs jobs={jobs.jobs} onReview={review} onRetry={jobs.retry} onCancel={jobs.cancel} onDismiss={jobs.dismiss} onManual={manual} />
 
         {guidance.items.length > 0 && <section className={`${sheetCard} space-y-2`}><h2 className="font-semibold">Food focus</h2><GuidanceList guidance={guidance} /></section>}
 
@@ -183,6 +165,7 @@ export default function Health() {
         {body}
         <Disclaimer />
       </div>
+      {pasting && <PasteResults open onClose={() => setPasting(false)} onParsed={review} />}
       {draft && <ReportReview key={draft.id || "new"} open draft={draft} saving={saving} onClose={() => setDraft(null)} onSave={onSave} />}
     </Layout>
   );

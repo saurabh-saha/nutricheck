@@ -10,9 +10,10 @@ export default function ConsentCard({ onAgree }) {
       <div className="flex items-center gap-2"><Lock size={18} className="text-emerald-600" aria-hidden /><h2 className="text-lg font-semibold">Before you add a report</h2></div>
       <ul className="list-disc space-y-1.5 pl-5 text-sm text-gray-700 dark:text-gray-300">
         <li>Lab results are sensitive health data. You choose what to add, and you can remove it any time.</li>
-        <li>A PDF is opened on your device and your file is never uploaded. Only the text of its pages (patient names and ID lines are removed first) is sent to an AI service (Google Gemini, or Groq as a backup) to read the numbers. Scanned pages and photos are sent as small pictures instead. Nothing is kept by NutriCheck until you save.</li>
-        <li>Patient names and ID numbers are not read or saved. Only test names, values, units and ranges are.</li>
-        <li>You check and correct every value before anything is saved. Saved results live in your account and only you can open them. They are not used for ads or analytics.</li>
+        <li>Nothing leaves your device until you press Save. NutriCheck does not read your report: no file is uploaded and no AI of ours is used. You paste the results yourself (or type them), then check every value.</li>
+        <li>If you ask ChatGPT or another assistant to format your results, what you give it is covered by that service's own terms and settings. Remove your name, phone, address and patient ID first.</li>
+        <li>Only test names, values, units and ranges are saved, never patient details.</li>
+        <li>You check and correct every value before anything is saved. When you save, results go to your account and only you can open them. They are not used for ads or analytics.</li>
         <li>Use it for your own results, or for someone who has said you may add theirs.</li>
         <li>You can delete all your health data from this page whenever you want.</li>
       </ul>

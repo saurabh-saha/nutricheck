@@ -106,9 +106,7 @@ export function cleanMarker(raw) {
   const key = keyFor(name);
   const info = markerInfo(key);
   const unit = cleanText(raw.unit, 16) || info?.unit || "";
-  const out = { key, name: info?.name || name, value, unit, low, high, flag: flagOf(value, low, high) };
-  if (Number.isInteger(raw.page) && raw.page > 0 && raw.page < 1000) out.page = raw.page; // the report page it came from, for the review sheet
-  return out;
+  return { key, name: info?.name || name, value, unit, low, high, flag: flagOf(value, low, high) };
 }
 
 /** Recompute the flag after the user edited a value or range. */
@@ -117,10 +115,10 @@ export const withFlag = (marker) => ({ ...marker, flag: flagOf(marker.value, mar
 export const validDate = (s) => typeof s === "string" && /^\d{4}-\d{2}-\d{2}$/.test(s) && !Number.isNaN(Date.parse(s));
 
 /**
- * Whatever the AI returned (an object or a JSON string) -> { date, lab, markers } with clean markers, or null if there is nothing usable.
+ * A parsed object, array or JSON string -> { date, lab, markers } with clean markers, or null if there is nothing usable.
  * Patient details are not read: only the fields below are kept.
  */
-export function sanitizeExtraction(raw, { allowEmpty = false } = {}) {
+export function sanitizeExtraction(raw) {
   let data = raw;
   if (typeof raw === "string") { try { data = JSON.parse(raw); } catch { return null; } }
   if (Array.isArray(data)) data = { markers: data };
@@ -134,7 +132,7 @@ export function sanitizeExtraction(raw, { allowEmpty = false } = {}) {
     markers.push(c);
     if (markers.length >= MAX_MARKERS) break;
   }
-  if (!markers.length && !allowEmpty) return null;
+  if (!markers.length) return null;
   return { date: validDate(data.reportDate) ? data.reportDate : null, lab: cleanText(data.lab, 60) || null, markers };
 }
 
@@ -162,30 +160,3 @@ export function latestMarkers(reports) {
 
 /** A marker name in the middle of a sentence: "ferritin", but "LDL cholesterol" and "HbA1c" keep their capitals. */
 export const inSentence = (name) => (/^[A-Z]{2,}|^[A-Za-z]+[0-9]/.test(name) || /^Hb[A-Z]/.test(name) ? name : name.charAt(0).toLowerCase() + name.slice(1));
-
-/**
- * Markers from several chunks (in page order) -> one list without repeats. The same marker (or, for markers we do not know,
- * the same name and value) printed twice keeps its first copy, so a value repeated in a summary page is not listed twice.
- */
-export function mergeMarkers(lists) {
-  const seen = new Set();
-  const out = [];
-  for (const list of lists) {
-    for (const m of list || []) {
-      const id = m.key.startsWith("other:") ? `${m.key}|${m.value}` : m.key;
-      if (seen.has(id)) continue;
-      seen.add(id);
-      out.push(m);
-    }
-  }
-  return out;
-}
-
-/** The date most chunks agree on (ties go to the earliest chunk), or null. */
-export function pickDate(dates) {
-  const counts = new Map();
-  for (const d of dates) if (validDate(d)) counts.set(d, (counts.get(d) || 0) + 1);
-  let best = null;
-  for (const [d, n] of counts) if (best == null || n > counts.get(best)) best = d;
-  return best;
-}
