@@ -9,7 +9,7 @@ const firstName = (name) => (name || "").split(/[\s@]/)[0];
  * Shown right after Google sign-in. A new account is welcomed to NutriCheck, a returning one is welcomed back by first name.
  * `isNew` comes from the login; Esc, the backdrop and the button all close it, and it closes by itself after a couple of seconds.
  */
-export const AUTO_CLOSE_MS = 2200;
+export const AUTO_CLOSE_MS = 2000;
 
 export default function WelcomeModal({ name, isNew = false, show, onClose }) {
   const buttonRef = useRef(null);
