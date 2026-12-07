@@ -20,6 +20,8 @@ export default defineConfig({
         skipWaiting: true,
         clientsClaim: true,
         cleanupOutdatedCaches: true,
+        // The PDF reader (used only when a lab report is added) is fetched on demand, not saved with every install.
+        globIgnores: ['**/pdf-*.js', '**/pdf.worker*'],
         // The public /calories pages are separate HTML files, not part of the app: don't answer them with the app shell.
         navigateFallbackDenylist: [/^\/calories/, /^\/sitemap\.xml/, /^\/robots\.txt/],
         // Exercise clips from the R2 bucket: kept on the phone once saved, so they play at the gym with no signal.

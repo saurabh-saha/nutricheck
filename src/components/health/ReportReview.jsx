@@ -29,7 +29,7 @@ export default function ReportReview({ open, draft, onClose, onSave, saving }) {
   if (!confirmed) problems.push("Tick the box to say you checked the values.");
 
   const save = () => {
-    const markers = rows.map((r) => cleanMarker({ name: r.name, value: r.value, unit: r.unit, low: r.low, high: r.high })).filter(Boolean);
+    const markers = rows.map((r) => cleanMarker({ name: r.name, value: r.value, unit: r.unit, low: r.low, high: r.high, page: r.page })).filter(Boolean);
     onSave({ date, lab: draft?.lab || null, markers });
   };
 
@@ -51,6 +51,7 @@ export default function ReportReview({ open, draft, onClose, onSave, saving }) {
           {rows.map((r) => (
             <li key={r._id} className="space-y-2 rounded-2xl bg-white p-3 dark:bg-gray-800">
               <div className="flex items-center gap-2">
+                {r.page && <span className="shrink-0 rounded-full bg-gray-100 px-2 py-0.5 text-xs text-gray-600 dark:bg-gray-800 dark:text-gray-300" title="Page of the report">p.{r.page}</span>}
                 <input aria-label="Test name" value={r.name} onChange={(e) => update(r._id, { name: e.target.value })} className={`${field} font-medium`} placeholder="Test name" />
                 <span className={`shrink-0 rounded-full px-2 py-0.5 text-xs font-medium capitalize ${FLAG_STYLE[r.flag]}`}>{r.flag}</span>
                 <button type="button" aria-label={`Remove ${r.name || "this result"}`} onClick={() => setRows((rs) => rs.filter((x) => x._id !== r._id))} className="grid h-10 w-10 shrink-0 place-items-center rounded-full text-gray-500 active:bg-gray-100 dark:active:bg-gray-700"><Trash2 size={16} /></button>

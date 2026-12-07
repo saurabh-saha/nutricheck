@@ -25,27 +25,28 @@ The app has no people concept: one Firebase login = one person (profile at `user
 users/{uid}/healthMeta/consent                       { version, at }
 users/{uid}/healthPeople/{personId}                  { name, sex?, createdAt }
 users/{uid}/healthPeople/{personId}/reports/{id}     { date: "YYYY-MM-DD", lab?: string, markers: Marker[], createdAt }
-Marker = { key, name, value: number, unit, low: number|null, high: number|null, flag: "low"|"normal"|"high"|"unknown" }
+Marker = { key, name, value: number, unit, low: number|null, high: number|null, flag: "low"|"normal"|"high"|"unknown", page?: number }
 ```
 
 - `key` is a stable id from the marker catalogue (`ferritin`, `ldl`, `hba1c`…). A marker the catalogue does not know gets `key: "other:<slug>"`: it is stored and shown but no rule uses it.
 - `flag` is **recomputed from value and range** when the user edits (the lab's own H/L flag is read as a hint, never trusted over the numbers).
-- Patient name, ID, DOB, barcode and lab address are **never extracted or stored** (the prompt says to ignore them and the sanitiser keeps only the fields above). The uploaded file itself is **never stored**: it is sent to the function, read, and dropped.
+- Patient name, ID, DOB, barcode and lab address are **never extracted or stored** (the prompt says to ignore them and the sanitiser keeps only the fields above). The uploaded file is **never stored and a PDF is never uploaded**: it is read on the device and only text (or page pictures for scans) is sent.
 - No device storage (localStorage) of health data, no cache, no analytics events with values, nothing in URLs.
 
 Rules (`firebase/qa-firestore.rules`): the existing `users/{uid}/**` owner-only match already covers these; we add an explicit, narrower block for `healthMeta` and `healthPeople` so the intent is visible and a future loosening of the general block does not open them. Production rules live outside this repo: **check they allow `users/{uid}/healthPeople/**` and `users/{uid}/healthMeta/**` for the owner only.**
 
-## Extraction
+## Extraction (text first, in small pieces)
 
-`netlify/functions/health-extract.mjs`, same shape as `gemini.mjs`:
+A whole report sent to a small model in one call timed out (17 pages, ~35k characters of text). It now works like this:
 
-- POST `{ file: { data: base64, mimeType } }`. Origin check, **Firebase sign-in required** (401 otherwise), file types PDF / JPEG / PNG / WebP, size limit (base64 ≤ 4.5 MB; the body limit is 6 MB), per-user daily limit (`HEALTH_DAILY_LIMIT_USER`, default 5) plus the global AI cap.
-- Uses `generate()` from `netlify/lib/ai.mjs` (Gemini first, Groq backup for images only; PDFs need Gemini).
-- The prompt asks for JSON only, ignores patient identifiers, and gives `{ reportDate, lab, markers: [{ name, value, unit, low, high, flag }] }`. `src/utils/health/markers.js#sanitizeExtraction` parses and bounds whatever came back (max 150 markers, numbers only, names trimmed) and is shared with the tests.
-- **The function logs nothing about content**: no markers, no model text, no file bytes. Errors log only a fixed label (the shared `generate()` logs provider error messages, not input).
-- The model is injected (`extractReport(file, { generate })`) so tests use a scripted fake.
-- Nothing is saved by the function. The browser shows the result in a review sheet; **Save** is the only thing that writes to Firestore.
-- Netlify function timeout is raised to 26 s for this function (a 15-page PDF is slower than a food lookup).
+1. **On the device** (`src/utils/health/pdfText.js`, pdf.js loaded only when a report is added): the PDF is opened in the browser and **never uploaded**. Each page's text is read, **patient and visit lines are removed** (`stripIdentity`: name, DOB, IDs, barcode, doctor, centre, dates of printing…), and pages with a real text layer become text. A page with no text (a scan or photo) is rendered at modest size (about 1600 px, JPEG) and sent as a picture; photos are sent the same way.
+2. **Chunks** (`chunks.js`): about 4000 characters each, whole pages kept together, a long page cut only at a row start (a text line after a value line), never between a test, its method line and its value. Every page is labelled `=== Page N ===` so each result keeps its page.
+3. **Job** (`job.js`, `useExtractionJobs.js`): chunks go to the function **2 at a time**, a failed chunk is **retried once**, a sign-in or limit error stops everything (no retry can help), **cancel** aborts the calls in flight. A partial result goes to review with "pages X to Y could not be read" and a button to retry just those pages. Finished chunks are kept in memory, never re-sent.
+4. **Function** (`netlify/functions/health-extract.mjs`): `begin` (spends **one daily read per report** plus the app-wide AI cap, once per job id) then one call per chunk (capped at 120 per user per day). It uses its own long-document model (`HEALTH_GEMINI_MODEL`, default `gemini-flash-latest`, backup `gemini-flash-lite-latest`), a 14 s first-try cap and a 20 s budget per chunk, not the 6 s chat cap. Errors carry a code: `timeout`, `unreadable`, `auth`, `limit`, `too_large`, `setup`, so the UI says what happened.
+5. **Merge**: markers from all chunks in page order; the same marker (or same unknown name and value) is kept once, first copy wins; the report date is the one most chunks agree on. Each marker keeps its `page` (shown as `p.3` in the review sheet).
+6. **Progress panel** (`ExtractionJobs.jsx`): one card per report being read with "Reading pages 5 to 7 of 17", a progress bar, per-chunk states (queued, running, retrying, done, failed), elapsed time, Cancel, and a line on what happens to the file. Several reports can be read at once.
+
+What leaves the device: text of the pages (identity lines removed) or small page pictures, to the function, then to Gemini (Groq as backup, which reads text but not PDF files). The function logs nothing about content. Nothing is saved until the person presses Save.
 
 ## Food guidance (rule table)
 
