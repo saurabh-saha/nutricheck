@@ -100,9 +100,13 @@ function TileSheet({ tile, entries, supps, date, onClose, onAddFix, onEstimate, 
             {fishFood.known.length > 0 ? <ul className="divide-y divide-gray-100 dark:divide-gray-800">{fishFood.known.map((k, i) => <li key={i} className="flex justify-between gap-2 py-1.5 text-sm"><span className="min-w-0 truncate">{cleanDishLabel(k.dish)}</span><span className="shrink-0 tabular-nums">{fmt(k.grams)} mg</span></li>)}</ul> : entries.length > 0 && <p className="text-sm text-gray-600 dark:text-gray-300">{COPY.omega3Tabs.fishNone}</p>}
           </section>
         ) : (
-          <p className="rounded-2xl bg-white p-3 text-sm dark:bg-gray-800"><b className="font-medium">Why this target:</b> {tile.reason}</p>
+          <details className="rounded-2xl bg-white p-3 text-sm dark:bg-gray-800">
+            <summary className="flex min-h-9 cursor-pointer items-center gap-1.5 font-medium">About this target</summary>
+            <p className="mt-1">{tile.reason}</p>
+            <p className="mt-1 text-xs text-gray-600 dark:text-gray-300">{COPY.estimate}</p>
+            <p className="mt-1 text-xs text-gray-600 dark:text-gray-300">{COPY.notMedicalAdvice}</p>
+          </details>
         )}
-        <p className="text-xs text-gray-600 dark:text-gray-300">Suggested from your lab report. {COPY.estimate}</p>
 
         {c && !fish && (
           <section className="space-y-1.5">

@@ -9,11 +9,9 @@ import { useMeditation } from "../hooks/useMeditation";
 import { MEDITATION_MIN, MEDITATION_MAX, fmtMinutes } from "../utils/meditationMath";
 import { useGoals } from "../hooks/useGoals";
 import { useHealth } from "../hooks/useHealth";
-import MicroTargets from "../components/health/MicroTargets";
+import { ExtraTargets, MicroTargets } from "../components/health/NutrientTargets";
 import { FOOD_PATH } from "../utils/health/routes";
 import { effectiveTargets } from "../utils/health/targets";
-import { EXTRA_INFO } from "../utils/nutrientExtras";
-import { COPY } from "../utils/health/copy";
 import { inSentence } from "../utils/health/markers";
 import { macroSplit, targetNotes } from "../utils/goals";
 import { WATER_MIN, WATER_MAX, WATER_STEP, GLASS_ML, fmtWater } from "../utils/waterMath";
@@ -39,8 +37,7 @@ export default function ProfileNutrition() {
   const notes = targets ? targetNotes(targets, profile.weight) : [];
   // The lab report can raise the fibre target that Nutrition uses; say so here, with the same number and reason as the lab report card.
   // The numbers below are the ones the Nutrition page uses (one function, effectiveTargets), so Goals and Nutrition cannot disagree.
-  const eff = targets ? effectiveTargets({ intake: targets, sex: health.person?.sex, markers: health.markers, nameOf: (m) => inSentence(m.name) }) : null;
-  const extra = eff?.extra;
+  const eff = targets ? effectiveTargets({ intake: targets, sex: health.person?.sex, markers: health.markers, nameOf: (m) => inSentence(m.name), overrides: g.nutrients }) : null;
   const fiberNote = eff?.fiberRaise ? (
     <span className="flex items-start gap-1.5"><HeartPulse size={13} className="mt-0.5 shrink-0 text-rose-500" aria-hidden /><span>Effective target {eff.fiber} g: +{eff.fiberRaise} g. {eff.fiberWhy}</span></span>
   ) : undefined;
@@ -93,7 +90,7 @@ export default function ProfileNutrition() {
             <div className="mt-4 space-y-4">
               <TargetSlider label="Calories" unit="kcal" value={targets.calories} min={1200} max={4500} step={10}
                 onChange={g.tune("calories")} accent="accent-blue-600"
-                sub={`${plan && targets.calories !== plan.calories ? `Your plan suggests ${plan.calories} kcal` : "From your goal weight"} · Sugar: under ${extra.sugar.amount} g a day`} />
+                sub={`${plan && targets.calories !== plan.calories ? `Your plan suggests ${plan.calories} kcal` : "From your goal weight"}`} />
               <TargetSlider label="Protein" unit="g" value={targets.protein} min={Math.round(w * 0.5)} max={Math.round(w * 2.5)}
                 onChange={g.tune("protein")} accent="accent-emerald-500" dot={COLORS.protein}
                 sub={`${(targets.protein / w).toFixed(1)} g per kg of body weight`} />
@@ -110,17 +107,9 @@ export default function ProfileNutrition() {
                 sub={fiberNote} />
             </div>
 
-            <div className="mt-4 space-y-1.5" aria-label="Limits and goals (estimates)">
-              <p className="text-xs font-medium uppercase tracking-wide text-gray-500 dark:text-gray-400">Limits and goals · estimates</p>
-              {["saturatedFat", "omega3"].map((k) => (
-                <div key={k} className="rounded-2xl bg-white p-2.5 dark:bg-gray-900/60">
-                  <div className="flex justify-between gap-2 text-sm"><span className="font-medium">{EXTRA_INFO[k].label} ({EXTRA_INFO[k].kind})</span><span className="font-semibold tabular-nums">{EXTRA_INFO[k].kind === "limit" ? "under " : "goal "}{extra[k].amount} g</span></div>
-                  <p className="text-xs text-gray-500 dark:text-gray-400">{extra[k].reason} {COPY.estimate}</p>
-                </div>
-              ))}
-            </div>
+            <ExtraTargets g={g} person={health.person} markers={health.markers} calories={targets.calories} />
 
-            <MicroTargets person={health.person} markers={health.markers} />
+            <MicroTargets g={g} person={health.person} markers={health.markers} />
 
             {notes.length > 0 && (
               <ul className="mt-4 space-y-1 rounded-2xl bg-amber-50 p-3 text-xs text-amber-900 dark:bg-amber-900/30 dark:text-amber-200">

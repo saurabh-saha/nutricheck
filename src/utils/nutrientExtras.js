@@ -1,6 +1,7 @@
 // Three extra nutrients on a food entry: sugar, saturated fat and omega-3 (grams). They are AI-estimated, optional, and unknown unless
 // the lookup returned a number: an entry from before they existed, or a food the AI could not estimate, is "unknown", never 0.
 // Pure (shared by the browser and the Netlify function).
+import { overrideOf } from "./health/targetOverrides.js";
 import { COPY } from "./health/copy.js";
 
 export const EXTRA_KEYS = ["sugar", "saturatedFat", "omega3", "vitaminD", "epaDha"];
@@ -96,15 +97,21 @@ const lowerBy = (markers) => (markers || []).find((m) => ["ldl", "non_hdl", "tot
  * Daily limits and goals for the extras from the person's calories, sex and report.
  * -> { sugar: { amount, reason }, saturatedFat: { amount, reason }, omega3: { amount, reason } } (grams)
  */
-export function extraTargets({ calories = 2000, sex = null, markers = [], nameOf = (m) => m.name } = {}) {
+export function extraTargets({ calories = 2000, sex = null, markers = [], nameOf = (m) => m.name, overrides = null } = {}) {
   const high = lowerBy(markers);
   const satPct = high ? SATFAT_PCT_LOWERED : SATFAT_PCT;
   const omega3 = sex === "female" ? OMEGA3_AI.female : OMEGA3_AI.male;
-  return {
+  const base = {
     sugar: { amount: Math.round((calories * SUGAR_PCT) / 4), reason: COPY.reason.sugar() },
     saturatedFat: { amount: Math.round((calories * satPct) / 9), reason: high ? COPY.reason.saturatedFatLowered(nameOf(high)) : COPY.reason.saturatedFat(), lowered: Boolean(high) },
     omega3: { amount: omega3, reason: COPY.reason.omega3(omega3) },
   };
+  // The person's own edit wins; `suggested` stays the report-adjusted number so "Reset to suggested" has something to go back to.
+  for (const k of Object.keys(base)) {
+    const o = overrideOf(k, overrides);
+    base[k] = { ...base[k], suggested: base[k].amount, edited: o !== null && o !== base[k].amount, amount: o ?? base[k].amount };
+  }
+  return base;
 }
 
 /** How a day stands against its limit or goal. limit: "ok" under 80%, "near" 80-100% (amber), "over" past it (red). goal: its fraction, capped. */

@@ -162,3 +162,10 @@ Therefore:
 
 - **Range scale** (`rangeScale` in `results.js`, `RangeScale.jsx`): Results rows and Goals cards share one scale: colour zones on a clamped axis (green usual, amber a little out, red far out; only the sides that exist), a pin at the current value, a tick at the goal, and with 2+ reports a faint dot and dashed line from the first report. A value past the axis sits at the end with a ▸ cue. The scale has a text label for screen readers. Goal cards show no "waiting" chip; the page summary says it once.
 - The streak sheet no longer lists recent cycles. Questions for my doctor live only on the Health page.
+
+## Editable nutrient targets (Goals)
+
+- Saturated fat, sugar, omega-3 and the nine vitamin and mineral targets are editable on the Goals page (slider inside per-nutrient limits in `targetOverrides.js`; a limit can never be zero). Edits save with the Save bar, as the person's `nutrientTargets` on the profile and `nutrients` on the saved intake. "Reset to suggested" appears once a value differs from the report-adjusted one.
+- One source of truth: `extraTargets` and `microTargets` read the saved edits (set from `ProfileContext`), so the Nutrition tiles, vitamin rings, weekly chart and Goals all show the edited number. Old data without edits behaves as before.
+- Each row shows only the name, value and a one-line hint. The explanation, the "AI estimates" note and "not medical advice" are behind the (i) icon; one shared note sits under the heading. The tile sheet keeps its explanation inside a collapsed "About this target".
+- The report reminder interval now lives on the Goals page ("Report reminder"); the streak sheet is read-only with a link there.

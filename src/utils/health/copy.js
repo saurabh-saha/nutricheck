@@ -63,6 +63,16 @@ export const COPY = {
     recordOnly: "NutriCheck only keeps a record. It does not suggest or change any dose.",
     separate: "Supplements are shown apart from food.",
   },
+  targets: {
+    heading: "Limits and goals",
+    sharedNote: "Amounts on Nutrition are AI estimates of each food. Tap (i) on a row to learn more.",
+    info: "More about this target",
+    reset: "Reset to suggested",
+    lowered: "Lowered for your cholesterol",
+    raised: "Raised for your lab result",
+    suggested: (v, unit) => `Suggested ${v} ${unit}`,
+    vitaminsHeading: "Vitamins and minerals",
+  },
   ideas: {
     heading: "Worth asking your doctor about",
     seeOptions: "See options",

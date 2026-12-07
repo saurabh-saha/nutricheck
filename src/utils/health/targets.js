@@ -1,5 +1,6 @@
 // Daily nutrient targets for food, and how a lab report nudges them.
 // Base values are rounded general adult reference intakes (WHO, US NIH, EFSA ranges). They are for food, not dosing advice.
+import { overrideOf } from "./targetOverrides.js";
 import { flagOf, inSentence } from "./markers.js";
 import { extraTargets } from "../nutrientExtras.js";
 import { COPY } from "./copy.js";
@@ -38,7 +39,7 @@ const highOf = (markers, ...keys) => (markers || []).find((m) => keys.includes(m
  * Micro targets for a person ({ sex }) given their latest markers.
  * Returns [{ ...micro, target, base, raisedBecause|null }] (a cap, like sodium, is a limit not a goal).
  */
-export function microTargets(person, markers) {
+export function microTargets(person, markers, overrides = null) {
   const sex = person?.sex === "female" ? "female" : "male";
   const raise = {
     iron: lowOf(markers, "ferritin", "iron", "hemoglobin"),
@@ -48,7 +49,9 @@ export function microTargets(person, markers) {
   return MICROS.map((m) => {
     const base = m[sex];
     const why = raise[m.key];
-    return { ...m, base, target: why ? Math.round(base * RAISE * 10) / 10 : base, raisedBecause: why ? COPY.reason.microRaised(inSentence(why.name)) : null };
+    const suggested = why ? Math.round(base * RAISE * 10) / 10 : base;
+    const o = overrideOf(m.key, overrides);
+    return { ...m, base, suggested, edited: o !== null && o !== suggested, target: o ?? suggested, raisedBecause: why ? COPY.reason.microRaised(inSentence(why.name)) : null };
   });
 }
 
@@ -77,8 +80,8 @@ export function effectiveIntake(intake, markers) {
  * The targets the Nutrition page reads, in one place: the Goals page names these same numbers as "used on Nutrition".
  * -> { fiber, sugar, saturatedFat, omega3 } (grams) plus the reasons.
  */
-export function effectiveTargets({ intake, sex = null, markers = [], nameOf = (m) => m.name } = {}) {
+export function effectiveTargets({ intake, sex = null, markers = [], nameOf = (m) => m.name, overrides = null } = {}) {
   const eff = effectiveIntake(intake, markers);
-  const extra = extraTargets({ calories: intake?.calories || 2000, sex, markers, nameOf });
+  const extra = extraTargets({ calories: intake?.calories || 2000, sex, markers, nameOf, overrides });
   return { fiber: eff.intake.fiber, fiberBase: eff.fiberBase, fiberRaise: eff.fiberRaise, fiberWhy: eff.fiberWhy, sugar: extra.sugar.amount, saturatedFat: extra.saturatedFat.amount, omega3: extra.omega3.amount, extra };
 }

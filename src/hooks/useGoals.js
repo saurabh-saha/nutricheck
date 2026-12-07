@@ -5,6 +5,7 @@ import { auth } from "../utils/firebaseConfig";
 import { loadProfile, saveProfile } from "../utils/profile";
 import { plannerAnswers } from "../utils/currentPlan";
 import { safetyFlags } from "../utils/nutritionHistory";
+import { cleanNutrients, setTargetOverrides } from "../utils/health/targetOverrides";
 import { planFor, goalWeightRange, recommendedTargets, withCarbs, toIntake, bmiOf } from "../utils/goals";
 import { waterGoalOf, suggestWater } from "../utils/waterMath";
 import { toast } from "./use-toast";
@@ -32,6 +33,7 @@ export function useGoals() {
   const [pace, setPace] = useState("steady");
   const [targets, setTargets] = useState(null); // { calories, protein, fat, fiber, carbs }
   const [custom, setCustom] = useState(false);
+  const [nutrients, setNutrients] = useState({}); // the person's own sugar / saturated fat / omega-3 / vitamin and mineral targets (only the edited ones)
   const [waterGoal, setWaterGoal] = useState(null); // ml; null = follow the weight
   const [dirty, setDirty] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -50,6 +52,7 @@ export function useGoals() {
         setPace(p.pace || "steady");
         if (p.targets) { setTargets(withCarbs(p.targets)); setCustom(Boolean(p.customTargets)); }
         setWaterGoal(Number(p.waterGoal) > 0 ? Number(p.waterGoal) : null);
+        setNutrients(cleanNutrients(p.nutrientTargets));
       }
       setLoaded(true);
     });
@@ -82,6 +85,8 @@ export function useGoals() {
   const resetTargets = () => { if (plan) { setTargets(recommendedTargets(plan.calories)); setCustom(false); setDirty(true); } };
   const setWater = (ml) => { setWaterGoal(ml); setDirty(true); };
   const resetWater = () => { setWaterGoal(null); setDirty(true); };
+  const tuneNutrient = (key, v) => { setNutrients((n) => cleanNutrients({ ...n, [key]: v })); setDirty(true); };
+  const resetNutrient = (key) => { setNutrients((n) => { const { [key]: _gone, ...rest } = n; return rest; }); setDirty(true); };
 
   const save = async () => {
     if (!complete || !targets) return;
@@ -91,11 +96,12 @@ export function useGoals() {
     const data = {
       ...(rawProfile.current || {}), ...profile, goal: plan.goal, goalWeight: gw, pace, weightUpdatedAt: updatedAt,
       targets: { calories: targets.calories, protein: targets.protein, fat: targets.fat, fiber: targets.fiber }, customTargets: custom,
-      waterGoal: waterGoal ?? null,
+      waterGoal: waterGoal ?? null, nutrientTargets: nutrients,
     };
     try {
-      const intake = toIntake(targets);
+      const intake = toIntake(targets, nutrients);
       await saveProfile(data, intake);
+      setTargetOverrides(nutrients); // Nutrition reads the same edited numbers straight away
       setRecommendedIntake(intake);
       track("goal_set", { from: "profile", goal: plan.goal, custom_targets: custom });
       rawProfile.current = data;
@@ -113,6 +119,7 @@ export function useGoals() {
     age, setAge, sex, setSex, height, setHeight, weight, setWeight, weightUpdatedAt, activityLevel, setActivityLevel,
     gym, goalWeight, setGoalWeight, pace, setPace, range, gw, plan, flags, bmi,
     targets, custom, resetTargets, profile,
+    nutrients, tuneNutrient, resetNutrient,
     water, waterSuggested, waterCustom: waterGoal !== null, setWater, resetWater,
   };
 }
