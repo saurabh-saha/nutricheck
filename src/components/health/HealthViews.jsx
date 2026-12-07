@@ -1,9 +1,8 @@
 import { useMemo, useState } from "react";
 import { Search, ChevronDown, Plus, HeartPulse } from "lucide-react";
-import { ResultRow, ResultsBlock } from "./ResultsBlock";
-import FoodFocus, { SevereLines } from "./FoodFocus";
-import { allRows, filterRows, groupRows, countRows, groupOpenByDefault, startFilter, filterHint, rememberFilter, rememberedFilter } from "../../utils/health/results";
-import { DOCTOR_NOTES_ID, OTHER_RESULTS_ID } from "../../utils/health/routes";
+import { ResultRow } from "./ResultsBlock";
+import FoodFocus from "./FoodFocus";
+import { allRows, filterRows, groupRows, groupOpenByDefault, startFilter, filterHint, rememberFilter, rememberedFilter } from "../../utils/health/results";
 
 const card = "rounded-3xl bg-gray-50 p-4 dark:bg-gray-800/70";
 const primary = "flex min-h-12 w-full items-center justify-center gap-2 rounded-2xl bg-rose-500 px-4 text-sm font-semibold text-white active:scale-[0.98]";
@@ -73,22 +72,6 @@ export function FoodTab({ guidance, onAdd, openId, today, supplements }) {
         ? <p className={`${card} text-sm text-gray-600 dark:text-gray-300`}>Nothing in your results needs a food change from the checks we do.</p>
         : <FoodFocus key={openId || "none"} guidance={guidance} onAdd={onAdd} openId={openId} today={today} />}
       {supplements}
-    </div>
-  );
-}
-
-/** Out-of-range results only, the doctor line said once, severe first. Blood-count style items sit in their own block here. */
-export function DoctorTab({ guidance, onEdit, onOpen, highlight }) {
-  const r = guidance.results;
-  const none = countRows(r.food) + countRows(r.other) + r.check.length === 0;
-  return (
-    <div className="space-y-2">
-      <SevereLines notices={guidance.notices} onEdit={onEdit} />
-      {none && <p className={`${card} text-sm text-gray-600 dark:text-gray-300`}>Nothing is outside the usual range by enough to mention.</p>}
-      <ResultsBlock id={DOCTOR_NOTES_ID} title="Worth mentioning to your doctor" groups={r.food} check={r.check} onEdit={onEdit} onOpen={onOpen} defaultOpen highlight={highlight === DOCTOR_NOTES_ID}
-        note="These are outside the usual range. Worth mentioning at your next visit; food alone can't explain or fix them." />
-      <ResultsBlock id={OTHER_RESULTS_ID} title="Other results to mention to your doctor" groups={r.other} onEdit={onEdit} onOpen={onOpen} defaultOpen highlight={highlight === OTHER_RESULTS_ID}
-        note="These have no food link, so no food advice is given. Also worth a mention at your next visit." />
     </div>
   );
 }

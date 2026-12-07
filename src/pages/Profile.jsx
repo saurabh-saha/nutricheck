@@ -88,7 +88,7 @@ export default function Profile() {
           <span className="grid h-10 w-10 shrink-0 place-items-center rounded-2xl bg-rose-500 text-white"><HeartPulse size={20} /></span>
           <span className="min-w-0 flex-1">
             <span className="block font-semibold">Health</span>
-            <span className="block text-xs text-gray-500 dark:text-gray-400">{health.loaded && health.consented ? healthStatus(health.reports, health.guidance) : "Add a lab report to get food tips made for you"}</span>
+            <span className="block text-xs text-gray-500 dark:text-gray-400">{health.loaded && health.consented ? healthStatus(health.reports, health.markers) : "Add a lab report to get food tips made for you"}</span>
           </span>
           <ChevronRight size={18} className="shrink-0 text-gray-400" />
         </Link>

@@ -11,13 +11,13 @@ const html = (props) => renderToStaticMarkup(<MemoryRouter><AreaMeta historyTo="
 
 describe("the top pill row stays on one line", () => {
   it("never wraps: no wrap class, a non-wrapping flex line, scrolls sideways if it must, pills do not shrink", () => {
-    const out = html({ streak: 0, healthTo: "/profile/health?tab=food" });
+    const out = html({ streak: 0, foodTo: "/profile/nutrition?tab=food" });
     expect(out).not.toMatch(/flex-wrap|flex-wrap-reverse/);
     expect(out).toMatch(/flex-nowrap/);
     expect(out).toMatch(/overflow-x-auto/);
     expect(out).toMatch(/scrollbar-width:none/);
-    expect((out.match(/shrink-0/g) || []).length).toBeGreaterThanOrEqual(4); // streak + History + Goal + Health
-    expect((out.match(/whitespace-nowrap/g) || []).length).toBe(3);
+    expect((out.match(/shrink-0/g) || []).length).toBeGreaterThanOrEqual(3); // streak + History + Goal (+ Food)
+    expect((out.match(/whitespace-nowrap/g) || []).length).toBe(3); // History, Goal, Food
   });
   it("with no streak the badge is just a flame (no words); with a streak it is the flame and the number", () => {
     const none = html({ streak: 0 });
@@ -27,10 +27,11 @@ describe("the top pill row stays on one line", () => {
     expect(some).toMatch(/12d/);
     expect(some).not.toMatch(/streak</);
   });
-  it("keeps History and Goal, adds Health only when asked, hides the streak while loading", () => {
+  it("keeps History and Goal, adds Food only when asked, hides the streak while loading", () => {
     expect(html({ streak: null })).not.toMatch(/Flame|lucide-flame|aria-label="No streak/);
-    expect(html({ streak: 3 })).not.toMatch(/Health</);
-    expect(html({ streak: 3, healthTo: "/x" })).toMatch(/Health</);
+    expect(html({ streak: 3 })).not.toMatch(/Food</);
+    expect(html({ streak: 3, foodTo: "/x" })).toMatch(/Food</);
+    expect(html({ streak: 3, foodTo: "/x" })).not.toMatch(/Health</);
     expect(html({ streak: 3 })).toMatch(/History</);
     expect(html({ streak: 3 })).toMatch(/Goal</);
   });

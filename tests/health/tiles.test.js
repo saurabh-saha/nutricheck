@@ -56,13 +56,13 @@ describe("tile numbers and states", () => {
 });
 
 describe("the Nutrition page and the Health page after the direction change", () => {
-  it("the For you card is gone, the tiles sit below the unchanged ring and bars, and a Health pill leads to the food tab", () => {
+  it("the For you card is gone, the tiles sit below the unchanged ring and bars, and a Food pill leads to the food tab", () => {
     const nut = read("src/pages/NutritionTracker.jsx");
     expect(nut).not.toMatch(/ForYouCard|For you/);
     expect(nut.indexOf("<DaySummary")).toBeLessThan(nut.indexOf("<HealthTiles"));
     expect(nut.indexOf("<HealthTiles")).toBeLessThan(nut.indexOf("<MealsCard"));
-    expect(nut).toMatch(/healthTo=\{.*healthTabLink\("food"\)/);
-    expect(read("src/components/AreaMeta.jsx")).toMatch(/HeartPulse/);
+    expect(nut).toMatch(/foodTo=\{.*foodTabLink\(\)/);
+    expect(read("src/components/AreaMeta.jsx")).toMatch(/Salad/);
   });
   it("the macro chart carries no health notes or extra bars", () => {
     const nut = read("src/pages/NutritionTracker.jsx");
@@ -78,7 +78,7 @@ describe("the Nutrition page and the Health page after the direction change", ()
   });
   it("the Health page has no delete-all link or flow", () => {
     for (const f of ["src/pages/Health.jsx", "src/components/health/HealthViews.jsx", "src/components/health/ConsentCard.jsx"]) expect(read(f), f).not.toMatch(/Delete all my health data|deleteAllHealthData|wipe/);
-    expect(read("src/pages/Health.jsx")).toMatch(/Saved reports \(/);
+    expect(read("src/pages/Health.jsx")).toMatch(/HISTORY_HEALTH_PATH/); // the History pill lists the saved reports
     expect(read("src/components/health/HealthHistory.jsx")).toMatch(/deleteReport/);
   });
 });

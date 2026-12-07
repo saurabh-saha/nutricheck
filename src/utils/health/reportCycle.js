@@ -1,0 +1,55 @@
+// The Health "streak": consecutive 6-month periods with at least one saved report, and when the next report is due. Pure; dates are
+// "YYYY-MM-DD" in local time. No notifications yet (future work).
+
+export const CYCLE_MONTHS = 6;
+export const SOON_DAYS = 28; // "due in N weeks" turns into a gentle heads-up this close to the date
+export const NOW_DAYS = 7; // "due now" from a week before the date
+export const GRACE_DAYS = 30; // the streak survives this long past the due date before it resets
+
+const parse = (d) => { const [y, m, day] = String(d).split("-").map(Number); return { y, m, day }; };
+const fmt = ({ y, m, day }) => `${y}-${String(m).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
+const daysInMonth = (y, m) => new Date(y, m, 0).getDate(); // m is 1 to 12
+
+/** Add (or subtract) months to a date; a day that does not exist in the target month goes to its last day (31 Aug + 6 months = 28 Feb). */
+export function addMonths(date, n) {
+  const { y, m, day } = parse(date);
+  const total = y * 12 + (m - 1) + n;
+  const ny = Math.floor(total / 12), nm = (total % 12 + 12) % 12 + 1;
+  return fmt({ y: ny, m: nm, day: Math.min(day, daysInMonth(ny, nm)) });
+}
+export const daysBetween = (a, b) => Math.round((new Date(`${b}T00:00:00`) - new Date(`${a}T00:00:00`)) / 86400000);
+
+/** The date the next report is due: the last report date plus 6 months. */
+export const nextDue = (lastDate) => addMonths(lastDate, CYCLE_MONTHS);
+
+/**
+ * Consecutive 6-month periods, counted back from the latest report, that each hold at least one report.
+ * Period j covers (latest - 6(j+1) months, latest - 6j months]. A streak that is more than GRACE_DAYS overdue is 0.
+ */
+export function streakOf(reportDates, today) {
+  const dates = [...new Set((reportDates || []).filter(Boolean))].sort();
+  if (!dates.length) return 0;
+  const last = dates[dates.length - 1];
+  if (today && daysBetween(nextDue(last), today) > GRACE_DAYS) return 0;
+  let n = 0;
+  for (let j = 0; ; j++) {
+    const hi = addMonths(last, -CYCLE_MONTHS * j), lo = addMonths(last, -CYCLE_MONTHS * (j + 1));
+    if (dates.some((d) => d > lo && d <= hi)) n += 1; else break;
+  }
+  return n;
+}
+
+/**
+ * -> { streak, due, state: "none" | "ok" | "soon" | "now" | "overdue", days (until due, negative when overdue), weeks, label }.
+ * "ok" is more than SOON_DAYS away, "soon" within it, "now" from NOW_DAYS before the date until it, "overdue" after it.
+ */
+export function cycleStatus(reportDates, today) {
+  const dates = [...new Set((reportDates || []).filter(Boolean))].sort();
+  if (!dates.length) return { streak: 0, due: null, state: "none", days: null, weeks: null, label: "No report yet" };
+  const due = nextDue(dates[dates.length - 1]);
+  const days = daysBetween(today, due);
+  const weeks = Math.round(days / 7);
+  const state = days < 0 ? "overdue" : days <= NOW_DAYS ? "now" : days <= SOON_DAYS ? "soon" : "ok";
+  const label = state === "overdue" ? "overdue" : state === "now" ? "due now" : `due in ${weeks} week${weeks === 1 ? "" : "s"}`;
+  return { streak: streakOf(dates, today), due, state, days, weeks, label };
+}

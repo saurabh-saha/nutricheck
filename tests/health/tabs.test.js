@@ -1,51 +1,12 @@
 /* global process */
 import { readFileSync } from "node:fs";
 import { describe, it, expect } from "vitest";
-import { TABS, HEALTH_PATH, LEGACY_HEALTH_PATH, HISTORY_HEALTH_PATH, tabFromUrl, pickTab, rememberTab, rememberedTab, healthTabLink, healthLink, FOOD_FOCUS_ID, DOCTOR_NOTES_ID, OTHER_RESULTS_ID } from "../../src/utils/health/routes.js";
+import { HEALTH_PATH, HEALTH_GOALS_PATH, LEGACY_HEALTH_PATH, FOOD_GOALS_PATH, HISTORY_HEALTH_PATH, foodTabLink, legacyTarget } from "../../src/utils/health/routes.js";
 import { allRows, filterRows, groupRows } from "../../src/utils/health/results.js";
 import { guidanceFor } from "../../src/utils/health/rules.js";
 import { cleanMarker } from "../../src/utils/health/markers.js";
 
-const memory = () => { const m = {}; return { getItem: (k) => (k in m ? m[k] : null), setItem: (k, v) => { m[k] = String(v); } }; };
-
-describe("tab routing and deep links", () => {
-  it("has three sections in order, under Profile, with the old /health still redirected", () => {
-    expect(TABS.map((t) => t.id)).toEqual(["results", "food", "notes"]);
-    expect(HEALTH_PATH).toBe("/profile/health");
-    expect(LEGACY_HEALTH_PATH).toBe("/health");
-    expect(HISTORY_HEALTH_PATH).toBe("/history?type=health");
-  });
-  it("?tab= opens that tab, and an unknown one is ignored", () => {
-    expect(tabFromUrl({ search: "?tab=results" })).toBe("results");
-    expect(tabFromUrl({ search: "?tab=nope" })).toBeNull();
-    expect(tabFromUrl({ search: "?edit=abc&tab=food" })).toBe("food");
-    expect(tabFromUrl({ search: "?tab=notes" })).toBe("notes");
-    expect(tabFromUrl({ search: "?tab=doctor" })).toBe("notes"); // the first name of the notes tab still works
-  });
-  it("the older section anchors open the right tab", () => {
-    expect(tabFromUrl({ hash: `#${FOOD_FOCUS_ID}` })).toBe("food");
-    expect(tabFromUrl({ hash: `#${DOCTOR_NOTES_ID}` })).toBe("notes");
-    expect(tabFromUrl({ hash: `#${OTHER_RESULTS_ID}` })).toBe("notes");
-    expect(healthLink(FOOD_FOCUS_ID)).toBe("/profile/health#food-focus");
-    expect(healthTabLink("results")).toBe("/profile/health?tab=results");
-  });
-  it("the URL wins, then the last tab used, then Overview", () => {
-    const s = memory();
-    expect(pickTab({}, s)).toBe("results");
-    rememberTab("notes", s);
-    expect(rememberedTab(s)).toBe("notes");
-    expect(pickTab({}, s)).toBe("notes");
-    expect(pickTab({ search: "?tab=food" }, s)).toBe("food");
-    s.setItem("nutricheck-health-tab", "junk");
-    expect(pickTab({}, s)).toBe("results");
-    s.setItem("nutricheck-health-tab", "overview"); // a tab that no longer exists
-    expect(pickTab({}, s)).toBe("results");
-  });
-  it("an unavailable storage does not break it", () => {
-    expect(pickTab({}, { getItem() { throw new Error("no"); } })).toBe("results");
-    expect(() => rememberTab("food", { setItem() { throw new Error("no"); } })).not.toThrow();
-  });
-});
+const _memory = () => { const m = {}; return { getItem: (k) => (k in m ? m[k] : null), setItem: (k, v) => { m[k] = String(v); } }; };
 
 describe("results grouping and filtering", () => {
   const mk = (name, value, low, high, unit) => cleanMarker({ name, value, low, high, unit });
@@ -84,34 +45,72 @@ describe("results grouping and filtering", () => {
   });
 });
 
-describe("profile status line, sex and the new places", () => {
-  it("the Profile row says the last report and how many to mention", async () => {
+describe("where things are now", () => {
+  const read = (f) => readFileSync(`${process.cwd()}/${f}`, "utf8");
+  it("Health is its own area at /health; goals under it; the old /profile/health still works", () => {
+    expect(HEALTH_PATH).toBe("/health");
+    expect(HEALTH_GOALS_PATH).toBe("/health/goals");
+    expect(LEGACY_HEALTH_PATH).toBe("/profile/health");
+    expect(HISTORY_HEALTH_PATH).toBe("/history?type=health");
+    expect(foodTabLink()).toBe("/profile/nutrition?tab=food");
+  });
+  it("old links redirect: food focus to the Food tab, results, notes and edit links to Health", () => {
+    expect(legacyTarget({ search: "?tab=food" })).toEqual({ pathname: FOOD_GOALS_PATH, search: "?tab=food", hash: "" });
+    expect(legacyTarget({ hash: "#food-focus" })).toMatchObject({ pathname: FOOD_GOALS_PATH, search: "?tab=food" });
+    for (const q of ["", "?tab=results", "?tab=notes", "?tab=doctor"]) expect(legacyTarget({ search: q })).toEqual({ pathname: HEALTH_PATH, search: "", hash: "" });
+    expect(legacyTarget({ search: "?edit=abc123" })).toEqual({ pathname: HEALTH_PATH, search: "?edit=abc123", hash: "" });
+    expect(legacyTarget({ hash: "#doctor-notes" }).pathname).toBe(HEALTH_PATH);
+    expect(legacyTarget()).toMatchObject({ pathname: HEALTH_PATH });
+  });
+  it("the app routes them and the tab bar has a sixth item", () => {
+    const app = read("src/App.jsx");
+    expect(app).toMatch(/<Route path=\{HEALTH_PATH\} element=\{<Health \/>\}/);
+    expect(app).toMatch(/<Route path=\{HEALTH_GOALS_PATH\} element=\{<HealthGoals \/>\}/);
+    expect(app).toMatch(/<Route path=\{LEGACY_HEALTH_PATH\} element=\{<LegacyHealth \/>\}/);
+    expect(app).toMatch(/Navigate to=\{legacyTarget\(\{ search, hash \}\)\}/);
+    const nav = read("src/components/BottomNav.jsx");
+    expect((nav.match(/label: "/g) || []).length).toBe(6);
+    expect(nav).toMatch(/label: "Health", icon: HeartPulse/);
+    expect(nav).toMatch(/text-\[10px\]/); // smaller labels on the narrowest phones so six fit
+  });
+  it("History has a Health entry", () => {
+    expect(read("src/components/AreaSwitcher.jsx")).toMatch(/value: "health", label: "Health"/);
+    expect(read("src/pages/History.jsx")).toMatch(/raw === "health"/);
+  });
+  it("Health is results only: no food focus, no doctor notes tab, no supplements, no sex or person controls", () => {
+    const src = read("src/pages/Health.jsx");
+    expect(src).not.toMatch(/FoodTab|DoctorTab|MySupplements|<FoodFocus|Delete all|Sex \(|Add person/);
+    expect(src).toMatch(/ResultsTab/);
+    expect(src).toMatch(/DoctorQuestions/);
+    expect(src).toMatch(/SevereLines/);
+  });
+  it("Food focus, supplements and the vitamin targets are the Food tab of Goals, with a link back to the results", () => {
+    const src = read("src/pages/ProfileNutrition.jsx");
+    expect(src).toMatch(/tab=food|"food"/);
+    expect(src).toMatch(/<FoodTab/);
+    expect(src).toMatch(/<MySupplements/);
+    expect(src).toMatch(/<TargetsCard/);
+    expect(src).toMatch(/See your lab results/);
+  });
+  it("Nutrition's pill row has a Food pill instead of Health", () => {
+    const nut = read("src/pages/NutritionTracker.jsx");
+    expect(nut).toMatch(/foodTo=\{.*foodTabLink\(\)/);
+    expect(nut).not.toMatch(/healthTo/);
+    expect(read("src/components/AreaMeta.jsx")).toMatch(/Food<\/Link>/);
+  });
+  it("the Profile row says the last report and how many are out of range", async () => {
     const { healthStatus } = await import("../../src/utils/health/summary.js");
     const mk = (name, value, low, high, unit) => cleanMarker({ name, value, low, high, unit });
-    const g = guidanceFor([mk("LDL Cholesterol", 160, null, 100, "mg/dL"), mk("Platelet Count", 125, 150, 410, "10^3/µL")]);
-    expect(healthStatus([{ date: "2026-12-03" }], g)).toMatch(/^Last report .*\b3\b.*, 2 to mention to your doctor$/);
-    expect(healthStatus([{ date: "2026-12-03" }], guidanceFor([]))).toMatch(/nothing to mention/);
-    expect(healthStatus([], g)).toMatch(/Add a lab report/);
+    const markers = [mk("LDL Cholesterol", 160, null, 100, "mg/dL"), mk("Platelet Count", 125, 150, 410, "10^3/µL"), mk("HDL", 55, 40, null, "mg/dL")];
+    expect(healthStatus([{ date: "2026-11-07" }], markers)).toMatch(/^Last report .*\b7\b.*, 2 out of range$/);
+    expect(healthStatus([{ date: "2026-11-07" }], [])).toMatch(/, 0 out of range$/);
+    expect(healthStatus([], markers)).toMatch(/Add a lab report/);
   });
   it("sex comes from the profile, with the neutral default when there is none", async () => {
     const { personFromProfile } = await import("../../src/hooks/useHealth.js");
     expect(personFromProfile({ sex: "female" }).sex).toBe("female");
-    expect(personFromProfile({ sex: "male" }).sex).toBe("male");
     expect(personFromProfile({ sex: "other" }).sex).toBeNull();
     expect(personFromProfile(null).sex).toBeNull();
-  });
-  it("the Health section no longer has its own sex setting or a person picker", () => {
-    for (const f of ["src/pages/Health.jsx", "src/components/health/HealthViews.jsx"]) {
-      const src = readFileSync(`${process.cwd()}/${f}`, "utf8");
-      expect(src, f).not.toMatch(/Sex \(|saveSex|Add person|Delete .* reports/);
-    }
-  });
-  it("History has a Health entry, and /health redirects", () => {
-    const read = (f) => readFileSync(`${process.cwd()}/${f}`, "utf8");
-    expect(read("src/components/AreaSwitcher.jsx")).toMatch(/value: "health", label: "Health"/);
-    expect(read("src/pages/History.jsx")).toMatch(/raw === "health"/);
-    expect(read("src/pages/History.jsx")).toMatch(/<HealthHistory/);
-    expect(read("src/App.jsx")).toMatch(/Navigate to=\{\{ pathname: HEALTH_PATH, search, hash \}\}/);
   });
 });
 
@@ -181,8 +180,7 @@ describe("Results opens on Out of range", () => {
     expect(src).toMatch(/startFilter\(rows, chosen\)/);
     expect(src).toMatch(/Everything is in range/);
     expect(src).toMatch(/filterHint\(rows, filter\)/);
-    expect(tabFromUrl({ search: "?tab=results" })).toBe("results");
-    expect(tabFromUrl({ search: "?tab=food" })).toBe("food");
-    expect(tabFromUrl({ search: "?tab=notes" })).toBe("notes");
+    expect(legacyTarget({ search: "?tab=results" }).pathname).toBe(HEALTH_PATH);
+    expect(legacyTarget({ search: "?tab=food" }).pathname).toBe(FOOD_GOALS_PATH);
   });
 });

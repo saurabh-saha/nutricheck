@@ -35,7 +35,7 @@ export default function HealthHistory({ switcher }) {
   if (!loaded) body = <HistorySkeleton />;
   else if (!signedIn) body = <><GuestBanner /><p className="text-sm text-gray-600 dark:text-gray-300">Health reports are kept in your account, so sign in to see them.</p></>;
   else if (failed) body = <p className="rounded-3xl bg-gray-50 p-4 text-sm dark:bg-gray-800/70">Couldn't load your reports. Check your connection and refresh.</p>;
-  else if (!consented || reports.length === 0) body = <p className="rounded-3xl bg-gray-50 p-4 text-sm text-gray-600 dark:bg-gray-800/70 dark:text-gray-300">No saved reports yet. Add results in <Link to={HEALTH_PATH} className="font-semibold text-blue-600 underline dark:text-blue-400">Profile, Health</Link>.</p>;
+  else if (!consented || reports.length === 0) body = <p className="rounded-3xl bg-gray-50 p-4 text-sm text-gray-600 dark:bg-gray-800/70 dark:text-gray-300">No saved reports yet. Add a report in <Link to={HEALTH_PATH} className="font-semibold text-blue-600 underline dark:text-blue-400">Health</Link>.</p>;
   else body = (
     <ul className="divide-y divide-gray-100 overflow-hidden rounded-3xl bg-gray-50 dark:divide-gray-800 dark:bg-gray-800/70">
       {reports.map((r) => {

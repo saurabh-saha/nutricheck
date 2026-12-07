@@ -12,10 +12,9 @@ export function compactRows(cards, { rows = CARD_ROWS, chips = ROW_CHIPS } = {})
 }
 
 const shortDate = (d) => new Date(`${d}T00:00:00`).toLocaleDateString(undefined, { day: "numeric", month: "short" });
-/** The subtitle of the Health row on Profile: "Last report 3 Dec, 2 to mention to your doctor". */
-export function healthStatus(reports, guidance) {
+/** The subtitle of the Health row on Profile: "Last report 7 Nov, 3 out of range". */
+export function healthStatus(reports, markers) {
   if (!reports?.length) return "Add a lab report to get food tips made for you";
-  const r = guidance?.results;
-  const n = r ? [...r.food, ...r.other].reduce((s, g) => s + g.rows.length, 0) : 0;
-  return `Last report ${shortDate(reports[0].date)}${n ? `, ${n} to mention to your doctor` : ", nothing to mention to your doctor"}`;
+  const out = (markers || []).filter((m) => m.flag === "low" || m.flag === "high").length;
+  return `Last report ${shortDate(reports[0].date)}, ${out} out of range`;
 }

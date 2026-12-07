@@ -18,7 +18,7 @@ import MealsCard from '../components/MealsCard'
 import HealthTiles from '../components/health/HealthTiles'
 import { estimateNow } from '../utils/health/estimateNow'
 import { estimateExtrasFromGemini } from '../utils/gemini.jsx'
-import { healthTabLink } from '../utils/health/routes'
+import { foodTabLink } from '../utils/health/routes'
 import { useHealth } from '../hooks/useHealth'
 import { useScrollRestore } from '../hooks/useScrollRestore'
 import { effectiveIntake } from '../utils/health/targets'
@@ -194,7 +194,7 @@ export default function NutritionTracker() {
           <div className="flex min-w-0 items-center gap-2"><AreaBadge area="nutrition" /><h1 className="text-2xl font-bold">Nutrition</h1></div>
           <DateChip value={selectedDate} onChange={setSelectedDate} />
         </div>
-        <div className="-mt-2"><AreaMeta streak={loaded ? streakOf(history) : null} historyTo="/history" goalTo="/profile/nutrition#targets" healthTo={health.loaded && health.reports.length > 0 ? healthTabLink("food") : undefined} /></div>
+        <div className="-mt-2"><AreaMeta streak={loaded ? streakOf(history) : null} historyTo="/history" goalTo="/profile/nutrition#targets" foodTo={health.loaded && health.reports.length > 0 ? foodTabLink() : undefined} /></div>
 
         {loaded && intakeLoaded ? <DaySummary summary={summary} intake={intake} /> : <SummarySkeleton />}
 

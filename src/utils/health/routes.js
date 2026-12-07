@@ -1,35 +1,20 @@
-// Where the Health page lives and its sections. Every health link uses these, so a route rename is one edit here (and in App.jsx).
-// The Health section lives under Profile; saved reports are listed in History. One place to change when routes are renamed.
-export const HEALTH_PATH = "/profile/health";
-export const LEGACY_HEALTH_PATH = "/health"; // old links keep working: redirected to HEALTH_PATH
+// Where Health and its food side live. Every health link comes from here, so a route rename is one edit (and in App.jsx).
+// Health is its own area (results only, /health). Food guidance, supplements and targets are the "Food" tab of the Goals page.
+export const HEALTH_PATH = "/health";
+export const HEALTH_GOALS_PATH = "/health/goals"; // goals per lab marker ("reduce how much")
+export const LEGACY_HEALTH_PATH = "/profile/health"; // the first home of Health: redirected
+export const FOOD_GOALS_PATH = "/profile/nutrition"; // the Goals page, which has a Food tab (?tab=food)
 export const HISTORY_HEALTH_PATH = "/history?type=health";
-export const FOOD_FOCUS_ID = "food-focus";
-export const DOCTOR_NOTES_ID = "doctor-notes";
-export const OTHER_RESULTS_ID = "other-results";
-export const healthLink = (sectionId) => (sectionId ? `${HEALTH_PATH}#${sectionId}` : HEALTH_PATH);
+export const NUTRITION_PATH = "/track"; // for "add this food" from the Goals page
+
+export const foodTabLink = () => `${FOOD_GOALS_PATH}?tab=food`;
 export const healthEditLink = (reportId) => `${HEALTH_PATH}?edit=${reportId}`;
 
-// The Nutrition page, for "add this food" from the Health page. A route rename is one edit here (and in App.jsx).
-export const NUTRITION_PATH = "/track";
-
-// The Health section is a set of tabs. Deep links: /profile/health?tab=results|food|notes, or the older section anchors (#food-focus, #doctor-notes).
-export const TABS = [
-  { id: "results", label: "Results" },
-  { id: "food", label: "Food focus" },
-  { id: "notes", label: "Doctor notes" },
-];
-export const TAB_FOR_ANCHOR = { [FOOD_FOCUS_ID]: "food", [DOCTOR_NOTES_ID]: "notes", [OTHER_RESULTS_ID]: "notes" };
-const TAB_KEY = "nutricheck-health-tab"; // which tab was last open (an id only, no health data)
-
-/** The tab a URL asks for: ?tab=…, else an anchor, else null. */
-export function tabFromUrl({ search = "", hash = "" } = {}) {
-  const raw = new URLSearchParams(search).get("tab");
-  const t = raw === "doctor" ? "notes" : raw; // "doctor" was the first name of the notes tab
-  if (TABS.some((x) => x.id === t)) return t;
-  return TAB_FOR_ANCHOR[String(hash).replace(/^#/, "")] || null;
+/** Where an old /profile/health link goes now: food focus links go to the Food tab, everything else to the Health results (an edit link keeps its report id). */
+export function legacyTarget({ search = "", hash = "" } = {}) {
+  const params = new URLSearchParams(search);
+  const food = params.get("tab") === "food" || String(hash).replace(/^#/, "") === "food-focus";
+  if (food) return { pathname: FOOD_GOALS_PATH, search: "?tab=food", hash: "" };
+  const edit = params.get("edit");
+  return { pathname: HEALTH_PATH, search: edit ? `?edit=${encodeURIComponent(edit)}` : "", hash: "" };
 }
-export const rememberTab = (id, storage = globalThis.sessionStorage) => { try { storage?.setItem(TAB_KEY, id); } catch { /* private mode */ } };
-export const rememberedTab = (storage = globalThis.sessionStorage) => { try { const t = storage?.getItem(TAB_KEY); return TABS.some((x) => x.id === t) ? t : null; } catch { return null; } };
-/** The tab to show: the URL's, else the last one used, else Results. */
-export const pickTab = (url, storage) => tabFromUrl(url) || rememberedTab(storage) || "results";
-export const healthTabLink = (id) => `${HEALTH_PATH}?tab=${id}`;

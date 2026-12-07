@@ -13,7 +13,8 @@ import Workout from "./pages/Workout";
 import Meditate from "./pages/Meditate";
 import Water from "./pages/Water";
 import Health from "./pages/Health";
-import { HEALTH_PATH, LEGACY_HEALTH_PATH } from "./utils/health/routes";
+import HealthGoals from "./pages/HealthGoals";
+import { HEALTH_PATH, HEALTH_GOALS_PATH, LEGACY_HEALTH_PATH, legacyTarget } from "./utils/health/routes";
 import Terms from "./pages/Terms";
 import Admin from "./pages/Admin";
 import WelcomeModal from "./components/WelcomeModal";
@@ -22,10 +23,10 @@ import { useState, useEffect } from "react";
 import { registerWelcomeHandler } from "./utils/firebaseLogin";
 import { trackPageView } from "./utils/track";
 
-// The old /health address: same section, new place (the query and #section carry over).
+// The old /profile/health address: food links go to the Food tab, everything else to the Health results.
 function LegacyHealth() {
   const { search, hash } = useLocation();
-  return <Navigate to={{ pathname: HEALTH_PATH, search, hash }} replace />;
+  return <Navigate to={legacyTarget({ search, hash })} replace />;
 }
 
 export default function App() {
@@ -51,6 +52,7 @@ export default function App() {
           <Route path="/meditate" element={<Meditate />} />
           <Route path="/water" element={<Water />} />
           <Route path={HEALTH_PATH} element={<Health />} />
+          <Route path={HEALTH_GOALS_PATH} element={<HealthGoals />} />
           <Route path={LEGACY_HEALTH_PATH} element={<LegacyHealth />} />
           <Route path="/terms" element={<Terms />} />
           <Route path="/profile" element={<Profile />} />

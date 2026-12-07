@@ -1,7 +1,7 @@
 import { describe, it, expect } from "vitest";
 import { rangeBar, splitResults, groupRows, reasonChip, countRows, COLLAPSE_AT, GROUP_LABEL } from "../../src/utils/health/results.js";
 import { guidanceFor, hasFoodAngle } from "../../src/utils/health/rules.js";
-import { HEALTH_PATH, FOOD_FOCUS_ID, DOCTOR_NOTES_ID, OTHER_RESULTS_ID, healthLink, healthEditLink } from "../../src/utils/health/routes.js";
+import { HEALTH_PATH, healthEditLink } from "../../src/utils/health/routes.js";
 import { cleanMarker } from "../../src/utils/health/markers.js";
 
 // Made-up results.
@@ -89,12 +89,8 @@ describe("reason chips and counts", () => {
 });
 
 describe("routes", () => {
-  it("every health link comes from one place", () => {
-    expect(healthLink(FOOD_FOCUS_ID)).toBe(`${HEALTH_PATH}#food-focus`);
-    expect(healthLink(DOCTOR_NOTES_ID)).toBe(`${HEALTH_PATH}#doctor-notes`);
-    expect(healthLink(OTHER_RESULTS_ID)).toBe(`${HEALTH_PATH}#other-results`);
-    expect(healthLink()).toBe(HEALTH_PATH);
-    expect(HEALTH_PATH).toBe("/profile/health");
+  it("an edit link points at the Health results", () => {
     expect(healthEditLink("abc")).toBe(`${HEALTH_PATH}?edit=abc`);
+    expect(HEALTH_PATH).toBe("/health");
   });
 });

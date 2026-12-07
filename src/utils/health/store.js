@@ -57,3 +57,13 @@ export async function deleteAllHealthData() {
   await deleteDoc(ownerRef());
   await deleteDoc(doc(db, "users", uid(), "healthMeta", "consent"));
 }
+
+// Goals per lab marker (the "Goal" page of Health): one small document under healthMeta, owner only.
+//   users/{uid}/healthMeta/goals  { goals: { [markerKey]: number }, tracked: string[], removed: string[] }
+const goalsRef = () => doc(db, "users", uid(), "healthMeta", "goals");
+export async function getGoals() {
+  const snap = await getDoc(goalsRef());
+  const d = snap.exists() ? snap.data() : {};
+  return { goals: d.goals && typeof d.goals === "object" ? d.goals : {}, tracked: Array.isArray(d.tracked) ? d.tracked : [], removed: Array.isArray(d.removed) ? d.removed : [] };
+}
+export const saveGoals = (g) => setDoc(goalsRef(), { goals: g.goals || {}, tracked: g.tracked || [], removed: g.removed || [] });

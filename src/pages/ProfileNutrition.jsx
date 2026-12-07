@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Link, useLocation } from "react-router-dom";
+import { Link, useLocation, useSearchParams, useNavigate } from "react-router-dom";
 import { RotateCcw, ChevronLeft, Droplet, Flower2, Minus, Plus, HeartPulse } from "lucide-react";
 import Layout from "../components/Layout";
 import { Card, TargetSlider, SaveBar, GoalWeightCard, ActivityCard } from "../components/GoalParts";
@@ -10,6 +10,9 @@ import { MEDITATION_MIN, MEDITATION_MAX, fmtMinutes } from "../utils/meditationM
 import { useGoals } from "../hooks/useGoals";
 import { useHealth } from "../hooks/useHealth";
 import TargetsCard from "../components/health/TargetsCard";
+import { FoodTab } from "../components/health/HealthViews";
+import MySupplements from "../components/health/MySupplements";
+import { HEALTH_PATH, NUTRITION_PATH } from "../utils/health/routes";
 import { effectiveTargets } from "../utils/health/targets";
 import { EXTRA_INFO } from "../utils/nutrientExtras";
 import { COPY } from "../utils/health/copy";
@@ -29,6 +32,10 @@ export default function ProfileNutrition() {
   const health = useHealth();
   const mind = useMeditation();
   const { hash } = useLocation();
+  const [params, setParams] = useSearchParams();
+  const navigate = useNavigate();
+  const tab = params.get("tab") === "food" ? "food" : "goals"; // ?tab=food opens the Food tab
+  const setTab = (id) => setParams(id === "food" ? { tab: "food" } : {}, { replace: true });
   const [savedFlash, setSavedFlash] = useState(false); // "Saved" after the meditation goal changes (it saves as you tap, unlike the Save bar goals)
   const changeMind = (m) => { mind.setGoal(m); setSavedFlash(true); setTimeout(() => setSavedFlash(false), 1600); };
   const { loaded, complete, plan, targets, custom, profile } = g;
@@ -57,6 +64,25 @@ export default function ProfileNutrition() {
           <h1 className="text-2xl font-bold">Goals</h1>
         </div>
 
+        <div className="flex gap-1.5" role="tablist" aria-label="Goals sections">
+          {[["goals", "Goals"], ["food", "Food"]].map(([id, label]) => (
+            <button key={id} type="button" role="tab" aria-selected={tab === id} onClick={() => setTab(id)} className={`min-h-11 flex-1 rounded-full px-4 text-sm font-medium ${tab === id ? "bg-blue-600 text-white" : "bg-gray-100 text-gray-700 dark:bg-gray-800 dark:text-gray-200"}`}>{label}</button>
+          ))}
+        </div>
+
+        {tab === "food" && (
+          <div className="space-y-3">
+            {health.loaded && health.signedIn && health.consented && health.reports.length > 0 ? (
+              <>
+                <FoodTab guidance={health.guidance} onAdd={(fix) => navigate(NUTRITION_PATH, { state: { healthAdd: fix } })} supplements={<MySupplements guidance={health.guidance} markers={health.markers} />} />
+                <TargetsCard health={health} />
+              </>
+            ) : <p className="rounded-3xl bg-gray-50 p-4 text-sm text-gray-600 dark:bg-gray-800/70 dark:text-gray-300">{health.loaded ? "Food ideas come from your lab results. Add a report in Health to see them." : "Loading…"}</p>}
+            <Link to={HEALTH_PATH} className="flex min-h-11 items-center justify-between rounded-2xl bg-gray-50 px-4 text-sm font-semibold dark:bg-gray-800/70">See your lab results <span className="text-blue-600 dark:text-blue-400">Open →</span></Link>
+          </div>
+        )}
+
+        <div className={tab === "food" ? "hidden" : "space-y-4"}>
         {!loaded && <NutritionSkeleton />}
 
         {!complete && loaded && (
@@ -123,8 +149,6 @@ export default function ProfileNutrition() {
           </Card>
         )}
 
-        {complete && targets && <TargetsCard health={health} />}
-
         {complete && (
           <Card id="water" title="Hydration" Icon={Droplet}
             right={g.waterCustom && (
@@ -156,9 +180,10 @@ export default function ProfileNutrition() {
         <Link to="/planner" className="flex items-center justify-between rounded-3xl bg-gray-50 p-4 text-sm font-semibold dark:bg-gray-800/70">
           Body: your workout plan <span className="text-blue-600 dark:text-blue-400">Open →</span>
         </Link>
+        </div>
       </div>
 
-      <SaveBar show={g.dirty && complete} saving={g.saving} onSave={g.save} label={`Save · ${targets?.calories ?? ""} kcal · ${fmtWater(g.water)} water`} />
+      <SaveBar show={g.dirty && complete && tab !== "food"} saving={g.saving} onSave={g.save} label={`Save · ${targets?.calories ?? ""} kcal · ${fmtWater(g.water)} water`} />
     </Layout>
   );
 }
