@@ -1,7 +1,8 @@
-import { useMemo, useRef, useState } from "react";
-import { Copy, Check, AlertTriangle, Loader2, Sparkles } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
+import { Copy, Check, AlertTriangle, Loader2, Sparkles, ExternalLink, ClipboardPaste } from "lucide-react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "../ui/dialog";
-import { buildPrompt, parsePaste, needsAi } from "../../utils/health/paste";
+import { parsePaste, needsAi } from "../../utils/health/paste";
+import { launchFor, copyText, readClipboardText } from "../../utils/health/launch";
 import { capStatus, overCapMessage } from "../../utils/health/limits";
 import { stripIdentifiers } from "../../utils/health/identifiers";
 import { parseWithAi, parseWithRetry, explain } from "../../utils/health/api";
@@ -13,8 +14,10 @@ const box = "w-full rounded-2xl border border-gray-200 bg-white p-3 text-xs dark
  * onParsed({ date, lab, markers }) opens the review sheet.
  */
 export default function PasteResults({ open, onClose, onParsed }) {
-  const prompt = useMemo(buildPrompt, []);
-  const [copied, setCopied] = useState(false);
+  const [copied, setCopied] = useState(null); // null | { label, prefilled, ok } after a launch or copy
+  const [launched, setLaunched] = useState(false);
+  const [returned, setReturned] = useState(false); // came back to this tab after opening an assistant
+  const [clipNote, setClipNote] = useState("");
   const [text, setText] = useState("");
   const [result, setResult] = useState(null);
   const [aiText, setAiText] = useState("");
@@ -24,10 +27,30 @@ export default function PasteResults({ open, onClose, onParsed }) {
   const cap = capStatus(text);
   const aiCap = capStatus(aiText);
 
-  const copy = async () => {
-    try { await navigator.clipboard.writeText(prompt); setCopied(true); setTimeout(() => setCopied(false), 2500); }
-    catch { document.getElementById("health-prompt")?.select(); } // clipboard blocked: select it so Copy works by hand
+  // Button press only: copy the full prompt, and open the assistant in a new tab (the link carries a short version of the prompt).
+  // The tab is opened first, in the click itself, so the browser does not block it as a pop-up.
+  const launch = (kind) => {
+    const l = launchFor(kind);
+    window.open(l.url, "_blank", "noopener,noreferrer");
+    copyText(l.clipboardText).then((c) => setCopied({ label: l.label, prefilled: l.prefilled, ok: c.ok }));
+    setLaunched(true); setReturned(false);
   };
+  const copyOnly = async () => { const c = await copyText(launchFor("chatgpt").clipboardText); setCopied({ label: null, ok: c.ok }); };
+
+  // Coming back from the assistant: offer to paste, but never read the clipboard until the person presses the button.
+  useEffect(() => {
+    if (!launched) return;
+    const back = () => { if (document.visibilityState === "visible") setReturned(true); };
+    document.addEventListener("visibilitychange", back);
+    window.addEventListener("focus", back);
+    return () => { document.removeEventListener("visibilitychange", back); window.removeEventListener("focus", back); };
+  }, [launched]);
+
+  const pasteFromClipboard = async () => {
+    const r = await readClipboardText();
+    if (r.ok) { setText(r.text); setResult(null); setClipNote(""); } else setClipNote(r.reason);
+  };
+
   // First the deterministic reader on the device. Only if it cannot read everything is the AI offered, and never without a click.
   const read = () => {
     const r = parsePaste(text);
@@ -61,25 +84,60 @@ export default function PasteResults({ open, onClose, onParsed }) {
           <DialogTitle className="pr-9 text-left text-lg">Add results from your assistant</DialogTitle>
         </DialogHeader>
 
+        <ol className="flex items-center gap-1 text-xs" aria-label="Steps">
+          {["Open ChatGPT", "Paste", "Review"].map((label, i) => {
+            const n = i + 1;
+            const here = result ? 3 : launched || text.trim() ? 2 : 1;
+            return (
+              <li key={label} className={`flex flex-1 items-center gap-1.5 rounded-full px-2 py-1.5 ${n === here ? "bg-rose-500 font-semibold text-white" : n < here ? "bg-emerald-100 text-emerald-800 dark:bg-emerald-900/40 dark:text-emerald-200" : "bg-gray-100 text-gray-500 dark:bg-gray-800 dark:text-gray-400"}`} aria-current={n === here ? "step" : undefined}>
+                <span className="grid h-5 w-5 shrink-0 place-items-center rounded-full bg-white/30 text-[11px]">{n < here ? <Check size={12} /> : n}</span>{label}
+              </li>
+            );
+          })}
+        </ol>
+
         <section className="space-y-2">
-          <h3 className="text-sm font-semibold">Step 1. Get your results in a standard format</h3>
-          <p className="text-xs text-gray-600 dark:text-gray-300">Copy this, paste it into ChatGPT (or any assistant) and attach or paste your lab report. Remove your name, phone, address and patient ID from the report first. What you give the assistant is covered by that service's own terms and settings, not by NutriCheck.</p>
-          <textarea id="health-prompt" readOnly value={prompt} rows={5} className={`${box} font-mono`} aria-label="Prompt to copy" onFocus={(e) => e.target.select()} />
-          <button type="button" onClick={copy} className="flex min-h-11 w-full items-center justify-center gap-2 rounded-2xl bg-rose-500 px-4 text-sm font-semibold text-white">
-            {copied ? <><Check size={16} /> Copied</> : <><Copy size={16} /> Copy the prompt</>}
+          <h3 className="text-base font-semibold">1. Open ChatGPT</h3>
+          <button type="button" onClick={() => launch("chatgpt")} className="flex min-h-14 w-full items-center justify-center gap-2 rounded-2xl bg-rose-500 px-4 text-base font-semibold text-white active:scale-[0.98]">
+            <ExternalLink size={18} aria-hidden /> Open ChatGPT with the prompt
           </button>
+          <p className="text-sm font-medium">In ChatGPT, attach your lab PDF and send. Then copy its answer.</p>
+          <p className="text-xs text-gray-600 dark:text-gray-300">Remove your name, phone, address and patient ID from the report first. What you give ChatGPT is covered by your own ChatGPT settings and terms, not by NutriCheck.</p>
+          {copied && (
+            <p role="status" className="rounded-2xl bg-emerald-50 p-2.5 text-xs text-emerald-900 dark:bg-emerald-900/20 dark:text-emerald-100">
+              {copied.ok ? (copied.label && copied.prefilled ? `Prompt copied. It should also be filled in on ${copied.label}; if not, paste it in the chat.` : copied.label ? `Prompt copied, paste it in the chat on ${copied.label}.` : "Prompt copied.") : "We couldn't copy automatically. Press and hold the text below, choose Select all, then Copy."}
+            </p>
+          )}
+          {copied && !copied.ok && <textarea readOnly value={launchFor("chatgpt").clipboardText} rows={4} className={`${box} font-mono`} aria-label="Prompt to copy" onFocus={(e) => e.target.select()} />}
+          <div className="flex flex-wrap gap-2">
+            <button type="button" onClick={() => launch("claude")} className="min-h-10 rounded-full bg-gray-100 px-3 text-xs font-medium dark:bg-gray-800">Open Claude</button>
+            <button type="button" onClick={() => launch("gemini")} className="min-h-10 rounded-full bg-gray-100 px-3 text-xs font-medium dark:bg-gray-800">Open Gemini</button>
+            <button type="button" onClick={copyOnly} className="flex min-h-10 items-center gap-1 rounded-full bg-gray-100 px-3 text-xs font-medium dark:bg-gray-800"><Copy size={12} aria-hidden /> Copy prompt only</button>
+          </div>
         </section>
 
         <section className="space-y-2">
-          <h3 className="text-sm font-semibold">Step 2. Paste what it gave you</h3>
-          <textarea value={text} onChange={(e) => { setText(e.target.value); setResult(null); }} rows={6} placeholder="Paste the JSON block here" className={`${box} font-mono`} aria-label="Pasted results" />
+          <h3 className="text-base font-semibold">2. Come back and paste</h3>
+          {returned && !text.trim() && (
+            <div className="space-y-2 rounded-2xl bg-sky-50 p-3 dark:bg-sky-900/20" role="status">
+              <p className="text-sm font-medium">Paste ChatGPT's answer</p>
+              <button type="button" onClick={pasteFromClipboard} className="flex min-h-11 w-full items-center justify-center gap-2 rounded-2xl bg-sky-600 px-4 text-sm font-semibold text-white"><ClipboardPaste size={16} aria-hidden /> Paste from clipboard</button>
+            </div>
+          )}
+          {clipNote && <p role="alert" className="text-xs text-rose-700 dark:text-rose-300">{clipNote}</p>}
+          <textarea value={text} onChange={(e) => { setText(e.target.value); setResult(null); }} rows={6} placeholder="ChatGPT's answer goes here" className={`${box} font-mono`} aria-label="Pasted results" />
+          {!returned && !text.trim() && <button type="button" onClick={pasteFromClipboard} className="min-h-10 text-xs font-medium text-sky-700 dark:text-sky-300">Paste from clipboard</button>}
           <div aria-live="polite">
-            <div className="flex justify-between text-xs text-gray-500 dark:text-gray-400"><span>Size of your paste</span><span className={cap.over ? "font-semibold text-rose-600" : ""}>{cap.tokens.toLocaleString()} of {cap.max.toLocaleString()} tokens</span></div>
+            <div className="flex justify-between text-xs text-gray-500 dark:text-gray-400"><span>{text.length.toLocaleString()} characters</span><span className={cap.over ? "font-semibold text-rose-600" : ""}>{cap.tokens.toLocaleString()} of {cap.max.toLocaleString()} tokens</span></div>
             <div className="mt-0.5 h-1 overflow-hidden rounded-full bg-gray-200 dark:bg-gray-700"><div className={`h-full rounded-full ${cap.over ? "bg-rose-500" : "bg-emerald-500"}`} style={{ width: `${cap.pct}%` }} /></div>
             {cap.over && <p className="mt-1 text-xs text-rose-700 dark:text-rose-300">{overCapMessage(text)}</p>}
           </div>
-          <p className="text-xs text-gray-500 dark:text-gray-400">"Read it" works on your device and sends nothing. If the standard format is not found, you can choose to have our AI read your text.</p>
-          <button type="button" onClick={read} className="min-h-11 w-full rounded-2xl bg-emerald-600 px-4 text-sm font-semibold text-white active:scale-[0.98]">Read it</button>
+        </section>
+
+        <section className="space-y-2">
+          <h3 className="text-base font-semibold">3. Review</h3>
+          <button type="button" onClick={read} disabled={!text.trim()} className={`min-h-14 w-full rounded-2xl px-4 text-base font-semibold text-white ${text.trim() ? "bg-emerald-600 active:scale-[0.98]" : "bg-gray-400"}`}>Read my results</button>
+          <p className="text-xs text-gray-500 dark:text-gray-400">{text.trim() ? "Reading happens on your device and sends nothing. If it can't read the text, you can choose to have our AI read it. You check every value before anything is saved." : "Paste the answer above first."}</p>
         </section>
 
         {result && (
