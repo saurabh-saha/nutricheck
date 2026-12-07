@@ -33,8 +33,9 @@ function describe(food, card) {
     extras,
     slug: food.slug, name: food.name.replace(/\s*\(.*\)\s*$/, ""), portion: std.label, grams: std.grams, calories: std.calories,
     nutrients: [
-      ...(matched.includes("omega3") && extras.omega3 !== undefined ? [`${extras.omega3} g omega-3`] : []),
+      ...((matched.includes("omega3") || matched.includes("ala")) && extras.omega3 !== undefined ? [`${extras.omega3} g omega-3`] : []),
       ...(matched.includes("vitD") && extras.vitaminD !== undefined ? [`${extras.vitaminD} µg vitamin D`] : []),
+      ...(matched.includes("fishOmega3") && extras.epaDha !== undefined ? [`${extras.epaDha} mg EPA+DHA`] : []),
       ...shown.map((n) => `${round(n.grams)} g ${n.label}`),
     ].slice(0, 2),
     tags, matched, slowed,
@@ -45,7 +46,7 @@ function describe(food, card) {
 }
 
 /** Foods that fit a card's focus, best first: more of its "more" tags, a little for fibre or protein content, none that carry a "go easy" tag. */
-export function suggestFor(card, { limit = PER_FOCUS, foods = FOODS, by = card.by || "fit" } = {}) {
+export function suggestFor(card, { limit = PER_FOCUS, foods = card.foods || FOODS, by = card.by || "fit" } = {}) {
   const scored = [];
   for (const food of foods) {
     const tags = tagsOfFood(food);
@@ -64,7 +65,7 @@ export function suggestFor(card, { limit = PER_FOCUS, foods = FOODS, by = card.b
   return sortSuggestions(all, by).slice(0, limit);
 }
 
-const SORTS = { satFat: { key: "saturatedFat", asc: true }, sugar: { key: "sugar", asc: true }, omega3: { key: "omega3", asc: false }, vitaminD: { key: "vitaminD", asc: false } };
+const SORTS = { epaDha: { key: "epaDha", asc: false }, satFat: { key: "saturatedFat", asc: true }, sugar: { key: "sugar", asc: true }, omega3: { key: "omega3", asc: false }, vitaminD: { key: "vitaminD", asc: false } };
 export function sortSuggestions(list, by = "fit") {
   const s = SORTS[by];
   if (!s) return list;

@@ -114,8 +114,9 @@ describe("tile with food only, supplement only, or both", () => {
 
 describe("Estimate now", () => {
   it("only entries missing something are asked, and at most one batch", () => {
-    const full = entry("f", { sugar: 1, saturatedFat: 1, omega3: 0.1, vitaminD: 0.2 });
+    const full = entry("f", { sugar: 1, saturatedFat: 1, omega3: 0.1, vitaminD: 0.2, epaDha: 0 });
     expect(entriesMissing([full, entry("a"), entry("b", { sugar: 2 })]).map((e) => e.id)).toEqual(["a", "b"]);
+    expect(entriesMissing([entry("tried", { extrasTried: true })])).toEqual([]); // the AI already tried this one
     expect(entriesMissing([{ dish: "x", nutrition: {} }])).toEqual([]); // an entry with no id cannot be saved, so it is not asked
     expect(entriesMissing(Array.from({ length: 50 }, (_, i) => entry(`x${i}`))).length).toBe(50);
     expect(MAX_BATCH).toBe(20);
@@ -125,27 +126,35 @@ describe("Estimate now", () => {
     const out = applyEstimates(e, [{ sugar: 9, omega3: 0.4 }, { sugar: 3.14159, vitaminD: "2.5" }]);
     expect(out.find((o) => o.entry.id === "a").nutrition.sugar).toBe(0); // kept: 0 was already known
     expect(out.find((o) => o.entry.id === "a").filled).toEqual(["omega3"]);
+    expect(out.find((o) => o.entry.id === "a").nutrition.extrasTried).toBe(true);
     expect(out.find((o) => o.entry.id === "b").nutrition).toMatchObject({ sugar: 3.1, vitaminD: 2.5 });
   });
-  it("unusable estimates change nothing", () => {
-    expect(applyEstimates([entry("a")], [{ sugar: "n/a", omega3: -1, vitaminD: 99999 }])).toEqual([]);
-    expect(applyEstimates([entry("a")], [])).toEqual([]);
-    expect(applyEstimates([entry("a")], [null])).toEqual([]);
+  it("unusable estimates fill nothing but the entry is marked as tried", () => {
+    for (const est of [[{ sugar: "n/a", omega3: -1, vitaminD: 99999 }], [], [null]]) {
+      const [r] = applyEstimates([entry("a")], est);
+      expect(r.filled).toEqual([]);
+      expect(r.nutrition).toEqual({ ...entry("a").nutrition, extrasTried: true });
+    }
+  });
+  it("fish omega-3 is in whole milligrams with its own cap", () => {
+    const [r] = applyEstimates([entry("a")], [{ epaDha: 412.6 }]);
+    expect(r.nutrition.epaDha).toBe(413);
+    expect(applyEstimates([entry("a")], [{ epaDha: 9000 }])[0].filled).toEqual([]);
   });
   it("makes ONE call for the batch, saves each entry that gained something, and returns the new values", async () => {
     const calls = [], saved = [];
-    const r = await estimateNow([entry("a"), entry("full", { sugar: 1, saturatedFat: 1, omega3: 0.1, vitaminD: 0.2 }), entry("b")], {
+    const r = await estimateNow([entry("a"), entry("full", { sugar: 1, saturatedFat: 1, omega3: 0.1, vitaminD: 0.2, epaDha: 5 }), entry("b")], {
       ask: async (dishes) => { calls.push(dishes); return [{ sugar: 5 }, {}]; },
       save: async (e, nutrition) => saved.push([e.id, nutrition.sugar]),
     });
     expect(calls).toEqual([["1 bowl of food a", "1 bowl of food b"]]);
-    expect(saved).toEqual([["a", 5]]);
+    expect(saved).toEqual([["a", 5], ["b", undefined]]);
     expect(r).toMatchObject({ asked: 2, filled: 1 });
     expect(r.updated[0]).toMatchObject({ id: "a" });
   });
   it("makes no call when nothing is missing, and a limit error from the AI reaches the caller", async () => {
     let called = false;
-    expect(await estimateNow([entry("f", { sugar: 1, saturatedFat: 1, omega3: 0.1, vitaminD: 0.2 })], { ask: async () => { called = true; return []; }, save: async () => {} })).toEqual({ asked: 0, filled: 0, updated: [] });
+    expect(await estimateNow([entry("f", { sugar: 1, saturatedFat: 1, omega3: 0.1, vitaminD: 0.2, epaDha: 5 })], { ask: async () => { called = true; return []; }, save: async () => {} })).toEqual({ asked: 0, filled: 0, updated: [] });
     expect(called).toBe(false);
     await expect(estimateNow([entry("a")], { ask: async () => { throw new Error("Daily limit of 100 AI lookups reached."); }, save: async () => {} })).rejects.toThrow(/Daily limit/);
   });

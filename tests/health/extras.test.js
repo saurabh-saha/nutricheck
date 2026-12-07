@@ -10,6 +10,7 @@ import { suggestFor, sortSuggestions } from "../../src/utils/health/suggestions.
 import { guidanceFor } from "../../src/utils/health/rules.js";
 import { extrasFor, coverage, SLUGS } from "../../src/data/extraNutrients.js";
 import { FOODS } from "../../src/data/calorieFoods.js";
+import { PLANT_OMEGA3_FOODS } from "../../src/data/plantOmega3.js";
 
 // Made-up entries. An old entry has no extras at all: those are UNKNOWN, never 0.
 const entry = (dish, nutrition) => ({ id: dish, dish, nutrition: { calories: 100, protein: 5, carbs: 10, fat: 3, fiber: 1, ...nutrition } });
@@ -114,12 +115,13 @@ describe("food flags follow the entry's own numbers", () => {
 
 describe("our food table", () => {
   it("only has foods that exist, and says how many have each field", () => {
-    const slugs = new Set(FOODS.map((f) => f.slug));
+    const slugs = new Set([...FOODS.map((f) => f.slug), ...PLANT_OMEGA3_FOODS.map((f) => f.slug)]);
     for (const s of SLUGS) expect(slugs.has(s), s).toBe(true);
     const c = coverage();
     expect(c.sugar).toBeGreaterThan(15);
     expect(c.saturatedFat).toBeGreaterThan(5);
-    expect(c.omega3).toBe(2);
+    expect(c.omega3).toBe(4); // walnuts and the three plant foods in plantOmega3.js
+    expect(c.epaDha).toBe(2);
     expect(extrasFor("rice")).toEqual({}); // unknown, not zero
     expect(extrasFor("walnuts")).toMatchObject({ omega3: 9.1 });
   });

@@ -7,7 +7,7 @@ export const TAGS = {
   iron: "Iron-rich", vitC: "Vitamin C", fibre: "High fibre", lowGI: "Slow-release carbs", highGI: "Fast carbs",
   satFat: "Saturated fat", fried: "Fried", addedSugar: "Added sugar", purine: "High purine", omega3: "Omega-3",
   b12: "B12", vitD: "Vitamin D", calcium: "Calcium", folate: "Folate", dairy: "Dairy", protein: "Protein",
-  potassium: "Potassium", magnesium: "Magnesium", zinc: "Zinc",
+  potassium: "Potassium", magnesium: "Magnesium", zinc: "Zinc", ala: "Plant omega-3", fishOmega3: "Fish omega-3",
 };
 
 const eggs = ["boiled-egg", "fried-egg", "omelette", "egg-curry", "egg-bhurji"];
@@ -26,7 +26,9 @@ const BY_SLUG = {
   folate: ["moong-dal", "masoor-dal", "chana-dal", "dal", "rajma", "chole", "palak-paneer", "sambar", "besan-chilla"],
   dairy: milk,
   protein: [...eggs, ...paneer, ...fish, ...meat, "soya-chunks", "tofu", "dal", "moong-dal", "masoor-dal", "chana-dal", "rajma", "chole", "besan-chilla"],
-  omega3: ["salmon", "tuna-canned", "walnuts", "fish-curry"],
+  omega3: ["salmon", "tuna-canned", "walnuts", "fish-curry", "flaxseed", "chia-seeds", "mustard-oil"],
+  ala: ["walnuts", "flaxseed", "chia-seeds", "mustard-oil"],
+  fishOmega3: ["salmon", "tuna-canned", "fish-curry", "fish-fry"],
   potassium: ["banana", "coconut-water", "sweet-potato", "potato-boiled", "tomato", "dal", "rajma", "chole", "milk", "toned-milk", "orange", "papaya", "dates"],
   magnesium: ["almonds", "cashews", "walnuts", "peanuts", "oats-cooked", "oats-dry", "rajma", "chole", "brown-rice", "soya-chunks", "tofu"],
   zinc: ["chole", "rajma", "cashews", "almonds", "peanuts", ...paneer, "mutton-curry", ...eggs, "oats-dry", "soya-chunks"],

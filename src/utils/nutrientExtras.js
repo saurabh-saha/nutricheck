@@ -3,21 +3,25 @@
 // Pure (shared by the browser and the Netlify function).
 import { COPY } from "./health/copy.js";
 
-export const EXTRA_KEYS = ["sugar", "saturatedFat", "omega3", "vitaminD"];
+export const EXTRA_KEYS = ["sugar", "saturatedFat", "omega3", "vitaminD", "epaDha"];
 export const EXTRA_INFO = {
   sugar: { label: "Sugar", short: "sugar", kind: "limit", unit: "g" },
   saturatedFat: { label: "Saturated fat", short: "sat. fat", kind: "limit", unit: "g" },
   omega3: { label: "Omega-3", short: "omega-3", kind: "goal", unit: "g" },
   vitaminD: { label: "Vitamin D", short: "vit. D", kind: "goal", unit: "µg" }, // micrograms; 1 µg = 40 IU
+  epaDha: { label: "EPA + DHA", short: "EPA+DHA", kind: "goal", unit: "mg" }, // fish omega-3, milligrams; separate from omega3 (ALA, grams)
 };
-const MAX_G = 500; // anything above this per entry is a misread, not a nutrient value
+const MAX = { epaDha: 5000 }; // per entry; anything above is a misread, not a nutrient value
+const MAX_DEFAULT = 500;
+const DECIMALS = { epaDha: 0 }; // whole milligrams; the rest keep one decimal
 
 /** A number of grams (rounded to one decimal), or null when it is missing, not a number, negative or absurd. */
-export function cleanGrams(v) {
+export function cleanGrams(v, key = null) {
   if (v === null || v === undefined || v === "") return null;
   const n = typeof v === "number" ? v : parseFloat(String(v).replace(/[^\d.-]/g, ""));
-  if (!Number.isFinite(n) || n < 0 || n > MAX_G) return null;
-  return Math.round(n * 10) / 10;
+  if (!Number.isFinite(n) || n < 0 || n > (MAX[key] ?? MAX_DEFAULT)) return null;
+  const d = DECIMALS[key] ?? 1;
+  return Math.round(n * 10 ** d) / 10 ** d;
 }
 
 /** The lookup's nutrition (or per-100 g) object with the extra fields cleaned: a good number stays, anything else becomes absent (unknown). */
@@ -25,7 +29,7 @@ export function cleanExtras(obj) {
   if (!obj || typeof obj !== "object") return obj;
   const out = { ...obj };
   for (const k of EXTRA_KEYS) {
-    const g = cleanGrams(out[k]);
+    const g = cleanGrams(out[k], k);
     if (g === null) delete out[k]; else out[k] = g;
   }
   return out;
@@ -36,11 +40,12 @@ export const scaleValue = (key, value, ratio) => {
   if (EXTRA_KEYS.includes(key) && (value === null || value === undefined || value === "")) return value; // unknown must not become 0
   const n = Number(value);
   if (!Number.isFinite(n)) return value;
+  if (key === "epaDha") return Math.round(n * ratio);
   return EXTRA_KEYS.includes(key) ? Math.round(n * ratio * 10) / 10 : Math.round(n * ratio);
 };
 
 /** The grams of one extra on an entry, or null when unknown. */
-export const extraOf = (entry, key) => cleanGrams(entry?.nutrition?.[key]);
+export const extraOf = (entry, key) => cleanGrams(entry?.nutrition?.[key], key);
 
 /**
  * One day's total for an extra: { value, known, total, state } where state is "none" (no entry has it, so show "not tracked yet"),
@@ -60,7 +65,7 @@ export const dayExtras = (entries) => Object.fromEntries(EXTRA_KEYS.map((k) => [
 export function sumExtras(parts) {
   const out = {};
   for (const k of EXTRA_KEYS) {
-    const vals = (parts || []).map((p) => cleanGrams(p?.[k]));
+    const vals = (parts || []).map((p) => cleanGrams(p?.[k], k));
     if (vals.length && vals.every((v) => v !== null)) out[k] = Math.round(vals.reduce((a, b) => a + b, 0) * 10) / 10;
   }
   return out;

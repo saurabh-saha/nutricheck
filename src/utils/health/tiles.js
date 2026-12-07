@@ -2,6 +2,8 @@
 // from the report. Pure. Values are AI estimates and only count foods that have them; a vitamin or mineral has no intake data yet.
 import { dayExtra, extraTargets, limitState, goalState, extraOf, EXTRA_INFO } from "../nutrientExtras.js";
 import { microTargets } from "./targets.js";
+import { PLANT_OMEGA3_FOODS } from "../../data/plantOmega3.js";
+import { FOODS } from "../../data/calorieFoods.js";
 import { tagsOfEntry } from "./foodTags.js";
 import { inSentence } from "./markers.js";
 import { COPY } from "./copy.js";
@@ -32,7 +34,8 @@ export function tilesFor({ entries, calories, sex, markers }) {
   const tiles = ["sugar", "saturatedFat", "omega3"].map((k) => {
     const info = EXTRA_INFO[k], ex = dayExtra(entries, k), target = targets[k].amount;
     const st = info.kind === "limit" ? limitState(ex.value, target) : goalState(ex.value, target);
-    return { id: k, label: info.label, kind: info.kind, unit: "g", value: ex.value, target, state: ex.state, missing: ex.missing, total: ex.total, pct: st.pct, level: st.level, reason: targets[k].reason, extraKey: k };
+    const epa = k === "omega3" ? dayExtra(entries, "epaDha") : null;
+    return { epa, id: k, label: info.label, kind: info.kind, unit: "g", value: ex.value, target, state: ex.state, missing: ex.missing, total: ex.total, pct: st.pct, level: st.level, reason: targets[k].reason, extraKey: k };
   });
   const pick = microChoice(markers);
   if (pick) {
@@ -64,15 +67,16 @@ export function contributions(entries, key) {
 export const sourcesToday = (entries, tag) => (tag ? (entries || []).filter((e) => tagsOfEntry(e).includes(tag)).map((e) => e.dish) : []);
 
 /** The foods to suggest from a tile, as a card the Suggestions list understands, and how to sort them. */
-export function tileCard(tile) {
+export function tileCard(tile, mode = "ala") {
+  if (tile.id === "omega3" && mode === "fish") return { id: "tile-epadha", title: "Fish omega-3", focus: ["fishOmega3"], easeOff: [], notes: [], reasons: [], by: "epaDha" };
   const cards = {
     sugar: { focus: ["lowGI", "fibre"], easeOff: ["addedSugar", "highGI"], by: "sugar" },
     saturatedFat: { focus: ["fibre", "protein"], easeOff: ["satFat", "fried"], by: "satFat" },
-    omega3: { focus: ["omega3"], easeOff: [], by: "omega3" },
+    omega3: { focus: ["ala"], easeOff: [], by: "omega3", foods: [...FOODS, ...PLANT_OMEGA3_FOODS] },
     vitaminD: { focus: ["vitD"], easeOff: [], by: "vitaminD" },
   };
   const c = cards[tile.id] || { focus: tile.tag ? [tile.tag] : [], easeOff: [], by: "fit" };
-  return { id: `tile-${tile.id}`, title: tile.label, focus: c.focus, easeOff: c.easeOff, notes: [], reasons: [], by: c.by };
+  return { id: `tile-${tile.id}`, title: tile.label, focus: c.focus, easeOff: c.easeOff, notes: [], reasons: [], by: c.by, ...(c.foods ? { foods: c.foods } : {}) };
 }
 
 const fmt = (n) => (Math.round(n * 10) / 10).toLocaleString();

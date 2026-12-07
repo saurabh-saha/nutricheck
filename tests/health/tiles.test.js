@@ -106,7 +106,8 @@ describe("what a tile says", () => {
   it("a tile's foods: lower choices for limits, helpful foods for goals, sorted by the nutrient", () => {
     const g = tilesFor({ entries: [], calories: 2000, markers });
     expect(tileCard(g.find((t) => t.id === "sugar"))).toMatchObject({ by: "sugar", easeOff: ["addedSugar", "highGI"] });
-    expect(tileCard(g.find((t) => t.id === "omega3"))).toMatchObject({ by: "omega3", focus: ["omega3"] });
+    expect(tileCard(g.find((t) => t.id === "omega3"))).toMatchObject({ by: "omega3", focus: ["ala"] });
+    expect(tileCard(g.find((t) => t.id === "omega3"), "fish")).toMatchObject({ by: "epaDha", focus: ["fishOmega3"] });
     expect(tileCard(g.find((t) => t.id === "vitaminD"))).toMatchObject({ by: "vitaminD", focus: ["vitD"] });
   });
 });

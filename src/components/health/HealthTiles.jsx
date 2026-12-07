@@ -2,7 +2,7 @@ import { useState } from "react";
 import { Bot, Plus, Check, Trash2, Pencil } from "lucide-react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "../ui/dialog";
 import { tilesFor, tileCard, tileText, contributions, sourcesToday, TILE_TITLE } from "../../utils/health/tiles";
-import { forTile, supplementLine, needsTick, takenOn, averagePerDay, NEUTRAL_NOTE, NUTRIENTS, fmtAmount } from "../../utils/health/supplements";
+import { forTile, supplementLine, needsTick, takenOn, averagePerDay, NUTRIENTS, fmtAmount } from "../../utils/health/supplements";
 import { useSupplements } from "../../hooks/useSupplements";
 import { getTodayDate } from "../../utils/nutritionTracker";
 import { cleanDishLabel } from "../../utils/units";
@@ -28,6 +28,7 @@ function Tile({ t, supps, date, onOpen }) {
       <span className="mt-1.5 block h-1.5 overflow-hidden rounded-full bg-gray-200 dark:bg-gray-700">
         {!none && <span className={`block h-full rounded-full ${BAR[t.level]} transition-all`} style={{ width: `${t.pct}%` }} />}
       </span>
+      {t.epa && t.epa.known > 0 && <span className="mt-1 block truncate text-[11px] text-gray-500 tabular-nums dark:text-gray-400">Fish omega-3 (EPA+DHA): {Math.round(t.epa.value)} mg from food</span>}
       {supps.length > 0 && <span className="mt-1 block truncate text-[11px] text-gray-500 dark:text-gray-400">Supplement: {supps.map((s) => supplementLine(s, date)).join("; ")}</span>}
     </button>
   );
@@ -62,6 +63,10 @@ function TileSheet({ tile, entries, supps, date, onClose, onAddFix, onEstimate, 
   const sources = tile.micro ? sourcesToday(entries, tile.tag) : [];
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState("");
+  const [tab, setTab] = useState("ala"); // omega-3 only: plants (ALA) or fish (EPA + DHA)
+  const isOmega = tile.id === "omega3";
+  const fish = isOmega && tab === "fish";
+  const fishFood = fish ? contributions(entries, "epaDha") : null;
   const missing = tile.extraKey ? tile.missing : 0;
   const nutrient = Object.keys(NUTRIENTS).find((k) => NUTRIENTS[k].tile === tile.id);
   const estimate = async () => {
@@ -80,10 +85,26 @@ function TileSheet({ tile, entries, supps, date, onClose, onAddFix, onEstimate, 
         </DialogHeader>
         <p className="text-sm"><b className="text-2xl tabular-nums">{tile.micro ? "Not tracked yet" : tile.state === "none" ? `${tile.missing} not estimated` : fmt(tile.value)}</b>{tile.micro || tile.state === "none" ? "" : ` ${tile.unit}`} <span className="text-gray-500 dark:text-gray-400">· food {tile.kind === "limit" ? "limit under " : "goal "}{fmt(tile.target)} {tile.unit}</span></p>
         {COPY.what[tile.id] && <p className="text-sm"><b className="font-medium">What is this?</b> {COPY.what[tile.id]}</p>}
-        <p className="rounded-2xl bg-white p-3 text-sm dark:bg-gray-800"><b className="font-medium">Why this target:</b> {tile.reason}</p>
+        {isOmega && (
+          <div className="flex gap-1.5" role="tablist" aria-label="Kind of omega-3">
+            {[["ala", COPY.omega3Tabs.ala], ["fish", COPY.omega3Tabs.fish]].map(([id, label]) => (
+              <button key={id} type="button" role="tab" aria-selected={tab === id} onClick={() => setTab(id)} className={`min-h-10 flex-1 rounded-full px-3 text-sm font-medium ${tab === id ? "bg-rose-500 text-white" : "bg-gray-100 dark:bg-gray-800"}`}>{label}</button>
+            ))}
+          </div>
+        )}
+        {isOmega && <p className="text-sm text-gray-700 dark:text-gray-200">{fish ? COPY.omega3Tabs.fishIntro : COPY.omega3Tabs.alaIntro}</p>}
+        {fish ? (
+          <section className="space-y-1.5">
+            <p className="text-sm"><b className="text-2xl tabular-nums">{fishFood.known.length ? fmt(fishFood.known.reduce((a, k) => a + k.grams, 0)) : tile.epa?.total === 0 ? "0" : "—"}</b> mg <span className="text-gray-500 dark:text-gray-400">from food today</span></p>
+            <p className="text-xs text-gray-600 dark:text-gray-300">{COPY.omega3Tabs.fishGuide}</p>
+            {fishFood.known.length > 0 ? <ul className="divide-y divide-gray-100 dark:divide-gray-800">{fishFood.known.map((k, i) => <li key={i} className="flex justify-between gap-2 py-1.5 text-sm"><span className="min-w-0 truncate">{cleanDishLabel(k.dish)}</span><span className="shrink-0 tabular-nums">{fmt(k.grams)} mg</span></li>)}</ul> : entries.length > 0 && <p className="text-sm text-gray-600 dark:text-gray-300">{COPY.omega3Tabs.fishNone}</p>}
+          </section>
+        ) : (
+          <p className="rounded-2xl bg-white p-3 text-sm dark:bg-gray-800"><b className="font-medium">Why this target:</b> {tile.reason}</p>
+        )}
         <p className="text-xs text-gray-600 dark:text-gray-300">Suggested from your lab report. {COPY.estimate}</p>
 
-        {c && (
+        {c && !fish && (
           <section className="space-y-1.5">
             <h3 className="text-[11px] font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400">Today's foods</h3>
             {c.known.length === 0 && entries.length === 0 && <p className="text-sm text-gray-600 dark:text-gray-300">Nothing logged yet today, so 0 so far.</p>}
@@ -107,12 +128,12 @@ function TileSheet({ tile, entries, supps, date, onClose, onAddFix, onEstimate, 
 
         <section className="space-y-1.5">
           <h3 className="text-[11px] font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400">{tile.kind === "limit" ? "Lower choices" : "Foods that help"}</h3>
-          <Suggestions card={tileCard(tile)} onAdd={(fix) => { onClose(); onAddFix(fix); }} />
+          <Suggestions key={fish ? "fish" : "ala"} card={tileCard(tile, fish ? "fish" : "ala")} onAdd={(fix) => { onClose(); onAddFix(fix); }} />
         </section>
 
-        {nutrient && (
+        {nutrient && (!isOmega || fish) && (
           <section className="space-y-1.5">
-            <h3 className="text-[11px] font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400">Supplements (separate from food)</h3>
+            <h3 className="text-[11px] font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400">{isOmega ? "Capsules (EPA + DHA, separate from food)" : "Supplements (separate from food)"}</h3>
             {supps.length > 0 && <SupplementRows supps={supps} date={date} onTick={onTick} onEdit={onEditSupp} onRemove={onRemoveSupp} />}
             <button type="button" onClick={() => onAddSupp(nutrient)} className="flex min-h-10 items-center gap-1.5 text-sm font-semibold text-blue-600 dark:text-blue-400"><Plus size={14} aria-hidden /> Add supplement</button>
             <p className="text-xs text-gray-600 dark:text-gray-300">{COPY.supplements.note}</p>

@@ -22,9 +22,9 @@ const IMAGES = ['badfats.webp', 'calorie.webp', 'carbs.webp', 'fiber.webp', 'goo
 // Keep in sync with nutrientMap in src/utils/nutritionTracker.js
 const NUTRIENT_KEYS = ['calories', 'protein', 'fat', 'carbs', 'vitamins', 'minerals', 'fiber'];
 // Estimated extras, optional: the app treats a missing one as unknown, never as 0 (src/utils/nutrientExtras.js).
-const EXTRAS = { sugar: 0, saturatedFat: 0, omega3: 0, vitaminD: 0 };
+const EXTRAS = { sugar: 0, saturatedFat: 0, omega3: 0, vitaminD: 0, epaDha: 0 };
 const jsonTemplate = JSON.stringify({ ...Object.fromEntries(NUTRIENT_KEYS.map((k) => [k, 0])), ...EXTRAS }, null, 2);
-const EXTRAS_RULE = '"sugar" (total sugars), "saturatedFat" and "omega3" (omega-3 fatty acids) are in grams and "vitaminD" is in micrograms, all with ONE decimal place (for example 0.4). If you cannot estimate one of them, use null rather than 0.';
+const EXTRAS_RULE = '"sugar" (total sugars), "saturatedFat" and "omega3" (plant omega-3, ALA) are in grams and "vitaminD" is in micrograms, all with ONE decimal place (for example 0.4). "epaDha" (fish omega-3, EPA plus DHA) is in whole milligrams. If you cannot estimate one of them, use null rather than 0.';
 
 const json = (status, body) =>
   new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } });
@@ -134,9 +134,9 @@ Output strictly one JSON object, no extra text:
 
 const MAX_ESTIMATE = 20;
 const estimatePrompt = (dishes) => `
-Estimate four nutrients for each logged food, each exactly as described (amount included): ${JSON.stringify(dishes)}.
+Estimate five nutrients for each logged food, each exactly as described (amount included): ${JSON.stringify(dishes)}.
 Return strictly a JSON array with ONE object per food, in the same order, each like:
-{"sugar": 0, "saturatedFat": 0, "omega3": 0, "vitaminD": 0}
+{"sugar": 0, "saturatedFat": 0, "omega3": 0, "vitaminD": 0, "epaDha": 0}
 ${EXTRAS_RULE} JSON only, no extra text.`;
 
 const nutritionPrompt = (serving) => `
