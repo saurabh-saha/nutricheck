@@ -32,8 +32,11 @@ export function ResultsTab({ markers, notices, onOpen }) {
   const outN = rows.filter((r) => r.outOfRange).length;
   const hint = filterHint(rows, filter);
   const groups = useMemo(() => groupRows(filterRows(rows, { query, filter })), [rows, query, filter]);
-  const [closed, setClosed] = useState({}); // group label -> user toggled
-  const searching = query.trim() !== "" || filter === "out";
+  const [closed, setClosed] = useState({}); // group label -> open (true) or closed (false) after a tap; empty on load
+  const searching = query.trim() !== ""; // only typed text keeps groups open; nothing is remembered or auto-opened on load
+  const isOpen = (g) => closed[g.label] ?? groupOpenByDefault(g, { searching });
+  const allOpen = groups.length > 0 && groups.every(isOpen);
+  const setAll = (v) => setClosed(Object.fromEntries(groups.map((g) => [g.label, v])));
   return (
     <div className="space-y-3">
       <div className="relative">
@@ -44,12 +47,14 @@ export function ResultsTab({ markers, notices, onOpen }) {
       <div className="flex gap-1.5" role="radiogroup" aria-label="Filter">
         {FILTERS.map(([id, label]) => <button key={id} type="button" role="radio" aria-checked={filter === id} onClick={() => setFilter(id)} className={`min-h-10 rounded-full px-3 text-xs font-medium ${filter === id ? "bg-rose-500 text-white" : "bg-gray-100 dark:bg-gray-800"}`}>{label}</button>)}
       </div>
-      {hint && <p className="text-xs text-gray-600 dark:text-gray-300">{hint.text} <button type="button" onClick={() => setFilter("all")} className="min-h-9 font-semibold text-blue-600 underline dark:text-blue-400">{hint.action}</button></p>}
+      <p className="flex flex-wrap items-center justify-between gap-x-3 text-xs text-gray-600 dark:text-gray-300">
+        <span>{hint && <>{hint.text} <button type="button" onClick={() => setFilter("all")} className="min-h-9 font-semibold text-blue-600 underline dark:text-blue-400">{hint.action}</button></>}</span>
+        {groups.length > 0 && <button type="button" onClick={() => setAll(!allOpen)} className="min-h-9 font-semibold text-blue-600 underline dark:text-blue-400">{allOpen ? "Collapse all" : "Expand all"}</button>}
+      </p>
       {groups.length === 0 && <p className="text-sm text-gray-500 dark:text-gray-400">Nothing matches.</p>}
       {groups.map((g) => {
         const outN = g.rows.filter((r) => r.outOfRange).length;
-        // Groups with something out of range start open; the rest (and "Other results") are collapsed unless you are searching.
-        const open = closed[g.label] ?? groupOpenByDefault(g, { searching });
+        const open = isOpen(g);
         return (
           <section key={g.label} className="rounded-2xl bg-white px-3 dark:bg-gray-900/60">
             <button type="button" onClick={() => setClosed((c) => ({ ...c, [g.label]: !open }))} aria-expanded={open} className="flex min-h-11 w-full items-center justify-between gap-2 text-left text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400">

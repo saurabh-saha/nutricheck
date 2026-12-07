@@ -130,7 +130,7 @@ describe("where things are now", () => {
   });
 });
 
-describe("results groups: real groups, open when something is out of range", () => {
+describe("results groups: real groups, all collapsed by default", () => {
   it("the 45-marker 'Other' bucket is split into real groups; only truly unknown ones stay in Other results", async () => {
     const { allRows, groupRows, groupOpenByDefault } = await import("../../src/utils/health/results.js");
     const mk = (name, value, low, high, unit) => cleanMarker({ name, value, low, high, unit });
@@ -143,10 +143,10 @@ describe("results groups: real groups, open when something is out of range", () 
     const labels = groups.map((g) => g.label).sort();
     expect(labels).toEqual(["Blood count", "Blood sugar", "Electrolytes and minerals", "Hormones", "Inflammation", "Iron studies", "Kidney", "Liver", "Other results", "Thyroid", "Vitamins"]);
     expect(groups.find((g) => g.label === "Other results").rows).toHaveLength(1);
-    // Out-of-range groups open, in-range ones collapsed, Other collapsed; searching opens everything.
+    // Every group is collapsed on load; a search with text opens the matching ones.
     const open = (label, o) => groupOpenByDefault(groups.find((g) => g.label === label), o);
-    expect(open("Electrolytes and minerals")).toBe(true); // sodium is high
-    expect(open("Iron studies")).toBe(true); // ferritin is low
+    expect(open("Electrolytes and minerals")).toBe(false); // sodium is high, still collapsed
+    expect(open("Iron studies")).toBe(false); // ferritin is low, still collapsed
     expect(open("Liver")).toBe(false);
     expect(open("Thyroid")).toBe(false);
     expect(open("Other results")).toBe(false);
@@ -198,5 +198,16 @@ describe("Results opens on Out of range", () => {
     expect(src).toMatch(/filterHint\(rows, filter\)/);
     expect(legacyTarget({ search: "?tab=results" }).pathname).toBe(HEALTH_PATH);
     expect(legacyTarget({ search: "?tab=food" }).pathname).toBe(FOOD_PATH);
+  });
+});
+
+describe("results groups: Expand all / Collapse all", () => {
+  it("the list has the toggle, starts collapsed and opens only on a tap or while searching", () => {
+    const { readFileSync } = require("node:fs");
+    const src = readFileSync(`${process.cwd()}/src/components/health/HealthViews.jsx`, "utf8");
+    expect(src).toMatch(/Collapse all/);
+    expect(src).toMatch(/Expand all/);
+    expect(src).toMatch(/const searching = query\.trim\(\) !== ""/);
+    expect(src).not.toMatch(/filter === "out"\s*;/);
   });
 });

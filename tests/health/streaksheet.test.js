@@ -30,10 +30,10 @@ describe("the streak sheet", () => {
     expect(page).toMatch(/cycleStatus\(dates, today, months\)/);
     expect(page).toMatch(/intervalMonths: n/);
   });
-  it("the interval is saved with the person's goals, owner only, and the Home tile follows it", () => {
+  it("the interval is saved with the person's goals, owner only", () => {
     const store = read("src/utils/health/store.js");
     expect(store).toMatch(/intervalMonths: cleanInterval\(d\.intervalMonths\)/);
     expect(store).toMatch(/intervalMonths: cleanInterval\(g\.intervalMonths\)/);
-    expect(read("src/widgets/HealthWidget.jsx")).toMatch(/cleanInterval\(goals\.saved\.intervalMonths\)/);
+    expect(read("src/widgets/registry.js")).not.toMatch(/Health/);
   });
 });

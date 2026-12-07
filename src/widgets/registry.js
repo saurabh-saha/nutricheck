@@ -1,6 +1,4 @@
-import { Utensils, Droplet, Dumbbell, Flower2, HeartPulse } from "lucide-react";
-import HealthWidget from "./HealthWidget";
-import { HEALTH_PATH } from "../utils/health/routes";
+import { Utensils, Droplet, Dumbbell, Flower2 } from "lucide-react";
 import FoodWidget from "./FoodWidget";
 import WaterWidget from "./WaterWidget";
 import WorkoutWidget from "./WorkoutWidget";
@@ -30,7 +28,6 @@ export const HOME_SECTIONS = [
       { id: "workout", title: "Body", icon: Dumbbell, route: "/workout", Widget: WorkoutWidget, order: 20 },
       { id: "water", title: "Hydration", icon: Droplet, route: "/water", Widget: WaterWidget, order: 30 },
       { id: "meditation", title: "Mind", icon: Flower2, route: "/meditate", Widget: MeditationWidget, order: 40 },
-      { id: "health", title: "Health", icon: HeartPulse, route: HEALTH_PATH, Widget: HealthWidget, order: 50 },
     ]),
   },
   { id: "week", title: "Your week", layout: "mini", hint: () => weekRange(), widgets: [{ id: "review", title: "Your week", icon: Dumbbell, route: "/history", Widget: ReviewWidget }] },

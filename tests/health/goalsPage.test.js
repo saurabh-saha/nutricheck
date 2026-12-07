@@ -95,12 +95,11 @@ describe("order and summary", () => {
   });
 });
 
-describe("the page and the Home tile read the same goals", () => {
+describe("the goals page", () => {
   const read = (f) => readFileSync(`${process.cwd()}/${f}`, "utf8");
-  it("both use goalRows with the one saved goals document", () => {
+  it("uses goalRows with the one saved goals document, and Home has no Health tile", () => {
     expect(read("src/pages/HealthGoals.jsx")).toMatch(/goalRows\(health\.reports, health\.markers, goals\.saved\)/);
-    expect(read("src/widgets/HealthWidget.jsx")).toMatch(/goalRows\(h\.reports, h\.markers, goals\.saved\)/);
-    expect(read("src/widgets/HealthWidget.jsx")).toMatch(/goalState/);
+    expect(read("src/widgets/registry.js")).not.toMatch(/HealthWidget|health/i);
   });
   it("the page has no per-card inputs until a card is opened, a collapsed Add a goal, and a calm 'waiting' state", () => {
     const src = read("src/pages/HealthGoals.jsx");

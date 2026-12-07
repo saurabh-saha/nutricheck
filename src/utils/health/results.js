@@ -82,8 +82,8 @@ export function filterRows(rows, { query = "", filter = "all" } = {}) {
 
 /** Which groups start open on the Results list: those with something out of range, never "Other results", all of them while searching. */
 export function groupOpenByDefault(group, { searching = false } = {}) {
-  if (searching) return true;
-  return group.label !== GROUP_LABEL.Other && group.rows.some((r) => r.outOfRange);
+  // Every group starts collapsed; only a search with text keeps its matching groups open. An explicit tap opens one.
+  return !!searching && group.rows.length > 0;
 }
 
 export const FILTER_IDS = ["all", "out", "in"];
