@@ -1,6 +1,7 @@
 import { Link } from "react-router-dom"
 import { Sunrise, Sun, Cookie, Moon, Check, Flame, Target, ArrowRight, Plus } from "lucide-react"
 import { MEALS, getTodayDate } from "../utils/nutritionTracker"
+import { ROUTES } from "../routes";
 
 const MEAL_ICONS = { breakfast: Sunrise, lunch: Sun, snack: Cookie, dinner: Moon }
 
@@ -101,11 +102,11 @@ export default function DayCard({ date, entries, summary, intake, hasGoal, strea
       </div>
 
       {hasGoal ? (
-        <Link to="/track" className="mt-4 flex items-center justify-center gap-1.5 rounded-2xl bg-white/15 py-3 text-sm font-semibold transition active:scale-[0.98] hover:bg-white/25">
+        <Link to={ROUTES.nutrition} className="mt-4 flex items-center justify-center gap-1.5 rounded-2xl bg-white/15 py-3 text-sm font-semibold transition active:scale-[0.98] hover:bg-white/25">
           See your day <ArrowRight size={16} />
         </Link>
       ) : (
-        <Link to="/track" className="mt-4 flex items-center justify-center gap-2 rounded-2xl bg-white py-3 text-sm font-semibold text-blue-700 transition active:scale-[0.98]">
+        <Link to={ROUTES.nutrition} className="mt-4 flex items-center justify-center gap-2 rounded-2xl bg-white py-3 text-sm font-semibold text-blue-700 transition active:scale-[0.98]">
           <Target size={16} /> Set your daily goal · 30 sec <ArrowRight size={16} />
         </Link>
       )}

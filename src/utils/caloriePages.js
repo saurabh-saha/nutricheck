@@ -61,7 +61,7 @@ export function appLink(food) {
     unit: inApp ? s.kind : "g",
     utm_source: "calorie_pages", utm_medium: "seo", utm_campaign: food.slug,
   });
-  return `/track?${params.toString()}`;
+  return `/nutrition?${params.toString()}`;
 }
 
 const stdText = (food) => { const s = standardServing(food); return withWeight({ label: s.label }, s.grams); };
@@ -226,7 +226,7 @@ function shell({ title, description, path, robots, jsonld, body }) {
 <script type="application/ld+json">${jsonForScript(jsonld)}</script>
 </head>
 <body>
-<header><a class="brand" href="/">NutriCheck</a><nav><a href="${HUB_PATH}">All foods</a><a href="/track">Open the app</a></nav></header>
+<header><a class="brand" href="/">NutriCheck</a><nav><a href="${HUB_PATH}">All foods</a><a href="/nutrition">Open the app</a></nav></header>
 <main>
 ${body}
 </main>
@@ -288,7 +288,7 @@ export function renderHubPage(foods, groups, { updated, indexable = true } = {})
   const body = `<p class="crumbs"><a href="/">NutriCheck</a> › Calories in common foods</p>
 <h1>Calories in common Indian foods</h1>
 <p class="lead">${foods.length} everyday foods, from roti, dal and paneer dishes to fruit and eggs. Each page shows calories, protein, carbs, fat and fibre for a standard serving and per 100 g, with other serving sizes.</p>
-<a class="cta" href="/track">Track your own meals in NutriCheck</a>
+<a class="cta" href="/nutrition">Track your own meals in NutriCheck</a>
 ${sections.map((s) => `<h2>${esc(s.label)}</h2>
 <ul class="links">
 ${s.items.map((f) => `<li><a href="${foodPath(f.slug)}">${esc(f.name)}<small>${standardServing(f).calories} kcal per ${esc(f.servings[0].label)}</small></a></li>`).join("\n")}

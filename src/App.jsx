@@ -1,4 +1,5 @@
-import { Routes, Route, useLocation } from "react-router-dom";
+import { Routes, Route, Navigate, useLocation } from "react-router-dom";
+import { ROUTES, LEGACY_REDIRECTS } from "./routes";
 import { IntakeProvider } from "./context/ProfileContext";
 import { DarkModeProvider } from "./context/DarkModeContext";
 import NutritionTracker from "./pages/NutritionTracker";
@@ -20,6 +21,11 @@ import { useState, useEffect } from "react";
 import { registerWelcomeHandler } from "./utils/firebaseLogin";
 import { trackPageView } from "./utils/track";
 
+function LegacyRedirect({ to }) {
+  const { search, hash } = useLocation();
+  return <Navigate to={`${to}${search}${hash}`} replace />;
+}
+
 export default function App() {
   const [welcome, setWelcome] = useState({ show: false, name: "", isNew: false });
 
@@ -37,18 +43,20 @@ export default function App() {
       <IntakeProvider>
         <Routes>
           <Route path="/" element={<Home />} />
-          <Route path="/track" element={<NutritionTracker />} />
-          <Route path="/history" element={<History />} />
-          <Route path="/workout" element={<Workout />} />
-          <Route path="/meditate" element={<Meditate />} />
-          <Route path="/water" element={<Water />} />
-          <Route path="/terms" element={<Terms />} />
-          <Route path="/profile" element={<Profile />} />
-          <Route path="/profile/nutrition" element={<ProfileNutrition />} />
-          <Route path="/planner" element={<GymPlanner />} />
-          <Route path="/admin" element={<Admin />} />
-          <Route path="/admin/videos" element={<AdminVideos />} />
-          <Route path="/settings" element={<Settings />} />
+          <Route path={ROUTES.nutrition} element={<NutritionTracker />} />
+          <Route path={ROUTES.nutritionGoals} element={<ProfileNutrition />} />
+          <Route path={ROUTES.history} element={<History />} />
+          <Route path={ROUTES.body} element={<Workout />} />
+          <Route path={ROUTES.bodyGoals} element={<GymPlanner />} />
+          <Route path={ROUTES.mind} element={<Meditate />} />
+          <Route path={ROUTES.hydration} element={<Water />} />
+          <Route path={ROUTES.terms} element={<Terms />} />
+          <Route path={ROUTES.profile} element={<Profile />} />
+          <Route path={ROUTES.admin} element={<Admin />} />
+          <Route path={ROUTES.adminVideos} element={<AdminVideos />} />
+          <Route path={ROUTES.settings} element={<Settings />} />
+          {/* Old URLs (bookmarks, the installed app, Google): same page at its new address, query and #hash kept. */}
+          {LEGACY_REDIRECTS.map(({ from, to }) => <Route key={from} path={from} element={<LegacyRedirect to={to} />} />)}
         </Routes>
 
         <Toaster />
