@@ -13,18 +13,14 @@ General wellness information only. Not medical advice, not a diagnosis, never a 
 
 ## Person model
 
-The app has no people concept: one Firebase login = one person (profile at `users/{uid}`, food log at `users/{uid}/intakeHistory`). Smallest extension:
-
-- `users/{uid}/healthPeople/{personId}`: `{ name, sex?: "male"|"female", createdAt }`. A default person `me` ("Me") is created the first time Health is opened. Extra people (a parent, a partner) are added by name. A person here is a **label on the account**, not another login: all of it is readable only by the account owner.
-- The chosen person is remembered on the device (`nutricheck-health-person`, the id only, never a name or value).
-- Nutrition's "For you" always uses the selected person. Food logging stays per account (open question below).
+One NutriCheck account is one person. There is **no person picker** in the app: someone else simply creates their own account. The data keeps room for more people without a migration: reports live under `users/{uid}/healthPeople/me/reports/{id}` (the owner is the fixed person `me`; earlier saves are already there, so nothing is moved or becomes unreadable), and `healthPeople/me` holds `{ name: "Me", sex, createdAt }` (sex is used for the reference food targets). To add people later, add another `healthPeople/{id}` and a picker; the rules already cover every `healthPeople/{id}` path for the owner. `deleteAllHealthData` also removes any extra person documents left by an earlier version.
 
 ## Firestore data model
 
 ```
 users/{uid}/healthMeta/consent                       { version, at }
-users/{uid}/healthPeople/{personId}                  { name, sex?, createdAt }
-users/{uid}/healthPeople/{personId}/reports/{id}     { date: "YYYY-MM-DD", lab?: string, markers: Marker[], createdAt }
+users/{uid}/healthPeople/me                          { name, sex?, createdAt }
+users/{uid}/healthPeople/me/reports/{id}     { date: "YYYY-MM-DD", lab?: string, markers: Marker[], createdAt }
 Marker = { key, name, value: number, unit, low: number|null, high: number|null, flag: "low"|"normal"|"high"|"unknown" }
 ```
 
@@ -54,6 +50,19 @@ A guided three-step screen with big buttons (stepper: 1 Open ChatGPT, 2 Paste, 3
 Not verifiable from the repo: that `?q=` prefill works on each assistant, and that the ChatGPT app opens from the link on a phone (both depend on the assistants' own behaviour and may change).
 
 Privacy statement (also on the consent screen): what goes to ChatGPT (or Claude or Gemini) is under that service's own settings and terms. What the person pastes back goes to our AI only if they press "Send to our AI". Pasted text is sent to our AI model (Google Gemini) only then, pasted text is sent to our AI model (Google Gemini) the function does not store it; remove personal details first. What they paste into ChatGPT is under that service's own terms. No file is ever uploaded.
+
+## The Health page and food suggestions
+
+**Tabs** (`Health.jsx`, `HealthViews.jsx`, `routes.js`): a sticky bar under the header with Overview, Results, Food focus, Doctor notes, Reports, and an "Add results" button. Deep links: `/health?tab=results`, or the section anchors from older links (`#food-focus`, `#doctor-notes`). The last tab is remembered (an id only), and each tab keeps its own scroll position. Before the first report there are no tabs: one guided card with an Add button.
+- **Overview**: latest report date, counts (in range, out of range, food focuses), the top two focuses as tappable rows, Add.
+- **Results**: every marker grouped by panel (collapsible), a search box, All / Out of range / In range chips, a range bar and chip per row; tap a row for its trend and an edit link. Blood-count items live here and under Doctor notes, not in Food focus.
+- **Food focus**: one tappable row per focus; opened, it shows one line of advice, a "Why" toggle with marker chips, and **foods to add**.
+- **Doctor notes**: severe lines, then the grouped out-of-range list (food-related markers, then "Other results"), the doctor line said once.
+- **Reports**: saved reports (edit, delete), your sex setting, "Delete all my health data".
+
+**Suggestions** (`suggestions.js`, `Suggestions.jsx`): for a focus, foods from `calorieFoods.js` and the tag table, ranked (the focus's main tag counts most, then real fibre or protein per serving, a little for protein, and sugary, fried or fatty foods the focus did not ask for are pushed down; nothing carrying a "go easy" tag). Each shows name, typical portion, calories, one or two nutrients, a "Why this" line and **Add**. "Foods to go easy on" is collapsed. Add uses the Nutrition page's existing suggested-fix flow (`addFix`: today, a meal for the time of day, the add sheet pre-filled). From the Health page it navigates to Nutrition with the food in the navigation state.
+
+**On the Nutrition page**: the existing suggestions are unchanged: "Needs attention" with AI "Easy fixes" (`MissesCard`) and the meal log with its add sheet. Lab-report foods join them: the slim "For you" rows open the foods inline, and the same foods appear in the Easy fixes area under "For your lab report" (heart icon) when that card is showing.
 
 ## Food guidance (rule table)
 
@@ -92,7 +101,7 @@ Therefore:
 - Consent screen (what is read, where it goes, who sees it, how to delete) before the first use; stored with a version.
 - Sign-in required for Health (storage and the AI step); guests see a sign-in prompt, nothing is kept on the device.
 - Owner-only Firestore rules; no health values in `track()` events, URLs, logs or error messages.
-- **Delete all my health data**: removes every report, person and the consent record (with `window.confirm`).
+- **Delete all my health data**: removes every report, the owner's profile and the consent record (with `window.confirm`).
 - Disclaimer on every screen that shows guidance; clearly abnormal results send the user to a doctor.
 - Nothing leaves the device before Save, except text the person explicitly sends to our AI (identifiers stripped client-side, editable, capped, not stored or logged by the function). If they use ChatGPT or another assistant, that is under its own terms; the consent screen says so.
 
@@ -100,7 +109,7 @@ Therefore:
 
 - Firestore rules were run against the emulator (`tests/rules/health.rules.mjs`, 7 checks pass: owner reads and writes, other users and signed-out are refused). Not in `npm test` because it needs Java and a package not in the lockfile; see the file header.
 - How well real assistants follow the prompt and schema, and how well Gemini reads raw report text, are untested (different assistants format differently); the parser is forgiving, but needs real examples.
-- Person model: do extra people need their own food log and targets (today only the report side is per person)? Should a person be linkable to another login? Age/sex per person for the reference ranges (only sex is stored)?
+- More people per account (a parent, a partner): not built; the paths allow it. Would they need their own food log and targets, or a link to another login?
 - Whether Health should become a fifth tab or stay under Profile (the tab bar has four areas plus Home).
-- Minors and other people's data: consent for a person who is not the account owner is the owner's responsibility; wording needs a lawyer before selling the app.
+- Minors and other people's data: consent wording needs a lawyer before selling the app.
 - Production Firestore rules (see above).

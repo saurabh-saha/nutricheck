@@ -39,7 +39,8 @@ function toRow(n) {
   return { key: m.key, name: m.name, value: m.value, unit: m.unit, usual: rangeText(m), dir, level: n.level, deviation: deviation(m), bar: rangeBar(m), group: GROUP_LABEL[markerInfo(m.key)?.group] || GROUP_LABEL.Other, marker: m };
 }
 
-const byWorst = (a, b) => (a.level === b.level ? b.deviation - a.deviation : a.level === "severe" ? -1 : 1);
+const RANK = { severe: 0, mention: 1, none: 2, ok: 3 };
+const byWorst = (a, b) => (a.level === b.level ? b.deviation - a.deviation : RANK[a.level] - RANK[b.level]);
 
 /** rows -> [{ label, rows, collapsed }]: worst group first, rows worst first. */
 export function groupRows(rows) {
@@ -63,3 +64,19 @@ export function splitResults(notices, hasFoodAngle) {
   };
 }
 export const countRows = (groups) => groups.reduce((s, g) => s + g.rows.length, 0);
+
+/** Every marker as a row (in range too), for the Results tab. level: "severe" | "mention" | "ok" | "none" (no range). */
+export function allRows(markers, notices) {
+  return (markers || []).map((m) => {
+    const n = (notices || []).find((x) => x.marker === m);
+    const out = m.flag === "low" || m.flag === "high";
+    const level = n && (n.level === "severe" || n.level === "mention") ? n.level : out ? "mention" : m.flag === "normal" ? "ok" : "none";
+    return { key: m.key, name: m.name, value: m.value, unit: m.unit, usual: rangeText(m), dir: out ? m.flag : "in range", level, outOfRange: out, deviation: deviation(m), bar: rangeBar(m), group: GROUP_LABEL[markerInfo(m.key)?.group] || GROUP_LABEL.Other, marker: m };
+  });
+}
+
+/** Search by name and filter by "all" | "out" | "in". */
+export function filterRows(rows, { query = "", filter = "all" } = {}) {
+  const q = query.trim().toLowerCase();
+  return rows.filter((r) => (!q || r.name.toLowerCase().includes(q) || r.group.toLowerCase().includes(q)) && (filter === "out" ? r.outOfRange : filter === "in" ? !r.outOfRange : true));
+}

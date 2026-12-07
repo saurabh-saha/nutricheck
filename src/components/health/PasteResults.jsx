@@ -13,7 +13,7 @@ const box = "w-full rounded-2xl border border-gray-200 bg-white p-3 text-xs dark
  * Two steps in one sheet: copy the prompt, then paste the answer. Reading happens on the device; nothing is sent anywhere.
  * onParsed({ date, lab, markers }) opens the review sheet.
  */
-export default function PasteResults({ open, onClose, onParsed }) {
+export default function PasteResults({ open, onClose, onParsed, onManual }) {
   const [copied, setCopied] = useState(null); // null | { label, prefilled, ok } after a launch or copy
   const [launched, setLaunched] = useState(false);
   const [returned, setReturned] = useState(false); // came back to this tab after opening an assistant
@@ -185,6 +185,7 @@ export default function PasteResults({ open, onClose, onParsed }) {
             )}
           </section>
         )}
+      {onManual && <button type="button" onClick={onManual} className="min-h-11 w-full text-sm font-medium text-gray-700 dark:text-gray-200">Or type the results in by hand</button>}
       </DialogContent>
     </Dialog>
   );

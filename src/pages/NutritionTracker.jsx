@@ -1,4 +1,5 @@
 import { useState, useEffect, useMemo } from 'react'
+import { useLocation, useNavigate } from 'react-router-dom'
 import { useAuthState } from "react-firebase-hooks/auth";
 import { auth } from "../utils/firebaseConfig";
 import { onAuthStateChanged } from "firebase/auth";
@@ -18,6 +19,8 @@ import ForYouCard from '../components/health/ForYouCard'
 import { useHealth } from '../hooks/useHealth'
 import { useScrollRestore } from '../hooks/useScrollRestore'
 import { effectiveIntake } from '../utils/health/targets'
+import { topAcross } from '../utils/health/suggestions'
+import { mealForHour } from '../utils/mealPlan'
 import WeekChart from '../components/WeekChart'
 import { SummarySkeleton, MealsSkeleton, WeekChartSkeleton } from '../components/skeletons'
 import Onboarding, { ONBOARDING_DONE_KEY } from "../components/Onboarding"
@@ -148,6 +151,8 @@ export default function NutritionTracker() {
     setPrefill(fill)
     setAddOpen(true)
   }
+  // Foods from the lab report, in the same list as the existing easy fixes (same addFix flow, a meal for the time of day).
+  const healthFixes = useMemo(() => topAcross(health.guidance.cards).map((s) => ({ ...s, addable: { ...s.fix, meal: mealForHour(new Date().getHours()) } })), [health.guidance])
   // A suggested fix: open the sheet ready to add it (today, to that meal).
   const addFix = (f) => {
     setSelectedDate(getTodayDate())
@@ -156,6 +161,17 @@ export default function NutritionTracker() {
       quantity: f.quantity, unit: f.unit, nonce: Date.now(),
     })
   }
+
+  // "Add" on a food suggested on the Health page arrives here with the food in the navigation state; open the add sheet ready for it.
+  const location = useLocation()
+  const navigate = useNavigate()
+  const pending = location.state?.healthAdd
+  useEffect(() => {
+    if (!pending || !loaded) return
+    addFix(pending)
+    navigate(location.pathname, { replace: true, state: null })
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [pending, loaded])
 
   return (
     <Layout>
@@ -170,9 +186,9 @@ export default function NutritionTracker() {
 
         {loaded && intakeLoaded ? <DaySummary summary={summary} intake={intake} /> : <SummarySkeleton />}
 
-        <ForYouCard health={health} />
+        <ForYouCard health={health} onAddFix={addFix} />
 
-        <MissesCard history={history} loaded={loaded} intake={intake} onAddFix={addFix} />
+        <MissesCard history={history} loaded={loaded} intake={intake} onAddFix={addFix} healthFixes={healthFixes} />
 
         {loaded ? <MealsCard entries={dayEntries} onAdd={(meal) => openAdd(meal)} intake={intake} onEdit={setEditing} guidance={health.guidance} /> : <MealsSkeleton />}
 
