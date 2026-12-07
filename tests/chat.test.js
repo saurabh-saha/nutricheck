@@ -1,0 +1,216 @@
+import { describe, it, expect, vi } from "vitest";
+import { ChatClient, createMockAdapter, createHttpAdapter, cleanEntry, sanitizeTurn, rescaleNutrition, checkUserContent, ChatError } from "../src/chat/index.js";
+
+const photo = { type: "image", mimeType: "image/jpeg", data: "AAAA", name: "p.jpg" };
+const setup = () => {
+  const save = { nutrition: vi.fn(async (e) => e), mind: vi.fn(async (e) => e), body: vi.fn(async (e) => e), hydration: vi.fn(async (e) => e) };
+  const chat = new ChatClient({ adapter: createMockAdapter({ delay: 0 }), handlers: Object.fromEntries(Object.entries(save).map(([k, fn]) => [k, { save: fn }])) });
+  return { chat, save };
+};
+const last = (chat) => chat.getState().messages.at(-1);
+
+describe("start", () => {
+  it("offers the four areas as chips", async () => {
+    const { chat } = setup();
+    await chat.start();
+    expect(last(chat).suggestions.map((s) => s.domain)).toEqual(["nutrition", "mind", "body", "hydration"]);
+  });
+  it("tapping a chip sets the area and asks what happened", async () => {
+    const { chat } = setup();
+    await chat.start();
+    await chat.choose("mind");
+    expect(chat.getState().domain).toBe("mind");
+    expect(last(chat).text).toMatch(/few words/i);
+  });
+});
+
+describe("the pizza example", () => {
+  it("asks one follow-up at a time, offers a photo first, then proposes", async () => {
+    const { chat } = setup();
+    await chat.start(); await chat.choose("nutrition");
+    await chat.send({ text: "a piece of pizza" });
+    let m = last(chat);
+    expect(m.type).toBe("clarify");
+    expect(m.questions[0].text).toMatch(/big/i);
+    expect(m.requestImage).toBeTruthy();
+    await chat.send({ text: "Medium" });
+    expect(last(chat).questions[0].text).toMatch(/toppings/i);
+    expect(last(chat).requestImage).toBeNull();
+    await chat.send({ text: "Veg" });
+    expect(last(chat).questions[0].text).toMatch(/crust/i);
+    await chat.send({ text: "Thin crust" });
+    expect(last(chat).questions[0].text).toMatch(/slices/i);
+    await chat.send({ text: "2 slices" });
+    m = last(chat);
+    expect(m.type).toBe("proposal");
+    expect(m.proposal.entry.name).toMatch(/pizza/i);
+    expect(m.proposal.entry.grams).toBeGreaterThan(100);
+    expect(m.proposal.entry.calories).toBeGreaterThan(200);
+    expect(m.proposal.editable).toContain("grams"); // the card needs it to show editable fields
+  });
+  it("answers in one message skip the questions already answered", async () => {
+    const { chat } = setup();
+    await chat.start(); await chat.choose("nutrition");
+    await chat.send({ text: "2 slices of large chicken pizza, thick crust" });
+    expect(last(chat).type).toBe("proposal");
+    expect(last(chat).proposal.entry.name).toMatch(/chicken/i);
+  });
+  it("a photo gets an estimate with low confidence", async () => {
+    const { chat } = setup();
+    await chat.start(); await chat.choose("nutrition");
+    await chat.send({ text: "a piece of pizza" });
+    await chat.send({ text: "here it is", attachments: [photo] });
+    expect(last(chat).type).toBe("proposal");
+    expect(last(chat).proposal.confidence).toBe("low");
+    expect(last(chat).proposal.note).toMatch(/photo/i);
+  });
+  it("nothing is saved until confirm, then the handler gets the (edited) entry", async () => {
+    const { chat, save } = setup();
+    await chat.start(); await chat.choose("nutrition");
+    await chat.send({ text: "2 slices of medium veg pizza, regular crust" });
+    const id = last(chat).id;
+    expect(save.nutrition).not.toHaveBeenCalled();
+    const before = last(chat).proposal.entry;
+    await chat.confirm(id, { grams: before.grams * 2 });
+    const saved = save.nutrition.mock.calls[0][0];
+    expect(saved.grams).toBe(before.grams * 2);
+    expect(saved.calories).toBeGreaterThan(before.calories * 1.9);
+    expect(chat.getState().messages.find((m) => m.id === id).proposal.status).toBe("saved");
+    expect(chat.getState().domain).toBeNull();
+  });
+  it("cancel saves nothing", async () => {
+    const { chat, save } = setup();
+    await chat.start(); await chat.choose("nutrition");
+    await chat.send({ text: "2 slices of medium veg pizza, regular crust" });
+    await chat.cancel(last(chat).id);
+    expect(save.nutrition).not.toHaveBeenCalled();
+  });
+});
+
+describe("foods not in our list", () => {
+  it("asks how much and offers a photo, then makes a rough estimate", async () => {
+    const { chat } = setup();
+    await chat.start(); await chat.choose("nutrition");
+    await chat.send({ text: "I had paneer butter masala" });
+    expect(last(chat).type).toBe("clarify");
+    expect(last(chat).requestImage).toBeTruthy();
+    await chat.send({ text: "Regular (~200 g)" });
+    expect(last(chat).type).toBe("proposal");
+    expect(last(chat).proposal.entry).toMatchObject({ name: "Paneer butter masala", grams: 200 });
+    expect(last(chat).proposal.confidence).toBe("low");
+  });
+  it("known foods go straight to a proposal and respect counts and grams", async () => {
+    const { chat } = setup();
+    await chat.start(); await chat.choose("nutrition");
+    await chat.send({ text: "2 bananas" });
+    expect(last(chat).proposal.entry.grams).toBe(236);
+    await chat.send({ text: "150 g rice" });
+    expect(last(chat).proposal.entry.grams).toBe(150);
+  });
+});
+
+describe("other areas", () => {
+  it("hydration, mind, body ask for what's missing", async () => {
+    const { chat } = setup();
+    await chat.start(); await chat.choose("hydration");
+    await chat.send({ text: "some water" });
+    expect(last(chat).type).toBe("clarify");
+    await chat.send({ text: "2 glasses" });
+    expect(last(chat).proposal.entry.ml).toBe(500);
+
+    const b = setup().chat;
+    await b.start(); await b.choose("mind");
+    await b.send({ text: "meditated" });
+    expect(last(b).questions[0].options).toContain("10 min");
+    await b.send({ text: "10 min" });
+    expect(last(b).proposal.entry.minutes).toBe(10);
+
+    const c = setup().chat;
+    await c.start(); await c.choose("body");
+    await c.send({ text: "went for a run" });
+    expect(last(c).questions[0].text).toMatch(/long/i);
+    await c.send({ text: "30 min" });
+    expect(last(c).proposal.entry).toMatchObject({ name: "Running", minutes: 30, intensity: "moderate" });
+  });
+  it("typing without picking an area still finds it, or asks", async () => {
+    const { chat } = setup();
+    await chat.start();
+    await chat.send({ text: "drank 500 ml" });
+    expect(last(chat).proposal.domain).toBe("hydration");
+    const o = setup().chat;
+    await o.start();
+    await o.send({ text: "hmm" });
+    expect(last(o).questions[0].options).toEqual(["Nutrition", "Mind", "Body", "Hydration"]);
+  });
+});
+
+describe("errors", () => {
+  it("shows a friendly message and retries", async () => {
+    let fail = true;
+    const adapter = { ...createMockAdapter({ delay: 0 }), sendMessage: async (r) => { if (fail) throw new ChatError("rate_limited", "x", { retryAfter: 120 }); return createMockAdapter({ delay: 0 }).sendMessage(r); } };
+    const chat = new ChatClient({ adapter, handlers: {} });
+    await chat.start(); await chat.choose("hydration");
+    await chat.send({ text: "1 glass" });
+    expect(last(chat).type).toBe("error");
+    expect(last(chat).text).toMatch(/2 min/);
+    fail = false;
+    await chat.retry(last(chat).id);
+    expect(last(chat).type).toBe("proposal");
+  });
+  it("a failed save keeps the proposal open", async () => {
+    const chat = new ChatClient({ adapter: createMockAdapter({ delay: 0 }), handlers: { hydration: { save: async () => { throw new Error("offline"); } } } });
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    await chat.start(); await chat.choose("hydration");
+    await chat.send({ text: "1 glass" });
+    const id = chat.getState().messages.at(-1).id;
+    expect(await chat.confirm(id)).toBeNull();
+    expect(chat.getState().messages.find((m) => m.id === id).proposal.status).toBeUndefined();
+  });
+  it("rejects empty or oversized messages before calling the adapter", () => {
+    expect(checkUserContent({})).toMatch(/Say something/);
+    expect(checkUserContent({ text: "x", attachments: [{ type: "image", mimeType: "image/gif", data: "a" }] })).toMatch(/JPEG/);
+    expect(checkUserContent({ text: "hi" })).toBeNull();
+  });
+});
+
+describe("schema", () => {
+  it("cleans and bounds entries", () => {
+    expect(cleanEntry("hydration", { ml: 99999 })).toEqual({ ml: 5000 });
+    expect(cleanEntry("hydration", { ml: "abc" })).toBeNull();
+    expect(cleanEntry("nutrition", { name: "x", grams: 100, calories: 10 })).toBeNull();
+    expect(cleanEntry("body", { name: "Run", minutes: 20, intensity: "weird" }).intensity).toBe("moderate");
+  });
+  it("sanitizes model output and drops junk", () => {
+    expect(sanitizeTurn({ type: "clarify", questions: [{ text: "Size?", options: ["S", "M"] }], requestImage: true })).toMatchObject({ type: "clarify", requestImage: { optional: true } });
+    expect(sanitizeTurn({ type: "proposal", proposal: { domain: "mind", entry: { minutes: 0 } } })).toBeNull();
+    expect(sanitizeTurn("nope")).toBeNull();
+    expect(sanitizeTurn({ type: "clarify", questions: [] })).toBeNull();
+  });
+  it("rescales calories and macros with grams", () => {
+    const e = rescaleNutrition({ name: "A", grams: 100, calories: 200, protein: 10, carbs: 20, fat: 5 }, 150);
+    expect(e).toMatchObject({ grams: 150, calories: 300, protein: 15, carbs: 30, fat: 7.5 });
+  });
+});
+
+describe("http adapter", () => {
+  const res = (status, body, headers = {}) => ({ ok: status < 400, status, json: async () => body, headers: { get: (k) => headers[k] ?? null } });
+  it("posts the contract shape with a bearer token and validates the turn", async () => {
+    const fetchImpl = vi.fn(async () => res(200, { message: { type: "message", text: "hello" } }));
+    const a = createHttpAdapter({ fetchImpl, getToken: async () => "tok" });
+    const out = await a.sendMessage({ conversationId: "c1", domain: "mind", content: { text: "hi" }, history: [], context: {} });
+    expect(out.message).toMatchObject({ type: "message", text: "hello" });
+    const [url, init] = fetchImpl.mock.calls[0];
+    expect(url).toBe("/api/v1/conversations/c1/messages");
+    expect(init.headers.Authorization).toBe("Bearer tok");
+  });
+  it("maps errors to codes", async () => {
+    const a = createHttpAdapter({ fetchImpl: async () => res(429, { error: { code: "rate_limited", message: "slow" } }, { "Retry-After": "90" }) });
+    await expect(a.createConversation()).rejects.toMatchObject({ code: "rate_limited", retryAfter: 90 });
+    const b = createHttpAdapter({ fetchImpl: async () => { throw new TypeError("offline"); } });
+    await expect(b.createConversation()).rejects.toMatchObject({ code: "unavailable" });
+  });
+  it("rejects an unreadable turn", async () => {
+    const a = createHttpAdapter({ fetchImpl: async () => res(200, { message: { type: "proposal" } }) });
+    await expect(a.sendMessage({ conversationId: "c", content: { text: "x" } })).rejects.toMatchObject({ code: "unavailable" });
+  });
+});
