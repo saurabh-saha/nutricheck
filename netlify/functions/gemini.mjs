@@ -3,6 +3,7 @@
 // can't be used as a general-purpose Gemini proxy.
 import { extractJsonFromText } from '../../src/utils/extractJson.js';
 import { describeServing, cleanPortionData } from '../../src/utils/units.js';
+import { cleanExtras, ALL_EXTRA_KEYS as EXTRA_KEYS } from '../../src/utils/nutrientExtras.js';
 import { checkOrigin, verifyFirebaseUser, consumeQuota, readCache, writeCache, catalogPut } from '../lib/guard.mjs';
 import { generate, hasAI } from '../lib/ai.mjs';
 import { mealIdeas, missFixes, fixesRequest } from '../lib/advice.mjs';
@@ -20,7 +21,10 @@ const IMAGES = ['badfats.webp', 'calorie.webp', 'carbs.webp', 'fiber.webp', 'goo
 
 // Keep in sync with nutrientMap in src/utils/nutritionTracker.js
 const NUTRIENT_KEYS = ['calories', 'protein', 'fat', 'carbs', 'vitamins', 'minerals', 'fiber'];
-const jsonTemplate = JSON.stringify(Object.fromEntries(NUTRIENT_KEYS.map((k) => [k, 0])), null, 2);
+// Estimated extras, optional: the app treats a missing one as unknown, never as 0 (src/utils/nutrientExtras.js).
+const EXTRAS = { sugar: 0, saturatedFat: 0, omega3: 0, vitaminD: 0, epaDha: 0, iron: 0, calcium: 0, vitaminB12: 0, vitaminC: 0, potassium: 0, sodium: 0, magnesium: 0, zinc: 0 };
+const jsonTemplate = JSON.stringify({ ...Object.fromEntries(NUTRIENT_KEYS.map((k) => [k, 0])), ...EXTRAS }, null, 2);
+const EXTRAS_RULE = '"sugar" (total sugars), "saturatedFat" and "omega3" (plant omega-3, ALA) are in grams and "vitaminD" is in micrograms, all with ONE decimal place (for example 0.4). "epaDha" (fish omega-3, EPA plus DHA) is in whole milligrams. "iron", "vitaminC", "magnesium" and "zinc" are in milligrams with one decimal, "calcium", "potassium" and "sodium" in whole milligrams, "vitaminB12" in micrograms with one decimal. If you cannot estimate one of them, use null rather than 0.';
 
 const json = (status, body) =>
   new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } });
@@ -51,7 +55,7 @@ ${jsonTemplate}
 - defaultUnit: "piece" | "bowl" | "plate" | "cup"
 
 Output: strictly a JSON array of 3 objects: [{"name": "...", "image": "...", "nutrition": {...}, "per100g": {...}, "unitGrams": {...}, "defaultUnit": "..."}, ...]
-All nutrition values must be integers. Use kcal for calories, grams (g) for all other values. JSON only, no extra text.`;
+All other nutrition values must be integers. ${EXTRAS_RULE} Use kcal for calories, grams (g) for all other values. JSON only, no extra text.`;
 
 // One object per food in a search that named several ("2 rotis, dal and rice").
 const itemsPrompt = (text, foods) => `
@@ -77,7 +81,7 @@ ${jsonTemplate}
 - unitGrams: {"bowl": int, "piece": int, "plate": int, "cup": int}
 - defaultUnit: "piece" | "bowl" | "plate" | "cup"
 
-Output: strictly a JSON array, one object per food, at most ${MAX_ITEMS}. All nutrition values must be integers. Use kcal for calories and grams (g) for everything else. JSON only, no extra text.`;
+Output: strictly a JSON array, one object per food, at most ${MAX_ITEMS}. All other nutrition values must be integers. ${EXTRAS_RULE} Use kcal for calories and grams (g) for everything else. JSON only, no extra text.`;
 
 // Is a typed exercise one the app has, or a new one? And which muscle group does it work?
 const exercisePrompt = (text, known) => `
@@ -128,12 +132,22 @@ ${GYM_LIFTS.map((e) => `${e.id}: ${e.name}, ${CORE.includes(e.id) ? 'core' : e.c
 Output strictly one JSON object, no extra text:
 {"note": "...", "perWeek": ${r.perWeek}, "parts": {"chest": {"days": 1}, "back": {"days": 1}, "shoulders": {"days": 1}, "arms": {"days": 1}, "legs": {"days": 1}, "glutes": {"days": 1}}, "sessions": [{"name": "Chest & arms", "exercises": [{"id": "chest-press", "sets": [[12, 30], [10, 35], [8, 40], [6, 45]]}]}]}`;
 
+const MAX_ESTIMATE = 20;
+const estimatePrompt = (dishes) => `
+Estimate these nutrients for each logged food, each exactly as described (amount included): ${JSON.stringify(dishes)}.
+Return strictly a JSON array with ONE object per food, in the same order, each like:
+{"sugar": 0, "saturatedFat": 0, "omega3": 0, "vitaminD": 0, "epaDha": 0, "iron": 0, "calcium": 0, "vitaminB12": 0, "vitaminC": 0, "potassium": 0, "sodium": 0, "magnesium": 0, "zinc": 0}
+${EXTRAS_RULE} JSON only, no extra text.`;
+
 const nutritionPrompt = (serving) => `
 Give a nutrition breakdown for the following serving: "${serving}".
 Return strictly this JSON format:
 ${jsonTemplate}
-All values must be integers. Use grams (g) for everything and kcal for calories. Do not include any units in the values.
+All other values must be integers. ${EXTRAS_RULE} Use grams (g) for everything and kcal for calories. Do not include any units in the values.
 Return only this JSON object, no explanations, no nested structures.`;
+
+// The AI's estimates for sugar, saturated fat and omega-3 are kept only when they are sane numbers.
+const withCleanExtras = (item) => ({ ...item, ...(item.nutrition ? { nutrition: cleanExtras(item.nutrition) } : {}), ...(item.per100g ? { per100g: cleanExtras(item.per100g) } : {}) });
 
 export default async (req, context) => {
   if (req.method !== 'POST') return json(405, { error: 'Method not allowed' });
@@ -231,6 +245,22 @@ export default async (req, context) => {
     await writeCache(key, parsed).catch((err) => console.warn('Cache write failed:', err.message));
     return json(200, { result });
   }
+  // "Estimate now": the extras for foods that are already logged, in one call. Same daily limit as any lookup.
+  if (kind === 'estimate') {
+    const dishes = (Array.isArray(body?.dishes) ? body.dishes : []).slice(0, MAX_ESTIMATE).map((d) => clean(d, 80)).filter(Boolean);
+    if (!dishes.length) return json(400, { error: 'Provide the foods' });
+    const key = ['v4', 'estimate', dishes.join('|').toLowerCase()];
+    try { const cached = await readCache(key); if (cached) return json(200, { result: cached, cached: true }); } catch (err) { console.warn('Cache read failed:', err.message); }
+    let limited = null;
+    try { limited = await consumeQuota({ uid, ip: context?.ip }); } catch (err) { console.error('Quota check failed, allowing request:', err.message); }
+    if (limited) return json(429, { error: limited });
+    const list = await generate({ parts: [{ text: estimatePrompt(dishes) }], parse: extractJsonFromText, label: 'estimate' });
+    if (!Array.isArray(list)) return json(502, { error: 'AI service unavailable, please try again' });
+    // One answer per food, in order; anything unusable is unknown (an empty object), never a made-up zero.
+    const result = dishes.map((_, i) => { const o = cleanExtras(list[i] && typeof list[i] === 'object' ? list[i] : {}); return Object.fromEntries(EXTRA_KEYS.filter((k) => k in o).map((k) => [k, o[k]])); });
+    await writeCache(key, result).catch((err) => console.warn('Cache write failed:', err.message));
+    return json(200, { result });
+  }
   // Up to 3 photos of the same meal; `image` is the older single-photo field.
   const images = (Array.isArray(body?.images) ? body.images : body?.image ? [body.image] : []).filter(Boolean);
   const dish = clean(body?.dish);
@@ -263,9 +293,9 @@ export default async (req, context) => {
   // Suggestions carry per-100 g data, so they're cached by dish alone and the
   // app rescales them for any amount. Bump the version when prompts change.
   const cacheParts = images.length ? null
-    : kind === 'items' ? ['v3', kind, (text || foods.join(', ')).toLowerCase()]
-    : kind === 'suggestions' ? ['v3', kind, dish.toLowerCase()]
-    : ['v3', kind, dish, quantity, unit];
+    : kind === 'items' ? ['v4', kind, (text || foods.join(', ')).toLowerCase()]
+    : kind === 'suggestions' ? ['v4', kind, dish.toLowerCase()]
+    : ['v4', kind, dish, quantity, unit];
   if (cacheParts) {
     try {
       const cached = await readCache(cacheParts);
@@ -286,6 +316,7 @@ export default async (req, context) => {
   const parsed = await generate({ parts, parse: extractJsonFromText, label: kind });
   if (!parsed) return json(502, { error: 'AI service unavailable, please try again' });
   let result = parsed;
+  if (kind === 'nutrition' && parsed && typeof parsed === 'object' && !Array.isArray(parsed)) result = cleanExtras(parsed);
   if (kind === 'items' && Array.isArray(parsed)) {
     // Each food carries its own amount, so it can be logged as its own entry.
     result = parsed.slice(0, MAX_ITEMS).map(({ per100g, unitGrams, defaultUnit, quantity: q, unit: u, ...rest }) => ({
@@ -293,7 +324,7 @@ export default async (req, context) => {
       baseQuantity: Number(q) > 0 ? Number(q) : 1,
       baseUnit: clean(u, 20) || 'bowl',
       ...cleanPortionData({ per100g, unitGrams, defaultUnit }),
-    }));
+    })).map(withCleanExtras);
     await catalogPut(result).catch((err) => console.warn('Catalogue write failed:', err.message));
   }
   if (kind === 'suggestions' && Array.isArray(parsed)) {
@@ -302,7 +333,7 @@ export default async (req, context) => {
     const baseQuantity = Number(quantity) || 1;
     result = parsed.map(({ per100g, unitGrams, defaultUnit, ...rest }) => ({
       ...rest, baseQuantity, baseUnit: unit, ...cleanPortionData({ per100g, unitGrams, defaultUnit }),
-    }));
+    })).map(withCleanExtras);
     await catalogPut(result).catch((err) => console.warn('Catalogue write failed:', err.message));
   }
   if (cacheParts) await writeCache(cacheParts, result).catch((err) => console.warn('Cache write failed:', err.message));

@@ -1,40 +1,54 @@
 import { useEffect, useState } from "react";
-import { Link, useLocation } from "react-router-dom";
-import { RotateCcw, ChevronLeft, Droplet, Flower2, Minus, Plus } from "lucide-react";
+import { Link, useLocation, useSearchParams, Navigate } from "react-router-dom";
+import { RotateCcw, ChevronLeft, Droplet, Flower2, HeartPulse } from "lucide-react";
 import Layout from "../components/Layout";
-import { Card, TargetSlider, SaveBar, GoalWeightCard, ActivityCard } from "../components/GoalParts";
+import { Card, GoalRow, SaveBar, GoalWeightCard, ActivityCard } from "../components/GoalParts";
 import { NutritionSkeleton, CardSkeleton } from "../components/skeletons";
 import { Skeleton } from "../components/ui/skeleton";
 import { useMeditation } from "../hooks/useMeditation";
 import { MEDITATION_MIN, MEDITATION_MAX, fmtMinutes } from "../utils/meditationMath";
 import { useGoals } from "../hooks/useGoals";
+import { useHealth } from "../hooks/useHealth";
+import { ExtraTargets, MicroTargets } from "../components/health/NutrientTargets";
+import { FOOD_PATH } from "../utils/health/routes";
+import { effectiveTargets } from "../utils/health/targets";
+import { inSentence } from "../utils/health/markers";
 import { macroSplit, targetNotes } from "../utils/goals";
 import { WATER_MIN, WATER_MAX, WATER_STEP, GLASS_ML, fmtWater } from "../utils/waterMath";
 import { ROUTES } from "../routes";
 
 const COLORS = { protein: "bg-emerald-500", carbs: "bg-amber-400", fat: "bg-rose-400" };
 
-const roundBtn = "grid h-10 w-10 shrink-0 place-items-center rounded-full bg-white text-gray-800 shadow-sm active:scale-95 disabled:opacity-40 dark:bg-gray-700 dark:text-gray-100";
-
 // The goals page: daily calories and macros, water, and meditation. Nutrition and water follow the plan from the Profile
 // page unless tuned here (saved with the bar below); the meditation goal saves as you change it.
 // Home's goal rows open this page at their own card (#targets, #water, #mind).
 export default function ProfileNutrition() {
   const g = useGoals();
+  const health = useHealth();
   const mind = useMeditation();
   const { hash } = useLocation();
+  const [params] = useSearchParams();
   const [savedFlash, setSavedFlash] = useState(false); // "Saved" after the meditation goal changes (it saves as you tap, unlike the Save bar goals)
   const changeMind = (m) => { mind.setGoal(m); setSavedFlash(true); setTimeout(() => setSavedFlash(false), 1600); };
   const { loaded, complete, plan, targets, custom, profile } = g;
   const w = profile.weight || 1;
   const split = targets ? macroSplit(targets) : null;
   const notes = targets ? targetNotes(targets, profile.weight) : [];
+  // The lab report can raise the fibre target that Nutrition uses; say so here, with the same number and reason as the lab report card.
+  // The numbers below are the ones the Nutrition page uses (one function, effectiveTargets), so Goals and Nutrition cannot disagree.
+  const eff = targets ? effectiveTargets({ intake: targets, sex: health.person?.sex, markers: health.markers, nameOf: (m) => inSentence(m.name), overrides: g.nutrients }) : null;
+  const fiberNote = eff?.fiberRaise ? (
+    <span className="flex items-start gap-1.5"><HeartPulse size={13} className="mt-0.5 shrink-0 text-rose-500" aria-hidden /><span>Effective target {eff.fiber} g: +{eff.fiberRaise} g. {eff.fiberWhy}</span></span>
+  ) : undefined;
 
   // Arriving from a Home goal row: scroll to its card once the cards exist.
   useEffect(() => {
     if (!hash || !loaded || !mind.loaded) return;
     document.getElementById(hash.slice(1))?.scrollIntoView({ block: "start" });
   }, [hash, loaded, mind.loaded]);
+
+  // The old Goals ?tab=food now lives on the Food page.
+  if (params.get("tab") === "food") return <Navigate to={FOOD_PATH} replace />;
 
   return (
     <Layout>
@@ -73,22 +87,17 @@ export default function ProfileNutrition() {
             </div>
 
             <div className="mt-4 space-y-4">
-              <TargetSlider label="Calories" unit="kcal" value={targets.calories} min={1200} max={4500} step={10}
+              <GoalRow label="Calories" unit="kcal" value={targets.calories} min={1200} max={4500} step={10}
                 onChange={g.tune("calories")} accent="accent-blue-600"
-                sub={plan && targets.calories !== plan.calories ? `Your plan suggests ${plan.calories} kcal` : "From your goal weight"} />
-              <TargetSlider label="Protein" unit="g" value={targets.protein} min={Math.round(w * 0.5)} max={Math.round(w * 2.5)}
+                sub={`${plan && targets.calories !== plan.calories ? `Your plan suggests ${plan.calories} kcal` : "From your goal weight"}`} />
+              <GoalRow label="Protein" unit="g" value={targets.protein} min={Math.round(w * 0.5)} max={Math.round(w * 2.5)}
                 onChange={g.tune("protein")} accent="accent-emerald-500" dot={COLORS.protein}
                 sub={`${(targets.protein / w).toFixed(1)} g per kg of body weight`} />
-              <TargetSlider label="Fat" unit="g" value={targets.fat} min={20} max={Math.max(40, Math.round(targets.calories / 18))}
+              <GoalRow label="Fat" unit="g" value={targets.fat} min={20} max={Math.max(40, Math.round(targets.calories / 18))}
                 onChange={g.tune("fat")} accent="accent-rose-400" dot={COLORS.fat} />
-              <div className="flex items-baseline justify-between">
-                <span className="flex items-center gap-2 font-medium"><span className={`h-2.5 w-2.5 rounded-full ${COLORS.carbs}`} /> Carbs</span>
-                <span className="text-right">
-                  <span className="text-lg font-bold">{targets.carbs}<span className="text-sm font-medium text-gray-500"> g</span></span>
-                  <span className="block text-xs text-gray-500 dark:text-gray-400">fills the calories left</span>
-                </span>
-              </div>
-              <TargetSlider label="Fiber" unit="g" value={targets.fiber} min={15} max={60} onChange={g.tune("fiber")} accent="accent-lime-500" />
+              <GoalRow readOnly label="Carbs" unit="g" value={targets.carbs} dot={COLORS.carbs} sub="Fills the calories left" />
+              <GoalRow label="Fiber" unit="g" value={targets.fiber} min={15} max={60} onChange={g.tune("fiber")} accent="accent-lime-500"
+                sub={fiberNote} />
             </div>
 
             {notes.length > 0 && (
@@ -99,6 +108,9 @@ export default function ProfileNutrition() {
           </Card>
         )}
 
+        {complete && targets && <ExtraTargets g={g} person={health.person} markers={health.markers} calories={targets.calories} />}
+        {complete && targets && <MicroTargets g={g} person={health.person} markers={health.markers} />}
+
         {complete && (
           <Card id="water" title="Hydration" Icon={Droplet}
             right={g.waterCustom && (
@@ -106,7 +118,7 @@ export default function ProfileNutrition() {
                 <RotateCcw size={12} /> Recommended
               </button>
             )}>
-            <TargetSlider label="Daily water" unit="" value={fmtWater(g.water)} min={WATER_MIN} max={WATER_MAX} step={WATER_STEP}
+            <GoalRow label="Daily water" unit="" value={fmtWater(g.water)} min={WATER_MIN} max={WATER_MAX} step={WATER_STEP}
               rawValue={g.water} onChange={g.setWater} accent="accent-sky-500"
               sub={`${Math.round(g.water / GLASS_ML)} glasses of ${GLASS_ML} ml · about ${fmtWater(g.waterSuggested)} suits your weight`} />
           </Card>
@@ -116,14 +128,7 @@ export default function ProfileNutrition() {
           <CardSkeleton label="Loading meditation goal"><div className="flex h-10 items-center justify-between"><Skeleton className="h-3 w-24" /><Skeleton className="h-8 w-32" /></div></CardSkeleton>
         ) : (
           <Card id="mind" title="Mind" Icon={Flower2} right={<span className={`text-xs font-medium text-emerald-600 transition-opacity dark:text-emerald-400 ${savedFlash ? "opacity-100" : "opacity-0"}`} role="status">{savedFlash ? "Saved ✓" : ""}</span>}>
-            <div className="flex items-center justify-between gap-3">
-              <span className="text-sm text-gray-500 dark:text-gray-400">Minutes a day</span>
-              <div className="flex items-center gap-3">
-                <button type="button" onClick={() => changeMind(mind.goal - 1)} disabled={mind.goal <= MEDITATION_MIN} aria-label="Lower meditation goal" className={roundBtn}><Minus size={16} /></button>
-                <span className="min-w-[3.5rem] text-center text-xl font-semibold tabular-nums" aria-live="polite">{fmtMinutes(mind.goal)}</span>
-                <button type="button" onClick={() => changeMind(mind.goal + 1)} disabled={mind.goal >= MEDITATION_MAX} aria-label="Raise meditation goal" className={roundBtn}><Plus size={16} /></button>
-              </div>
-            </div>
+            <GoalRow label="Minutes a day" value={fmtMinutes(mind.goal)} rawValue={mind.goal} min={MEDITATION_MIN} max={MEDITATION_MAX} step={1} onChange={changeMind} accent="accent-violet-500" />
           </Card>
         )}
 

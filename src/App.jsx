@@ -13,6 +13,10 @@ import History from "./pages/History";
 import Workout from "./pages/Workout";
 import Meditate from "./pages/Meditate";
 import Water from "./pages/Water";
+import Health from "./pages/Health";
+import HealthGoals from "./pages/HealthGoals";
+import Food from "./pages/Food";
+import { legacyTarget as legacyHealthTarget } from "./utils/health/routes";
 import Terms from "./pages/Terms";
 import Admin from "./pages/Admin";
 import WelcomeModal from "./components/WelcomeModal";
@@ -20,6 +24,12 @@ import { Toaster } from "./components/ui/toaster";
 import { useState, useEffect } from "react";
 import { registerWelcomeHandler } from "./utils/firebaseLogin";
 import { trackPageView } from "./utils/track";
+
+// The old /profile/health address: food links go to the Food page, everything else to the Health results.
+function LegacyHealth() {
+  const { search, hash } = useLocation();
+  return <Navigate to={legacyHealthTarget({ search, hash })} replace />;
+}
 
 function LegacyRedirect({ to }) {
   const { search, hash } = useLocation();
@@ -55,8 +65,11 @@ export default function App() {
           <Route path={ROUTES.admin} element={<Admin />} />
           <Route path={ROUTES.adminVideos} element={<AdminVideos />} />
           <Route path={ROUTES.settings} element={<Settings />} />
+          <Route path={ROUTES.health} element={<Health />} />
+          <Route path={ROUTES.healthGoals} element={<HealthGoals />} />
+          <Route path={ROUTES.food} element={<Food />} />
           {/* Old URLs (bookmarks, the installed app, Google): same page at its new address, query and #hash kept. */}
-          {LEGACY_REDIRECTS.map(({ from, to }) => <Route key={from} path={from} element={<LegacyRedirect to={to} />} />)}
+          {LEGACY_REDIRECTS.map(({ from, to }) => <Route key={from} path={from} element={from === "/profile/health" ? <LegacyHealth /> : <LegacyRedirect to={to} />} />)}
         </Routes>
 
         <Toaster />

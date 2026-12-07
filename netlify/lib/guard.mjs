@@ -84,6 +84,15 @@ const bump = async (key, limit) => {
 // Generic daily counter, e.g. for test emails. True if under the limit.
 export const consumeDaily = (name, limit) => bump(`${today()}/${name}`, limit);
 
+// True the first time a key is seen today, false after. A retry of the same paste is then not a second read.
+export const firstSeen = async (key) => {
+  const usage = store('gemini-usage');
+  const k = `${today()}/${key}`;
+  if (await usage.get(k, { type: 'json' })) return false;
+  await usage.setJSON(k, 1);
+  return true;
+};
+
 // Counts one Gemini call. Returns null if allowed, or a reason string.
 export const consumeQuota = async ({ uid, ip }) => {
   const day = today();

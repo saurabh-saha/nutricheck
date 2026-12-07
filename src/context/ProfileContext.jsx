@@ -1,6 +1,7 @@
 import { createContext, useContext, useState, useEffect } from "react";
 import { auth, db } from "../utils/firebaseConfig";
 import { doc, getDoc, setDoc } from "firebase/firestore";
+import { setTargetOverrides } from "../utils/health/targetOverrides";
 
 const IntakeContext = createContext();
 
@@ -45,6 +46,9 @@ export function IntakeProvider({ children }) {
       );
     }
   }, [recommendedIntake]);
+
+  // The edited nutrient targets travel with the saved goal; Goals, the Nutrition tiles, rings and chart all read them from one place.
+  setTargetOverrides(recommendedIntake?.nutrients);
 
   return (
     <IntakeContext.Provider value={{ recommendedIntake, setRecommendedIntake, intakeLoaded }}>

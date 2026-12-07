@@ -52,12 +52,12 @@ async function callGroq(parts, timeoutMs) {
  * Tries Gemini, then Groq, then Gemini's other model, until `parse(text)`
  * returns something truthy. Returns that, or null if every provider failed.
  */
-export async function generate({ parts, parse, budgetMs = 9000, label = 'ai' }) {
+export async function generate({ parts, parse, budgetMs = 9000, label = 'ai', geminiModels = GEMINI_MODELS, firstCapMs = 6000, info = null }) {
   const deadline = Date.now() + budgetMs;
   const attempts = [];
-  if (process.env.GEMINI_API_KEY) attempts.push({ name: GEMINI_MODELS[0], run: (t) => callGemini(GEMINI_MODELS[0], parts, t), cap: 6000 });
+  if (process.env.GEMINI_API_KEY) attempts.push({ name: geminiModels[0], run: (t) => callGemini(geminiModels[0], parts, t), cap: firstCapMs });
   if (process.env.GROQ_API_KEY) attempts.push({ name: 'groq', run: (t) => callGroq(parts, t) });
-  if (process.env.GEMINI_API_KEY) attempts.push({ name: GEMINI_MODELS[1], run: (t) => callGemini(GEMINI_MODELS[1], parts, t) });
+  if (process.env.GEMINI_API_KEY) attempts.push({ name: geminiModels[1], run: (t) => callGemini(geminiModels[1], parts, t) });
 
   const errors = [];
   for (const [i, a] of attempts.entries()) {
@@ -76,6 +76,7 @@ export async function generate({ parts, parse, budgetMs = 9000, label = 'ai' }) 
       errors.push(err.name === 'TimeoutError' ? `${a.name}: timed out` : err.message);
     }
   }
+  if (info) info.errors = errors; // lets the caller say "timed out" instead of guessing
   console.error(`${label} failed:`, errors.join(' | ') || 'no AI key configured');
   return null;
 }

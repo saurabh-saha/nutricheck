@@ -7,6 +7,23 @@ service cloud.firestore {
     match /users/{uid}/{document=**} {
       allow read, write: if request.auth != null && request.auth.uid == uid;
     }
+    // Health reports (lab results): owner only, signed in only. The wildcard above already covers these paths; this block states the
+    // intent next to the data and shows what a future change to the wildcard must keep. Production rules must do the same.
+    match /users/{uid}/healthMeta/{doc} {
+      allow read, write: if request.auth != null && request.auth.uid == uid;
+    }
+    match /users/{uid}/healthPeople/{personId} {
+      allow read, write: if request.auth != null && request.auth.uid == uid;
+    }
+    match /users/{uid}/healthPeople/{personId}/reports/{reportId} {
+      allow read, delete: if request.auth != null && request.auth.uid == uid;
+      allow create, update: if request.auth != null && request.auth.uid == uid
+        && request.resource.data.markers is list && request.resource.data.markers.size() <= 150;
+    }
+    // Supplements the person logs (what they take, the schedule, the days ticked): owner only, like the reports.
+    match /users/{uid}/healthSupplements/{id} {
+      allow read, write: if request.auth != null && request.auth.uid == uid;
+    }
     match /users/{uid} {
       allow read, write: if request.auth != null && request.auth.uid == uid;
     }

@@ -1,5 +1,6 @@
 // Goal maths for the Profile page: calories from a goal weight + pace,
 // and macro targets the user can tune with sliders.
+import { cleanNutrients } from "./health/targetOverrides.js";
 import { safetyFlags, bmiOf } from "./nutritionHistory.jsx";
 
 export const KCAL_PER_KG = 7700; // energy in ~1 kg of body fat
@@ -92,7 +93,11 @@ export function targetNotes(targets, weight) {
 }
 
 // What the rest of the app reads as the daily goal.
-export const toIntake = (t) => ({ calories: t.calories, protein: t.protein, fat: t.fat, carbs: t.carbs, fiber: t.fiber, vitamins: 100, minerals: 100 });
+export const toIntake = (t, nutrients) => {
+  const intake = { calories: t.calories, protein: t.protein, fat: t.fat, carbs: t.carbs, fiber: t.fiber, vitamins: 100, minerals: 100 };
+  const own = cleanNutrients(nutrients); // the person's own sugar, saturated fat, omega-3 and vitamin/mineral targets; absent when none were edited
+  return Object.keys(own).length ? { ...intake, nutrients: own } : intake;
+};
 
 export const daysSince = (iso) => (iso ? Math.floor((Date.now() - new Date(iso).getTime()) / 86400000) : null);
 

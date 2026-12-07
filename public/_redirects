@@ -6,4 +6,6 @@
 /planner            /body/goals       301
 /water              /hydration        301
 /meditate           /mind             301
+/profile/health tab=food  /nutrition/food  301
+/profile/health     /health           301
 /* /index.html 200

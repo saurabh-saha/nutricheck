@@ -163,3 +163,18 @@ export const getMissFixes = async (payload) => {
     return [];
   }
 };
+
+// "Estimate now": sugar, saturated fat, omega-3 and vitamin D for foods that are already logged, in one call.
+// Returns one object per dish (same order), each with only the nutrients the AI could estimate. Throws like the other lookups.
+export const estimateExtrasFromGemini = async (dishes, { onAttempt } = {}) => {
+  try {
+    const result = await withRetries(() => callGemini({ kind: 'estimate', dishes }), onAttempt);
+    return Array.isArray(result) ? result : [];
+  } catch (err) {
+    const transient = isTransient(err);
+    const out = new Error(transient ? 'The AI is busy right now. Please try again in a moment.' : err.message);
+    out.transient = transient;
+    out.status = err.status;
+    throw out;
+  }
+};

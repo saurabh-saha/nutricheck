@@ -1,4 +1,7 @@
-import { Target, Info, Armchair, Footprints, Bike, Dumbbell, Flame, Activity } from "lucide-react";
+import { useState } from "react";
+import { Target, Info, ChevronDown, Armchair, Footprints, Bike, Dumbbell, Flame, Activity } from "lucide-react";
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from "./ui/dialog";
+import { COPY } from "../utils/health/copy";
 import { PACES } from "../utils/goals";
 
 // Pieces the two goal pages (Profile and Profile > Nutrition) share.
@@ -31,22 +34,72 @@ export function NumberTile({ label, unit, value, onChange, inputRef, hint, highl
   );
 }
 
-export function TargetSlider({ label, value, rawValue = value, unit, min, max, step = 1, onChange, sub, accent, dot }) {
+/**
+ * The one row every goal on the Goals page uses: label left, value right, a slider below, one muted hint line, and optionally an (i) that opens
+ * the explanation and a "Reset to suggested" once the value was changed. `limit` adds a small "limit" tag. Daily targets, limits, vitamins
+ * and minerals, Hydration all use it, so they look the same.
+ */
+export function GoalRow({ label, value, rawValue = value, unit, min, max, step = 1, onChange, sub, accent = "accent-rose-500", dot, limit = false, info, edited = false, onReset, resetLabel, readOnly = false }) {
+  const [open, setOpen] = useState(false);
   return (
     <div>
-      <div className="flex items-baseline justify-between">
-        <span className="flex items-center gap-2 font-medium">
-          {dot && <span className={`h-2.5 w-2.5 rounded-full ${dot}`} />} {label}
+      <div className="flex items-baseline justify-between gap-2">
+        <span className="flex min-w-0 items-center gap-2 font-medium">
+          {dot && <span className={`h-2.5 w-2.5 shrink-0 rounded-full ${dot}`} />}
+          <span className="truncate">{label}</span>
+          {limit && <span className="shrink-0 rounded-full bg-amber-100 px-1.5 py-0.5 text-[10px] font-semibold text-amber-900 dark:bg-amber-900/40 dark:text-amber-100">limit</span>}
+          {info && <button type="button" onClick={() => setOpen(true)} aria-label={`${COPY.targets.info}: ${label}`} className="-my-2 grid h-9 w-9 shrink-0 place-items-center rounded-full text-gray-500 dark:text-gray-400"><Info size={15} aria-hidden /></button>}
         </span>
-        <span className="text-lg font-bold">{value}{unit && <span className="text-sm font-medium text-gray-500"> {unit}</span>}</span>
+        <span className="shrink-0 text-lg font-bold tabular-nums">{value}{unit && <span className="text-sm font-medium text-gray-500"> {unit}</span>}</span>
       </div>
-      <input type="range" min={min} max={max} step={step} value={rawValue} onChange={(e) => onChange(Number(e.target.value))}
-        aria-label={label} className={`mt-1 h-2 w-full cursor-pointer ${accent}`} />
-      {sub && <p className="text-xs text-gray-500 dark:text-gray-400">{sub}</p>}
+      {!readOnly && <input type="range" min={min} max={max} step={step} value={Math.min(max, Math.max(min, rawValue))} onChange={(e) => onChange(Number(e.target.value))}
+        aria-label={label} className={`mt-1 h-2 w-full cursor-pointer ${accent}`} />}
+      {(sub || edited) && (
+        <div className="flex items-center justify-between gap-2">
+          <p className="min-w-0 text-xs text-gray-500 dark:text-gray-400">{sub || "\u00a0"}</p>
+          {edited && <button type="button" onClick={onReset} aria-label={resetLabel || `${COPY.targets.reset}: ${label}`} className="min-h-9 shrink-0 text-xs font-semibold text-blue-600 dark:text-blue-400">{COPY.targets.reset}</button>}
+        </div>
+      )}
+      {open && <InfoSheet title={label} text={info} onClose={() => setOpen(false)} />}
     </div>
   );
 }
+export const TargetSlider = GoalRow; // the older name, same row
 
+/** The (i) sheet: the plain-language explanation, the AI-estimate note and the not-medical-advice line. Long text lives here, not on the row. */
+function InfoSheet({ title, text, onClose }) {
+  return (
+    <Dialog open onOpenChange={(o) => !o && onClose()}>
+      <DialogContent onOpenAutoFocus={(e) => e.preventDefault()}
+        className="mobile-sheet flex max-h-[80dvh] w-full max-w-md grid-cols-[minmax(0,1fr)] flex-col gap-2 overflow-y-auto p-4 pb-[max(1rem,env(safe-area-inset-bottom))] top-auto bottom-0 translate-y-0 rounded-t-3xl border-0 bg-gray-50 dark:bg-gray-900 sm:top-[50%] sm:bottom-auto sm:translate-y-[-50%] sm:rounded-2xl sm:p-6">
+        <DialogHeader><DialogTitle className="text-left text-lg">{title}</DialogTitle></DialogHeader>
+        <p className="text-sm">{text}</p>
+        <p className="text-xs text-gray-600 dark:text-gray-300">{COPY.estimate}</p>
+        <p className="text-xs text-gray-600 dark:text-gray-300">{COPY.notMedicalAdvice}</p>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+/**
+ * A goal card that starts collapsed (always; nothing is remembered): one header row in the same style as the other cards, the number of items,
+ * a small dot when something in it differs from the suggested value, and a chevron. Expanding shows its GoalRows.
+ */
+export function CollapsibleCard({ id, title, count, edited = false, children }) {
+  const [open, setOpen] = useState(false);
+  return (
+    <section id={id} className="rounded-3xl bg-gray-50 p-4 dark:bg-gray-800/70">
+      <button type="button" onClick={() => setOpen((o) => !o)} aria-expanded={open} className="flex min-h-8 w-full items-center justify-between gap-2 text-left">
+        <h2 className="flex items-center gap-2 text-sm font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400">
+          {title} · {count} items
+          {edited && <span className="h-2 w-2 rounded-full bg-blue-500" role="img" aria-label="edited" />}
+        </h2>
+        <ChevronDown size={16} className={`shrink-0 text-gray-400 transition ${open ? "rotate-180" : ""}`} aria-hidden />
+      </button>
+      {open && <div className="mt-3 space-y-4">{children}</div>}
+    </section>
+  );
+}
 
 const ACTIVITY = [
   { value: 1.2, label: "Desk", sub: "Mostly sitting", Icon: Armchair },

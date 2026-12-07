@@ -5,10 +5,13 @@ export const ROUTES = {
   home: "/",
   nutrition: "/nutrition",
   nutritionGoals: "/nutrition/goals",
+  food: "/nutrition/food",
   body: "/body",
   bodyGoals: "/body/goals",
   hydration: "/hydration",
   mind: "/mind",
+  health: "/health",
+  healthGoals: "/health/goals",
   history: "/history",
   profile: "/profile",
   settings: "/settings",
@@ -25,14 +28,15 @@ export const LEGACY_REDIRECTS = [
   { from: "/planner", to: ROUTES.bodyGoals },
   { from: "/water", to: ROUTES.hydration },
   { from: "/meditate", to: ROUTES.mind },
+  { from: "/profile/health", to: ROUTES.health }, // the first home of Health (App.jsx sends its ?tab=food links to Food)
 ];
 
 // History shows one area at a time: /history?filter=<area>. No filter means nutrition.
-export const HISTORY_FILTERS = ["nutrition", "body", "hydration", "mind"];
+export const HISTORY_FILTERS = ["nutrition", "body", "hydration", "mind", "health"];
 export const DEFAULT_HISTORY_FILTER = "nutrition";
 
 // The old /history?type=<x> values.
-export const LEGACY_HISTORY_TYPES = { food: "nutrition", exercise: "body", water: "hydration", meditation: "mind" };
+export const LEGACY_HISTORY_TYPES = { food: "nutrition", exercise: "body", water: "hydration", meditation: "mind", health: "health" };
 
 export const historyPath = (area) => (area && area !== DEFAULT_HISTORY_FILTER ? `${ROUTES.history}?filter=${area}` : ROUTES.history);
 
@@ -46,7 +50,7 @@ export function historyFilterFrom(params) {
 // Tab title per page (Home keeps the long title from index.html, which search engines read).
 export const PAGE_TITLES = {
   [ROUTES.nutrition]: "Nutrition", [ROUTES.body]: "Body", [ROUTES.hydration]: "Hydration", [ROUTES.mind]: "Mind",
-  [ROUTES.bodyGoals]: "Workout plan", [ROUTES.nutritionGoals]: "Goals", [ROUTES.history]: "History",
+  [ROUTES.bodyGoals]: "Workout plan", [ROUTES.health]: "Health", [ROUTES.healthGoals]: "Health goals", [ROUTES.food]: "Food", [ROUTES.nutritionGoals]: "Goals", [ROUTES.history]: "History",
   [ROUTES.profile]: "Profile", [ROUTES.settings]: "Settings", [ROUTES.admin]: "Admin", [ROUTES.adminVideos]: "Exercise videos",
   [ROUTES.terms]: "Terms & disclaimer",
 };
