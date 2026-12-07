@@ -2,6 +2,7 @@
 // Deterministic and readable on purpose. General wellness information: no diagnosis, no treatment, no doses.
 import { flagOf, markerInfo, inSentence } from "./markers.js";
 import { severityOf } from "./severity.js";
+import { consistencyIssues } from "./consistency.js";
 
 export const DISCLAIMER = "General wellness information, not medical advice. Talk to your doctor about your results.";
 
@@ -43,20 +44,25 @@ export function whyLine(rule, marker) {
 }
 
 /**
- * A notice for one marker, or null. Red ("severe") only for clearly severe values (see severity.js); amber ("mention") for a moderate
- * miss. Both name the marker and its numbers.
+ * A notice for one marker, or null. `issues` are the problems consistency.js found with it.
+ * With any issue the notice is "check" (amber, no alarm, whatever the value): it asks the person to check the value. Otherwise red
+ * ("severe") only for clearly severe values by explicit per-marker limits, amber ("mention") for a moderate miss. All name the marker.
  */
-export function noticeFor(marker) {
-  const { level, direction } = severityOf(marker);
-  if (level === "none") return null;
+export function noticeFor(marker, issues = []) {
   const name = inSentence(marker.name || label(marker.key));
+  const { level, direction } = severityOf(marker);
+  if (issues.length && (level !== "none" || markerInfo(marker.key)?.derived)) return { level: "check", marker, issues, text: `Check your ${name} (${valueText(marker)}): ${issues[0]} It is not used for any warning until it looks right.` };
+  if (level === "none") return null;
   if (level === "severe") return { level, marker, text: `Your ${name} is well outside the usual range (${valueText(marker)}). Please talk to a doctor soon; food alone is not the answer.` };
   return { level, marker, text: `Your ${name} is ${direction} (${valueText(marker)}). Worth mentioning to your doctor at your next visit.` };
 }
 
-/** Notices for every marker (not only those with a food rule), severe first. */
-export const noticesFor = (markers) =>
-  (markers || []).map(noticeFor).filter(Boolean).sort((a, b) => (a.level === b.level ? 0 : a.level === "severe" ? -1 : 1));
+const ORDER = { severe: 0, check: 1, mention: 2 };
+/** Notices for every marker (not only those with a food rule): severe first, then "check this value", then "worth mentioning". */
+export function noticesFor(markers) {
+  const issues = consistencyIssues(markers);
+  return (markers || []).map((m, i) => noticeFor(m, issues[i])).filter(Boolean).sort((a, b) => ORDER[a.level] - ORDER[b.level]);
+}
 
 /**
  * markers (the latest of each, see latestMarkers) -> { items, cards, notices, seeDoctor }.

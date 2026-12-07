@@ -1,7 +1,8 @@
 import { useState } from "react";
 import { Plus, Trash2 } from "lucide-react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "../ui/dialog";
-import { cleanMarker, withFlag, validDate } from "../../utils/health/markers";
+import { cleanMarker, withFlag, validDate, keyFor } from "../../utils/health/markers";
+import { consistencyIssues } from "../../utils/health/consistency";
 import Disclaimer from "./Disclaimer";
 
 const FLAG_STYLE = {
@@ -22,6 +23,7 @@ export default function ReportReview({ open, draft, onClose, onSave, saving }) {
 
   const update = (id, patch) => setRows((rs) => rs.map((r) => (r._id === id ? withFlag({ ...r, ...patch }) : r)));
   const add = () => setRows((rs) => [...rs, { _id: Date.now(), key: "other:new", name: "", value: 0, unit: "", low: null, high: null, flag: "unknown" }]);
+  const issues = consistencyIssues(rows.map((r) => ({ ...r, key: keyFor(r.name) })));
   const problems = [];
   if (!validDate(date)) problems.push("Pick the date the sample was taken.");
   if (!rows.length) problems.push("Add at least one result.");
@@ -47,14 +49,16 @@ export default function ReportReview({ open, draft, onClose, onSave, saving }) {
           <input type="date" value={date} onChange={(e) => setDate(e.target.value)} className={`${field} mt-1`} />
         </label>
 
+        {issues.some((i) => i.length) && <p className="rounded-2xl bg-amber-50 p-3 text-xs text-amber-900 dark:bg-amber-900/20 dark:text-amber-100" role="status">{issues.filter((i) => i.length).length} value(s) need a check. They are marked below and are not used for any warning until they look right.</p>}
         <ul className="space-y-2">
-          {rows.map((r) => (
+          {rows.map((r, idx) => (
             <li key={r._id} className="space-y-2 rounded-2xl bg-white p-3 dark:bg-gray-800">
               <div className="flex items-center gap-2">
                 <input aria-label="Test name" value={r.name} onChange={(e) => update(r._id, { name: e.target.value })} className={`${field} font-medium`} placeholder="Test name" />
                 <span className={`shrink-0 rounded-full px-2 py-0.5 text-xs font-medium capitalize ${FLAG_STYLE[r.flag]}`}>{r.flag}</span>
                 <button type="button" aria-label={`Remove ${r.name || "this result"}`} onClick={() => setRows((rs) => rs.filter((x) => x._id !== r._id))} className="grid h-10 w-10 shrink-0 place-items-center rounded-full text-gray-500 active:bg-gray-100 dark:active:bg-gray-700"><Trash2 size={16} /></button>
               </div>
+              {issues[idx]?.length > 0 && <p className="rounded-xl bg-amber-50 p-2 text-xs text-amber-900 dark:bg-amber-900/20 dark:text-amber-100">Check this value: {issues[idx][0]}</p>}
               <div className="grid grid-cols-4 gap-2 text-xs text-gray-500 dark:text-gray-400">
                 <label>Value<input inputMode="decimal" aria-label={`${r.name} value`} value={numText(r.value)} onChange={(e) => update(r._id, { value: toNum(e.target.value) ?? 0 })} className={field} /></label>
                 <label>Unit<input aria-label={`${r.name} unit`} value={r.unit} onChange={(e) => update(r._id, { unit: e.target.value })} className={field} /></label>

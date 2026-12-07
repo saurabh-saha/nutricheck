@@ -1,7 +1,7 @@
 // Lab markers: the catalogue, reading ranges and flags, cleaning what the AI extracted, and trends.
 // Pure (no Firebase, no browser): the Netlify function and the tests use it too.
 
-const m = (key, name, unit, group, aliases = []) => ({ key, name, unit, group, aliases });
+const m = (key, name, unit, group, aliases = [], extra = {}) => ({ key, name, unit, group, aliases, ...extra });
 
 // Only markers a food rule or a target uses need to be here; anything else is kept as "other:<slug>".
 export const CATALOGUE = [
@@ -18,6 +18,10 @@ export const CATALOGUE = [
   m("ldl", "LDL cholesterol", "mg/dL", "Lipids", ["ldl cholesterol", "ldl", "ldl c", "ldl direct"]),
   m("hdl", "HDL cholesterol", "mg/dL", "Lipids", ["hdl cholesterol", "hdl", "hdl c"]),
   m("triglycerides", "Triglycerides", "mg/dL", "Lipids", ["triglycerides", "triglyceride", "tg"]),
+  // Derived ratios: calculated by the lab from other markers. They never raise a severe notice (see severity.js).
+  m("ldl_hdl_ratio", "LDL/HDL ratio", "", "Lipids", ["ldl hdl ratio", "ldl hdl", "ldl/hdl"], { derived: true }),
+  m("hdl_ldl_ratio", "HDL/LDL ratio", "", "Lipids", ["hdl ldl ratio", "hdl ldl", "hdl/ldl"], { derived: true }),
+  m("chol_hdl_ratio", "Cholesterol/HDL ratio", "", "Lipids", ["chol hdl ratio", "total cholesterol hdl ratio", "cholesterol hdl ratio", "tc hdl ratio", "chol/hdl ratio"], { derived: true }),
   m("vldl", "VLDL cholesterol", "mg/dL", "Lipids", ["vldl cholesterol", "v l d l cholesterol", "vldl"]),
   m("non_hdl", "Non-HDL cholesterol", "mg/dL", "Lipids", ["non hdl cholesterol", "non hdl"]),
   m("uric_acid", "Uric acid", "mg/dL", "Kidney", ["uric acid", "serum uric acid"]),
@@ -154,7 +158,7 @@ export function trendOf(reports, key) {
 export function latestMarkers(reports) {
   const sorted = [...(reports || [])].filter((r) => r.date).sort((a, b) => b.date.localeCompare(a.date));
   const out = new Map();
-  for (const r of sorted) for (const mk of r.markers || []) if (!out.has(mk.key)) out.set(mk.key, { ...mk, date: r.date });
+  for (const r of sorted) for (const mk of r.markers || []) if (!out.has(mk.key)) out.set(mk.key, { ...mk, date: r.date, reportId: r.id });
   return [...out.values()];
 }
 

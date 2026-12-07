@@ -6,18 +6,28 @@ import { Skeleton, SkeletonRegion } from "../ui/skeleton";
 
 const chip = (tone) => `rounded-full px-2 py-0.5 text-xs font-medium ${tone}`;
 
-/** Notices that name the marker: red for clearly severe values, amber and gentler for moderate ones. */
-export function Notices({ notices }) {
+// "Edit this value": opens that marker's report for editing (on the Health page directly, from Nutrition through a link).
+function EditValue({ marker, onEdit }) {
+  const cls = "mt-1 inline-flex min-h-9 items-center text-xs font-semibold underline";
+  if (onEdit) return <button type="button" onClick={() => onEdit(marker)} className={cls}>Edit this value</button>;
+  return marker.reportId ? <Link to={`/health?edit=${marker.reportId}`} className={cls}>Edit this value</Link> : null;
+}
+
+/** Notices that name the marker: red only for clearly severe values, amber and gentler for moderate ones, and "check this value" for results that do not add up. */
+export function Notices({ notices, onEdit }) {
   const severe = notices.filter((n) => n.level === "severe");
-  const mention = notices.filter((n) => n.level === "mention");
+  const rest = notices.filter((n) => n.level !== "severe");
   return (
     <>
       {severe.map((n) => (
-        <p key={n.marker.key + n.marker.name} role="alert" className="flex gap-2 rounded-2xl bg-rose-50 p-3 text-sm text-rose-900 dark:bg-rose-900/20 dark:text-rose-100"><Stethoscope size={18} className="mt-0.5 shrink-0" aria-hidden />{n.text}</p>
+        <div key={n.marker.key + n.marker.name} role="alert" className="rounded-2xl bg-rose-50 p-3 text-sm text-rose-900 dark:bg-rose-900/20 dark:text-rose-100">
+          <p className="flex gap-2"><Stethoscope size={18} className="mt-0.5 shrink-0" aria-hidden />{n.text}</p>
+          <EditValue marker={n.marker} onEdit={onEdit} />
+        </div>
       ))}
-      {mention.length > 0 && (
-        <ul className="space-y-1 rounded-2xl bg-amber-50 p-3 text-xs text-amber-900 dark:bg-amber-900/20 dark:text-amber-100" aria-label="Worth mentioning to your doctor">
-          {mention.map((n) => <li key={n.marker.key + n.marker.name}>{n.text}</li>)}
+      {rest.length > 0 && (
+        <ul className="space-y-1.5 rounded-2xl bg-amber-50 p-3 text-xs text-amber-900 dark:bg-amber-900/20 dark:text-amber-100" aria-label="Worth a look">
+          {rest.map((n) => <li key={n.marker.key + n.marker.name}>{n.text}{n.level === "check" && <><br /><EditValue marker={n.marker} onEdit={onEdit} /></>}</li>)}
         </ul>
       )}
     </>
@@ -25,10 +35,10 @@ export function Notices({ notices }) {
 }
 
 /** One card per food focus, with every reason that asked for it listed once. */
-export function GuidanceList({ guidance }) {
+export function GuidanceList({ guidance, onEdit }) {
   return (
     <div className="space-y-2">
-      <Notices notices={guidance.notices} />
+      <Notices notices={guidance.notices} onEdit={onEdit} />
       {guidance.cards.map((c) => (
         <article key={c.id} className="rounded-2xl bg-white p-3 dark:bg-gray-900/60">
           <h3 className="text-sm font-semibold">{c.title}</h3>

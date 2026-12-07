@@ -1,4 +1,5 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { useSearchParams } from "react-router-dom";
 import { ClipboardPaste, PencilLine, Trash2, UserPlus, ArrowUp, ArrowDown, Minus } from "lucide-react";
 import Layout from "../components/Layout";
 import AreaBadge from "../components/AreaBadge";
@@ -13,16 +14,14 @@ import { useHealth } from "../hooks/useHealth";
 import { toast } from "../hooks/use-toast";
 import PasteResults from "../components/health/PasteResults";
 import { trendOf } from "../utils/health/markers";
-import { noticeFor } from "../utils/health/rules";
 import { giveConsent, saveReport, deleteReport, savePerson, deletePerson, deleteAllHealthData } from "../utils/health/store";
 
 const FLAG = { low: "text-amber-600 dark:text-amber-400", high: "text-rose-600 dark:text-rose-400", normal: "text-emerald-600 dark:text-emerald-400", unknown: "text-gray-500" };
 const today = () => new Date().toISOString().slice(0, 10);
 const sheetCard = "rounded-3xl bg-gray-50 p-4 dark:bg-gray-800/70";
 
-function Trend({ reports, marker }) {
+function Trend({ reports, marker, notice }) {
   const t = trendOf(reports, marker.key);
-  const notice = noticeFor(marker);
   const Arrow = t.direction === "up" ? ArrowUp : t.direction === "down" ? ArrowDown : Minus;
   return (
     <li className="flex items-center gap-3 rounded-2xl bg-white p-2.5 dark:bg-gray-900/60">
@@ -31,7 +30,7 @@ function Trend({ reports, marker }) {
         <span className="block text-xs text-gray-500 dark:text-gray-400">
           {marker.low != null || marker.high != null ? `Usual ${marker.low ?? "…"} to ${marker.high ?? "…"} ${marker.unit}` : "No range given"}
         </span>
-        {notice && <span className={`mt-0.5 inline-block rounded-full px-2 py-0.5 text-[11px] font-medium ${notice.level === "severe" ? "bg-rose-100 text-rose-800 dark:bg-rose-900/40 dark:text-rose-200" : "bg-amber-100 text-amber-800 dark:bg-amber-900/40 dark:text-amber-200"}`}>{notice.level === "severe" ? "Talk to a doctor soon" : "Worth mentioning to your doctor"}</span>}
+        {notice && <span className={`mt-0.5 inline-block rounded-full px-2 py-0.5 text-[11px] font-medium ${notice.level === "severe" ? "bg-rose-100 text-rose-800 dark:bg-rose-900/40 dark:text-rose-200" : "bg-amber-100 text-amber-800 dark:bg-amber-900/40 dark:text-amber-200"}`}>{notice.level === "severe" ? "Talk to a doctor soon" : notice.level === "check" ? "Check this value" : "Worth mentioning to your doctor"}</span>}
       </span>
       {t.points.length > 1 && <Sparkline values={t.points.map((p) => p.value)} verdict="none" width={64} height={26} />}
       <span className="text-right">
@@ -54,6 +53,15 @@ export default function Health() {
 
   const guard = async (fn, fail) => { try { await fn(); } catch { toast({ title: fail, description: "Please try again.", variant: "destructive" }); } };
 
+  // "Edit this value": open the report that value came from (also reached from Nutrition as /health?edit=<report id>).
+  const [params, setParams] = useSearchParams();
+  const editReport = (id) => { const r = reports.find((x) => x.id === id); if (r) setDraft(r); };
+  const editMarker = (m) => editReport(m.reportId);
+  const wanted = params.get("edit");
+  useEffect(() => {
+    if (wanted && reports.length) { editReport(wanted); setParams({}, { replace: true }); }
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [wanted, reports]);
   const review = (r) => { setPasting(false); setDraft({ date: r.date || today(), lab: r.lab, markers: r.markers }); };
 
   const onSave = async (report) => {
@@ -120,12 +128,12 @@ export default function Health() {
         </section>
 
 
-        {(guidance.cards.length > 0 || guidance.notices.length > 0) && <section className={`${sheetCard} space-y-2`}><h2 className="font-semibold">Food focus</h2><GuidanceList guidance={guidance} /></section>}
+        {(guidance.cards.length > 0 || guidance.notices.length > 0) && <section className={`${sheetCard} space-y-2`}><h2 className="font-semibold">Food focus</h2><GuidanceList guidance={guidance} onEdit={editMarker} /></section>}
 
         {markers.length > 0 && (
           <section className={`${sheetCard} space-y-2`}>
             <h2 className="font-semibold">Latest results</h2>
-            <ul className="space-y-1.5">{markers.map((m) => <Trend key={m.key + m.name} reports={reports} marker={m} />)}</ul>
+            <ul className="space-y-1.5">{markers.map((m) => <Trend key={m.key + m.name} reports={reports} marker={m} notice={guidance.notices.find((n) => n.marker === m) || null} />)}</ul>
           </section>
         )}
 

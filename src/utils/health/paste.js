@@ -1,6 +1,7 @@
 // "Paste from your own assistant": the prompt the person copies, and a forgiving reader for what they paste back.
 // Everything here runs on the device. No network, no AI of ours.
 import { CATALOGUE, cleanMarker, parseRange, validDate, markerInfo, MAX_MARKERS } from "./markers.js";
+import { consistencyIssues, reconcileRatios } from "./consistency.js";
 
 export const MAX_PASTE_CHARS = 100_000;
 
@@ -173,6 +174,13 @@ export function parsePaste(input) {
     markers.push(c);
     if (markers.length >= MAX_MARKERS) { warnings.push(`Only the first ${MAX_MARKERS} results were kept.`); break; }
   }
+
+  // The same ratio listed in both directions is one measurement: keep one. Then flag anything that does not add up.
+  const reconciled = reconcileRatios(markers);
+  markers.splice(0, markers.length, ...reconciled.markers);
+  warnings.push(...reconciled.warnings);
+  const issues = consistencyIssues(markers);
+  markers.forEach((m, i) => { if (issues[i][0]) warnings.push(`Check ${m.name}: ${issues[i][0]}`); });
 
   const date = validDate(found.date) ? found.date : null;
   if (markers.length && !date) warnings.push("No valid date found. Pick the date of the test in the next step.");
