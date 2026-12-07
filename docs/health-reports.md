@@ -143,3 +143,11 @@ Therefore:
 - Whether Health should become a fifth tab or stay under Profile (the tab bar has four areas plus Home).
 - Minors and other people's data: consent wording needs a lawyer before selling the app.
 - Production Firestore rules (see above).
+
+## Health goals page
+
+- Goals are created automatically for every out-of-range marker that is meaningful to move. Blood-count platelet indices, urine, hormone and inflammation markers, derived ratios and unknown tests are skipped; they appear only if the user adds them.
+- Default goal is the nearest edge of the usual range. Baseline is the first report's value. Nothing needs pressing.
+- Cards are grouped by area, show "now / goal" in one line, a progress bar from baseline to goal, a state chip (Improving, Same, Worse, Reached, Waiting for next report) and a sparkline with 2+ reports. Furthest from goal comes first.
+- Tapping a card opens the editor: stepper or number input, "Reset to usual range", "Remove this goal". "Add a goal" is a collapsed searchable list.
+- The Goals page and the Home widget both read `goalRows` in `healthGoals.js`. The saved data (`{goals, tracked, removed, intervalMonths}`) is unchanged.
