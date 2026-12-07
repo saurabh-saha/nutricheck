@@ -21,8 +21,7 @@ async function callGemini(model, parts, timeoutMs) {
   });
   const data = await res.json().catch(() => ({}));
   if (!res.ok) throw new Error(`${model} ${res.status}: ${data?.error?.message || 'request failed'}`);
-  const u = data.usageMetadata || {};
-  return { text: (data.candidates?.[0]?.content?.parts || []).map((p) => p.text || '').join(''), usage: { inputTokens: u.promptTokenCount || 0, outputTokens: (u.candidatesTokenCount || 0) + (u.thoughtsTokenCount || 0) } };
+  return (data.candidates?.[0]?.content?.parts || []).map((p) => p.text || '').join('');
 }
 
 async function callGroq(parts, timeoutMs) {
@@ -46,39 +45,31 @@ async function callGroq(parts, timeoutMs) {
   });
   const data = await res.json().catch(() => ({}));
   if (!res.ok) throw new Error(`groq ${model} ${res.status}: ${data?.error?.message || 'request failed'}`);
-  const u = data.usage || {};
-  return { text: data.choices?.[0]?.message?.content || '', usage: { inputTokens: u.prompt_tokens || 0, outputTokens: u.completion_tokens || 0 } };
+  return data.choices?.[0]?.message?.content || '';
 }
 
 /**
  * Tries Gemini, then Groq, then Gemini's other model, until `parse(text)`
  * returns something truthy. Returns that, or null if every provider failed.
- * With `withMeta: true` it returns { value, text, usage: { inputTokens, outputTokens }, model } instead (value is null when
- * every provider failed). `only: 'gemini' | 'groq'` restricts the attempt to one provider (used by the evaluation script). `usage` adds up every call made, failed parses included, because they cost tokens too.
  */
-export async function generate({ parts, parse, budgetMs = 9000, label = 'ai', withMeta = false, only = null }) {
+export async function generate({ parts, parse, budgetMs = 9000, label = 'ai' }) {
   const deadline = Date.now() + budgetMs;
-  const usage = { inputTokens: 0, outputTokens: 0 };
   const attempts = [];
   if (process.env.GEMINI_API_KEY) attempts.push({ name: GEMINI_MODELS[0], run: (t) => callGemini(GEMINI_MODELS[0], parts, t), cap: 6000 });
   if (process.env.GROQ_API_KEY) attempts.push({ name: 'groq', run: (t) => callGroq(parts, t) });
   if (process.env.GEMINI_API_KEY) attempts.push({ name: GEMINI_MODELS[1], run: (t) => callGemini(GEMINI_MODELS[1], parts, t) });
 
-  const chosen = only ? attempts.filter((a) => a.name.startsWith(only)) : attempts; // evaluation: one provider ('gemini' or 'groq')
   const errors = [];
-  for (const [i, a] of chosen.entries()) {
+  for (const [i, a] of attempts.entries()) {
     const remaining = deadline - Date.now();
     if (remaining < 1000) break;
     // Leave the backup some time if the first try hangs.
-    const timeout = a.cap && i < chosen.length - 1 ? Math.min(a.cap, remaining) : remaining;
+    const timeout = a.cap && i < attempts.length - 1 ? Math.min(a.cap, remaining) : remaining;
     try {
-      const out = await a.run(timeout);
-      usage.inputTokens += out.usage?.inputTokens || 0;
-      usage.outputTokens += out.usage?.outputTokens || 0;
-      const value = parse(out.text);
+      const value = parse(await a.run(timeout));
       if (value) {
         if (i > 0) console.warn(`${label}: answered by ${a.name} after: ${errors.join(' | ')}`);
-        return withMeta ? { value, text: out.text, usage, model: a.name } : value;
+        return value;
       }
       errors.push(`${a.name}: unusable answer`);
     } catch (err) {
@@ -86,5 +77,5 @@ export async function generate({ parts, parse, budgetMs = 9000, label = 'ai', wi
     }
   }
   console.error(`${label} failed:`, errors.join(' | ') || 'no AI key configured');
-  return withMeta ? { value: null, text: '', usage, model: null } : null;
+  return null;
 }
