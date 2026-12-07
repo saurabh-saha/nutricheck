@@ -9,6 +9,7 @@ import { getMeditationGoal } from "../utils/meditation";
 import { plannerAnswers } from "../utils/currentPlan";
 import { waterGoalOf, fmtWater } from "../utils/waterMath";
 import { fmtMinutes } from "../utils/meditationMath";
+import { ROUTES } from "../routes";
 
 /** Set your goals: one row per area (nutrition, hydration, body, mind) with today's goal; tap one to change it. */
 export default function GoalsWidget() {
@@ -22,12 +23,12 @@ export default function GoalsWidget() {
 
   const perWeek = plannerAnswers(profile).perWeek;
   const rows = [
-    { id: "nutrition", title: "Nutrition", icon: Utensils, tone: "blue", to: "/profile/nutrition#targets", value: t ? `${Math.round(t.calories).toLocaleString()}` : "Set",
+    { id: "nutrition", title: "Nutrition", icon: Utensils, tone: "blue", to: `${ROUTES.nutritionGoals}#targets`, value: t ? `${Math.round(t.calories).toLocaleString()}` : "Set",
       hint: t ? `${Math.round(t.calories).toLocaleString()} kcal and ${Math.round(t.protein)} g protein a day` : "not set yet, tap to set your daily targets" },
-    { id: "body", title: "Body", icon: Dumbbell, tone: "orange", to: "/planner", value: perWeek ? `${perWeek}/wk` : "Plan",
+    { id: "body", title: "Body", icon: Dumbbell, tone: "orange", to: ROUTES.bodyGoals, value: perWeek ? `${perWeek}/wk` : "Plan",
       hint: perWeek ? `workout plan, ${perWeek} workouts a week` : "no workout plan yet, tap to build one" },
-    { id: "hydration", title: "Hydration", icon: Droplet, tone: "sky", to: "/profile/nutrition#water", value: fmtWater(waterGoalOf(profile)), hint: `${fmtWater(waterGoalOf(profile))} of water a day` },
-    { id: "mind", title: "Mind", icon: Flower2, tone: "violet", to: "/profile/nutrition#mind", value: fmtMinutes(mind || 10), hint: `${fmtMinutes(mind || 10)} of meditation a day` },
+    { id: "hydration", title: "Hydration", icon: Droplet, tone: "sky", to: `${ROUTES.nutritionGoals}#water`, value: fmtWater(waterGoalOf(profile)), hint: `${fmtWater(waterGoalOf(profile))} of water a day` },
+    { id: "mind", title: "Mind", icon: Flower2, tone: "violet", to: `${ROUTES.nutritionGoals}#mind`, value: fmtMinutes(mind || 10), hint: `${fmtMinutes(mind || 10)} of meditation a day` },
   ];
   return (
     <div className="grid grid-cols-4 gap-2">

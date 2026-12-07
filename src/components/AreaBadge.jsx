@@ -1,5 +1,5 @@
 import { createElement } from "react";
-import { Utensils, Droplet, Dumbbell, Flower2, History } from "lucide-react";
+import { Utensils, Droplet, Dumbbell, Flower2, History, HeartPulse } from "lucide-react";
 
 // The four areas, each with its own icon and colour (the same ones as the Home tiles).
 const AREAS = {
@@ -7,6 +7,7 @@ const AREAS = {
   hydration: { icon: Droplet, tone: "bg-sky-500" },
   body: { icon: Dumbbell, tone: "bg-orange-500" },
   mind: { icon: Flower2, tone: "bg-violet-500" },
+  health: { icon: HeartPulse, tone: "bg-rose-500" }, // lab reports (under Profile, not a tab)
   history: { icon: History, tone: "bg-slate-500" }, // the History pages: one colour whichever area is showing
 };
 

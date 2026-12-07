@@ -1,6 +1,9 @@
 import { useEffect, useRef } from "react";
 import { Link, useLocation } from "react-router-dom";
-import { Dumbbell, Scale, ChevronRight, Apple } from "lucide-react";
+import { HEALTH_PATH, FOOD_PATH } from "../utils/health/routes";
+import { useHealth } from "../hooks/useHealth";
+import { healthStatus } from "../utils/health/summary";
+import { Dumbbell, Scale, ChevronRight, Apple, HeartPulse, Salad } from "lucide-react";
 import Layout from "../components/Layout";
 import { Card, NumberTile, SaveBar } from "../components/GoalParts";
 import { YouCardSkeleton, LinkCardSkeleton } from "../components/skeletons";
@@ -8,6 +11,7 @@ import { useGoals } from "../hooks/useGoals";
 import { LEVELS, FOCUSES } from "../utils/gymPlan";
 import { daysSince } from "../utils/goals";
 import { fmtWater } from "../utils/waterMath";
+import { ROUTES } from "../routes";
 
 const ago = (iso) => {
   const d = daysSince(iso);
@@ -19,6 +23,7 @@ const ago = (iso) => {
 
 export default function Profile() {
   const g = useGoals();
+  const health = useHealth();
   const location = useLocation();
   const focusWeight = new URLSearchParams(location.search).get("focus") === "weight";
   const weightRef = useRef(null);
@@ -67,7 +72,7 @@ export default function Profile() {
 
         {/* Daily targets and water have their own page, so this one stays short */}
         {complete && targets && (
-          <Link to="/profile/nutrition" className="flex items-center gap-3 rounded-3xl bg-gray-50 p-4 dark:bg-gray-800/70">
+          <Link to={ROUTES.nutritionGoals} className="flex items-center gap-3 rounded-3xl bg-gray-50 p-4 dark:bg-gray-800/70">
             <span className="grid h-10 w-10 shrink-0 place-items-center rounded-2xl bg-emerald-500 text-white"><Apple size={20} /></span>
             <span className="min-w-0 flex-1">
               <span className="block font-semibold">Goals</span>
@@ -79,8 +84,28 @@ export default function Profile() {
           </Link>
         )}
 
+        {/* Food: ideas from your lab results, supplements, questions for the doctor */}
+        <Link to={FOOD_PATH} className="flex items-center gap-3 rounded-3xl bg-gray-50 p-4 dark:bg-gray-800/70">
+          <span className="grid h-10 w-10 shrink-0 place-items-center rounded-2xl bg-orange-500 text-white"><Salad size={20} /></span>
+          <span className="min-w-0 flex-1">
+            <span className="block font-semibold">Food</span>
+            <span className="block text-xs text-gray-500 dark:text-gray-400">{health.loaded && health.consented && health.reports.length > 0 ? `${health.guidance.cards.length} food tip${health.guidance.cards.length === 1 ? "" : "s"} from your lab report` : "Foods for your goals"}</span>
+          </span>
+          <ChevronRight size={18} className="shrink-0 text-gray-400" />
+        </Link>
+
+        {/* Lab reports: food tips from your results (signed in, stored in your account only) */}
+        <Link to={HEALTH_PATH} className="flex items-center gap-3 rounded-3xl bg-gray-50 p-4 dark:bg-gray-800/70">
+          <span className="grid h-10 w-10 shrink-0 place-items-center rounded-2xl bg-rose-500 text-white"><HeartPulse size={20} /></span>
+          <span className="min-w-0 flex-1">
+            <span className="block font-semibold">Health</span>
+            <span className="block text-xs text-gray-500 dark:text-gray-400">{health.loaded && health.consented ? healthStatus(health.reports, health.markers) : "Add a lab report to get food tips made for you"}</span>
+          </span>
+          <ChevronRight size={18} className="shrink-0 text-gray-400" />
+        </Link>
+
         {/* The gym plan lives on its own page now */}
-        <Link to="/planner" className="flex items-center gap-3 rounded-3xl bg-gray-50 p-4 dark:bg-gray-800/70">
+        <Link to={ROUTES.bodyGoals} className="flex items-center gap-3 rounded-3xl bg-gray-50 p-4 dark:bg-gray-800/70">
           <span className="grid h-10 w-10 shrink-0 place-items-center rounded-2xl bg-blue-600 text-white"><Dumbbell size={20} /></span>
           <span className="min-w-0 flex-1">
             <span className="block font-semibold">Workout plan</span>

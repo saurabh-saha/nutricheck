@@ -1,1 +1,11 @@
+# Old URLs -> new ones (kept so bookmarks, the installed app and Google's index keep working). Mirrors LEGACY_REDIRECTS in
+# src/routes.js (tests/routes.test.js checks they match). The query string is passed through.
+/track              /nutrition        301
+/profile/nutrition  /nutrition/goals  301
+/workout            /body             301
+/planner            /body/goals       301
+/water              /hydration        301
+/meditate           /mind             301
+/profile/health tab=food  /nutrition/food  301
+/profile/health     /health           301
 /* /index.html 200

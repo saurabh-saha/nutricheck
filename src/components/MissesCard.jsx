@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react"
-import { AlertTriangle, Plus, Sparkles } from "lucide-react"
+import { AlertTriangle, Plus, Sparkles, HeartPulse } from "lucide-react"
 import { criticalMisses, MISS_LABELS } from "../utils/misses"
 import { getMissFixes } from "../utils/gemini.jsx"
 import { MEALS } from "../utils/nutritionTracker"
@@ -20,7 +20,7 @@ const missLine = (m) => m.kind === "low"
  * "Needs attention": nutrients missed for days in a row, with 2–3 easy fixes
  * from the AI (refreshed every couple of days, or when the misses change).
  */
-export default function MissesCard({ history, loaded, intake, onAddFix }) {
+export default function MissesCard({ history, loaded, intake, onAddFix, healthFixes = [] }) {
   const misses = useMemo(() => criticalMisses(history, intake), [history, intake])
   const signature = misses.map((m) => `${m.key}:${m.kind}`).join(",")
   const [fixes, setFixes] = useState(() => {
@@ -92,6 +92,28 @@ export default function MissesCard({ history, loaded, intake, onAddFix }) {
                   </button>
                 </div>
               ))}
+          </div>
+        </div>
+      )}
+
+      {healthFixes.length > 0 && (
+        <div className="mt-4">
+          <p className="mb-2 flex items-center gap-1.5 text-xs font-medium uppercase tracking-wide text-rose-800/80 dark:text-rose-200/80">
+            <HeartPulse size={13} aria-hidden /> For your lab report
+          </p>
+          <div className="space-y-2">
+            {healthFixes.map((f) => (
+              <div key={f.slug} className="flex items-center gap-3 rounded-2xl bg-white p-3 dark:bg-gray-800">
+                <div className="min-w-0 flex-1">
+                  <p className="text-sm font-semibold leading-snug">{f.portion} {f.name}</p>
+                  <p className="text-xs text-emerald-700 dark:text-emerald-400">{f.focus}: {f.why}</p>
+                </div>
+                <button type="button" onClick={() => onAddFix(f.addable)} aria-label={`Add ${f.name}`}
+                  className="flex shrink-0 items-center gap-1 rounded-full bg-blue-600 px-3 py-2 text-xs font-semibold text-white active:scale-95">
+                  <Plus size={14} /> Add
+                </button>
+              </div>
+            ))}
           </div>
         </div>
       )}

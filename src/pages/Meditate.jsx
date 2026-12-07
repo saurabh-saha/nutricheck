@@ -12,6 +12,7 @@ import { MeditatePageSkeleton } from "../components/skeletons";
 import { useMeditation } from "../hooks/useMeditation";
 import SessionsCard from "../components/SessionsCard";
 import { fmtMinutes, meditationPct } from "../utils/meditationMath";
+import { ROUTES, historyPath } from "../routes";
 
 export default function Meditate() {
   const [date, setDate] = useState(getTodayDate());
@@ -29,7 +30,7 @@ export default function Meditate() {
           <DateChip value={date} onChange={setDate} />
         </div>
 
-        <div className="-mt-2"><AreaMeta streak={loaded ? streak : null} historyTo="/history?type=meditation" goalTo="/profile/nutrition#mind" /></div>
+        <div className="-mt-2"><AreaMeta streak={loaded ? streak : null} historyTo={historyPath("mind")} goalTo={`${ROUTES.nutritionGoals}#mind`} /></div>
 
         {!loaded ? <MeditatePageSkeleton /> : (
           <>
@@ -41,7 +42,7 @@ export default function Meditate() {
 
             <DayBars series={series} goal={goal} format={fmtMinutes} tone="bg-violet-500" selectedDate={date} onSelectDate={setDate} />
 
-            <Link to="/profile/nutrition#mind" className="block text-center text-xs font-medium text-gray-500 hover:text-blue-600 dark:text-gray-400">Change your daily meditation goal →</Link>
+            <Link to={`${ROUTES.nutritionGoals}#mind`} className="block text-center text-xs font-medium text-gray-500 hover:text-blue-600 dark:text-gray-400">Change your daily meditation goal →</Link>
           </>
         )}
       </div>

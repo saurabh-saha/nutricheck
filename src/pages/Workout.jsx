@@ -28,6 +28,7 @@ import { workoutDaysInWeek, groupLogs, dayStreak, sessionName, partWeek } from "
 import { PARTS, plannedVolume } from "../utils/gymPlan"
 import MuscleProgress from "../components/MuscleProgress"
 import { MuscleProgressSkeleton } from "../components/skeletons"
+import { ROUTES, historyPath } from "../routes";
 
 // Workout: like Track, for the gym. The day's numbers, the week by muscle, then the exercises done.
 export default function Workout() {
@@ -169,14 +170,14 @@ export default function Workout() {
               </div>
               <DateChip value={date} onChange={setDate} ahead={28} />
             </div>
-            <div className="mt-2"><AreaMeta streak={loaded ? days : null} historyTo="/history?type=exercise" goalTo="/planner" /></div>
+            <div className="mt-2"><AreaMeta streak={loaded ? days : null} historyTo={historyPath("body")} goalTo={ROUTES.bodyGoals} /></div>
             {loaded && !planName && session.title && <p className="mt-0.5 text-xs font-semibold text-gray-800 dark:text-gray-100">{session.title}</p>}
             {!loaded && <div className="mt-0.5 flex h-11 items-start gap-3"><Skeleton className="h-4 w-20" /><Skeleton className="h-7 w-44 rounded-full" /></div>}
             {planName && (
               <p className="mt-0.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs">
                 <span className="font-semibold text-gray-800 dark:text-gray-100">{planName}</span>
                 {(isFuture ? ahead.weekLabel : weekLabel) && <span className={`mr-2 font-semibold ${(isFuture ? ahead.deload : deload) ? "text-emerald-700 dark:text-emerald-300" : "text-gray-500 dark:text-gray-400"}`}>{isFuture ? ahead.weekLabel : weekLabel}</span>}
-                <Link to="/planner" className="font-medium text-blue-600 dark:text-blue-400">Edit plan</Link>
+                <Link to={ROUTES.bodyGoals} className="font-medium text-blue-600 dark:text-blue-400">Edit plan</Link>
                 {canMove && (
                   <span className="inline-flex items-center gap-1">
                     <button type="button" onClick={moveToTomorrow} className="flex items-center gap-1 rounded-full bg-blue-50 px-2.5 py-1 font-semibold text-blue-700 active:scale-95 dark:bg-blue-500/15 dark:text-blue-300"><CalendarClock size={13} aria-hidden /> Reschedule today's session</button>

@@ -12,13 +12,16 @@ import { getAllEntries, updateEntry, deleteEntry, MEALS, mealOrder } from "../ut
 import { fuzzyScore } from "../utils/fuzzy";
 import DayChip from "../components/DayChip";
 import AreaSwitcher from "../components/AreaSwitcher";
+import { historyFilterFrom, DEFAULT_HISTORY_FILTER } from "../routes";
 import ExerciseHistory from "../components/ExerciseHistory";
 import FoodEditSheet from "../components/FoodEditSheet";
 import WaterHistory from "../components/WaterHistory";
 import MeditationHistory from "../components/MeditationHistory";
+import HealthHistory from "../components/health/HealthHistory";
 import { Skeleton } from "../components/ui/skeleton";
 import { HistorySkeleton } from "../components/skeletons";
 import AreaBadge from "../components/AreaBadge";
+import { EXTRA_KEYS, EXTRA_INFO, extraOf } from "../utils/nutrientExtras";
 
 const PAGE_SIZE = 50;
 
@@ -68,6 +71,7 @@ function EntryRow({ entry, onEdit, onDelete, onToggleFavorite, isFavorite, busy 
           )}
           <span className="font-medium text-gray-700 dark:text-gray-300">{toNumber(n.calories)} kcal</span>
           <span>· P {toNumber(n.protein)}g · C {toNumber(n.carbs)}g · F {toNumber(n.fat)}g</span>
+          {EXTRA_KEYS.some((k) => extraOf(entry, k) !== null) && <span>· {EXTRA_KEYS.filter((k) => extraOf(entry, k) !== null).map((k) => `${EXTRA_INFO[k].short} ${extraOf(entry, k)}${EXTRA_INFO[k].unit}`).join(" · ")} (est.)</span>}
         </div>
       </div>
       <button onClick={onToggleFavorite} disabled={busy} aria-pressed={isFavorite}
@@ -269,16 +273,19 @@ function FoodHistory({ switcher }) {
   );
 }
 
-// Food, exercise, water or meditation: one History page, a dropdown to switch (?type=exercise or ?type=water opens that log).
+// Nutrition, body, hydration or mind: one History page, a dropdown to switch (?filter=body opens that log). The old
+// ?type=exercise|water|meditation links still open the right log and are rewritten to ?filter=.
 export default function History() {
   const [params, setParams] = useSearchParams();
-  const raw = params.get("type");
-  const type = raw === "exercise" || raw === "water" || raw === "meditation" ? raw : "food";
+  const filter = historyFilterFrom(params);
+  const legacy = params.has("type") && !params.has("filter");
+  useEffect(() => { if (legacy) setParams(filter === DEFAULT_HISTORY_FILTER ? {} : { filter }, { replace: true }); }, [legacy, filter, setParams]);
   const switcher = (
-    <AreaSwitcher value={type}
-      onChange={(v) => setParams(v === "food" ? {} : { type: v }, { replace: true })} />
+    <AreaSwitcher value={filter}
+      onChange={(v) => setParams(v === DEFAULT_HISTORY_FILTER ? {} : { filter: v }, { replace: true })} />
   );
-  if (type === "water") return <WaterHistory switcher={switcher} />;
-  if (type === "meditation") return <MeditationHistory switcher={switcher} />;
-  return type === "exercise" ? <ExerciseHistory switcher={switcher} /> : <FoodHistory switcher={switcher} />;
+  if (filter === "hydration") return <WaterHistory switcher={switcher} />;
+  if (filter === "mind") return <MeditationHistory switcher={switcher} />;
+  if (filter === "health") return <HealthHistory switcher={switcher} />;
+  return filter === "body" ? <ExerciseHistory switcher={switcher} /> : <FoodHistory switcher={switcher} />;
 }

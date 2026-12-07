@@ -1,5 +1,6 @@
 // Serving units shown to users and sent to the AI, so both mean the same thing.
 // Pure module (no browser APIs): also imported by the Netlify function.
+import { scaleValue } from "./nutrientExtras.js";
 export const UNITS = [
   { key: "bowl",  label: "Bowl",  emoji: "🥣", short: "~250 ml", help: "A medium katori/bowl, about 250 ml. Dal, curry, rice, poha, cereal." },
   { key: "piece", label: "Piece", emoji: "🫓", short: "1 item",  help: "One whole item: a roti, egg, idli, dosa, banana, biscuit." },
@@ -92,10 +93,8 @@ export function gramsPerUnit(item, unit) {
  */
 export function nutritionFor(item, quantity, unit) {
   if (!item) return null;
-  const scale = (base, ratio) => Object.fromEntries(Object.entries(base).map(([k, v]) => {
-    const n = Number(v);
-    return [k, Number.isFinite(n) ? Math.round(n * ratio) : v];
-  }));
+  // Sugar, saturated fat and omega-3 keep one decimal (a pinch of omega-3 must not round to 0); unknown stays unknown.
+  const scale = (base, ratio) => Object.fromEntries(Object.entries(base).map(([k, v]) => [k, scaleValue(k, v, ratio)]));
   const grams = gramsPerUnit(item, unit);
   if (item.per100g && grams) return scale(item.per100g, (quantity * grams) / 100);
   if (item.nutrition && item.baseUnit === unit && item.baseQuantity > 0) {
