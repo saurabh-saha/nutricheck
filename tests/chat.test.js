@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from "vitest";
-import { ChatClient, createMockAdapter, createHttpAdapter, cleanEntry, sanitizeTurn, rescaleNutrition, checkUserContent, ChatError } from "../src/chat/index.js";
+import { ChatClient, createMockAdapter, createHttpAdapter, cleanEntry, sanitizeTurn, rescaleNutrition, checkUserContent, barbellKg, ChatError } from "../src/chat/index.js";
 
 const photo = { type: "image", mimeType: "image/jpeg", data: "AAAA", name: "p.jpg" };
 const setup = () => {
@@ -286,5 +286,93 @@ describe("one message with several foods", () => {
     const t = sanitizeTurn({ type: "proposal", proposal: { domain: "nutrition", entries: [ok, { ...ok, name: "Toast" }] } });
     expect(t.proposal.entries).toHaveLength(2);
     expect(t.proposal.entry.name).toBe("Egg");
+  });
+});
+
+describe("Body: the strength conversation that used to loop", () => {
+  const SET = "did not see time i did 1 chest pull where i had lie on a bench and a rod with 15kg on each side and the rod itself was 20kg";
+
+  it("understands plate maths in plain words", () => {
+    expect(barbellKg("a rod with 15kg on each side and the rod itself was 20kg")).toBe(50);
+    expect(barbellKg("20kg bar and 10 kg each side")).toBe(40);
+    expect(barbellKg("15kg on each side")).toBe(50); // no bar mentioned: the standard 20 kg bar
+    expect(barbellKg("did 60 kg")).toBeNull();
+  });
+
+  it("'chest' then the long sentence: no duration question, maps to bench press at 50 kg, asks only for reps", async () => {
+    const { chat } = setup();
+    await chat.start(); await chat.choose("body");
+    await chat.send({ text: "i had chest" });
+    expect(last(chat).questions[0].text).toMatch(/which exercise/i);   // it needs the exercise, not a duration
+    expect(last(chat).questions[0].optional).toBe(true);
+    await chat.send({ text: SET });
+    const m = last(chat);
+    expect(m.type).toBe("clarify");
+    expect(m.questions[0].id).toBe("reps");                              // not "How long was it?"
+    expect(m.text).toMatch(/bench press/i);
+    expect(m.text).toMatch(/50 kg/);
+    await chat.send({ text: "8" });                                      // a bare number answers the reps question
+    const p = last(chat);
+    expect(p.type).toBe("proposal");
+    expect(p.proposal.entry).toMatchObject({ name: "Bench press", exerciseId: "bench", sets: [{ reps: 8, kg: 50 }] });
+    expect(p.proposal.entry.minutes).toBeUndefined();
+  });
+
+  it("everything in one go goes straight to a proposal, and confirm saves the set", async () => {
+    const { chat, save } = setup();
+    await chat.start(); await chat.choose("body");
+    await chat.send({ text: `${SET}, 8 reps` });
+    expect(last(chat).type).toBe("proposal");
+    expect(last(chat).proposal.entry.sets).toEqual([{ reps: 8, kg: 50 }]);
+    chat.edit(last(chat).id, "sets", 3);
+    chat.edit(last(chat).id, "kg", 55);
+    await chat.confirm(last(chat).id);
+    expect(save.body.mock.calls[0][0].sets).toEqual([{ reps: 8, kg: 55 }, { reps: 8, kg: 55 }, { reps: 8, kg: 55 }]);
+  });
+
+  it("a Skip on the reps question still lets the set be saved, labelled as assumed", async () => {
+    const { chat } = setup();
+    await chat.start(); await chat.choose("body");
+    await chat.send({ text: SET });
+    expect(last(chat).questions[0].optional).toBe(true);                 // the UI adds a Skip chip for optional questions
+    await chat.skip();
+    const p = last(chat);
+    expect(p.type).toBe("proposal");
+    expect(p.proposal.entry.sets).toEqual([{ reps: 10, kg: 50 }]);
+    expect(p.proposal.note).toMatch(/assumed 10 reps/);
+  });
+
+  it("timed workouts have a skippable duration too", async () => {
+    const { chat } = setup();
+    await chat.start(); await chat.choose("body");
+    await chat.send({ text: "went for a run" });
+    expect(last(chat).questions[0].optional).toBe(true);
+    await chat.skip();
+    expect(last(chat).proposal.entry).toMatchObject({ name: "Running", minutes: 30 });
+    expect(last(chat).proposal.note).toMatch(/skipped the time/);
+  });
+
+  it("loop guard: the same question twice in a row offers another way out instead of repeating", async () => {
+    const { chat } = setup();
+    await chat.start(); await chat.choose("hydration");
+    await chat.send({ text: "some water" });
+    expect(last(chat).questions[0].text).toMatch(/how much/i);
+    await chat.send({ text: "a bit" });                                  // unusable: asked again would be the same question
+    const m = last(chat);
+    expect(m.type).toBe("message");
+    expect(m.suggestions.map((s) => s.action)).toEqual(["skip", "restart"]);
+    const before = chat.getState().messages.length;
+    await chat.start();                                                   // "Start over"
+    expect(chat.getState().messages.length).toBeLessThan(before);
+  });
+
+  it("never asks the identical question for the same chat state after a usable reply", async () => {
+    const { chat } = setup();
+    await chat.start(); await chat.choose("body");
+    await chat.send({ text: "i had chest" });
+    const seen = [last(chat).questions[0].text];
+    await chat.send({ text: SET });
+    seen.push(last(chat).questions[0].text);
+    expect(new Set(seen).size).toBe(2);
   });
 });

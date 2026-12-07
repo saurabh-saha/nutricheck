@@ -94,7 +94,7 @@ Common fields: `type`, `domain` (the area it concluded, so the client can pin it
 
 | Field | Meaning |
 |---|---|
-| `questions[]` | `{ id, text, options? }`. `options` (max 8, 40 chars each) are tappable answers; free text is always allowed. `id` names the missing slot (`size`, `topping`, `crust`, `slices`, `portion`, `minutes`, `amount`, …). |
+| `questions[]` | `{ id, text, options?, optional? }`. `optional: true` means the person may skip it: the client always shows a **Skip** chip and sends exactly `skip`; the assistant then continues with a best guess, says what it assumed in `proposal.note` and does not use `high` confidence. `options` (max 8, 40 chars each) are tappable answers; free text is always allowed. `id` names the missing slot (`size`, `topping`, `crust`, `slices`, `portion`, `minutes`, `amount`, …). |
 | `suggestions[]` | Quick-reply chips for the first question. Tapping one sends its text as the next user message. |
 | `requestImage` | `null`, or `{ reason, optional }`: the assistant would like a photo. Normally sent on the first question only and always optional; the client shows an "Attach a photo" button and sends the next message with `attachments`. With a photo the assistant stops asking and proposes with `confidence: "low"` and a `note`. |
 
@@ -140,7 +140,8 @@ Values outside the limits are refused (`null`) when too small and capped when to
 |---|---|---|---|
 | `nutrition` | `{ name, grams, calories, protein, carbs, fat, fiber?, meal? }` | `grams` 1 to 5000, `calories` 0 to 5000, macros 0 to 1000 g, `meal` is `breakfast \| lunch \| snack \| dinner` (default: time of day). Calories and macros are for the stated grams. Editing `grams` rescales all of them proportionally. | Food log entry `"{grams} g of {name}"` with `per100g` kept, so the usual edit-weight screen works. |
 | `mind` | `{ minutes, kind? }` | `minutes` 1 to 600, `kind` free word (`meditation`, `breathing`, `mindfulness`). | Meditation session. |
-| `body` | `{ name, minutes, intensity, calories? }` | `minutes` 1 to 600, `intensity` is `light \| moderate \| hard` (default `moderate`). `calories` optional: the app estimates from MET and body weight. | Timed workout entry. |
+| `body` (timed) | `{ name, minutes, intensity, calories? }` | `minutes` 1 to 600, `intensity` is `light \| moderate \| hard` (default `moderate`). `calories` optional: the app estimates from MET and body weight. | Timed workout entry. |
+| `body` (strength) | `{ name, exerciseId?, sets: [{ reps, kg }], minutes?, calories? }` | 1 to 20 sets, `reps` 1 to 200, `kg` 0 to 500 (**total** weight, bar and plates included). **No duration is required**; `minutes` is optional. `exerciseId` is a catalogue id (`bench`, `squat`, `deadlift`, …) so History shows it like any logged set. A body entry has `sets` or `minutes`, never neither. The card edits it as "N sets of the same reps and weight" (`editStrength`). | Exercise log entry with sets (calories from MET, load and body weight). |
 | `hydration` | `{ ml }` | 50 to 5000. | Water log entry. |
 
 ### 4.3 Conversation
@@ -168,6 +169,14 @@ Non-2xx responses carry:
 
 Clients map these to friendly text and a *Try again* button (`friendly()` in `client.js`). A `200` whose turn fails validation is treated as `unavailable`.
 
+### 4.5 Conversation rules (apply to every assistant, mock or model)
+
+1. **Read the whole reply, every time.** A user may answer a different question than the one asked, or give several facts at once. Parse the reply for everything it contains (exercise, sets, reps, weight, duration, foods, amounts) and keep what was said earlier in the conversation. Never ask for something already given.
+2. **Never repeat a question the person just answered.** If the answer was truly unusable, ask a different way (other options, free text) or offer to skip.
+3. **Optional means optional.** Duration is never required for set-based strength work. Reps, spread amounts and similar details are `optional`. Nothing may block saving on a detail the person does not know.
+4. **Understand how people talk about weight.** "Rod 20 kg and 15 kg on each side" is 50 kg (`barbellKg`; a bar that is not mentioned counts as the standard 20 kg). "Chest pull lying on a bench with a rod" is a bench press.
+5. **Loop guard (client side, in `ChatClient`).** If an assistant turn asks the same first question (same `id` and `text`) as the previous assistant turn after the user replied, the client does not show it. It shows "I'm still missing that…" with two chips, **Skip this detail** (sends `skip`) and **Start over**. This protects against any server, including a model that repeats itself.
+
 ## 5. Conversation flow (the pizza example)
 
 ```
@@ -188,6 +197,17 @@ assistant message  "Added 200 g of Veg pizza (455 kcal) to your lunch." + chips 
 ```
 
 A photo at any point skips the remaining questions: the assistant proposes with `confidence: "low"` and says the estimate comes from the photo. Answers that already contain several slots ("2 slices of large chicken pizza, thick crust") skip those questions.
+
+### Strength example
+
+```
+user      i had chest
+assistant clarify  "Which exercise was it?" [Bench press|Incline dumbbell press|Push-ups] (optional, Skip chip)
+user      did not see time i did 1 chest pull where i had lie on a bench and a rod with 15kg on each side and the rod itself was 20kg
+assistant clarify  "How many reps did you do?" [5|8|10|12] (optional)  — lead-in: "Bench press at 50 kg, got it."
+user      8
+assistant proposal Bench press · 1 set · 8 reps · 50 kg   (editable: sets, reps, kg; no duration)
+```
 
 ## 6. The SDK
 
@@ -238,6 +258,7 @@ const chat = new ChatClient({
 | `retry(messageId)` | Re-sends the request behind an error message. |
 | `edit(messageId, field, value)` | Edit a proposal in place. Changing `grams` on a nutrition entry rescales calories and macros. |
 | `confirm(messageId, edits?)` | Merge edits, validate with `cleanEntry`, run `handlers[domain].save(entry)`, then tell the adapter (`confirm`, best effort). A failing `save` keeps the proposal open and saves nothing. |
+| `skip()` | Sends exactly `skip`: "carry on without that detail". |
 | `cancel(messageId)` | Reject a proposal (`adapter.cancel`, best effort). |
 | `getState()` / `subscribe(fn)` | State is `{ conversationId, domain, messages, busy }`; `subscribe` returns an unsubscribe function and fires on every change. |
 

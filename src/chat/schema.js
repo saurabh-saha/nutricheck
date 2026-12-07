@@ -82,16 +82,22 @@ export const ENTRIES = {
   },
   body: {
     editable: ["name", "minutes", "intensity"],
+    // Timed work ({ minutes }) or strength work ({ sets: [{ reps, kg }] }). Strength never needs a duration; `minutes` is optional there.
     clean(raw) {
       const name = tidy(raw?.name, 60);
-      const minutes = clamp(raw?.minutes, 1, 600);
-      if (name.length < 2 || minutes === null) return null;
+      if (name.length < 2) return null;
       const calories = clamp(raw.calories, 0, 5000);
-      return {
-        name, minutes: Math.round(minutes),
-        intensity: INTENSITIES.includes(raw.intensity) ? raw.intensity : "moderate",
-        ...(calories !== null ? { calories: Math.round(calories) } : {}),
-      };
+      const common = { name, ...(calories !== null ? { calories: Math.round(calories) } : {}) };
+      if (Array.isArray(raw.sets) && raw.sets.length) {
+        if (raw.sets.length > 20) return null;
+        const sets = raw.sets.map((x) => ({ reps: clamp(x?.reps, 1, 200), kg: clamp(x?.kg ?? 0, 0, 500) }));
+        if (sets.some((x) => x.reps === null || x.kg === null)) return null;
+        const minutes = clamp(raw.minutes, 1, 600);
+        return { ...common, sets: sets.map((x) => ({ reps: Math.round(x.reps), kg: Math.round(x.kg * 10) / 10 })), ...(tidy(raw.exerciseId, 40) ? { exerciseId: tidy(raw.exerciseId, 40) } : {}), ...(minutes !== null ? { minutes: Math.round(minutes) } : {}) };
+      }
+      const minutes = clamp(raw.minutes, 1, 600);
+      if (minutes === null) return null;
+      return { ...common, minutes: Math.round(minutes), intensity: INTENSITIES.includes(raw.intensity) ? raw.intensity : "moderate" };
     },
   },
   hydration: {
@@ -116,6 +122,25 @@ export function rescaleNutrition(entry, grams) {
   return out;
 }
 
+/** Edit a strength entry as "N sets of the same reps and weight": `sets` resizes, `reps` and `kg` apply to every set. */
+export function editStrength(entry, field, value) {
+  const sets = Array.isArray(entry?.sets) && entry.sets.length ? entry.sets : [{ reps: 1, kg: 0 }];
+  const n = num(value);
+  if (n === null) return entry;
+  if (field === "sets") { const count = Math.max(1, Math.min(20, Math.round(n))); return { ...entry, sets: Array.from({ length: count }, (_, i) => sets[i] || sets[sets.length - 1]) }; }
+  if (field === "reps" || field === "kg") return { ...entry, sets: sets.map((x) => ({ ...x, [field]: n })) };
+  return entry;
+}
+
+/** Plate maths in plain words: "rod itself 20kg and 15kg on each side" -> 50. Returns kg or null when there are no plates. */
+export function barbellKg(text) {
+  const t = String(text || "").toLowerCase();
+  const side = t.match(/(\d+(?:\.\d+)?)\s*kg\s*(?:plates?\s*)?(?:on|per|each|a)\s*(?:each\s*|every\s*|one\s*)?side/) || t.match(/(?:each|every|per)\s*side[^\d]{0,12}(\d+(?:\.\d+)?)\s*kg/);
+  if (!side) return null;
+  const bar = t.match(/(?:rod|bar|barbell)\s*(?:itself|alone|only)?\s*(?:is|was|weighs|weighing|=|of)?\s*(\d+(?:\.\d+)?)\s*kg/) || t.match(/(\d+(?:\.\d+)?)\s*kg\s*(?:rod|bar|barbell)\b/);
+  return Math.round(((bar ? Number(bar[1]) : 20) + 2 * Number(side[1])) * 10) / 10; // an unmentioned bar is the standard 20 kg
+}
+
 /** Check a user message the way the server does. Returns an error message or null. */
 export function checkUserContent({ text = "", attachments = [] } = {}) {
   if (!String(text).trim() && !attachments.length) return "Say something or attach a photo.";
@@ -132,7 +157,7 @@ const cleanQuestion = (q, i) => {
   const text = tidy(q?.text ?? q, 160);
   if (!text) return null;
   const options = (Array.isArray(q?.options) ? q.options : []).map((o) => tidy(o, 40)).filter(Boolean).slice(0, LIMITS.options);
-  return { id: tidy(q?.id, 30) || `q${i + 1}`, text, ...(options.length ? { options } : {}) };
+  return { id: tidy(q?.id, 30) || `q${i + 1}`, text, ...(options.length ? { options } : {}), ...(q?.optional ? { optional: true } : {}) };
 };
 
 /**

@@ -5,10 +5,13 @@
 //   chat.subscribe((state) => render(state));
 //   await chat.start(); await chat.choose("nutrition"); await chat.send({ text: "a piece of pizza" });
 //   await chat.confirm(proposalMessageId, { grams: 180 });
-import { DOMAINS, LIMITS, ChatError, isDomain, domainLabel, cleanEntry, rescaleNutrition, checkUserContent } from "./schema.js";
+import { DOMAINS, LIMITS, ChatError, isDomain, domainLabel, cleanEntry, rescaleNutrition, editStrength, checkUserContent } from "./schema.js";
 
 let counter = 0;
 const uid = (p) => `${p}-${Date.now().toString(36)}-${(counter++).toString(36)}`;
+
+/** Two clarify turns that ask the same first question. */
+const sameQuestion = (a, b) => b?.type === "clarify" && a.questions?.[0] && b.questions?.[0] && a.questions[0].id === b.questions[0].id && a.questions[0].text === b.questions[0].text;
 
 /** The items of a proposal (older turns only have `entry`). */
 export const entriesOf = (proposal) => proposal?.entries || (proposal?.entry ? [proposal.entry] : []);
@@ -70,6 +73,12 @@ export class ChatClient {
       });
       const turn = res.message;
       if (isDomain(turn.domain)) this.#set({ domain: turn.domain });
+      // Loop guard: the same question twice in a row means the answer isn't getting through. Say so and offer another way out.
+      if (turn.type === "clarify" && sameQuestion(turn, this.#lastAssistant()) && content.text) {
+        this.#push({ role: "assistant", type: "message", domain: turn.domain, text: "I'm still missing that, and I don't want to keep asking. How would you like to carry on?",
+          suggestions: [{ label: "Skip this detail", action: "skip" }, { label: "Start over", action: "restart" }] });
+        return;
+      }
       this.#push({ role: "assistant", ...turn });
     } catch (err) {
       this.#push({ role: "assistant", type: "error", retry: content, text: friendly(err) });
@@ -77,6 +86,11 @@ export class ChatClient {
       this.#set({ busy: false });
     }
   }
+
+  #lastAssistant() { return [...this.state.messages].reverse().find((m) => m.role === "assistant"); }
+
+  /** "Skip this detail": the assistant carries on with its best guess for what is missing (the contract: a reply of exactly "skip"). */
+  skip() { return this.send({ text: "skip" }); }
 
   /** Retry the request that failed. */
   async retry(messageId) {
@@ -107,7 +121,9 @@ export class ChatClient {
     const { domain } = m.proposal;
     const entries = entriesOf(m.proposal).map((e, i) => {
       if (i !== index) return e;
-      return domain === "nutrition" && field === "grams" ? rescaleNutrition(e, value) : { ...e, [field]: value };
+      if (domain === "nutrition" && field === "grams") return rescaleNutrition(e, value);
+      if (domain === "body" && Array.isArray(e.sets) && ["sets", "reps", "kg"].includes(field)) return editStrength(e, field, value);
+      return { ...e, [field]: value };
     });
     this.#patch(messageId, { proposal: { ...m.proposal, entries, entry: entries[0] } });
   }

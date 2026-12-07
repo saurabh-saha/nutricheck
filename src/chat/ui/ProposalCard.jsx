@@ -4,7 +4,7 @@ import { domainLabel } from "../schema.js";
 import { entriesOf } from "../client.js";
 
 const field = "w-full rounded-xl border border-gray-200 bg-white px-2.5 py-2 text-sm tabular-nums dark:border-gray-700 dark:bg-gray-900";
-const LABELS = { grams: "Weight (g)", calories: "Calories", protein: "Protein (g)", carbs: "Carbs (g)", fat: "Fat (g)", minutes: "Minutes", ml: "Water (ml)", name: "Name" };
+const LABELS = { sets: "Sets", reps: "Reps", kg: "Weight (kg)", grams: "Weight (g)", calories: "Calories", protein: "Protein (g)", carbs: "Carbs (g)", fat: "Fat (g)", minutes: "Minutes", ml: "Water (ml)", name: "Name" };
 
 // A number box that lets you clear and retype; it only reports values that make sense.
 function NumField({ label, value, onCommit, disabled }) {
@@ -19,7 +19,9 @@ function NumField({ label, value, onCommit, disabled }) {
 }
 
 function EntryFields({ proposal, entry, index, locked, edit }) {
-  const nums = proposal.editable.filter((f) => f !== "name" && f !== "intensity");
+  const strength = Array.isArray(entry.sets);
+  const value = (f) => (strength && f === "sets" ? entry.sets.length : strength && (f === "reps" || f === "kg") ? entry.sets[0][f] : entry[f]);
+  const nums = strength ? ["sets", "reps", "kg"] : proposal.editable.filter((f) => f !== "name" && f !== "intensity");
   return (
     <div>
       {proposal.editable.includes("name") && (
@@ -27,10 +29,10 @@ function EntryFields({ proposal, entry, index, locked, edit }) {
           <input className={`mt-0.5 ${field} text-gray-900 dark:text-gray-100`} value={entry.name} disabled={locked} onChange={(e) => edit("name", e.target.value, index)} />
         </label>
       )}
-      <div className={`grid gap-2 ${nums.length > 2 ? "grid-cols-2" : "grid-cols-1"}`}>
-        {nums.map((f) => <NumField key={f} label={LABELS[f]} value={entry[f]} disabled={locked} onCommit={(n) => edit(f, n, index)} />)}
+      <div className={`grid gap-2 ${nums.length > 2 && !strength ? "grid-cols-2" : "grid-cols-1"}`}>
+        {nums.map((f) => <NumField key={f} label={LABELS[f]} value={value(f)} disabled={locked} onCommit={(n) => edit(f, n, index)} />)}
       </div>
-      {proposal.editable.includes("intensity") && (
+      {!strength && proposal.editable.includes("intensity") && (
         <div className="mt-2 flex gap-1" role="radiogroup" aria-label="Intensity">
           {["light", "moderate", "hard"].map((i) => (
             <button key={i} type="button" role="radio" aria-checked={entry.intensity === i} disabled={locked} onClick={() => edit("intensity", i, index)}

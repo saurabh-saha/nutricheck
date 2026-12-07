@@ -1,7 +1,7 @@
 // An offline adapter that speaks the same contract as the server (docs/chat-api.md), with rules instead of a model.
 // It is stateless like the real thing: every call gets the history, so it can run in tests and without an API key.
 // It also shows the intended behaviour: ask until the entry is good enough, ask for a photo, then propose.
-import { isDomain, sanitizeTurn, DOMAINS } from "../schema.js";
+import { isDomain, sanitizeTurn, barbellKg, DOMAINS } from "../schema.js";
 
 const WORDS = { a: 1, an: 1, one: 1, half: 0.5, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8 };
 const countOf = (s) => { const n = Number(s); return Number.isFinite(n) && s !== "" ? n : WORDS[String(s).toLowerCase()] ?? null; };
@@ -102,7 +102,7 @@ const detectDomain = (t) => {
 
 const clarify = (text, q, opts = {}) => ({
   type: "clarify", text,
-  questions: [{ id: q.id, text: q.text, ...(q.options ? { options: q.options } : {}) }],
+  questions: [{ id: q.id, text: q.text, ...(q.options ? { options: q.options } : {}), ...(q.optional ? { optional: true } : {}) }],
   suggestions: q.options || [],
   requestImage: opts.image ? { reason: opts.image, optional: true } : null,
 });
@@ -198,18 +198,90 @@ function hydration(thread) {
   return propose("hydration", { ml }, "Here's the water I'll add.", "high");
 }
 
-function body(thread) {
-  const t = thread.join(" ").toLowerCase();
-  const minutes = minutesIn(t);
-  const names = [[/\b(ran|run|running|jog\w*)\b/, "Running"], [/\bwalk\w*/, "Walking"], [/\b(cycl\w*|bike|biking)\b/, "Cycling"], [/\bswim\w*/, "Swimming"], [/\byoga\b/, "Yoga"],
-    [/\b(gym|lift\w*|weights?)\b/, "Weight training"], [/\bhiit\b/, "HIIT"], [/\bcardio\b/, "Cardio"]];
-  const name = names.find(([re]) => re.test(t))?.[1] || cap(stripFiller(thread[0] || "").replace(/\b\d+\s*(m|min|mins|minutes?|hours?)\b/g, "").trim()).slice(0, 40);
-  if (name.length < 2) return clarify("Nice work!", { id: "what", text: "What did you do?", options: ["Running", "Walking", "Cycling", "Weight training", "Yoga"] });
-  if (!minutes) return clarify(`${name}, nice.`, { id: "minutes", text: "How long was it?", options: ["15 min", "30 min", "45 min", "60 min"] });
-  const intensity = /\b(light|easy|gentle|slow)\b/.test(t) ? "light" : /\b(hard|intense|heavy|fast)\b/.test(t) ? "hard" : "moderate";
-  return propose("body", { name, minutes, intensity }, "Here's the workout I'll add.", "medium");
+// ---- strength work ------------------------------------------------------------------------------------------------
+// Words people use -> a catalogue exercise (ids match src/utils/exercises.js). Checked in order.
+const LIFTS = [
+  { re: /\bincline\b/, id: "bench-incline", name: "Incline dumbbell press" },
+  { re: /\bbench\b|chest press|(?:lie|lay|lying|laying|lied|lain)\b[^.]{0,25}\bbench|chest\s+(?:pull|push|lift)|chest[^.]{0,40}\b(?:rod|barbell|bar)\b|\b(?:rod|barbell|bar)\b[^.]{0,40}chest/, id: "bench", name: "Bench press" },
+  { re: /\bdeadlifts?\b/, id: "deadlift", name: "Deadlift" },
+  { re: /\bsquats?\b/, id: "squat", name: "Squats" },
+  { re: /\bpull-?ups?\b/, id: "pullup", name: "Pull-ups" },
+  { re: /\bpush-?ups?\b/, id: "pushup", name: "Push-ups", bodyweight: true },
+  { re: /\b(?:lat\s*pull\s*down|pulldown)\b/, id: "lat-pull", name: "Lat pulldown" },
+  { re: /\b(?:overhead|shoulder|military)\s*press\b|\bohp\b/, id: "ohp", name: "Overhead press" },
+  { re: /\bcurls?\b/, id: "curl", name: "Bicep curls" },
+  { re: /\bleg\s*press\b/, id: "leg-press", name: "Leg press" },
+];
+const PARTS = {
+  chest: ["Bench press", "Incline dumbbell press", "Push-ups"],
+  back: ["Deadlift", "Pull-ups", "Lat pulldown"],
+  legs: ["Squats", "Leg press", "Deadlift"],
+  shoulders: ["Overhead press", "Dumbbell fly", "Lateral raise"],
+  arms: ["Bicep curls", "Tricep pushdown", "Tricep dips"],
+};
+const partOf = (t) => Object.keys(PARTS).find((p) => new RegExp(`\\b${p}\\b`).test(t)) || (/\bbiceps?|triceps?|\barms?\b/.test(t) ? "arms" : null);
+const LIFT_BY_NAME = Object.fromEntries(LIFTS.map((l) => [l.name.toLowerCase(), l]));
+const tidyNum = (n) => Math.round(n * 10) / 10;
+
+// The slots the user said "skip" to: a reply of exactly "skip" answers the question asked just before it.
+function skippedSlots(history, text) {
+  const out = new Set();
+  const all = [...history, { role: "user", text }];
+  all.forEach((h, i) => { if (h.role === "user" && /^\s*skip\b/i.test(h.text || "")) { const q = all[i - 1]?.questions?.[0]?.id; if (q) out.add(q); } });
+  return out;
 }
 
+function strength(thread, t, last, skipped, lastText) {
+  const found = LIFTS.find((l) => l.re.test(t)) || LIFT_BY_NAME[[...thread].reverse().map((x) => x.toLowerCase().trim()).find((x) => LIFT_BY_NAME[x])];
+  const part = partOf(t);
+  if (!found) {
+    if (skipped.has("exercise")) return propose("body", { name: part ? `${cap(part)} workout` : "Weight training", sets: [{ reps: 10, kg: 0 }] }, "Here's a rough entry.", "low", "You skipped the exercise, so I assumed 1 set of 10 reps. Edit it if you can.");
+    const options = PARTS[part] || ["Bench press", "Squats", "Deadlift", "Pull-ups"];
+    return clarify(part ? `${cap(part)} day, nice.` : "Strength work, nice.", { id: "exercise", text: "Which exercise was it?", options, optional: true });
+  }
+  // Weight: plate maths first ("rod 20kg, 15kg each side" = 50), else the number next to "kg".
+  let kg = barbellKg(t);
+  if (kg == null) { const m = t.match(/(\d+(?:\.\d+)?)\s*(?:kgs?|kilos?)\b/); kg = m ? Number(m[1]) : null; }
+  if (kg == null && last === "weight" && /^\s*\d+(?:\.\d+)?\s*$/.test(lastText)) kg = Number(lastText);
+  if (kg == null && found.bodyweight) kg = 0;
+  if (kg == null && skipped.has("weight")) kg = 0;
+  const setsM = t.match(/(\d+)\s*sets?\b/) || t.match(new RegExp(`\\b${COUNT}\\s+(?:sets?|chest|bench|squats?|deadlifts?|pull|push|curls?)`));
+  let sets = setsM ? countOf(setsM[1]) : null;
+  let reps = num1(/(\d+)\s*reps?\b/, t);
+  const x = t.match(/(\d+)\s*x\s*(\d+)/);
+  if (x) { sets = sets ?? Number(x[1]); reps = reps ?? Number(x[2]); }
+  if (reps == null && last === "reps" && /^\s*\d+\s*$/.test(lastText)) reps = Number(lastText);
+  if (kg == null) return clarify(`${found.name}, nice.`, { id: "weight", text: "How much weight was on the bar or in your hands (kg)?", optional: true });
+  if (reps == null && !skipped.has("reps")) return clarify(`${found.name}${kg ? ` at ${tidyNum(kg)} kg` : ""}, got it.`, { id: "reps", text: "How many reps did you do?", options: ["5", "8", "10", "12"], optional: true });
+  const assumed = [];
+  if (reps == null) { reps = 10; assumed.push("10 reps"); }
+  if (sets == null) { sets = 1; assumed.push("1 set"); }
+  const entry = { name: found.name, exerciseId: found.id, sets: Array.from({ length: Math.min(20, sets) }, () => ({ reps, kg })) };
+  // Duration is never needed for sets and reps.
+  return propose("body", entry, `${sets} set${sets > 1 ? "s" : ""} of ${found.name.toLowerCase()}${kg ? ` at ${tidyNum(kg)} kg` : ""}${barbellKg(t) != null ? " (bar and plates added up)" : ""}.`,
+    assumed.length ? "medium" : "high", assumed.length ? `I assumed ${assumed.join(" and ")}. Edit it if that's off.` : undefined);
+}
+
+function body(thread, hasPhoto, history, content) {
+  const t = thread.join(" ").toLowerCase();
+  const lastText = (content.text || "").toLowerCase();
+  const last = history.at(-1)?.questions?.[0]?.id;
+  const skipped = skippedSlots(history, content.text || "");
+  const minutes = minutesIn(t);
+  const isStrength = LIFTS.some((l) => l.re.test(t)) || partOf(t) || /\b(sets?|reps?|barbell|dumbbells?|weights?|lift\w*|kg|rod|plates?)\b/.test(t);
+  if (isStrength && !/\b(ran|run|running|jog\w*|swim\w*|cycl\w*|yoga|walk\w*)\b/.test(t)) return strength(thread, t, last, skipped, lastText);
+
+  const names = [[/\b(ran|run|running|jog\w*)\b/, "Running"], [/\bwalk\w*/, "Walking"], [/\b(cycl\w*|bike|biking)\b/, "Cycling"], [/\bswim\w*/, "Swimming"], [/\byoga\b/, "Yoga"], [/\bhiit\b/, "HIIT"], [/\bcardio\b/, "Cardio"]];
+  const name = names.find(([re]) => re.test(t))?.[1] || cap(stripFiller(thread[0] || "").replace(/\b\d+\s*(m|min|mins|minutes?|hours?)\b/g, "").trim()).slice(0, 40);
+  if (name.length < 2) return clarify("Nice work!", { id: "what", text: "What did you do?", options: ["Running", "Walking", "Cycling", "Weight training", "Yoga"] });
+  let mins = minutes ?? (last === "minutes" && /^\s*\d+\s*$/.test(lastText) ? Number(lastText) : null);
+  if (mins == null && skipped.has("minutes")) mins = 30;
+  if (mins == null) return clarify(`${name}, nice.`, { id: "minutes", text: "How long was it?", options: ["15 min", "30 min", "45 min", "60 min"], optional: true });
+  const intensity = /\b(light|easy|gentle|slow)\b/.test(t) ? "light" : /\b(hard|intense|heavy|fast)\b/.test(t) ? "hard" : "moderate";
+  return propose("body", { name, minutes: mins, intensity }, "Here's the workout I'll add.", "medium", skipped.has("minutes") ? "You skipped the time, so I assumed 30 min. Edit it if that's off." : undefined);
+}
+
+const skipAny = (history, text) => skippedSlots(history, text).size > 0;
 const DOMAIN_FNS = { nutrition, mind, body, hydration };
 
 /** The mock adapter. `delay` (ms) imitates thinking time; tests pass 0. */
@@ -231,7 +303,7 @@ export function createMockAdapter({ delay = 450 } = {}) {
         return { message: { type: "clarify", text: "I want to put this in the right place.", questions: [{ id: "domain", text: "Which area is this for?", options: DOMAINS.map((x) => x.label) }], suggestions: DOMAINS.map((x) => x.label), requestImage: null } };
       }
       // Same validation the real server applies, so the mock can never hand the UI something the contract forbids.
-      return { message: sanitizeTurn({ domain: d, ...DOMAIN_FNS[d](thread, hasPhoto) }, { domain: d }) };
+      return { message: sanitizeTurn({ domain: d, ...DOMAIN_FNS[d](thread, hasPhoto || skipAny(history, content.text), history, content) }, { domain: d }) };
     },
     async confirm() { return { status: "confirmed" }; },
     async cancel() { return { status: "cancelled" }; },

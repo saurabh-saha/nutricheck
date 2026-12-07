@@ -5,7 +5,7 @@ import { useMemo, useRef } from "react";
 import { logEntry, getTodayDate, defaultMealForNow } from "../utils/nutritionTracker";
 import { logExercise } from "../utils/exerciseTracker";
 import { makeCustomExercise, saveCustomExercise } from "../utils/customExercise";
-import { caloriesBurned } from "../utils/exercises";
+import { caloriesBurned, exerciseById } from "../utils/exercises";
 import { loadProfile } from "../utils/profile";
 import { useWater } from "../hooks/useWater";
 import { useMeditation } from "../hooks/useMeditation";
@@ -27,8 +27,15 @@ export function foodRecord(entry, meal = defaultMealForNow()) {
   };
 }
 
-/** Pure: the exercise-log fields for a body entry (a timed exercise, calories from MET and the profile's weight). */
+/** Pure: the exercise-log fields for a body entry. Sets and reps use the catalogue exercise (so History shows them like any other set); timed work becomes a timed exercise. Calories come from MET and the profile's weight. */
 export function workoutRecord(entry, weightKg) {
+  if (Array.isArray(entry.sets)) {
+    const known = entry.exerciseId && exerciseById(entry.exerciseId);
+    const slug = entry.name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 40) || "strength";
+    const exercise = known || { id: `custom-${slug}`, name: entry.name, category: "other", kind: "reps", met: 4.5, secPerRep: 3, custom: true, defaults: { sets: 1, reps: 10 } };
+    const amount = { sets: entry.sets.map((x) => ({ reps: x.reps, kg: x.kg })) };
+    return { exercise, record: { exerciseId: exercise.id, name: exercise.name, category: exercise.category, kind: "reps", amount, calories: entry.calories ?? caloriesBurned(exercise, amount, weightKg), ...(known ? {} : { def: exercise }) } };
+  }
   const key = entry.name.toLowerCase();
   const exercise = makeCustomExercise({ name: entry.name, category: "other", kind: "time", met: MET[key] || [3, 4.5, 6.5] });
   const amount = { minutes: entry.minutes, intensity: entry.intensity };
@@ -68,13 +75,15 @@ export function useChatHandlers({ onSaved } = {}) {
       async save(entry) {
         const profile = await loadProfile().catch(() => null);
         const { exercise, record } = workoutRecord(entry, Number(profile?.weight) || undefined);
-        saveCustomExercise(exercise);
+        if (exercise.custom) saveCustomExercise(exercise);
         const saved = await logExercise({ ...record, date: getTodayDate() });
         track("chat_saved", { domain: "body" });
         live.current.onSaved?.("body");
         return saved;
       },
-      describe: (e, saved) => `Added ${e.minutes} min of ${e.name.toLowerCase()}${saved?.calories ? ` (about ${saved.calories} kcal burned)` : ""}.`,
+      describe: (e, saved) => Array.isArray(e.sets)
+        ? `Added ${e.sets.length} set${e.sets.length > 1 ? "s" : ""} of ${e.name.toLowerCase()} (${e.sets[0].reps} reps${e.sets[0].kg ? ` at ${e.sets[0].kg} kg` : ""})${saved?.calories ? `, about ${saved.calories} kcal burned` : ""}.`
+        : `Added ${e.minutes} min of ${e.name.toLowerCase()}${saved?.calories ? ` (about ${saved.calories} kcal burned)` : ""}.`,
     },
     hydration: {
       async save(entry) {

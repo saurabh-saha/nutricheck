@@ -62,7 +62,9 @@ export default function ChatSheet({ open, onOpenChange, onSaved }) {
     } catch { setPhotoError("I couldn't read that photo. Try another one."); }
     if (fileRef.current) fileRef.current.value = "";
   };
-  const tap = (s) => (s.domain ? chat.choose(s.domain) : send(s));
+  const tap = (s) => (s.domain ? chat.choose(s.domain) : s.action === "skip" ? chat.skip() : s.action === "restart" ? chat.start() : send(s.label ?? s));
+  // A question marked optional always gets a Skip chip, so nothing can block a log on a detail the person doesn't know.
+  const chipsFor = (m) => [...(m.suggestions || []), ...(m.type === "clarify" && m.questions?.[0]?.optional ? [{ label: "Skip", action: "skip" }] : [])];
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -78,9 +80,9 @@ export default function ChatSheet({ open, onOpenChange, onSaved }) {
           {messages.map((m) => (
             <div key={m.id}>
               <Bubble m={m} chat={chat} busy={busy} onPickPhoto={() => fileRef.current?.click()} />
-              {m === lastMsg && !busy && m.role === "assistant" && m.suggestions?.length > 0 && (
+              {m === lastMsg && !busy && m.role === "assistant" && chipsFor(m).length > 0 && (
                 <div className="mt-2 flex flex-wrap gap-2">
-                  {m.suggestions.map((s) => { const label = s.label ?? s; return <button key={label} type="button" className={chip} onClick={() => tap(s.label ? s : label)}>{label}</button>; })}
+                  {chipsFor(m).map((s) => { const label = s.label ?? s; return <button key={label} type="button" className={chip} onClick={() => tap(typeof s === "string" ? { label: s } : s)}>{label}</button>; })}
                 </div>
               )}
             </div>
