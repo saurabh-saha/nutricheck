@@ -180,7 +180,7 @@ export default function Workout() {
             </div>
             {loaded && !planName && session.title && <p className="mt-0.5 text-xs font-semibold text-gray-800 dark:text-gray-100">{session.title}</p>}
             {!loaded && <div className="mt-0.5 flex h-11 items-start gap-3"><Skeleton className="h-4 w-20" /><Skeleton className="h-7 w-44 rounded-full" /></div>}
-            {planName && (
+            {planName && !todaySession && (
               <p className="mt-0.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs">
                 <span className="font-semibold text-gray-800 dark:text-gray-100">{planName}</span>
                 {(isFuture ? ahead.weekLabel : weekLabel) && <span className={`mr-2 font-semibold ${(isFuture ? ahead.deload : deload) ? "text-emerald-700 dark:text-emerald-300" : "text-gray-500 dark:text-gray-400"}`}>{isFuture ? ahead.weekLabel : weekLabel}</span>}
@@ -196,6 +196,7 @@ export default function Workout() {
 
         {loaded && todaySession && todaySession.exercises.length > 0 && (
           <TodayPlan key={isFuture ? date : todayIndex} session={todaySession} cards={cards} preview={isFuture}
+            title={planName} dayLabel={isFuture ? "Planned" : "Today"} weekLabel={isFuture ? ahead.weekLabel : weekLabel} deload={isFuture ? ahead.deload : deload}
             onOpen={isFuture ? (ex) => howTo.open({ ...ex, hasVideo: undefined }) : openPlanned} onHowTo={howTo.open} />
         )}
         {loaded && isFuture && !todaySession && <p className="rounded-2xl bg-gray-50 p-4 text-sm text-gray-500 dark:bg-gray-800/70 dark:text-gray-400">No workout planned for this day.</p>}
