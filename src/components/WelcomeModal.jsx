@@ -7,8 +7,10 @@ const firstName = (name) => (name || "").split(/[\s@]/)[0];
 
 /**
  * Shown right after Google sign-in. A new account is welcomed to NutriCheck, a returning one is welcomed back by first name.
- * `isNew` comes from the login; Esc, the backdrop and the button all close it.
+ * `isNew` comes from the login; Esc, the backdrop and the button all close it, and it closes by itself after a couple of seconds.
  */
+export const AUTO_CLOSE_MS = 2000;
+
 export default function WelcomeModal({ name, isNew = false, show, onClose }) {
   const buttonRef = useRef(null);
   const who = firstName(name);
@@ -26,7 +28,8 @@ export default function WelcomeModal({ name, isNew = false, show, onClose }) {
     document.body.style.overflow = "hidden";
     const onKey = (e) => { if (e.key === "Escape") closeRef.current(); };
     window.addEventListener("keydown", onKey);
-    return () => { document.body.style.overflow = ""; window.removeEventListener("keydown", onKey); };
+    const timer = setTimeout(() => closeRef.current(), AUTO_CLOSE_MS);
+    return () => { clearTimeout(timer); document.body.style.overflow = ""; window.removeEventListener("keydown", onKey); };
   }, [show]);
 
   return (
