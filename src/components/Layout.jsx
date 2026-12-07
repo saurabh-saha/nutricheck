@@ -7,7 +7,7 @@ import PullToRefresh from './PullToRefresh';
 // The tab title for each page (Home keeps the long title from index.html, which search engines read).
 const TITLES = {
   '/track': 'Nutrition', '/workout': 'Body', '/water': 'Hydration', '/meditate': 'Mind', '/planner': 'Workout plan',
-  '/history': 'History', '/profile/nutrition': 'Goals', '/health': 'Health', '/health/goals': 'Health goals', '/profile': 'Profile', '/settings': 'Settings',
+  '/history': 'History', '/profile/nutrition': 'Goals', '/nutrition/food': 'Food', '/health': 'Health', '/health/goals': 'Health goals', '/profile': 'Profile', '/settings': 'Settings',
   '/admin': 'Admin', '/admin/videos': 'Exercise videos', '/terms': 'Terms & disclaimer',
 };
 const HOME_TITLE = document.title;

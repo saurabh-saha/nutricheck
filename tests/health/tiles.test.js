@@ -61,7 +61,7 @@ describe("the Nutrition page and the Health page after the direction change", ()
     expect(nut).not.toMatch(/ForYouCard|For you/);
     expect(nut.indexOf("<DaySummary")).toBeLessThan(nut.indexOf("<HealthTiles"));
     expect(nut.indexOf("<HealthTiles")).toBeLessThan(nut.indexOf("<MealsCard"));
-    expect(nut).toMatch(/foodTo=\{.*foodTabLink\(\)/);
+    expect(nut).toMatch(/foodTo=\{.*foodLink\(\)/);
     expect(read("src/components/AreaMeta.jsx")).toMatch(/Salad/);
   });
   it("the macro chart carries no health notes or extra bars", () => {

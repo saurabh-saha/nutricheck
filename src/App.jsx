@@ -14,7 +14,8 @@ import Meditate from "./pages/Meditate";
 import Water from "./pages/Water";
 import Health from "./pages/Health";
 import HealthGoals from "./pages/HealthGoals";
-import { HEALTH_PATH, HEALTH_GOALS_PATH, LEGACY_HEALTH_PATH, legacyTarget } from "./utils/health/routes";
+import Food from "./pages/Food";
+import { HEALTH_PATH, HEALTH_GOALS_PATH, FOOD_PATH, LEGACY_HEALTH_PATH, legacyTarget } from "./utils/health/routes";
 import Terms from "./pages/Terms";
 import Admin from "./pages/Admin";
 import WelcomeModal from "./components/WelcomeModal";
@@ -53,6 +54,7 @@ export default function App() {
           <Route path="/water" element={<Water />} />
           <Route path={HEALTH_PATH} element={<Health />} />
           <Route path={HEALTH_GOALS_PATH} element={<HealthGoals />} />
+          <Route path={FOOD_PATH} element={<Food />} />
           <Route path={LEGACY_HEALTH_PATH} element={<LegacyHealth />} />
           <Route path="/terms" element={<Terms />} />
           <Route path="/profile" element={<Profile />} />

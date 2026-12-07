@@ -49,12 +49,15 @@ describe("Goals and Nutrition read the same targets", () => {
     expect(g.saturatedFat).toBe(t("saturatedFat"));
     expect(g.omega3).toBe(t("omega3"));
   });
-  it("Fibre is shown once on Goals: the slider note, not a second card; sat fat and omega-3 once in the limits block", () => {
+  it("Fibre is shown once on Goals: the slider note, not a second card, and the vitamin and mineral targets sit in the Daily targets card; sat fat and omega-3 once in the limits block", () => {
     const goals = readFileSync(`${process.cwd()}/src/pages/ProfileNutrition.jsx`, "utf8");
-    const card = readFileSync(`${process.cwd()}/src/components/health/TargetsCard.jsx`, "utf8");
+    const card = readFileSync(`${process.cwd()}/src/components/health/MicroTargets.jsx`, "utf8");
     expect(goals).toMatch(/Effective target/);
     expect(goals).toMatch(/effectiveTargets/);
     expect(card).not.toMatch(/Fibre|fiber|Sugar|Saturated|Omega/);
+    expect(goals.indexOf("Limits and goals ·")).toBeLessThan(goals.indexOf("<MicroTargets")); // calories, protein, fat, carbs, fibre, then the limits, then vitamins and minerals
+    expect(card).toMatch(/Amounts are estimated from your foods/);
+    expect(card).not.toMatch(/don.t track/);
     expect((goals.match(/Limits and goals ·/g) || []).length).toBe(1);
   });
 });

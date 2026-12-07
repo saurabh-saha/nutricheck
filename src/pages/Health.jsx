@@ -19,7 +19,7 @@ import { useHealth } from "../hooks/useHealth";
 import { toast } from "../hooks/use-toast";
 import { getTodayDate } from "../utils/nutritionTracker";
 import { cycleStatus } from "../utils/health/reportCycle";
-import { HISTORY_HEALTH_PATH, HEALTH_GOALS_PATH, foodTabLink } from "../utils/health/routes";
+import { HISTORY_HEALTH_PATH, HEALTH_GOALS_PATH, foodLink } from "../utils/health/routes";
 import { giveConsent, saveReport } from "../utils/health/store";
 
 const sheetCard = "rounded-3xl bg-gray-50 p-4 dark:bg-gray-800/70";
@@ -86,7 +86,7 @@ export default function Health() {
         </section>
         <ResultsTab markers={markers} notices={guidance.notices} onOpen={setExplain} />
         <DoctorQuestions guidance={guidance} markers={markers} lastDate={reports[0].date} />
-        <Link to={foodTabLink()} className="flex min-h-11 items-center justify-between rounded-2xl bg-gray-50 px-4 text-sm font-semibold dark:bg-gray-800/70">Food ideas from your results <span className="text-blue-600 dark:text-blue-400">Open →</span></Link>
+        <Link to={foodLink()} className="flex min-h-11 items-center justify-between rounded-2xl bg-gray-50 px-4 text-sm font-semibold dark:bg-gray-800/70">Food ideas from your results <span className="text-blue-600 dark:text-blue-400">Open →</span></Link>
       </>
     );
   }
@@ -99,7 +99,7 @@ export default function Health() {
         {body}
         <Disclaimer />
       </div>
-      {explain && <MarkerSheet row={explain} reports={reports} guidance={guidance} onClose={() => setExplain(null)} onEdit={(m) => { setExplain(null); editMarker(m); }} onGoFood={() => { setExplain(null); navigate(foodTabLink()); }} />}
+      {explain && <MarkerSheet row={explain} reports={reports} guidance={guidance} onClose={() => setExplain(null)} onEdit={(m) => { setExplain(null); editMarker(m); }} onGoFood={() => { setExplain(null); navigate(foodLink()); }} />}
       {pasting && <PasteResults open onClose={() => setPasting(false)} onParsed={review} onManual={manual} />}
       {draft && <ReportReview key={draft.id || "new"} open draft={draft} saving={saving} onClose={() => setDraft(null)} onSave={onSave} />}
     </Layout>

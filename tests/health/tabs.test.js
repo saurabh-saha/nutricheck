@@ -1,7 +1,7 @@
 /* global process */
 import { readFileSync } from "node:fs";
 import { describe, it, expect } from "vitest";
-import { HEALTH_PATH, HEALTH_GOALS_PATH, LEGACY_HEALTH_PATH, FOOD_GOALS_PATH, HISTORY_HEALTH_PATH, foodTabLink, legacyTarget } from "../../src/utils/health/routes.js";
+import { HEALTH_PATH, HEALTH_GOALS_PATH, LEGACY_HEALTH_PATH, FOOD_GOALS_PATH, FOOD_PATH, HISTORY_HEALTH_PATH, foodLink, legacyTarget } from "../../src/utils/health/routes.js";
 import { allRows, filterRows, groupRows } from "../../src/utils/health/results.js";
 import { guidanceFor } from "../../src/utils/health/rules.js";
 import { cleanMarker } from "../../src/utils/health/markers.js";
@@ -52,11 +52,13 @@ describe("where things are now", () => {
     expect(HEALTH_GOALS_PATH).toBe("/health/goals");
     expect(LEGACY_HEALTH_PATH).toBe("/profile/health");
     expect(HISTORY_HEALTH_PATH).toBe("/history?type=health");
-    expect(foodTabLink()).toBe("/profile/nutrition?tab=food");
+    expect(FOOD_PATH).toBe("/nutrition/food");
+    expect(foodLink()).toBe(FOOD_PATH);
+    expect(FOOD_GOALS_PATH).toBe("/profile/nutrition");
   });
-  it("old links redirect: food focus to the Food tab, results, notes and edit links to Health", () => {
-    expect(legacyTarget({ search: "?tab=food" })).toEqual({ pathname: FOOD_GOALS_PATH, search: "?tab=food", hash: "" });
-    expect(legacyTarget({ hash: "#food-focus" })).toMatchObject({ pathname: FOOD_GOALS_PATH, search: "?tab=food" });
+  it("old links redirect: food focus to the Food page, results, notes and edit links to Health", () => {
+    expect(legacyTarget({ search: "?tab=food" })).toEqual({ pathname: FOOD_PATH, search: "", hash: "" });
+    expect(legacyTarget({ hash: "#food-focus" })).toMatchObject({ pathname: FOOD_PATH });
     for (const q of ["", "?tab=results", "?tab=notes", "?tab=doctor"]) expect(legacyTarget({ search: q })).toEqual({ pathname: HEALTH_PATH, search: "", hash: "" });
     expect(legacyTarget({ search: "?edit=abc123" })).toEqual({ pathname: HEALTH_PATH, search: "?edit=abc123", hash: "" });
     expect(legacyTarget({ hash: "#doctor-notes" }).pathname).toBe(HEALTH_PATH);
@@ -84,17 +86,31 @@ describe("where things are now", () => {
     expect(src).toMatch(/DoctorQuestions/);
     expect(src).toMatch(/SevereLines/);
   });
-  it("Food focus, supplements and the vitamin targets are the Food tab of Goals, with a link back to the results", () => {
-    const src = read("src/pages/ProfileNutrition.jsx");
-    expect(src).toMatch(/tab=food|"food"/);
-    expect(src).toMatch(/<FoodTab/);
-    expect(src).toMatch(/<MySupplements/);
-    expect(src).toMatch(/<TargetsCard/);
-    expect(src).toMatch(/See your lab results/);
+  it("Food is its own page under Your goals: food focus, supplements, doctor questions, a link to the results; no tab on Goals", () => {
+    const food = read("src/pages/Food.jsx");
+    expect(food).toMatch(/<FoodTab/);
+    expect(food).toMatch(/<MySupplements/);
+    expect(food).toMatch(/<DoctorQuestions/);
+    expect(food).toMatch(/See your lab results/);
+    expect(food).toMatch(/Your goals/);
+    expect(food).not.toMatch(/MicroTargets|TargetsCard/); // the vitamin and mineral targets are on Goals, not here
+    const goals = read("src/pages/ProfileNutrition.jsx");
+    expect(goals).not.toMatch(/role="tablist"|<FoodTab|<MySupplements/);
+    expect(goals).toMatch(/<Navigate to=\{FOOD_PATH\} replace \/>/); // the old ?tab=food
+    expect(read("src/App.jsx")).toMatch(/<Route path=\{FOOD_PATH\} element=\{<Food \/>\}/);
+  });
+  it("Your goals lists Goals, Food, Health, Workout plan in that order", () => {
+    const p = read("src/pages/Profile.jsx");
+    const at = (t) => p.indexOf(t);
+    expect(at('Link to="/profile/nutrition"')).toBeLessThan(at("to={FOOD_PATH}"));
+    expect(at("to={FOOD_PATH}")).toBeLessThan(at("to={HEALTH_PATH}"));
+    expect(at("to={HEALTH_PATH}")).toBeLessThan(at('to="/planner"'));
+    expect(p).toMatch(/Foods for your goals/);
+    expect(p).toMatch(/food tip\$\{.*\} from your lab report/);
   });
   it("Nutrition's pill row has a Food pill instead of Health", () => {
     const nut = read("src/pages/NutritionTracker.jsx");
-    expect(nut).toMatch(/foodTo=\{.*foodTabLink\(\)/);
+    expect(nut).toMatch(/foodTo=\{.*foodLink\(\)/);
     expect(nut).not.toMatch(/healthTo/);
     expect(read("src/components/AreaMeta.jsx")).toMatch(/Food<\/Link>/);
   });
@@ -181,6 +197,6 @@ describe("Results opens on Out of range", () => {
     expect(src).toMatch(/Everything is in range/);
     expect(src).toMatch(/filterHint\(rows, filter\)/);
     expect(legacyTarget({ search: "?tab=results" }).pathname).toBe(HEALTH_PATH);
-    expect(legacyTarget({ search: "?tab=food" }).pathname).toBe(FOOD_GOALS_PATH);
+    expect(legacyTarget({ search: "?tab=food" }).pathname).toBe(FOOD_PATH);
   });
 });

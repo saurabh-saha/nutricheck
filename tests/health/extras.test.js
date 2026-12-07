@@ -186,6 +186,6 @@ describe("the lookup (scripted fake model)", () => {
     expect(read("src/pages/History.jsx")).toMatch(/EXTRA_KEYS/);
     expect(read("src/components/FoodDetailSheet.jsx")).toMatch(/EXTRA_KEYS/);
     expect(read("src/pages/ProfileNutrition.jsx")).toMatch(/Limits and goals/);
-    expect(read("src/components/health/TargetsCard.jsx")).not.toMatch(/Sugar \(limit\)/);
+    expect(read("src/components/health/MicroTargets.jsx")).not.toMatch(/Sugar \(limit\)/);
   });
 });
