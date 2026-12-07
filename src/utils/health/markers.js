@@ -101,7 +101,7 @@ export function cleanMarker(raw) {
   const name = cleanText(raw.name, 60);
   const value = num(raw.value);
   if (!name || value == null) return null;
-  let low = rangeEnd(raw.low), high = rangeEnd(raw.high);
+  let low = rangeEnd(raw.low ?? raw.refLow), high = rangeEnd(raw.high ?? raw.refHigh); // the prompt's schema says refLow / refHigh
   if (low == null && high == null && typeof raw.range === "string") ({ low, high } = parseRange(raw.range));
   const key = keyFor(name);
   const info = markerInfo(key);
@@ -118,7 +118,7 @@ export const validDate = (s) => typeof s === "string" && /^\d{4}-\d{2}-\d{2}$/.t
  * A parsed object, array or JSON string -> { date, lab, markers } with clean markers, or null if there is nothing usable.
  * Patient details are not read: only the fields below are kept.
  */
-export function sanitizeExtraction(raw) {
+export function sanitizeExtraction(raw, { allowEmpty = false } = {}) {
   let data = raw;
   if (typeof raw === "string") { try { data = JSON.parse(raw); } catch { return null; } }
   if (Array.isArray(data)) data = { markers: data };
@@ -132,8 +132,8 @@ export function sanitizeExtraction(raw) {
     markers.push(c);
     if (markers.length >= MAX_MARKERS) break;
   }
-  if (!markers.length) return null;
-  return { date: validDate(data.reportDate) ? data.reportDate : null, lab: cleanText(data.lab, 60) || null, markers };
+  if (!markers.length && !allowEmpty) return null;
+  return { date: validDate(data.date) ? data.date : validDate(data.reportDate) ? data.reportDate : null, lab: cleanText(data.lab, 60) || null, markers };
 }
 
 /** Values of one marker across reports, oldest first: [{ date, value, flag }], and the change since the previous report. */

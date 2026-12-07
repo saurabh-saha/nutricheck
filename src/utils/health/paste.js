@@ -6,14 +6,10 @@ export const MAX_PASTE_CHARS = 100_000;
 
 export const SCHEMA = `{"date":"YYYY-MM-DD","lab":"","markers":[{"name":"","value":0,"unit":"","refLow":null,"refHigh":null,"flag":"low|normal|high|null"}]}`;
 
-/** The text to copy into ChatGPT (or any assistant) with the report. Lists our marker names so the answer matches our rules. */
-export function buildPrompt() {
+// The rules both the copy-paste prompt and our own model prompt follow (one place, so they cannot drift apart).
+export const rulesBlock = () => {
   const names = CATALOGUE.map((c) => `${c.name} (${c.unit})`).join("; ");
-  return `I will give you my lab report (pasted text or a PDF). Turn its test results into JSON.
-
-Before you start: I have removed my name, phone number, address and patient ID from the report. Do not include any of those in your answer.
-
-Reply with ONLY one JSON block, no other words, in exactly this shape:
+  return `Reply with ONLY one JSON block, no other words, in exactly this shape:
 ${SCHEMA}
 
 Rules:
@@ -25,7 +21,17 @@ Rules:
 - "refLow" and "refHigh" are the printed reference range limits as numbers. For "<5.7" use refLow null and refHigh 5.7. For ">13" use refLow 13 and refHigh null. Use null when there is no range.
 - "flag" is the lab's own low/high mark ("low", "normal" or "high"), or null if none is printed.
 - Do not convert units, guess values or add tests that are not in the report.
+- Never include a patient name, phone, address, ID or doctor anywhere in the answer.
 - For "name", use one of these names when the test is the same thing: ${names}. For any other test, use the name as printed.`;
+};
+
+/** The text to copy into ChatGPT (or any assistant) with the report. */
+export function buildPrompt() {
+  return `I will give you my lab report (pasted text or a PDF). Turn its test results into JSON.
+
+Before you start: I have removed my name, phone number, address and patient ID from the report. Do not include any of those in your answer.
+
+${rulesBlock()}`;
 }
 
 // ---------------------------------------------------------------------------------------------------------------------
@@ -173,3 +179,6 @@ export function parsePaste(input) {
   if (!markers.length && !errors.length) errors.push({ message: "We found no results in that text. Without an assistant's help we only read the standard format from step 1." });
   return { markers, date, lab: typeof found.lab === "string" && found.lab.trim() ? found.lab.trim().slice(0, 60) : null, errors, warnings, format };
 }
+
+/** True when the on-device reader did not manage to read everything, so offering the AI makes sense. Never true for a clean read: no AI call then. */
+export const needsAi = (r) => Boolean(r) && !(r.markers.length > 0 && r.errors.length === 0);

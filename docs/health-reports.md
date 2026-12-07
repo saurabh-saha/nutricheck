@@ -35,18 +35,22 @@ Marker = { key, name, value: number, unit, low: number|null, high: number|null, 
 
 Rules (`firebase/qa-firestore.rules`): the existing `users/{uid}/**` owner-only match already covers these; we add an explicit, narrower block for `healthMeta` and `healthPeople` so the intent is visible and a future loosening of the general block does not open them. Production rules live outside this repo: **check they allow `users/{uid}/healthPeople/**` and `users/{uid}/healthMeta/**` for the owner only.**
 
-## Adding results: paste from your own assistant (decision: no server-side extraction)
+## Adding results: paste, read on the device first, our AI only if needed
 
-We first built upload plus our own AI extraction (PDF read in the browser, chunked, sent to a Netlify function and Gemini). It was **removed** before release because it does not work well enough: a real 17-page report timed out on a small model, chunking and retries made it slow and fragile, every read costs AI quota, and report content still had to leave the device. The simpler flow keeps everything on the device and costs nothing.
+History: we first built PDF upload with chunked server-side extraction and removed it (a real 17-page report timed out, it was slow and fragile, and it cost quota). What stays is a small **text-only** AI step for messy pastes.
 
-How it works (`src/utils/health/paste.js`, `src/components/health/PasteResults.jsx`):
-
-1. **Step 1, copy a prompt.** The sheet shows a ready-made prompt with a Copy button. The person pastes it into ChatGPT (or any assistant) with their report, after removing their name, phone, address and patient ID. The prompt demands **only one JSON block** in this exact schema, skipping text-only results and interpretation tables, units as printed, and it lists our canonical marker names and units so names match the rules:
+1. **Step 1, copy a prompt** (`paste.js#buildPrompt`). The person pastes it into ChatGPT (or any assistant) with their report, after removing their name, phone, address and patient ID. It demands one JSON block in this exact schema, with units as printed, text-only results skipped, and our canonical marker names and units listed so names match the rules:
    `{"date":"YYYY-MM-DD","lab":"","markers":[{"name":"","value":0,"unit":"","refLow":null,"refHigh":null,"flag":"low|normal|high|null"}]}`
-2. **Step 2, paste the answer.** `parsePaste` reads it on the device. It takes the standard JSON (code fences and chatter around it are fine, a bare array is fine), then falls back to a pipe/markdown table, then to `name: value unit (range)` lines. Names go through the alias table, numbers and ranges are validated, the flag is **recomputed from the numbers** (the assistant's flag is not trusted), a duplicate keeps its first copy, an unusual unit is a warning, a missing date is a warning. Anything it cannot read is listed ("line 7: could not read a number") and never dropped silently. A pasted raw report only works if it already follows the standard format, and the sheet says so.
-3. **Step 3, review and save.** The existing review sheet. Nothing is sent anywhere before Save; Save writes to the person's account.
+2. **Step 2, paste the answer. "Read it" runs on the device** (`parsePaste`): standard JSON (code fences and chatter fine, arrays fine), then pipe tables, then `name: value unit (range)` lines. Names go through the alias table, flags are recomputed from the numbers, duplicates and odd units are warned, unreadable lines are listed ("line 7: could not read a number"). **If it reads everything, no AI call is made.**
+3. **Only if it could not read everything** (raw report text, a messy paste) the sheet offers "Let our AI read it", never automatically:
+   - `stripIdentifiers` removes name/DOB/ID/phone/email-looking lines on the device and shows what it removed; the person can edit the text that will be sent.
+   - **Input cap**: 6,000 tokens (`limits.js`, estimated as characters / 3.5, so 21,000 characters). A counter sits under the box. Over the cap the browser does not send, and says how many characters to trim or to paste in parts. The server checks the same cap again (413, no model call, no read spent).
+   - `netlify/functions/health-parse.mjs`: sign-in required, text only (no files), one paste = one daily read (`HEALTH_DAILY_LIMIT_USER`, default 5; a retry with the same `pasteId` is not counted again) plus the app-wide AI cap. Gemini via `generate()` with its own timeouts (15 s first try, 22 s budget; function timeout 26 s) and a model for structured extraction (`HEALTH_GEMINI_MODEL`, default `gemini-flash-latest`). Nothing is stored or logged.
+   - Status in the sheet: reading, retrying once, then done or failed with the real reason (too long, nothing found, limit, sign-in, timeout, no connection). Cancel is available while it runs.
+   - The model's answer goes through the same sanitiser and the same validation as a pasted one, then is shown as **"Here is what we read"** with warnings and "N lines could not be used".
+4. **Step 3, review and save.** The review sheet is always shown before anything is saved. Save writes to the person's account.
 
-There is **no network call, no AI cost and no file upload** in this flow (a static test checks that no health code calls `fetch`). What the person gives ChatGPT is governed by that service's own terms and settings, and the consent screen says so.
+Privacy statement (also on the consent screen): pasted text is sent to our AI model (Google Gemini) only when the person presses "Send to our AI"; the function does not store it; remove personal details first. What they paste into ChatGPT is under that service's own terms. No file is ever uploaded.
 
 ## Food guidance (rule table)
 
@@ -70,16 +74,16 @@ Therefore:
 ## Privacy and security checklist
 
 - Consent screen (what is read, where it goes, who sees it, how to delete) before the first use; stored with a version.
-- Sign-in required for Health (storage); guests see a sign-in prompt, nothing is kept on the device.
+- Sign-in required for Health (storage and the AI step); guests see a sign-in prompt, nothing is kept on the device.
 - Owner-only Firestore rules; no health values in `track()` events, URLs, logs or error messages.
 - **Delete all my health data**: removes every report, person and the consent record (with `window.confirm`).
 - Disclaimer on every screen that shows guidance; clearly abnormal results send the user to a doctor.
-- Nothing leaves the device before Save. If the person uses ChatGPT or another assistant to format results, that is under the assistant's own terms; the consent screen says so.
+- Nothing leaves the device before Save, except text the person explicitly sends to our AI (identifiers stripped client-side, editable, capped, not stored or logged by the function). If they use ChatGPT or another assistant, that is under its own terms; the consent screen says so.
 
 ## Not covered here / open questions
 
 - Firestore rules were run against the emulator (`tests/rules/health.rules.mjs`, 7 checks pass: owner reads and writes, other users and signed-out are refused). Not in `npm test` because it needs Java and a package not in the lockfile; see the file header.
-- How well real assistants follow the prompt and schema is untested (different assistants format differently); the parser is forgiving, but needs real examples.
+- How well real assistants follow the prompt and schema, and how well Gemini reads raw report text, are untested (different assistants format differently); the parser is forgiving, but needs real examples.
 - Person model: do extra people need their own food log and targets (today only the report side is per person)? Should a person be linkable to another login? Age/sex per person for the reference ranges (only sex is stored)?
 - Whether Health should become a fifth tab or stay under Profile (the tab bar has four areas plus Home).
 - Minors and other people's data: consent for a person who is not the account owner is the owner's responsibility; wording needs a lawyer before selling the app.

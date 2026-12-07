@@ -10,7 +10,7 @@ export default function ConsentCard({ onAgree }) {
       <div className="flex items-center gap-2"><Lock size={18} className="text-emerald-600" aria-hidden /><h2 className="text-lg font-semibold">Before you add a report</h2></div>
       <ul className="list-disc space-y-1.5 pl-5 text-sm text-gray-700 dark:text-gray-300">
         <li>Lab results are sensitive health data. You choose what to add, and you can remove it any time.</li>
-        <li>Nothing leaves your device until you press Save. NutriCheck does not read your report: no file is uploaded and no AI of ours is used. You paste the results yourself (or type them), then check every value.</li>
+        <li>Nothing leaves your device until you press Save, except one thing you choose: if you press "Send to our AI", the text you pasted is sent to our AI model (Google Gemini) to read it. The function does not store it. Remove personal details first. No file is ever uploaded.</li>
         <li>If you ask ChatGPT or another assistant to format your results, what you give it is covered by that service's own terms and settings. Remove your name, phone, address and patient ID first.</li>
         <li>Only test names, values, units and ranges are saved, never patient details.</li>
         <li>You check and correct every value before anything is saved. When you save, results go to your account and only you can open them. They are not used for ads or analytics.</li>

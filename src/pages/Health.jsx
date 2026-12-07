@@ -109,7 +109,7 @@ export default function Health() {
 
         <section className={`${sheetCard} space-y-2`}>
           <h2 className="font-semibold">Add lab results{person ? ` for ${person.name}` : ""}</h2>
-          <p className="text-xs text-gray-500 dark:text-gray-400">Paste your results from ChatGPT (or any assistant) in a standard format, or type them in. You review every value before it is saved. Nothing leaves your device until you save.</p>
+          <p className="text-xs text-gray-500 dark:text-gray-400">Paste your results (best in the standard format from ChatGPT or any assistant), or type them in. You review every value before it is saved. Pasted text is read on your device; only if you choose "Send to our AI" is it sent to our AI model.</p>
           <button type="button" onClick={() => setPasting(true)} className="flex min-h-11 w-full items-center justify-center gap-2 rounded-2xl bg-rose-500 px-4 text-sm font-semibold text-white">
             <ClipboardPaste size={16} /> Paste results
           </button>
