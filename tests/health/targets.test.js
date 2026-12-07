@@ -1,6 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { microTargets, macroTargets, MICROS, RAISE, FIBRE_BOOST_G } from "../../src/utils/health/targets.js";
-import { dayNutrients, sourcesToday } from "../../src/utils/health/nutrients.js";
+import { microTargets, macroTargets, effectiveIntake, MICROS, RAISE, FIBRE_BOOST_G } from "../../src/utils/health/targets.js";
 import { tagsOfName, tagsOfFood, matchFood } from "../../src/utils/health/foodTags.js";
 import { FOODS } from "../../src/data/calorieFoods.js";
 
@@ -54,26 +53,23 @@ describe("macro targets", () => {
   });
 });
 
-describe("day nutrients", () => {
-  const entries = [
-    { dish: "1 bowl of rajma curry", nutrition: { calories: 200, protein: "12 g", carbs: 30, fat: 4, fiber: 8 } },
-    { dish: "2 roti", nutrition: { calories: 240, protein: 8, carbs: 48, fat: 2, fiber: 5 } },
-  ];
-  it("sums macros and says sugar and micros are unknown when no food has them", () => {
-    const d = dayNutrients(entries);
-    expect(d.macros.find((r) => r.key === "protein")).toMatchObject({ value: 20, known: true, from: 2 });
-    expect(d.macros.find((r) => r.key === "sugar").known).toBe(false);
-    expect(d.micros.every((r) => !r.known)).toBe(true);
+describe("effectiveIntake (one fibre number everywhere)", () => {
+  const intake = { calories: 2000, protein: 60, carbs: 250, fat: 70, fiber: 30 };
+  it("is the person's own goals when nothing in the report changes them", () => {
+    const e = effectiveIntake(intake, []);
+    expect(e.intake).toEqual(intake);
+    expect(e).toMatchObject({ fiberBase: 30, fiberRaise: 0, fiberWhy: null });
   });
-  it("counts a micro only from foods that carry a number for it", () => {
-    const d = dayNutrients([...entries, { dish: "x", nutrition: { iron: 3.5 } }]);
-    expect(d.micros.find((r) => r.key === "iron")).toMatchObject({ value: 3.5, known: true, from: 1, of: 3 });
+  it("raises fibre by the same amount the lab-report card shows, with the reason, and touches nothing else", () => {
+    const e = effectiveIntake(intake, [m("ldl", 160, null, 100)]);
+    expect(e.intake).toEqual({ ...intake, fiber: 30 + FIBRE_BOOST_G });
+    expect(e.fiberRaise).toBe(FIBRE_BOOST_G);
+    expect(e.fiberWhy).toBe(macroTargets(intake, [m("ldl", 160, null, 100)]).fiberWhy);
+    expect(e.intake.sugar).toBeUndefined();
+    expect(intake.fiber).toBe(30);
   });
-  it("handles no entries", () => {
-    expect(dayNutrients([]).macros[0]).toMatchObject({ value: 0, known: false });
-  });
-  it("lists good sources by food class, not amounts", () => {
-    expect(sourcesToday(entries).iron).toEqual(["1 bowl of rajma curry"]);
+  it("copes with no intake", () => {
+    expect(effectiveIntake(undefined, []).intake).toEqual({});
   });
 });
 

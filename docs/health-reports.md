@@ -77,10 +77,11 @@ What exists today: entries carry `nutrition: { calories, protein, fat, carbs, fi
 
 Therefore:
 
-- Macros shown: protein, carbs, fat, fibre (real data) and **sugar: "not tracked yet"**.
-- Micros shown: each with its **target** (personalised) and "not tracked yet" for intake. If a logged entry ever has a numeric micro (`nutrition.iron`…), the card sums it and says "from N of M foods". Nothing is estimated or made up.
-- Instead of numbers, the card lists which of today's foods are **good sources** of the micros (food-class tags), clearly labelled as such.
-- Targets: general adult reference intakes (WHO / US NIH, rounded) in `src/utils/health/targets.js`. Personalisation: low iron/ferritin/haemoglobin raises the iron food target; low vitamin D or B12 raises theirs; high LDL / total cholesterol raises the fibre target. Each shows "raised because …". Targets are for food, they are not dosing advice.
+- **Nutrition (tracking page)** keeps only the compact "For you" card, the calorie ring with macro bars, and the food log. Its fibre goal is the person's own goal with the report's raise applied (`effectiveIntake`).
+- **Goals page** (below Daily targets) has the "From your lab report" card (`TargetsCard.jsx`): the fibre target actually used (own goal plus 5 g when cholesterol is high, with the reason), the sugar limit, and the vitamin and mineral targets (collapsed). The Fibre slider says "Nutrition uses 35 g: +5 g. Raised because …", so there is one number and one reason. Without a report the card is a link to add one.
+- Vitamin and mineral **intake is not shown**: the food lookup returns none, and nothing is estimated or made up. The card says so.
+- Targets: general adult reference intakes (WHO / US NIH, rounded) in `src/utils/health/targets.js`. A low iron, ferritin or haemoglobin raises the iron food target by a quarter; low vitamin D or B12 raises theirs; high LDL, total or non-HDL cholesterol raises fibre by 5 g. Targets are for food, not dosing advice.
+- Only the Nutrition tracking page uses the raised fibre; Home and other widgets still use the saved goal.
 
 **Proposal to fill the gap** (not built here): (1) extend the AI lookup schema in `gemini.mjs` with an optional `micros` object (iron, calcium, vitaminD, b12, vitaminC, potassium, sodium, magnesium, zinc, sugar), validated like `cleanPortionData`; (2) a reviewed reference table `src/data/microReference.json` for the ~120 common foods (IFCT 2017 / USDA), checked in the build like `referenceFoods.json`, preferred over AI numbers when the food matches. Until then the UI stays honest.
 

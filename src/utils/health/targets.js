@@ -59,3 +59,14 @@ export function macroTargets(intake, markers) {
   out.sugar = Math.round(((intake?.calories || 2000) * 0.1) / 4);
   return { targets: out, fiberWhy };
 }
+
+/**
+ * The goals actually used for the day: the person's own goals with the report's fibre raise applied.
+ * One place for the number, so Goals, the Nutrition bars and the lab-report card all show the same fibre target.
+ * -> { intake, fiberBase, fiberRaise, fiberWhy }
+ */
+export function effectiveIntake(intake, markers) {
+  const { targets, fiberWhy } = macroTargets(intake, markers);
+  const { sugar: _sugar, ...rest } = targets;
+  return { intake: rest, fiberBase: intake?.fiber, fiberRaise: fiberWhy ? FIBRE_BOOST_G : 0, fiberWhy };
+}

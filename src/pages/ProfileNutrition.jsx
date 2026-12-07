@@ -8,6 +8,9 @@ import { Skeleton } from "../components/ui/skeleton";
 import { useMeditation } from "../hooks/useMeditation";
 import { MEDITATION_MIN, MEDITATION_MAX, fmtMinutes } from "../utils/meditationMath";
 import { useGoals } from "../hooks/useGoals";
+import { useHealth } from "../hooks/useHealth";
+import TargetsCard from "../components/health/TargetsCard";
+import { effectiveIntake } from "../utils/health/targets";
 import { macroSplit, targetNotes } from "../utils/goals";
 import { WATER_MIN, WATER_MAX, WATER_STEP, GLASS_ML, fmtWater } from "../utils/waterMath";
 
@@ -20,6 +23,7 @@ const roundBtn = "grid h-10 w-10 shrink-0 place-items-center rounded-full bg-whi
 // Home's goal rows open this page at their own card (#targets, #water, #mind).
 export default function ProfileNutrition() {
   const g = useGoals();
+  const health = useHealth();
   const mind = useMeditation();
   const { hash } = useLocation();
   const [savedFlash, setSavedFlash] = useState(false); // "Saved" after the meditation goal changes (it saves as you tap, unlike the Save bar goals)
@@ -28,6 +32,9 @@ export default function ProfileNutrition() {
   const w = profile.weight || 1;
   const split = targets ? macroSplit(targets) : null;
   const notes = targets ? targetNotes(targets, profile.weight) : [];
+  // The lab report can raise the fibre target that Nutrition uses; say so here, with the same number and reason as the lab report card.
+  const eff = targets ? effectiveIntake(targets, health.markers) : null;
+  const fiberNote = eff?.fiberRaise ? `Nutrition uses ${eff.intake.fiber} g: +${eff.fiberRaise} g. ${eff.fiberWhy}.` : undefined;
 
   // Arriving from a Home goal row: scroll to its card once the cards exist.
   useEffect(() => {
@@ -87,7 +94,8 @@ export default function ProfileNutrition() {
                   <span className="block text-xs text-gray-500 dark:text-gray-400">fills the calories left</span>
                 </span>
               </div>
-              <TargetSlider label="Fiber" unit="g" value={targets.fiber} min={15} max={60} onChange={g.tune("fiber")} accent="accent-lime-500" />
+              <TargetSlider label="Fiber" unit="g" value={targets.fiber} min={15} max={60} onChange={g.tune("fiber")} accent="accent-lime-500"
+                sub={fiberNote} />
             </div>
 
             {notes.length > 0 && (
@@ -97,6 +105,8 @@ export default function ProfileNutrition() {
             )}
           </Card>
         )}
+
+        {complete && targets && <TargetsCard health={health} intake={targets} />}
 
         {complete && (
           <Card id="water" title="Hydration" Icon={Droplet}
