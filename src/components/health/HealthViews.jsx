@@ -76,7 +76,7 @@ export function FoodTab({ guidance, onAdd, openId, today, supplements }) {
       {guidance.cards.length === 0
         ? <p className={`${card} text-sm text-gray-600 dark:text-gray-300`}>Nothing in your results needs a food change from the checks we do.</p>
         : <FoodFocus key={openId || "none"} guidance={guidance} onAdd={onAdd} openId={openId} today={today} />}
-      {supplements}
+      {supplements && <ul className="space-y-1.5">{supplements}</ul>}
     </div>
   );
 }

@@ -1,21 +1,13 @@
-import { Check, X, Plus } from "lucide-react";
+import { Plus } from "lucide-react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "../ui/dialog";
-import { cycleStatus, cycleHistory, INTERVALS } from "../../utils/health/reportCycle";
+import { cycleStatus, INTERVALS } from "../../utils/health/reportCycle";
 import { COPY } from "../../utils/health/copy";
 
 const fmt = (d) => new Date(`${d}T00:00:00`).toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" });
-const short = (d) => new Date(`${d}T00:00:00`).toLocaleDateString(undefined, { month: "short", year: "2-digit" });
-const CHIP = {
-  done: "bg-emerald-100 text-emerald-800 dark:bg-emerald-900/40 dark:text-emerald-200",
-  missed: "bg-rose-100 text-rose-800 dark:bg-rose-900/40 dark:text-rose-200",
-  upcoming: "border border-dashed border-gray-300 text-gray-600 dark:border-gray-600 dark:text-gray-300",
-  overdue: "bg-amber-100 text-amber-900 dark:bg-amber-900/40 dark:text-amber-100",
-};
 
-/** What the streak pill means, in plain words: the streak, what counts, the last and next report, the recent cycles, the interval, and Add report. */
+/** What the streak pill means, in plain words: the streak, what counts, the last and next report, the interval, and Add report. */
 export default function StreakSheet({ dates, today, months, onMonths, onAdd, onClose }) {
   const c = cycleStatus(dates, today, months);
-  const history = cycleHistory(dates, today, months);
   const last = [...dates].sort().pop();
   return (
     <Dialog open onOpenChange={(o) => !o && onClose()}>
@@ -30,20 +22,6 @@ export default function StreakSheet({ dates, today, months, onMonths, onAdd, onC
           <div className="space-y-0.5 rounded-2xl bg-white p-3 text-sm dark:bg-gray-800">
             <p>Last report: <b className="font-semibold">{fmt(last)}</b></p>
             <p>Next report due <b className="font-semibold">{fmt(c.due)}</b> <span className="text-gray-500 dark:text-gray-400">({c.label.replace(/^due /, "")})</span></p>
-          </div>
-        )}
-        {history.length > 0 && (
-          <div>
-            <p className="text-[11px] font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400">Recent cycles</p>
-            <ul className="mt-1 flex flex-wrap gap-1.5" aria-label="Recent cycles">
-              {history.map((h) => (
-                <li key={h.from + h.to} className={`flex min-h-9 items-center gap-1 rounded-full px-2.5 text-[11px] font-medium ${CHIP[h.state]}`}>
-                  {h.state === "done" ? <Check size={12} aria-hidden /> : h.state === "missed" ? <X size={12} aria-hidden /> : null}
-                  <span>{short(h.from)} to {short(h.to)}</span><span className="sr-only">{h.state}</span>
-                </li>
-              ))}
-            </ul>
-            <p className="mt-1 text-[11px] text-gray-500 dark:text-gray-400">{COPY.cycle.reset}</p>
           </div>
         )}
         <div>

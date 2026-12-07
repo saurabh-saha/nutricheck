@@ -90,7 +90,8 @@ describe("where things are now", () => {
     const food = read("src/pages/Food.jsx");
     expect(food).toMatch(/<FoodTab/);
     expect(food).toMatch(/<MySupplements/);
-    expect(food).toMatch(/<DoctorQuestions/);
+    expect(food).not.toMatch(/DoctorQuestions/); // the questions live on the Health page
+    expect(food).toMatch(/<SupplementNotes/); // one shared disclaimer at the bottom
     expect(food).toMatch(/See your lab results/);
     expect(food).toMatch(/Your goals/);
     expect(food).not.toMatch(/MicroTargets|TargetsCard/); // the vitamin and mineral targets are on Goals, not here

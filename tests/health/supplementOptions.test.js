@@ -148,7 +148,9 @@ describe("the page side", () => {
     const src = readFileSync(`${process.cwd()}/src/components/health/MySupplements.jsx`, "utf8");
     expect(src).toMatch(/COPY\.ideas\.seeOptions/);
     expect(src).toMatch(/COPY\.ideas\.add/);
-    expect((src.match(/COPY\.ideas\.disclaimer/g) || []).length).toBe(1);
+    expect(src).toMatch(/AccordionRow/); // same row as the food focuses
+    expect((src.match(/COPY\.ideas\.disclaimer/g) || []).length).toBe(1); // once, in SupplementNotes at the bottom of the page
+    expect(src).toMatch(/useState\(null\); \/\/ collapsed on load/);
     expect(src).not.toMatch(/ideas\.often|ideas\.intro|ideas\.caution/);
     const sheet = readFileSync(`${process.cwd()}/src/components/health/SupplementOptionsSheet.jsx`, "utf8");
     expect(sheet).toMatch(/noopener noreferrer/);
@@ -156,4 +158,15 @@ describe("the page side", () => {
     expect(COPY.options.country).toBe("Based on your country, not your exact location.");
   });
   it("the new strings are in the copy file", () => { expect(allCopy().some((t) => /AI suggestions/.test(t))).toBe(true); });
+});
+
+describe("Food page rows", () => {
+  it("food focuses, My supplements and the doctor ideas all use the one accordion row", () => {
+    const ff = readFileSync(`${process.cwd()}/src/components/health/FoodFocus.jsx`, "utf8");
+    expect(ff).toMatch(/export function AccordionRow/);
+    expect(ff).toMatch(/aria-expanded=\{open\}/);
+    expect((ff.match(/<AccordionRow/g) || []).length).toBe(1); // FocusRow reuses it
+    const mine = readFileSync(`${process.cwd()}/src/components/health/MySupplements.jsx`, "utf8");
+    expect((mine.match(/<AccordionRow/g) || []).length).toBe(2);
+  });
 });

@@ -15,12 +15,12 @@ describe("the streak sheet", () => {
     for (const t of [COPY.cycle.cadence, COPY.cycle.what(12), COPY.cycle.streak(2), COPY.cycle.reset, COPY.cycle.none]) expect(/as per medical advice|recommended by|clinically|guideline/i.test(t), t).toBe(false);
     expect(allCopy().join(" ")).toContain("our default reminder");
   });
-  it("tapping the pill opens it; it has the interval choice, the recent cycles, the dates and Add report", () => {
+  it("tapping the pill opens it; it has the interval choice, the dates and Add report", () => {
     expect(read("src/components/health/ReportStreakPill.jsx")).toMatch(/onClick=\{onOpen\}/);
     const sheet = read("src/components/health/StreakSheet.jsx");
     expect(sheet).toMatch(/INTERVALS\.map/);
     expect(sheet).toMatch(/role="radiogroup" aria-label="Reminder interval"/);
-    expect(sheet).toMatch(/cycleHistory\(/);
+    expect(sheet).not.toMatch(/cycleHistory|Recent cycles/);
     expect(sheet).toMatch(/Last report:/);
     expect(sheet).toMatch(/Next report due/);
     expect(sheet).toMatch(/Add report/);

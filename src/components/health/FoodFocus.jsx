@@ -29,27 +29,37 @@ export function SevereLines({ notices, onEdit }) {
   ));
 }
 
-/** One food focus as a button: title and chips. Opens to foods to add, a "Why" toggle with the markers, and foods to go easy on. */
-export function FocusRow({ c, open, onToggle, onAdd, today }) {
-  const [why, setWhy] = useState(false);
+/** The one accordion row of the Food page: title, a short chip line and a chevron; opens in place. Used by the food focuses, My supplements and the doctor ideas. */
+export function AccordionRow({ title, chips, open, onToggle, children, label }) {
   return (
     <li className="rounded-2xl bg-white dark:bg-gray-900/60">
-      <button type="button" onClick={onToggle} aria-expanded={open} className="flex min-h-12 w-full items-start gap-2 rounded-2xl p-3 text-left focus-visible:outline focus-visible:outline-2 focus-visible:outline-blue-500">
+      <button type="button" onClick={onToggle} aria-expanded={open} aria-label={label} className="flex min-h-12 w-full items-start gap-2 rounded-2xl p-3 text-left focus-visible:outline focus-visible:outline-2 focus-visible:outline-blue-500">
         <span className="min-w-0 flex-1">
-          <span className="block text-sm font-semibold">{c.title}</span>
-          <span className="mt-1 block"><Chips chips={compactRows([c], { rows: 1 })[0].chips} /></span>
+          <span className="block break-words text-sm font-semibold">{title}</span>
+          {chips && <span className="mt-1 block">{chips}</span>}
         </span>
         <ChevronDown size={16} className={`mt-1 shrink-0 text-gray-400 transition ${open ? "rotate-180" : ""}`} aria-hidden />
       </button>
-      {open && (
-        <div className="space-y-2 px-3 pb-3">
-          {c.notes[0] && <p className="text-xs text-gray-600 dark:text-gray-300">{c.notes[0]}</p>}
-          <button type="button" onClick={() => setWhy((w) => !w)} aria-expanded={why} className="flex min-h-9 items-center gap-1 text-xs font-semibold text-gray-700 dark:text-gray-200">Why <ChevronDown size={12} className={`transition ${why ? "rotate-180" : ""}`} aria-hidden /></button>
-          {why && <div className="flex flex-wrap gap-1">{c.reasons.map((r) => <span key={r.why} className={chip("bg-gray-100 text-gray-700 tabular-nums dark:bg-gray-800 dark:text-gray-200")} title={r.why}>{reasonChip(r.marker, r.dir)}</span>)}</div>}
-          <Suggestions card={c} onAdd={onAdd} today={today} />
-        </div>
-      )}
+      {open && <div className="space-y-2 px-3 pb-3">{children}</div>}
     </li>
+  );
+}
+
+/** A plain chip line for rows that are not food focuses ("None yet", "2 to ask your doctor about", the supplements logged). */
+export function TextChips({ items }) {
+  return <span className="flex flex-wrap gap-1">{items.map((t) => <span key={t} className={chip("bg-gray-100 text-gray-700 dark:bg-gray-800 dark:text-gray-200")}>{t}</span>)}</span>;
+}
+
+/** One food focus: title and chips. Opens to foods to add, a "Why" toggle with the markers, and foods to go easy on. */
+export function FocusRow({ c, open, onToggle, onAdd, today }) {
+  const [why, setWhy] = useState(false);
+  return (
+    <AccordionRow title={c.title} chips={<Chips chips={compactRows([c], { rows: 1 })[0].chips} />} open={open} onToggle={onToggle}>
+      {c.notes[0] && <p className="text-xs text-gray-600 dark:text-gray-300">{c.notes[0]}</p>}
+      <button type="button" onClick={() => setWhy((w) => !w)} aria-expanded={why} className="flex min-h-9 items-center gap-1 text-xs font-semibold text-gray-700 dark:text-gray-200">Why <ChevronDown size={12} className={`transition ${why ? "rotate-180" : ""}`} aria-hidden /></button>
+      {why && <div className="flex flex-wrap gap-1">{c.reasons.map((r) => <span key={r.why} className={chip("bg-gray-100 text-gray-700 tabular-nums dark:bg-gray-800 dark:text-gray-200")} title={r.why}>{reasonChip(r.marker, r.dir)}</span>)}</div>}
+      <Suggestions card={c} onAdd={onAdd} today={today} />
+    </AccordionRow>
   );
 }
 

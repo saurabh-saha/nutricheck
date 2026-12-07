@@ -53,7 +53,6 @@ export const COPY = {
     what: (months) => `A cycle is ${months} months. Add a lab report in each one to keep the streak.`,
     cadence: "6 months is our default reminder. Many people repeat blood tests every 6 to 12 months, but your doctor decides how often you need them.",
     interval: "Remind me every",
-    reset: "The streak starts again if a report is more than a month late.",
   },
 
   // ---- Supplements

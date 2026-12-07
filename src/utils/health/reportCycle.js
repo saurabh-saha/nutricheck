@@ -59,21 +59,3 @@ export function cycleStatus(reportDates, today, months = CYCLE_MONTHS) {
   return { streak: streakOf(dates, today, months), months, due, state, days, weeks, label };
 }
 
-/**
- * The last few cycles, oldest first, for the streak sheet: [{ from, to, state }] with state "done" (a report in it), "missed", or for the
- * current one "upcoming" / "overdue". Periods are anchored on the latest report, like the streak; the current cycle runs from it to its due date.
- */
-export function cycleHistory(reportDates, today, months = CYCLE_MONTHS, count = 5) {
-  months = cleanInterval(months);
-  const dates = [...new Set((reportDates || []).filter(Boolean))].sort();
-  if (!dates.length) return [];
-  const last = dates[dates.length - 1];
-  const out = [];
-  for (let j = count - 2; j >= 0; j--) {
-    const to = addMonths(last, -months * j), from = addMonths(last, -months * (j + 1));
-    out.push({ from, to, state: dates.some((d) => d > from && d <= to) ? "done" : "missed" });
-  }
-  const due = nextDue(last, months);
-  out.push({ from: last, to: due, state: today > due ? "overdue" : "upcoming" });
-  return out;
-}

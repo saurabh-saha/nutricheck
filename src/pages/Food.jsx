@@ -3,15 +3,14 @@ import { ChevronLeft } from "lucide-react";
 import Layout from "../components/Layout";
 import GuestBanner from "../components/GuestBanner";
 import Disclaimer from "../components/health/Disclaimer";
-import DoctorQuestions from "../components/health/DoctorQuestions";
-import MySupplements from "../components/health/MySupplements";
+import MySupplements, { SupplementNotes } from "../components/health/MySupplements";
 import { FoodTab } from "../components/health/HealthViews";
 import { useHealth } from "../hooks/useHealth";
 import { HEALTH_PATH, NUTRITION_PATH } from "../utils/health/routes";
 
 /**
- * Food, under "Your goals": food ideas from your lab results (tap a focus for foods to add), My supplements with "worth asking your
- * doctor about", and questions for the doctor. Targets and their reasons are on the Goals page; the numbers are in Health.
+ * Food, under "Your goals": food ideas from your lab results (tap a focus for foods to add), My supplements and "worth asking your
+ * doctor about" as rows like the focuses (collapsed). The questions for the doctor are on the Health page. Targets and their reasons are on the Goals page; the numbers are in Health.
  */
 export default function Food() {
   const health = useHealth();
@@ -30,7 +29,7 @@ export default function Food() {
           : (
             <>
               <FoodTab guidance={health.guidance} onAdd={(fix) => navigate(NUTRITION_PATH, { state: { healthAdd: fix } })} supplements={<MySupplements markers={health.markers} />} />
-              <DoctorQuestions guidance={health.guidance} markers={health.markers} lastDate={health.reports[0].date} />
+              <SupplementNotes />
             </>
           )}
         <Link to={HEALTH_PATH} className="flex min-h-11 items-center justify-between rounded-2xl bg-gray-50 px-4 text-sm font-semibold dark:bg-gray-800/70">See your lab results <span className="text-blue-600 dark:text-blue-400">Open →</span></Link>

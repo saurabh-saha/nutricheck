@@ -149,13 +149,4 @@ describe("the reminder interval: 3, 6 or 12 months", () => {
     expect(streakOf(["2026-11-07"], "2027-03-10", 3)).toBe(0);
     expect(streakOf(["2026-11-07"], "2027-03-10", 12)).toBe(1); // a 12-month interval is not late yet
   });
-  it("the recent cycles row: done, missed, and the current one upcoming or overdue", async () => {
-    const { cycleHistory } = await import("../../src/utils/health/reportCycle.js");
-    const h = cycleHistory(["2026-11-07", "2025-12-01"], "2026-12-08", 6, 4);
-    expect(h.map((x) => x.state)).toEqual(["missed", "done", "done", "upcoming"]); // oldest first; 2025-12-01 is in (7 Nov 2025, 7 May 2026]
-    expect(h[3]).toMatchObject({ from: "2026-11-07", to: "2027-05-07" });
-    expect(cycleHistory(["2026-11-07"], "2027-06-01", 6, 2).map((x) => x.state)).toEqual(["done", "overdue"]); // the latest report's own cycle is done
-    expect(cycleHistory([], "2026-12-08")).toEqual([]);
-    expect(cycleHistory(["2026-11-07"], "2026-12-08", 3, 3).map((x) => x.state)).toEqual(["missed", "done", "upcoming"]);
-  });
 });
