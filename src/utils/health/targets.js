@@ -1,6 +1,7 @@
 // Daily nutrient targets for food, and how a lab report nudges them.
 // Base values are rounded general adult reference intakes (WHO, US NIH, EFSA ranges). They are for food, not dosing advice.
 import { flagOf, inSentence } from "./markers.js";
+import { extraTargets } from "../nutrientExtras.js";
 
 // key: the field an entry's nutrition would use if a lookup ever supplies it. tag: the food tag for "good sources" (foodTags.js).
 export const MICROS = [
@@ -69,4 +70,14 @@ export function effectiveIntake(intake, markers) {
   const { targets, fiberWhy } = macroTargets(intake, markers);
   const { sugar: _sugar, ...rest } = targets;
   return { intake: rest, fiberBase: intake?.fiber, fiberRaise: fiberWhy ? FIBRE_BOOST_G : 0, fiberWhy };
+}
+
+/**
+ * The targets the Nutrition page reads, in one place: the Goals page names these same numbers as "used on Nutrition".
+ * -> { fiber, sugar, saturatedFat, omega3 } (grams) plus the reasons.
+ */
+export function effectiveTargets({ intake, sex = null, markers = [], nameOf = (m) => m.name } = {}) {
+  const eff = effectiveIntake(intake, markers);
+  const extra = extraTargets({ calories: intake?.calories || 2000, sex, markers, nameOf });
+  return { fiber: eff.intake.fiber, fiberBase: eff.fiberBase, fiberRaise: eff.fiberRaise, fiberWhy: eff.fiberWhy, sugar: extra.sugar.amount, saturatedFat: extra.saturatedFat.amount, omega3: extra.omega3.amount, extra };
 }

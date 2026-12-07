@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { Link, useLocation } from "react-router-dom";
-import { RotateCcw, ChevronLeft, Droplet, Flower2, Minus, Plus } from "lucide-react";
+import { RotateCcw, ChevronLeft, Droplet, Flower2, Minus, Plus, HeartPulse } from "lucide-react";
 import Layout from "../components/Layout";
 import { Card, TargetSlider, SaveBar, GoalWeightCard, ActivityCard } from "../components/GoalParts";
 import { NutritionSkeleton, CardSkeleton } from "../components/skeletons";
@@ -10,8 +10,8 @@ import { MEDITATION_MIN, MEDITATION_MAX, fmtMinutes } from "../utils/meditationM
 import { useGoals } from "../hooks/useGoals";
 import { useHealth } from "../hooks/useHealth";
 import TargetsCard from "../components/health/TargetsCard";
-import { effectiveIntake } from "../utils/health/targets";
-import { extraTargets, EXTRA_INFO } from "../utils/nutrientExtras";
+import { effectiveTargets } from "../utils/health/targets";
+import { EXTRA_INFO } from "../utils/nutrientExtras";
 import { inSentence } from "../utils/health/markers";
 import { macroSplit, targetNotes } from "../utils/goals";
 import { WATER_MIN, WATER_MAX, WATER_STEP, GLASS_ML, fmtWater } from "../utils/waterMath";
@@ -35,9 +35,12 @@ export default function ProfileNutrition() {
   const split = targets ? macroSplit(targets) : null;
   const notes = targets ? targetNotes(targets, profile.weight) : [];
   // The lab report can raise the fibre target that Nutrition uses; say so here, with the same number and reason as the lab report card.
-  const eff = targets ? effectiveIntake(targets, health.markers) : null;
-  const extra = targets ? extraTargets({ calories: targets.calories, sex: health.person?.sex, markers: health.markers, nameOf: (m) => inSentence(m.name) }) : null;
-  const fiberNote = eff?.fiberRaise ? `Nutrition uses ${eff.intake.fiber} g: +${eff.fiberRaise} g. ${eff.fiberWhy}.` : undefined;
+  // The numbers below are the ones the Nutrition page uses (one function, effectiveTargets), so Goals and Nutrition cannot disagree.
+  const eff = targets ? effectiveTargets({ intake: targets, sex: health.person?.sex, markers: health.markers, nameOf: (m) => inSentence(m.name) }) : null;
+  const extra = eff?.extra;
+  const fiberNote = eff?.fiberRaise ? (
+    <span className="flex items-start gap-1.5"><HeartPulse size={13} className="mt-0.5 shrink-0 text-rose-500" aria-hidden /><span>Effective target {eff.fiber} g: +{eff.fiberRaise} g. {eff.fiberWhy}</span></span>
+  ) : undefined;
 
   // Arriving from a Home goal row: scroll to its card once the cards exist.
   useEffect(() => {
@@ -119,7 +122,7 @@ export default function ProfileNutrition() {
           </Card>
         )}
 
-        {complete && targets && <TargetsCard health={health} intake={targets} />}
+        {complete && targets && <TargetsCard health={health} />}
 
         {complete && (
           <Card id="water" title="Hydration" Icon={Droplet}

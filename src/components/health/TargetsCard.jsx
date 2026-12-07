@@ -3,7 +3,7 @@ import { Link } from "react-router-dom";
 import { HeartPulse, ChevronDown } from "lucide-react";
 import { Card } from "../GoalParts";
 import { HEALTH_PATH } from "../../utils/health/routes";
-import { microTargets, effectiveIntake } from "../../utils/health/targets";
+import { microTargets } from "../../utils/health/targets";
 import { CardSkeleton } from "../skeletons";
 import { Skeleton } from "../ui/skeleton";
 
@@ -13,7 +13,7 @@ const fmt = (n) => (Math.round(n * 10) / 10).toLocaleString();
  * "From your lab report", on the Goals page below the daily targets: the fibre goal that is actually used (with the reason),
  * the sugar limit, and the vitamin and mineral targets. Intake for vitamins and minerals is not tracked for foods yet, so only targets are shown.
  */
-export default function TargetsCard({ health, intake }) {
+export default function TargetsCard({ health }) {
   const [open, setOpen] = useState(false);
   if (!health.loaded) return <CardSkeleton label="Loading lab report targets"><div className="flex h-10 items-center justify-between"><Skeleton className="h-3 w-32" /><Skeleton className="h-3 w-16" /></div></CardSkeleton>;
   if (health.failed) return null;
@@ -25,17 +25,10 @@ export default function TargetsCard({ health, intake }) {
       </Link>
     );
   }
-  const eff = effectiveIntake(intake, health.markers);
   const micros = microTargets(health.person, health.markers);
   return (
     <Card id="lab-targets" title="From your lab report" Icon={HeartPulse}>
-      <ul className="space-y-1.5 text-sm">
-        <li className="rounded-2xl bg-white p-2.5 dark:bg-gray-900/60">
-          <div className="flex justify-between gap-2"><span className="font-medium">Fibre</span><span className="font-semibold">{fmt(eff.intake.fiber)} g</span></div>
-          <p className="text-xs text-gray-500 dark:text-gray-400">{eff.fiberRaise ? `${eff.fiberWhy}: your goal of ${fmt(eff.fiberBase)} g plus ${eff.fiberRaise} g. This is the fibre target used on Nutrition.` : "Your own goal, set above. Nothing in your report changes it."}</p>
-        </li>
-      </ul>
-      <button type="button" onClick={() => setOpen((o) => !o)} aria-expanded={open} className="mt-2 flex min-h-10 w-full items-center justify-between text-left text-sm font-semibold">
+      <button type="button" onClick={() => setOpen((o) => !o)} aria-expanded={open} className="flex min-h-10 w-full items-center justify-between text-left text-sm font-semibold">
         Vitamins and minerals <ChevronDown size={16} className={`transition ${open ? "rotate-180" : ""}`} aria-hidden />
       </button>
       {open && (
