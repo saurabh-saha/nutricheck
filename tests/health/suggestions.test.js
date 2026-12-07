@@ -72,7 +72,6 @@ describe("the add flow takes the suggested-fix shape", () => {
     const src = read("src/pages/NutritionTracker.jsx");
     expect(src).toMatch(/const addFix = \(f\) => \{\s*setSelectedDate\(getTodayDate\(\)\)\s*openAdd\(f\.meal/);
     expect(src).toMatch(/addFix\(pending\)/); // arrival from the Health page
-    expect(src).toMatch(/<ForYouCard health=\{health\} onAddFix=\{addFix\}/);
     expect(read("src/components/health/Suggestions.jsx")).toMatch(/mealForHour\(new Date\(\)\.getHours\(\)\)/);
   });
 });

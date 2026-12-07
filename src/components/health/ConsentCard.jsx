@@ -15,7 +15,7 @@ export default function ConsentCard({ onAgree }) {
         <li>Only test names, values, units and ranges are saved, never patient details.</li>
         <li>You check and correct every value before anything is saved. When you save, results go to your account and only you can open them. They are not used for ads or analytics.</li>
         <li>Use it for your own results, or for someone who has said you may add theirs.</li>
-        <li>You can delete all your health data from this page whenever you want.</li>
+        <li>You can delete any saved report whenever you want, from History.</li>
       </ul>
       <Disclaimer />
       <button type="button" disabled={busy} onClick={async () => { setBusy(true); try { await onAgree(); } finally { setBusy(false); } }}

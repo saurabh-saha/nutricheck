@@ -1,4 +1,4 @@
-// What the slim "For you" card shows: a few short rows and one doctor line. Pure, so it can be tested.
+// Short rows for a food focus (title and a few chips) and the Profile status line. Pure, so it can be tested.
 export const CARD_ROWS = 2;
 export const ROW_CHIPS = 4;
 
@@ -9,26 +9,6 @@ export function compactRows(cards, { rows = CARD_ROWS, chips = ROW_CHIPS } = {})
     title: c.title,
     chips: [...c.focus.map((tag) => ({ tag, kind: "more" })), ...c.easeOff.map((tag) => ({ tag, kind: "less" }))].slice(0, chips),
   }));
-}
-
-/** One small line about notices, or null: red ones first ("talk to your doctor about"), else "to mention to your doctor". */
-export function doctorLine(notices) {
-  const list = notices || [];
-  const severe = list.filter((n) => n.level === "severe").length;
-  const n = (k, rest) => `${k} result${k === 1 ? "" : "s"} ${rest}`;
-  if (severe) return { level: "severe", text: n(severe, "to talk to your doctor about") };
-  if (list.length) return { level: "mention", text: n(list.length, "to mention to your doctor") };
-  return null;
-}
-
-/** The count in the header and on "See all": food focus cards. */
-export const focusCount = (guidance) => (guidance?.cards || []).length;
-
-/** What the card shows vs what exists: { total, shown, hidden }. The badge and the "See all" link both use `total`. */
-export function focusSummary(cards, { rows = CARD_ROWS } = {}) {
-  const total = (cards || []).length;
-  const shown = Math.min(total, rows);
-  return { total, shown, hidden: total - shown };
 }
 
 const shortDate = (d) => new Date(`${d}T00:00:00`).toLocaleDateString(undefined, { day: "numeric", month: "short" });

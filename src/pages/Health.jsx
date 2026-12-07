@@ -9,7 +9,7 @@ import ReportReview from "../components/health/ReportReview";
 import PasteResults from "../components/health/PasteResults";
 import MarkerSheet from "../components/health/MarkerSheet";
 import Disclaimer from "../components/health/Disclaimer";
-import { EmptyHealth, DeleteAllLink, ResultsTab, FoodTab, DoctorTab } from "../components/health/HealthViews";
+import { EmptyHealth, ResultsTab, FoodTab, DoctorTab } from "../components/health/HealthViews";
 import { Skeleton, SkeletonRegion } from "../components/ui/skeleton";
 import { useHealth } from "../hooks/useHealth";
 import { useFoodLog } from "../hooks/useFoodLog";
@@ -20,7 +20,7 @@ import { inSentence } from "../utils/health/markers";
 import { toast } from "../hooks/use-toast";
 import { TABS, pickTab, tabFromUrl, rememberTab, NUTRITION_PATH, HISTORY_HEALTH_PATH } from "../utils/health/routes";
 import { healthStatus } from "../utils/health/summary";
-import { giveConsent, saveReport, deleteAllHealthData } from "../utils/health/store";
+import { giveConsent, saveReport } from "../utils/health/store";
 
 const today = () => new Date().toISOString().slice(0, 10);
 const sheetCard = "rounded-3xl bg-gray-50 p-4 dark:bg-gray-800/70";
@@ -94,10 +94,6 @@ export default function Health() {
     }, "Couldn't save the report");
     setSaving(false);
   };
-  const wipe = () => {
-    if (!window.confirm("Delete ALL your health data: every report and your consent? This can't be undone.")) return;
-    guard(async () => { await deleteAllHealthData(); await health.reload(); toast({ title: "Health data deleted" }); }, "Couldn't delete your health data");
-  };
   // Add a suggested food: the Nutrition page opens its add sheet pre-filled (the same flow as its suggested fixes).
   const addFood = (fix) => navigate(NUTRITION_PATH, { state: { healthAdd: fix } });
 
@@ -111,17 +107,16 @@ export default function Health() {
   } else if (!consented) {
     body = <ConsentCard onAgree={async () => { await guard(giveConsent, "Couldn't save your choice"); await health.reload(); }} />;
   } else if (reports.length === 0) {
-    body = <EmptyHealth onAdd={() => setPasting(true)} onDeleteAll={wipe} />;
+    body = <EmptyHealth onAdd={() => setPasting(true)} />;
   } else {
     showTabs = true;
     body = (
       <>
         {tab === "results" && <ResultsTab markers={markers} notices={guidance.notices} onOpen={setExplain} />}
         {tab === "food" && <FoodTab guidance={guidance} onAdd={addFood} openId={openFocus} today={todayLog} />}
-        {tab === "doctor" && <DoctorTab guidance={guidance} onEdit={editMarker} onOpen={setExplain} highlight={highlight} />}
+        {tab === "notes" && <DoctorTab guidance={guidance} onEdit={editMarker} onOpen={setExplain} highlight={highlight} />}
         <div className="flex flex-wrap items-center justify-between gap-2 pt-2">
           <Link to={HISTORY_HEALTH_PATH} className="flex min-h-10 items-center text-sm font-medium text-blue-600 dark:text-blue-400">Saved reports ({reports.length}) in History</Link>
-          <DeleteAllLink onClick={wipe} />
         </div>
       </>
     );

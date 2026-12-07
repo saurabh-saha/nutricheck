@@ -12,18 +12,19 @@ export const healthEditLink = (reportId) => `${HEALTH_PATH}?edit=${reportId}`;
 // The Nutrition page, for "add this food" from the Health page. A route rename is one edit here (and in App.jsx).
 export const NUTRITION_PATH = "/track";
 
-// The Health section is a set of tabs. Deep links: /health?tab=results, or the older section anchors (#food-focus, #doctor-notes).
+// The Health section is a set of tabs. Deep links: /profile/health?tab=results|food|notes, or the older section anchors (#food-focus, #doctor-notes).
 export const TABS = [
   { id: "results", label: "Results" },
   { id: "food", label: "Food focus" },
-  { id: "doctor", label: "Doctor notes" },
+  { id: "notes", label: "Doctor notes" },
 ];
-export const TAB_FOR_ANCHOR = { [FOOD_FOCUS_ID]: "food", [DOCTOR_NOTES_ID]: "doctor", [OTHER_RESULTS_ID]: "doctor" };
+export const TAB_FOR_ANCHOR = { [FOOD_FOCUS_ID]: "food", [DOCTOR_NOTES_ID]: "notes", [OTHER_RESULTS_ID]: "notes" };
 const TAB_KEY = "nutricheck-health-tab"; // which tab was last open (an id only, no health data)
 
 /** The tab a URL asks for: ?tab=…, else an anchor, else null. */
 export function tabFromUrl({ search = "", hash = "" } = {}) {
-  const t = new URLSearchParams(search).get("tab");
+  const raw = new URLSearchParams(search).get("tab");
+  const t = raw === "doctor" ? "notes" : raw; // "doctor" was the first name of the notes tab
   if (TABS.some((x) => x.id === t)) return t;
   return TAB_FOR_ANCHOR[String(hash).replace(/^#/, "")] || null;
 }

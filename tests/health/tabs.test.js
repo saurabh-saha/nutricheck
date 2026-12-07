@@ -10,7 +10,7 @@ const memory = () => { const m = {}; return { getItem: (k) => (k in m ? m[k] : n
 
 describe("tab routing and deep links", () => {
   it("has three sections in order, under Profile, with the old /health still redirected", () => {
-    expect(TABS.map((t) => t.id)).toEqual(["results", "food", "doctor"]);
+    expect(TABS.map((t) => t.id)).toEqual(["results", "food", "notes"]);
     expect(HEALTH_PATH).toBe("/profile/health");
     expect(LEGACY_HEALTH_PATH).toBe("/health");
     expect(HISTORY_HEALTH_PATH).toBe("/history?type=health");
@@ -19,20 +19,22 @@ describe("tab routing and deep links", () => {
     expect(tabFromUrl({ search: "?tab=results" })).toBe("results");
     expect(tabFromUrl({ search: "?tab=nope" })).toBeNull();
     expect(tabFromUrl({ search: "?edit=abc&tab=food" })).toBe("food");
+    expect(tabFromUrl({ search: "?tab=notes" })).toBe("notes");
+    expect(tabFromUrl({ search: "?tab=doctor" })).toBe("notes"); // the first name of the notes tab still works
   });
   it("the older section anchors open the right tab", () => {
     expect(tabFromUrl({ hash: `#${FOOD_FOCUS_ID}` })).toBe("food");
-    expect(tabFromUrl({ hash: `#${DOCTOR_NOTES_ID}` })).toBe("doctor");
-    expect(tabFromUrl({ hash: `#${OTHER_RESULTS_ID}` })).toBe("doctor");
+    expect(tabFromUrl({ hash: `#${DOCTOR_NOTES_ID}` })).toBe("notes");
+    expect(tabFromUrl({ hash: `#${OTHER_RESULTS_ID}` })).toBe("notes");
     expect(healthLink(FOOD_FOCUS_ID)).toBe("/profile/health#food-focus");
     expect(healthTabLink("results")).toBe("/profile/health?tab=results");
   });
   it("the URL wins, then the last tab used, then Overview", () => {
     const s = memory();
     expect(pickTab({}, s)).toBe("results");
-    rememberTab("doctor", s);
-    expect(rememberedTab(s)).toBe("doctor");
-    expect(pickTab({}, s)).toBe("doctor");
+    rememberTab("notes", s);
+    expect(rememberedTab(s)).toBe("notes");
+    expect(pickTab({}, s)).toBe("notes");
     expect(pickTab({ search: "?tab=food" }, s)).toBe("food");
     s.setItem("nutricheck-health-tab", "junk");
     expect(pickTab({}, s)).toBe("results");

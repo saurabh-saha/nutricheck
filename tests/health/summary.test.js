@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { compactRows, doctorLine, focusCount, CARD_ROWS, ROW_CHIPS } from "../../src/utils/health/summary.js";
+import { compactRows, CARD_ROWS, ROW_CHIPS } from "../../src/utils/health/summary.js";
 import { guidanceFor } from "../../src/utils/health/rules.js";
 
 // Made-up results.
@@ -33,30 +33,5 @@ describe("compactRows", () => {
   });
   it("can be asked for every row (the expanded card)", () => {
     expect(compactRows(many.cards, { rows: 99 })).toHaveLength(many.cards.length);
-  });
-});
-
-describe("doctorLine", () => {
-  it("is one short line, red first", () => {
-    const g = guidanceFor([m("ldl", "LDL cholesterol", 200, null, 100, "mg/dL"), m("hba1c", "HbA1c", 6.5, null, 5.7, "%")]);
-    expect(doctorLine(g.notices)).toEqual({ level: "severe", text: "1 result to talk to your doctor about" });
-  });
-  it("says 'to mention' when nothing is severe, with the right plural", () => {
-    expect(doctorLine(guidanceFor([m("ldl", "LDL cholesterol", 160, null, 100, "mg/dL")]).notices)).toEqual({ level: "mention", text: "1 result to mention to your doctor" });
-    const two = guidanceFor([m("ldl", "LDL cholesterol", 160, null, 100, "mg/dL"), m("hba1c", "HbA1c", 6.5, null, 5.7, "%")]);
-    expect(doctorLine(two.notices).text).toBe("2 results to mention to your doctor");
-  });
-  it("is null with nothing to say", () => {
-    expect(doctorLine([])).toBeNull();
-    expect(doctorLine(undefined)).toBeNull();
-    expect(doctorLine(guidanceFor([m("ldl", "LDL cholesterol", 90, null, 100, "mg/dL")]).notices)).toBeNull();
-  });
-});
-
-describe("focusCount", () => {
-  it("counts food focus cards, not markers", () => {
-    expect(focusCount(many)).toBe(many.cards.length);
-    expect(focusCount(many)).toBeLessThan(many.items.length);
-    expect(focusCount(undefined)).toBe(0);
   });
 });

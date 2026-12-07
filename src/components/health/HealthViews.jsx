@@ -8,20 +8,14 @@ import { DOCTOR_NOTES_ID, OTHER_RESULTS_ID } from "../../utils/health/routes";
 const card = "rounded-3xl bg-gray-50 p-4 dark:bg-gray-800/70";
 const primary = "flex min-h-12 w-full items-center justify-center gap-2 rounded-2xl bg-rose-500 px-4 text-sm font-semibold text-white active:scale-[0.98]";
 
-/** The one way to wipe everything: a small, quiet text link (it still asks to confirm). */
-export function DeleteAllLink({ onClick }) {
-  return <button type="button" onClick={onClick} className="min-h-10 text-xs font-medium text-gray-500 underline dark:text-gray-400">Delete all my health data</button>;
-}
-
 /** Before the first report: what this is and one button. No empty sections. */
-export function EmptyHealth({ onAdd, onDeleteAll }) {
+export function EmptyHealth({ onAdd }) {
   return (
     <section className={`${card} space-y-3 text-center`}>
       <span className="mx-auto grid h-12 w-12 place-items-center rounded-2xl bg-rose-500 text-white"><HeartPulse size={24} aria-hidden /></span>
       <h2 className="text-lg font-semibold">Food tips from your lab results</h2>
       <p className="text-sm text-gray-600 dark:text-gray-300">Add the results of a blood test. We show where each value sits, suggest foods that fit, and keep your reports private in your account.</p>
       <button type="button" onClick={onAdd} className={primary}><Plus size={16} aria-hidden /> Add results</button>
-      <DeleteAllLink onClick={onDeleteAll} />
     </section>
   );
 }

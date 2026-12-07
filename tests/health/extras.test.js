@@ -173,11 +173,11 @@ describe("the lookup (scripted fake model)", () => {
     expect(result[1].nutrition).not.toHaveProperty("sugar"); // an answer without extras is still valid, and they are unknown
     expect(result[1].nutrition.calories).toBe(90);
   });
-  it("the page source shows the extras on the Nutrition bars, History, the entry sheet and the Goals page", () => {
+  it("the page source shows the extras as Nutrition tiles, History, the entry sheet and the Goals page", () => {
     const read = (f) => readFileSync(`${process.cwd()}/${f}`, "utf8");
-    expect(read("src/pages/NutritionTracker.jsx")).toMatch(/<ExtraBars/);
-    expect(read("src/components/ExtraBars.jsx")).toMatch(/partly tracked/);
-    expect(read("src/components/ExtraBars.jsx")).toMatch(/Not tracked yet/);
+    expect(read("src/pages/NutritionTracker.jsx")).toMatch(/<HealthTiles/);
+    expect(read("src/components/health/HealthTiles.jsx")).toMatch(/partly/);
+    expect(read("src/components/health/HealthTiles.jsx")).toMatch(/Not tracked yet/);
     expect(read("src/pages/History.jsx")).toMatch(/EXTRA_KEYS/);
     expect(read("src/components/FoodDetailSheet.jsx")).toMatch(/EXTRA_KEYS/);
     expect(read("src/pages/ProfileNutrition.jsx")).toMatch(/Limits and goals/);

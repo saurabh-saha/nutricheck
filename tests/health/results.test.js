@@ -1,7 +1,6 @@
 import { describe, it, expect } from "vitest";
 import { rangeBar, splitResults, groupRows, reasonChip, countRows, COLLAPSE_AT, GROUP_LABEL } from "../../src/utils/health/results.js";
 import { guidanceFor, hasFoodAngle } from "../../src/utils/health/rules.js";
-import { doctorLine, focusSummary } from "../../src/utils/health/summary.js";
 import { HEALTH_PATH, FOOD_FOCUS_ID, DOCTOR_NOTES_ID, OTHER_RESULTS_ID, healthLink, healthEditLink } from "../../src/utils/health/routes.js";
 import { cleanMarker } from "../../src/utils/health/markers.js";
 
@@ -45,13 +44,11 @@ describe("food or other", () => {
   });
   it("the food sheet's notices leave the blood-count items out, and the doctor line counts only what is shown", () => {
     expect(guidance.foodNotices.map((n) => n.marker.key).sort()).toEqual(["ldl", "total_cholesterol", "vitamin_d"]);
-    expect(doctorLine(guidance.foodNotices).text).toBe("3 results to mention to your doctor");
     expect(guidance.notices.length).toBe(7);
   });
   it("a severe result without a food angle is never hidden", () => {
     const g = guidanceFor([mk("Platelet Count", 30, 150, 410, "10^3/µL")]);
     expect(g.foodNotices.map((n) => n.level)).toEqual(["severe"]);
-    expect(doctorLine(g.foodNotices).level).toBe("severe");
   });
   it("rows carry what the table needs and nothing like a sentence", () => {
     const row = guidance.results.food.flatMap((g) => g.rows).find((r) => r.key === "ldl");
@@ -88,14 +85,6 @@ describe("reason chips and counts", () => {
   it("is a short marker name, the value and the direction", () => {
     expect(reasonChip(mk("LDL Cholesterol", 166.6, null, 100), "high")).toBe("LDL 166.6 · high");
     expect(reasonChip(mk("Ferritin", 12, 30, 400), "low")).toBe("Ferritin 12 · low");
-  });
-  it("the badge, the link and the rows agree: total is every focus area, shown is what is on the card", () => {
-    const g = guidanceFor([mk("LDL Cholesterol", 160, null, 100), mk("Ferritin", 12, 30, 400), mk("Vitamin D", 20, 30, 100)]);
-    expect(g.cards).toHaveLength(3);
-    expect(focusSummary(g.cards)).toEqual({ total: 3, shown: 2, hidden: 1 });
-    expect(focusSummary(g.cards, { rows: 99 })).toEqual({ total: 3, shown: 3, hidden: 0 });
-    expect(focusSummary(g.cards.slice(0, 2))).toEqual({ total: 2, shown: 2, hidden: 0 });
-    expect(focusSummary(undefined)).toEqual({ total: 0, shown: 0, hidden: 0 });
   });
 });
 
