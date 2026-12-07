@@ -227,11 +227,46 @@ const tidyNum = (n) => Math.round(n * 10) / 10;
 function skippedSlots(history, text) {
   const out = new Set();
   const all = [...history, { role: "user", text }];
-  all.forEach((h, i) => { if (h.role === "user" && /^\s*skip\b/i.test(h.text || "")) { const q = all[i - 1]?.questions?.[0]?.id; if (q) out.add(q); } });
+  all.forEach((h, i) => {
+    if (h.role !== "user" || !/^\s*skip\b/i.test(h.text || "")) return;
+    for (let j = i - 1; j >= 0; j--) if (all[j].role === "assistant" && all[j].questions?.[0]) { out.add(all[j].questions[0].id); break; }
+  });
   return out;
 }
 
-function strength(thread, t, last, skipped, lastText) {
+// What the person answered to each question we asked: { reps: "12 -> 8", ... } (the latest reply after the question).
+function answersByQuestion(history, text) {
+  const all = [...history, { role: "user", text }];
+  const out = {};
+  all.forEach((h, i) => {
+    if (h.role !== "assistant" || !h.questions?.[0]) return;
+    // Replies before the next assistant turn: the last one counts (an earlier one may have been unusable).
+    const replies = [];
+    for (const x of all.slice(i + 1)) { if (x.role === "assistant") break; if (x.text) replies.push(x.text); }
+    if (replies.length) out[h.questions[0].id] = replies.at(-1);
+  });
+  return out;
+}
+
+/**
+ * Reps in plain words, as one entry per set: "12 -> 8", "12,10,8", "12-10-8", "12 then 8", "3x10", "3 sets of 10", "10 reps",
+ * and weights per set ("12 @ 50kg, 8 @ 55kg"). `answer` is a reply to "how many reps?" (a bare number or a list is fine there).
+ */
+export function parseReps(text, { answer = false } = {}) {
+  const t = String(text || "").toLowerCase();
+  const perSet = [...t.matchAll(/(\d{1,3})\s*(?:reps?\s*)?(?:@|at|x|×|with)\s*(\d+(?:\.\d+)?)\s*kgs?/g)];
+  if (perSet.length) return perSet.map((m) => ({ reps: Number(m[1]), kg: Number(m[2]) }));
+  const nSets = t.match(/(\d+)\s*sets?\s*(?:of|x|×|with)\s*(\d{1,3})\b(?!\s*kg)/) || t.match(/\b(\d+)\s*[x×]\s*(\d{1,3})\b(?!\s*kg)/);
+  if (nSets) return Array.from({ length: Math.min(20, Number(nSets[1])) }, () => ({ reps: Number(nSets[2]) }));
+  if (answer || /\breps?\b/.test(t)) {
+    const list = t.match(/\b\d{1,3}(?:\s*(?:->|→|=>|-|–|—|,|\/|then|and|to)\s*\d{1,3})+\b(?!\s*kg)/);
+    if (list) return list[0].split(/\D+/).filter(Boolean).slice(0, 20).map((n) => ({ reps: Number(n) }));
+  }
+  const one = t.match(/(\d{1,3})\s*reps?\b/) || (answer && t.match(/^\s*(\d{1,3})\s*$/));
+  return one ? [{ reps: Number(one[1]) }] : null;
+}
+
+function strength(thread, t, last, skipped, lastText, answers = {}) {
   const found = LIFTS.find((l) => l.re.test(t)) || LIFT_BY_NAME[[...thread].reverse().map((x) => x.toLowerCase().trim()).find((x) => LIFT_BY_NAME[x])];
   const part = partOf(t);
   if (!found) {
@@ -242,34 +277,37 @@ function strength(thread, t, last, skipped, lastText) {
   // Weight: plate maths first ("rod 20kg, 15kg each side" = 50), else the number next to "kg".
   let kg = barbellKg(t);
   if (kg == null) { const m = t.match(/(\d+(?:\.\d+)?)\s*(?:kgs?|kilos?)\b/); kg = m ? Number(m[1]) : null; }
-  if (kg == null && last === "weight" && /^\s*\d+(?:\.\d+)?\s*$/.test(lastText)) kg = Number(lastText);
+  if (kg == null && answers.weight && /^\s*\d+(?:\.\d+)?\s*(?:kgs?)?\s*$/.test(answers.weight)) kg = parseFloat(answers.weight);
   if (kg == null && found.bodyweight) kg = 0;
   if (kg == null && skipped.has("weight")) kg = 0;
   const setsM = t.match(/(\d+)\s*sets?\b/) || t.match(new RegExp(`\\b${COUNT}\\s+(?:sets?|chest|bench|squats?|deadlifts?|pull|push|curls?)`));
-  let sets = setsM ? countOf(setsM[1]) : null;
-  let reps = num1(/(\d+)\s*reps?\b/, t);
-  const x = t.match(/(\d+)\s*x\s*(\d+)/);
-  if (x) { sets = sets ?? Number(x[1]); reps = reps ?? Number(x[2]); }
-  if (reps == null && last === "reps" && /^\s*\d+\s*$/.test(lastText)) reps = Number(lastText);
+  const sets = setsM ? countOf(setsM[1]) : null;
+  const repAnswer = answers.reps != null ? parseReps(answers.reps, { answer: true }) : null;
+  const list = repAnswer || parseReps(t);
+  if (kg == null && list?.some((x) => x.kg != null)) kg = 0;
   if (kg == null) return clarify(`${found.name}, nice.`, { id: "weight", text: "How much weight was on the bar or in your hands (kg)?", optional: true });
-  if (reps == null && !skipped.has("reps")) return clarify(`${found.name}${kg ? ` at ${tidyNum(kg)} kg` : ""}, got it.`, { id: "reps", text: "How many reps did you do?", options: ["5", "8", "10", "12"], optional: true });
+  if (!list && !skipped.has("reps")) return clarify(`${found.name}${kg ? ` at ${tidyNum(kg)} kg` : ""}, got it.`, { id: "reps", text: "How many reps did you do?", options: ["5", "8", "10", "12"], optional: true });
   const assumed = [];
-  if (reps == null) { reps = 10; assumed.push("10 reps"); }
-  if (sets == null) { sets = 1; assumed.push("1 set"); }
-  const entry = { name: found.name, exerciseId: found.id, sets: Array.from({ length: Math.min(20, sets) }, () => ({ reps, kg })) };
+  let setList = list;
+  if (!setList) { setList = [{ reps: 10 }]; assumed.push("10 reps"); if (!sets) assumed.push("1 set"); }
+  if (setList.length === 1 && sets > 1) setList = Array.from({ length: Math.min(20, sets) }, () => setList[0]);
+  const entry = { name: found.name, exerciseId: found.id, sets: setList.map((x) => ({ reps: x.reps, kg: x.kg ?? kg ?? 0 })) };
+  const n = entry.sets.length, kgs = [...new Set(entry.sets.map((x) => x.kg))];
+  const said = n === 1 ? `${entry.sets[0].reps} reps` : `${entry.sets.map((x) => x.reps).join(", ")} reps`;
   // Duration is never needed for sets and reps.
-  return propose("body", entry, `${sets} set${sets > 1 ? "s" : ""} of ${found.name.toLowerCase()}${kg ? ` at ${tidyNum(kg)} kg` : ""}${barbellKg(t) != null ? " (bar and plates added up)" : ""}.`,
+  return propose("body", entry, `${n} set${n > 1 ? "s" : ""} of ${found.name.toLowerCase()} (${said})${kgs.length === 1 && kgs[0] ? ` at ${tidyNum(kgs[0])} kg` : ""}${barbellKg(t) != null ? ", bar and plates added up" : ""}.`,
     assumed.length ? "medium" : "high", assumed.length ? `I assumed ${assumed.join(" and ")}. Edit it if that's off.` : undefined);
 }
 
 function body(thread, hasPhoto, history, content) {
+  const answers = answersByQuestion(history, content.text || "");
   const t = thread.join(" ").toLowerCase();
   const lastText = (content.text || "").toLowerCase();
   const last = history.at(-1)?.questions?.[0]?.id;
   const skipped = skippedSlots(history, content.text || "");
   const minutes = minutesIn(t);
   const isStrength = LIFTS.some((l) => l.re.test(t)) || partOf(t) || /\b(sets?|reps?|barbell|dumbbells?|weights?|lift\w*|kg|rod|plates?)\b/.test(t);
-  if (isStrength && !/\b(ran|run|running|jog\w*|swim\w*|cycl\w*|yoga|walk\w*)\b/.test(t)) return strength(thread, t, last, skipped, lastText);
+  if (isStrength && !/\b(ran|run|running|jog\w*|swim\w*|cycl\w*|yoga|walk\w*)\b/.test(t)) return strength(thread, t, last, skipped, lastText, answers);
 
   const names = [[/\b(ran|run|running|jog\w*)\b/, "Running"], [/\bwalk\w*/, "Walking"], [/\b(cycl\w*|bike|biking)\b/, "Cycling"], [/\bswim\w*/, "Swimming"], [/\byoga\b/, "Yoga"], [/\bhiit\b/, "HIIT"], [/\bcardio\b/, "Cardio"]];
   const name = names.find(([re]) => re.test(t))?.[1] || cap(stripFiller(thread[0] || "").replace(/\b\d+\s*(m|min|mins|minutes?|hours?)\b/g, "").trim()).slice(0, 40);

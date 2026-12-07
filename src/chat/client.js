@@ -10,6 +10,8 @@ import { DOMAINS, LIMITS, ChatError, isDomain, domainLabel, cleanEntry, rescaleN
 let counter = 0;
 const uid = (p) => `${p}-${Date.now().toString(36)}-${(counter++).toString(36)}`;
 
+const GIVE_UP = /^(yes|yeah|yep|yup|ok|okay|sure|fine|skip|continue|go on|go ahead|whatever|idk|i don'?t know|dont know|not sure|no idea|no|nope|nothing)\b[.! ]*$/i;
+
 /** Two clarify turns that ask the same first question. */
 const sameQuestion = (a, b) => b?.type === "clarify" && a.questions?.[0] && b.questions?.[0] && a.questions[0].id === b.questions[0].id && a.questions[0].text === b.questions[0].text;
 
@@ -56,8 +58,11 @@ export class ChatClient {
     if (this.state.busy) return;
     const problem = checkUserContent({ text, attachments });
     if (problem) { this.#push({ role: "assistant", type: "error", text: problem }); return; }
-    this.#push({ role: "user", type: "message", text: text.trim(), attachments: attachments.map(({ type, mimeType, name, preview }) => ({ type, mimeType, name, preview })) });
-    await this.#turn({ text: text.trim(), attachments });
+    // After the give-up prompt, a plain "yes / ok / don't know" means "skip it"; anything else is tried as an answer to the question that was asked.
+    const afterGuard = this.#lastAssistant()?.guard;
+    const wire = afterGuard && !attachments.length && GIVE_UP.test(text.trim()) ? "skip" : text.trim();
+    this.#push({ role: "user", type: "message", text: text.trim(), ...(wire !== text.trim() ? { wire } : {}), attachments: attachments.map(({ type, mimeType, name, preview }) => ({ type, mimeType, name, preview })) });
+    await this.#turn({ text: wire, attachments });
   }
 
   async #turn(content) {
@@ -74,8 +79,8 @@ export class ChatClient {
       const turn = res.message;
       if (isDomain(turn.domain)) this.#set({ domain: turn.domain });
       // Loop guard: the same question twice in a row means the answer isn't getting through. Say so and offer another way out.
-      if (turn.type === "clarify" && sameQuestion(turn, this.#lastAssistant()) && content.text) {
-        this.#push({ role: "assistant", type: "message", domain: turn.domain, text: "I'm still missing that, and I don't want to keep asking. How would you like to carry on?",
+      if (turn.type === "clarify" && sameQuestion(turn, this.#lastClarify()) && content.text) {
+        this.#push({ role: "assistant", type: "message", guard: true, domain: turn.domain, text: "I'm still missing that, and I don't want to keep asking. How would you like to carry on?",
           suggestions: [{ label: "Skip this detail", action: "skip" }, { label: "Start over", action: "restart" }] });
         return;
       }
@@ -87,6 +92,7 @@ export class ChatClient {
     }
   }
 
+  #lastClarify() { return [...this.state.messages].reverse().find((m) => m.role === "assistant" && m.type === "clarify"); }
   #lastAssistant() { return [...this.state.messages].reverse().find((m) => m.role === "assistant"); }
 
   /** "Skip this detail": the assistant carries on with its best guess for what is missing (the contract: a reply of exactly "skip"). */
@@ -103,10 +109,10 @@ export class ChatClient {
   // Past turns the server needs (stateless servers get the whole conversation each time). Photos are dropped from old turns.
   #history() {
     return this.state.messages
-      .filter((m) => m.type !== "error" && (m.text || m.proposal))
+      .filter((m) => m.type !== "error" && !m.guard && (m.text || m.proposal))
       .slice(-LIMITS.history - 1, -1)
       .map((m) => ({
-        role: m.role, type: m.type, text: m.text,
+        role: m.role, type: m.type, text: m.wire ?? m.text,
         ...(m.questions ? { questions: m.questions } : {}),
         ...(m.proposal ? { proposal: { domain: m.proposal.domain, entries: entriesOf(m.proposal) } } : {}),
         ...(m.attachments?.length ? { attachments: m.attachments.map((a) => ({ type: a.type, mimeType: a.mimeType })) } : {}),

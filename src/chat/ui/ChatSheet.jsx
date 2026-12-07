@@ -103,12 +103,14 @@ export default function ChatSheet({ open, onOpenChange, onSaved }) {
         )}
         {photoError && <p className="text-xs text-red-600">{photoError}</p>}
 
-        <form onSubmit={(e) => { e.preventDefault(); send(); }} className="flex items-center gap-2">
+        <form action="#" noValidate onSubmit={(e) => { e.preventDefault(); e.stopPropagation(); send(); }} className="flex items-end gap-2">
           <input ref={fileRef} type="file" accept="image/jpeg,image/png,image/webp" multiple hidden onChange={(e) => addPhotos(e.target.files)} aria-label="Choose a photo" />
           <button type="button" aria-label="Attach a photo" onClick={() => fileRef.current?.click()} disabled={busy || pending.length >= LIMITS.images}
             className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-white text-gray-700 shadow-sm active:scale-95 disabled:opacity-40 dark:bg-gray-800 dark:text-gray-200"><Camera size={18} /></button>
-          <input value={text} onChange={(e) => setText(e.target.value)} maxLength={LIMITS.text} placeholder="Type what you ate, drank or did…" aria-label="Message"
-            className="h-11 min-w-0 flex-1 rounded-full border border-gray-200 bg-white px-4 text-base dark:border-gray-700 dark:bg-gray-800 sm:text-sm" />
+          {/* Enter sends (Shift+Enter is a new line). Never lets the browser submit or navigate. */}
+          <textarea value={text} rows={1} onChange={(e) => setText(e.target.value)} maxLength={LIMITS.text} placeholder="Type what you ate, drank or did…" aria-label="Message" enterKeyHint="send"
+            onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey && e.keyCode !== 229) { e.preventDefault(); e.stopPropagation(); send(); } }}
+            className="max-h-28 min-h-11 min-w-0 flex-1 resize-none rounded-3xl border border-gray-200 bg-white px-4 py-2.5 text-base leading-6 dark:border-gray-700 dark:bg-gray-800 sm:text-sm" />
           <button type="submit" aria-label="Send" disabled={busy || (!text.trim() && !pending.length)}
             className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-blue-600 text-white active:scale-95 disabled:opacity-40"><Send size={18} /></button>
         </form>

@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from "vitest";
-import { ChatClient, createMockAdapter, createHttpAdapter, cleanEntry, sanitizeTurn, rescaleNutrition, checkUserContent, barbellKg, ChatError } from "../src/chat/index.js";
+import { ChatClient, createMockAdapter, createHttpAdapter, cleanEntry, sanitizeTurn, rescaleNutrition, checkUserContent, barbellKg, parseReps, ChatError } from "../src/chat/index.js";
 
 const photo = { type: "image", mimeType: "image/jpeg", data: "AAAA", name: "p.jpg" };
 const setup = () => {
@@ -374,5 +374,93 @@ describe("Body: the strength conversation that used to loop", () => {
     await chat.send({ text: SET });
     seen.push(last(chat).questions[0].text);
     expect(new Set(seen).size).toBe(2);
+  });
+});
+
+describe("Body: reps in plain words, and the give-up prompt", () => {
+  const SET = "i did 1 chest pull lying on a bench and a rod with 15kg on each side and the rod itself was 20kg";
+  const reps = (s) => parseReps(s, { answer: true })?.map((x) => x.reps) ?? null;
+
+  it("parses lists, pyramids, NxM and 'sets of'", () => {
+    expect(reps("12 -> 8")).toEqual([12, 8]);
+    expect(reps("12,10,8")).toEqual([12, 10, 8]);
+    expect(reps("12-10-8")).toEqual([12, 10, 8]);
+    expect(reps("12 then 8")).toEqual([12, 8]);
+    expect(reps("12 → 10 → 8")).toEqual([12, 10, 8]);
+    expect(reps("3x10")).toEqual([10, 10, 10]);
+    expect(reps("3 sets of 10")).toEqual([10, 10, 10]);
+    expect(reps("10 reps")).toEqual([10]);
+    expect(reps("8")).toEqual([8]);
+    expect(reps("lots")).toBeNull();
+    expect(parseReps("12 @ 50kg, 8 @ 55kg")).toEqual([{ reps: 12, kg: 50 }, { reps: 8, kg: 55 }]);
+    expect(parseReps("a rod 20kg with 15kg each side")).toBeNull(); // weights are not reps
+  });
+
+  it("'12 -> 8' answers the reps question: two sets at 50 kg, no give-up prompt", async () => {
+    const { chat, save } = setup();
+    await chat.start(); await chat.choose("body");
+    await chat.send({ text: "i had chest" });
+    await chat.send({ text: SET });
+    expect(last(chat).questions[0].id).toBe("reps");
+    await chat.send({ text: "12 -> 8" });
+    const p = last(chat);
+    expect(p.type).toBe("proposal");
+    expect(p.proposal.entry.sets).toEqual([{ reps: 12, kg: 50 }, { reps: 8, kg: 50 }]);
+    expect(p.text).toMatch(/12, 8 reps/);
+    await chat.confirm(p.id);
+    expect(save.body.mock.calls[0][0].sets).toHaveLength(2);
+  });
+
+  it.each([["12,10,8", [12, 10, 8]], ["12-10-8", [12, 10, 8]], ["3x10", [10, 10, 10]], ["3 sets of 10", [10, 10, 10]], ["12 then 8", [12, 8]]])("'%s' as the reps answer", async (text, expected) => {
+    const { chat } = setup();
+    await chat.start(); await chat.choose("body");
+    await chat.send({ text: SET });
+    await chat.send({ text });
+    expect(last(chat).proposal.entry.sets.map((s) => s.reps)).toEqual(expected);
+  });
+
+  it("reps given together with the sentence, and per-set weights, skip the question", async () => {
+    const a = setup().chat;
+    await a.start(); await a.choose("body");
+    await a.send({ text: `${SET}, 12 then 8 reps` });
+    expect(last(a).proposal.entry.sets.map((s) => s.reps)).toEqual([12, 8]);
+    const b = setup().chat;
+    await b.start(); await b.choose("body");
+    await b.send({ text: "bench press 12 @ 50kg, 8 @ 55kg" });
+    expect(last(b).proposal.entry.sets).toEqual([{ reps: 12, kg: 50 }, { reps: 8, kg: 55 }]);
+  });
+
+  it("typing 'yes' at the give-up prompt skips the detail; it never repeats the question", async () => {
+    const { chat } = setup();
+    await chat.start(); await chat.choose("body");
+    await chat.send({ text: SET });
+    await chat.send({ text: "mmm lots" });                       // unusable -> same question -> give-up prompt
+    expect(last(chat).guard).toBe(true);
+    const asked = chat.getState().messages.filter((m) => m.type === "clarify").length;
+    await chat.send({ text: "yes" });
+    const p = last(chat);
+    expect(p.type).toBe("proposal");                              // carried on with a labelled assumption
+    expect(p.proposal.note).toMatch(/assumed 10 reps/);
+    expect(chat.getState().messages.filter((m) => m.type === "clarify").length).toBe(asked);
+  });
+
+  it("free text at the give-up prompt is tried as an answer to the original question", async () => {
+    const { chat } = setup();
+    await chat.start(); await chat.choose("body");
+    await chat.send({ text: SET });
+    await chat.send({ text: "mmm lots" });
+    expect(last(chat).guard).toBe(true);
+    await chat.send({ text: "12 -> 8" });
+    expect(last(chat).proposal.entry.sets.map((s) => s.reps)).toEqual([12, 8]);
+  });
+
+  it("still unusable after the prompt: the prompt again, never the question", async () => {
+    const { chat } = setup();
+    await chat.start(); await chat.choose("body");
+    await chat.send({ text: SET });
+    await chat.send({ text: "mmm lots" });
+    await chat.send({ text: "huh what" });
+    expect(last(chat).guard).toBe(true);
+    expect(chat.getState().messages.filter((m) => m.type === "clarify")).toHaveLength(1);
   });
 });
