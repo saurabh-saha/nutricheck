@@ -1,25 +1,24 @@
 // The food rule table: marker + direction -> food focus, with the reason shown to the person.
 // Deterministic and readable on purpose. General wellness information: no diagnosis, no treatment, no doses.
-import { flagOf, deviation, markerInfo, inSentence } from "./markers.js";
+import { flagOf, markerInfo, inSentence } from "./markers.js";
+import { severityOf } from "./severity.js";
 
 export const DISCLAIMER = "General wellness information, not medical advice. Talk to your doctor about your results.";
-export const DOCTOR_LINE = "This result is well outside the usual range. Please talk to a doctor soon; food alone is not the answer.";
-export const BIG_DEVIATION = 0.25; // more than 25% beyond the limit -> send to a doctor
 
 const r = (id, marker, dir, title, focus, easeOff, note = "") => ({ id, marker, dir, title, focus, easeOff, note });
 
 // `focus`: food tags to eat more of. `easeOff`: tags to go easier on (see foodTags.js).
 export const RULES = [
   r("ferritin-low", "ferritin", "low", "Iron-rich foods", ["iron", "vitC"], [], "Have a vitamin C food (lemon, amla, guava) with iron-rich meals. Tea and coffee between meals rather than with them."),
-  r("iron-low", "iron", "low", "Iron-rich foods", ["iron", "vitC"], [], "Have a vitamin C food with iron-rich meals."),
-  r("hemoglobin-low", "hemoglobin", "low", "Iron-rich foods", ["iron", "vitC", "folate", "b12"], [], "Low haemoglobin has many causes. Your doctor can tell which one applies to you."),
+  r("iron-low", "iron", "low", "Iron-rich foods", ["iron", "vitC"], [], "Have a vitamin C food (lemon, amla, guava) with iron-rich meals. Tea and coffee between meals rather than with them."),
+  r("hemoglobin-low", "hemoglobin", "low", "Iron, folate and B12 foods", ["iron", "vitC", "folate", "b12"], [], "Low haemoglobin has many causes. Your doctor can tell which one applies to you."),
   r("ldl-high", "ldl", "high", "More fibre, less saturated fat", ["fibre", "omega3"], ["satFat", "fried"], "Swap ghee, butter and fried snacks for dal, vegetables, oats and nuts."),
-  r("cholesterol-high", "total_cholesterol", "high", "More fibre, less saturated fat", ["fibre", "omega3"], ["satFat", "fried"]),
-  r("non-hdl-high", "non_hdl", "high", "More fibre, less saturated fat", ["fibre", "omega3"], ["satFat", "fried"]),
+  r("cholesterol-high", "total_cholesterol", "high", "More fibre, less saturated fat", ["fibre", "omega3"], ["satFat", "fried"], "Swap ghee, butter and fried snacks for dal, vegetables, oats and nuts."),
+  r("non-hdl-high", "non_hdl", "high", "More fibre, less saturated fat", ["fibre", "omega3"], ["satFat", "fried"], "Swap ghee, butter and fried snacks for dal, vegetables, oats and nuts."),
   r("triglycerides-high", "triglycerides", "high", "Less sugar and refined carbs", ["fibre", "omega3"], ["addedSugar", "highGI", "fried"], "Sweets, sugary drinks and white flour foods raise it the most."),
   r("hdl-low", "hdl", "low", "Healthier fats", ["omega3", "fibre"], ["fried", "satFat"], "Regular movement helps this one as much as food."),
   r("hba1c-high", "hba1c", "high", "Lower glycaemic load", ["lowGI", "fibre", "protein"], ["addedSugar", "highGI"], "Pair carbs with dal, curd, paneer or vegetables, and keep rice and roti portions steady."),
-  r("glucose-high", "glucose_fasting", "high", "Lower glycaemic load", ["lowGI", "fibre", "protein"], ["addedSugar", "highGI"], "Pair carbs with dal, curd, paneer or vegetables."),
+  r("glucose-high", "glucose_fasting", "high", "Lower glycaemic load", ["lowGI", "fibre", "protein"], ["addedSugar", "highGI"], "Pair carbs with dal, curd, paneer or vegetables, and keep rice and roti portions steady."),
   r("vitd-low", "vitamin_d", "low", "Vitamin D foods", ["vitD", "calcium"], [], "Few foods have much vitamin D. Sunlight and your doctor's advice matter more than food here."),
   r("b12-low", "vitamin_b12", "low", "Vitamin B12 foods", ["b12"], [], "B12 comes from milk, curd, paneer, eggs, fish and meat. If you eat none of these, ask your doctor."),
   r("folate-low", "folate", "low", "Folate foods", ["folate"], [], "Dal, rajma, chole and leafy greens are good sources."),
@@ -35,17 +34,35 @@ export const RULES = [
 
 const label = (key) => markerInfo(key)?.name || key;
 
+const rangeText = (marker) => (marker.low != null && marker.high != null ? `usual ${marker.low} to ${marker.high}` : marker.high != null ? `usual up to ${marker.high}` : marker.low != null ? `usual from ${marker.low}` : "");
+const valueText = (marker) => `${marker.value}${marker.unit ? ` ${marker.unit}` : ""}${rangeText(marker) ? `; ${rangeText(marker)}` : ""}`;
+
 /** "Because your ferritin is low (12 ng/mL; usual 30 to 400)." */
 export function whyLine(rule, marker) {
-  const name = label(rule.marker);
-  const lower = inSentence(name);
-  const range = marker.low != null && marker.high != null ? `usual ${marker.low} to ${marker.high}` : marker.high != null ? `usual up to ${marker.high}` : marker.low != null ? `usual from ${marker.low}` : "";
-  return `Because your ${lower} is ${rule.dir === "low" ? "low" : "high"} (${marker.value}${marker.unit ? ` ${marker.unit}` : ""}${range ? `; ${range}` : ""}).`;
+  return `Because your ${inSentence(label(rule.marker))} is ${rule.dir === "low" ? "low" : "high"} (${valueText(marker)}).`;
 }
 
 /**
- * markers (the latest of each, see latestMarkers) -> { items, seeDoctor }.
- * items: [{ rule, marker, why, focus, easeOff, note, seeDoctor }] for every rule whose marker is outside its range in that direction.
+ * A notice for one marker, or null. Red ("severe") only for clearly severe values (see severity.js); amber ("mention") for a moderate
+ * miss. Both name the marker and its numbers.
+ */
+export function noticeFor(marker) {
+  const { level, direction } = severityOf(marker);
+  if (level === "none") return null;
+  const name = inSentence(marker.name || label(marker.key));
+  if (level === "severe") return { level, marker, text: `Your ${name} is well outside the usual range (${valueText(marker)}). Please talk to a doctor soon; food alone is not the answer.` };
+  return { level, marker, text: `Your ${name} is ${direction} (${valueText(marker)}). Worth mentioning to your doctor at your next visit.` };
+}
+
+/** Notices for every marker (not only those with a food rule), severe first. */
+export const noticesFor = (markers) =>
+  (markers || []).map(noticeFor).filter(Boolean).sort((a, b) => (a.level === b.level ? 0 : a.level === "severe" ? -1 : 1));
+
+/**
+ * markers (the latest of each, see latestMarkers) -> { items, cards, notices, seeDoctor }.
+ * items: one per rule that fires, [{ rule, marker, why, focus, easeOff, note, severity }]  (used to flag foods).
+ * cards: rules with the same title and food focus merged into ONE card: { id, title, focus, easeOff, notes, reasons: [{ why, marker, severity }] }.
+ * notices: see noticesFor. seeDoctor: true when any notice is severe.
  */
 export function guidanceFor(markers) {
   const items = [];
@@ -54,9 +71,18 @@ export function guidanceFor(markers) {
     if (!marker) continue;
     const flag = flagOf(marker.value, marker.low, marker.high); // never trust a stored flag over the numbers
     if (flag !== rule.dir) continue;
-    items.push({ rule, marker, why: whyLine(rule, marker), focus: rule.focus, easeOff: rule.easeOff, note: rule.note, seeDoctor: deviation(marker) > BIG_DEVIATION });
+    items.push({ rule, marker, why: whyLine(rule, marker), focus: rule.focus, easeOff: rule.easeOff, note: rule.note, severity: severityOf(marker).level });
   }
-  return { items, seeDoctor: items.some((i) => i.seeDoctor) };
+  const cards = [];
+  for (const i of items) {
+    const id = `${i.rule.title}|${i.focus.join(",")}|${i.easeOff.join(",")}`;
+    let card = cards.find((c) => c.id === id);
+    if (!card) { card = { id, title: i.rule.title, focus: i.focus, easeOff: i.easeOff, notes: [], reasons: [] }; cards.push(card); }
+    if (i.note && !card.notes.includes(i.note)) card.notes.push(i.note);
+    card.reasons.push({ why: i.why, marker: i.marker, severity: i.severity });
+  }
+  const notices = noticesFor(markers);
+  return { items, cards, notices, seeDoctor: notices.some((n) => n.level === "severe") };
 }
 
 /** All tags the guidance wants more of / less of. */

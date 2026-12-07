@@ -13,6 +13,7 @@ import { useHealth } from "../hooks/useHealth";
 import { toast } from "../hooks/use-toast";
 import PasteResults from "../components/health/PasteResults";
 import { trendOf } from "../utils/health/markers";
+import { noticeFor } from "../utils/health/rules";
 import { giveConsent, saveReport, deleteReport, savePerson, deletePerson, deleteAllHealthData } from "../utils/health/store";
 
 const FLAG = { low: "text-amber-600 dark:text-amber-400", high: "text-rose-600 dark:text-rose-400", normal: "text-emerald-600 dark:text-emerald-400", unknown: "text-gray-500" };
@@ -21,6 +22,7 @@ const sheetCard = "rounded-3xl bg-gray-50 p-4 dark:bg-gray-800/70";
 
 function Trend({ reports, marker }) {
   const t = trendOf(reports, marker.key);
+  const notice = noticeFor(marker);
   const Arrow = t.direction === "up" ? ArrowUp : t.direction === "down" ? ArrowDown : Minus;
   return (
     <li className="flex items-center gap-3 rounded-2xl bg-white p-2.5 dark:bg-gray-900/60">
@@ -29,6 +31,7 @@ function Trend({ reports, marker }) {
         <span className="block text-xs text-gray-500 dark:text-gray-400">
           {marker.low != null || marker.high != null ? `Usual ${marker.low ?? "…"} to ${marker.high ?? "…"} ${marker.unit}` : "No range given"}
         </span>
+        {notice && <span className={`mt-0.5 inline-block rounded-full px-2 py-0.5 text-[11px] font-medium ${notice.level === "severe" ? "bg-rose-100 text-rose-800 dark:bg-rose-900/40 dark:text-rose-200" : "bg-amber-100 text-amber-800 dark:bg-amber-900/40 dark:text-amber-200"}`}>{notice.level === "severe" ? "Talk to a doctor soon" : "Worth mentioning to your doctor"}</span>}
       </span>
       {t.points.length > 1 && <Sparkline values={t.points.map((p) => p.value)} verdict="none" width={64} height={26} />}
       <span className="text-right">
@@ -117,7 +120,7 @@ export default function Health() {
         </section>
 
 
-        {guidance.items.length > 0 && <section className={`${sheetCard} space-y-2`}><h2 className="font-semibold">Food focus</h2><GuidanceList guidance={guidance} /></section>}
+        {(guidance.cards.length > 0 || guidance.notices.length > 0) && <section className={`${sheetCard} space-y-2`}><h2 className="font-semibold">Food focus</h2><GuidanceList guidance={guidance} /></section>}
 
         {markers.length > 0 && (
           <section className={`${sheetCard} space-y-2`}>

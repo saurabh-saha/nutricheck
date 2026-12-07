@@ -57,7 +57,13 @@ Privacy statement (also on the consent screen): what goes to ChatGPT (or Claude 
 
 ## Food guidance (rule table)
 
-`src/utils/health/rules.js`: each rule is `{ id, marker, dir: "low"|"high", title, why(marker), focus: [tag…], easeOff: [tag…], note }`. `guidanceFor(markers)` returns the rules that fire, each with a "Because your … is low/high" line, plus a `seeDoctor` notice when a marker is far outside its range (more than 25% beyond the limit, or a lab "critical" flag). Copy never names a dose, a drug or a diagnosis.
+`src/utils/health/rules.js`: each rule is `{ id, marker, dir: "low"|"high", title, why(marker), focus: [tag…], easeOff: [tag…], note }`. `guidanceFor(markers)` returns the rules that fire (`items`, used to flag foods) and **cards**: rules with the same title and the same food focus are merged into ONE card with the shared advice once and a list of reasons ("Because your LDL cholesterol is high (x; usual up to y)", "…total cholesterol…", "…non-HDL…"). A test checks that rules sharing a title also share their tags, so merging never mixes different advice. Copy never names a dose, a drug or a diagnosis.
+
+**Doctor notices** (`severity.js`, `noticeFor`): every notice names the marker and its numbers, and is shown on the Food focus card and next to that marker on the Health page.
+- **Red, "talk to a doctor soon"**: only for clearly severe values. Per-marker explicit limits where there is a well-known one (for example LDL 190 mg/dL, HbA1c 9 %, fasting glucose 250 mg/dL, triglycerides 500 mg/dL, haemoglobin under 8 g/dL, vitamin D under 10 ng/mL, TSH under 0.1 or over 10), used only when the result is in the expected unit; otherwise the generic rule: a high value at 2x the upper limit or a low value at half the lower limit.
+- **Amber, "worth mentioning to your doctor at your next visit"**: outside the range by 10% or more of the nearest limit, but not severe.
+- Nothing for a slight miss (under 10%). Each side of every line is tested.
+- These limits are illustrative and general, **not a clinical triage tool: a clinician should review them before release.**
 
 Food tags (`src/utils/health/foodTags.js`) are qualitative, e.g. `iron`, `fibre`, `lowGI`, `highGI`, `satFat`, `sugar`, `purine`, `omega3`, `b12`, `vitD`, `calcium`, `protein`. They come from the group and slug of the Indian foods in `calorieFoods.js` plus name keywords, so a food the user logs ("rajma curry") is matched by name. Tags are **a food-class judgement, not measured amounts**.
 
