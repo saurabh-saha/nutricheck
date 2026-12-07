@@ -2,7 +2,7 @@ import { useMemo, useState } from "react";
 import { Search, ChevronDown, Plus, HeartPulse } from "lucide-react";
 import { ResultRow, ResultsBlock } from "./ResultsBlock";
 import FoodFocus, { SevereLines } from "./FoodFocus";
-import { allRows, filterRows, groupRows, countRows, groupOpenByDefault } from "../../utils/health/results";
+import { allRows, filterRows, groupRows, countRows, groupOpenByDefault, startFilter, filterHint, rememberFilter, rememberedFilter } from "../../utils/health/results";
 import { DOCTOR_NOTES_ID, OTHER_RESULTS_ID } from "../../utils/health/routes";
 
 const card = "rounded-3xl bg-gray-50 p-4 dark:bg-gray-800/70";
@@ -25,8 +25,13 @@ const FILTERS = [["all", "All"], ["out", "Out of range"], ["in", "In range"]];
 /** Every marker by panel: search, All / Out of range / In range, collapsible groups, tap a row for its trend and to edit. */
 export function ResultsTab({ markers, notices, onOpen }) {
   const [query, setQuery] = useState("");
-  const [filter, setFilter] = useState("all");
   const rows = useMemo(() => allRows(markers, notices), [markers, notices]);
+  // Opens on "Out of range" (or the last filter chosen this session); with nothing out of range it opens on "All".
+  const [chosen, setChosen] = useState(() => rememberedFilter());
+  const filter = startFilter(rows, chosen);
+  const setFilter = (id) => { setChosen(id); rememberFilter(id); };
+  const outN = rows.filter((r) => r.outOfRange).length;
+  const hint = filterHint(rows, filter);
   const groups = useMemo(() => groupRows(filterRows(rows, { query, filter })), [rows, query, filter]);
   const [closed, setClosed] = useState({}); // group label -> user toggled
   const searching = query.trim() !== "" || filter === "out";
@@ -36,9 +41,11 @@ export function ResultsTab({ markers, notices, onOpen }) {
         <Search size={16} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" aria-hidden />
         <input type="search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search results" aria-label="Search results" className="min-h-11 w-full rounded-2xl border border-gray-200 bg-white pl-9 pr-3 text-sm dark:border-gray-700 dark:bg-gray-900" />
       </div>
+      {rows.length > 0 && outN === 0 && <p className="text-sm font-medium text-emerald-700 dark:text-emerald-400">Everything is in range.</p>}
       <div className="flex gap-1.5" role="radiogroup" aria-label="Filter">
         {FILTERS.map(([id, label]) => <button key={id} type="button" role="radio" aria-checked={filter === id} onClick={() => setFilter(id)} className={`min-h-10 rounded-full px-3 text-xs font-medium ${filter === id ? "bg-rose-500 text-white" : "bg-gray-100 dark:bg-gray-800"}`}>{label}</button>)}
       </div>
+      {hint && <p className="text-xs text-gray-600 dark:text-gray-300">{hint.text} <button type="button" onClick={() => setFilter("all")} className="min-h-9 font-semibold text-blue-600 underline dark:text-blue-400">{hint.action}</button></p>}
       {groups.length === 0 && <p className="text-sm text-gray-500 dark:text-gray-400">Nothing matches.</p>}
       {groups.map((g) => {
         const outN = g.rows.filter((r) => r.outOfRange).length;

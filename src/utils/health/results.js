@@ -85,3 +85,21 @@ export function groupOpenByDefault(group, { searching = false } = {}) {
   if (searching) return true;
   return group.label !== GROUP_LABEL.Other && group.rows.some((r) => r.outOfRange);
 }
+
+export const FILTER_IDS = ["all", "out", "in"];
+const FILTER_KEY = "nutricheck-health-filter"; // the last filter chosen, kept for this session only (an id, no health data)
+export const rememberFilter = (id, storage = globalThis.sessionStorage) => { try { if (FILTER_IDS.includes(id)) storage?.setItem(FILTER_KEY, id); } catch { /* private mode */ } };
+export const rememberedFilter = (storage = globalThis.sessionStorage) => { try { const f = storage?.getItem(FILTER_KEY); return FILTER_IDS.includes(f) ? f : null; } catch { return null; } };
+
+/**
+ * The filter the Results list opens on: "out" by default, or the one chosen earlier this session. With nothing out of range there is
+ * nothing to show under "out", so it opens on "all" whatever was remembered.
+ */
+export function startFilter(rows, remembered = null) {
+  const anyOut = (rows || []).some((r) => r.outOfRange);
+  if (!anyOut) return "all";
+  return FILTER_IDS.includes(remembered) ? remembered : "out";
+}
+
+/** The small hint under the chips while "out of range" is showing: { text, action } or null. */
+export const filterHint = (rows, filter) => (filter === "out" ? { text: `Showing out of range (${(rows || []).filter((r) => r.outOfRange).length}).`, action: "Show all" } : null);

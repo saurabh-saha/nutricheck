@@ -139,3 +139,50 @@ describe("results groups: real groups, open when something is out of range", () 
     expect(open("Other results", { searching: true })).toBe(true);
   });
 });
+
+describe("Results opens on Out of range", () => {
+  const mk = (name, value, low, high, unit) => cleanMarker({ name, value, low, high, unit });
+  const mem = () => { const m = {}; return { getItem: (k) => (k in m ? m[k] : null), setItem: (k, v) => { m[k] = String(v); } }; };
+  it("defaults to out of range, and to all when nothing is out of range", async () => {
+    const { allRows, startFilter } = await import("../../src/utils/health/results.js");
+    const someOut = allRows([mk("LDL Cholesterol", 160, null, 100, "mg/dL"), mk("HDL Cholesterol", 55, 40, null, "mg/dL")], []);
+    const noneOut = allRows([mk("HDL Cholesterol", 55, 40, null, "mg/dL"), mk("Hemoglobin", 14, 13, 17, "g/dL")], []);
+    expect(startFilter(someOut, null)).toBe("out");
+    expect(startFilter(noneOut, null)).toBe("all");
+    expect(startFilter([], null)).toBe("all");
+    expect(startFilter(noneOut, "out")).toBe("all"); // a remembered "out" cannot apply when nothing is out of range
+  });
+  it("keeps the last filter chosen this session, ignoring junk", async () => {
+    const { allRows, startFilter, rememberFilter, rememberedFilter } = await import("../../src/utils/health/results.js");
+    const rows = allRows([mk("LDL Cholesterol", 160, null, 100, "mg/dL")], []);
+    const s = mem();
+    expect(rememberedFilter(s)).toBeNull();
+    rememberFilter("in", s);
+    expect(startFilter(rows, rememberedFilter(s))).toBe("in");
+    rememberFilter("all", s);
+    expect(startFilter(rows, rememberedFilter(s))).toBe("all");
+    rememberFilter("nonsense", s);
+    expect(rememberedFilter(s)).toBe("all"); // the junk was not stored
+    s.setItem("nutricheck-health-filter", "junk");
+    expect(rememberedFilter(s)).toBeNull();
+    expect(() => rememberFilter("out", { setItem() { throw new Error("no"); } })).not.toThrow();
+    expect(rememberedFilter({ getItem() { throw new Error("no"); } })).toBeNull();
+  });
+  it("shows the hint while out of range is the filter, with the count, and search still works across it", async () => {
+    const { allRows, filterRows, filterHint } = await import("../../src/utils/health/results.js");
+    const rows = allRows([mk("LDL Cholesterol", 160, null, 100, "mg/dL"), mk("Ferritin", 10, 30, 400, "ng/mL"), mk("HDL Cholesterol", 55, 40, null, "mg/dL")], []);
+    expect(filterHint(rows, "out")).toEqual({ text: "Showing out of range (2).", action: "Show all" });
+    expect(filterHint(rows, "all")).toBeNull();
+    expect(filterRows(rows, { filter: "out", query: "chol" }).map((r) => r.key)).toEqual(["ldl"]); // HDL is in range, so search stays inside the filter
+    expect(filterRows(rows, { filter: "out", query: "ferr" }).map((r) => r.key)).toEqual(["ferritin"]);
+  });
+  it("the page wires it up: the default, the hint, the 'everything is in range' line and the deep links", () => {
+    const src = readFileSync(`${process.cwd()}/src/components/health/HealthViews.jsx`, "utf8");
+    expect(src).toMatch(/startFilter\(rows, chosen\)/);
+    expect(src).toMatch(/Everything is in range/);
+    expect(src).toMatch(/filterHint\(rows, filter\)/);
+    expect(tabFromUrl({ search: "?tab=results" })).toBe("results");
+    expect(tabFromUrl({ search: "?tab=food" })).toBe("food");
+    expect(tabFromUrl({ search: "?tab=notes" })).toBe("notes");
+  });
+});
