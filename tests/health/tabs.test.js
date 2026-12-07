@@ -51,10 +51,10 @@ describe("where things are now", () => {
     expect(HEALTH_PATH).toBe("/health");
     expect(HEALTH_GOALS_PATH).toBe("/health/goals");
     expect(LEGACY_HEALTH_PATH).toBe("/profile/health");
-    expect(HISTORY_HEALTH_PATH).toBe("/history?type=health");
+    expect(HISTORY_HEALTH_PATH).toBe("/history?filter=health");
     expect(FOOD_PATH).toBe("/nutrition/food");
     expect(foodLink()).toBe(FOOD_PATH);
-    expect(FOOD_GOALS_PATH).toBe("/profile/nutrition");
+    expect(FOOD_GOALS_PATH).toBe("/nutrition/goals");
   });
   it("old links redirect: food focus to the Food page, results, notes and edit links to Health", () => {
     expect(legacyTarget({ search: "?tab=food" })).toEqual({ pathname: FOOD_PATH, search: "", hash: "" });
@@ -66,10 +66,11 @@ describe("where things are now", () => {
   });
   it("the app routes them and the tab bar has a sixth item", () => {
     const app = read("src/App.jsx");
-    expect(app).toMatch(/<Route path=\{HEALTH_PATH\} element=\{<Health \/>\}/);
-    expect(app).toMatch(/<Route path=\{HEALTH_GOALS_PATH\} element=\{<HealthGoals \/>\}/);
-    expect(app).toMatch(/<Route path=\{LEGACY_HEALTH_PATH\} element=\{<LegacyHealth \/>\}/);
-    expect(app).toMatch(/Navigate to=\{legacyTarget\(\{ search, hash \}\)\}/);
+    expect(app).toMatch(/<Route path=\{ROUTES\.health\} element=\{<Health \/>\}/);
+    expect(app).toMatch(/<Route path=\{ROUTES\.healthGoals\} element=\{<HealthGoals \/>\}/);
+    expect(app).toMatch(/<Route path=\{ROUTES\.food\} element=\{<Food \/>\}/);
+    expect(app).toMatch(/from === "\/profile\/health" \? <LegacyHealth \/>/);
+    expect(app).toMatch(/Navigate to=\{legacyHealthTarget\(\{ search, hash \}\)\}/);
     const nav = read("src/components/BottomNav.jsx");
     expect((nav.match(/label: "/g) || []).length).toBe(6);
     expect(nav).toMatch(/label: "Health", icon: HeartPulse/);
@@ -77,7 +78,7 @@ describe("where things are now", () => {
   });
   it("History has a Health entry", () => {
     expect(read("src/components/AreaSwitcher.jsx")).toMatch(/value: "health", label: "Health"/);
-    expect(read("src/pages/History.jsx")).toMatch(/raw === "health"/);
+    expect(read("src/pages/History.jsx")).toMatch(/filter === "health"/);
   });
   it("Health is results only: no food focus, no doctor notes tab, no supplements, no sex or person controls", () => {
     const src = read("src/pages/Health.jsx");
@@ -98,14 +99,14 @@ describe("where things are now", () => {
     const goals = read("src/pages/ProfileNutrition.jsx");
     expect(goals).not.toMatch(/role="tablist"|<FoodTab|<MySupplements/);
     expect(goals).toMatch(/<Navigate to=\{FOOD_PATH\} replace \/>/); // the old ?tab=food
-    expect(read("src/App.jsx")).toMatch(/<Route path=\{FOOD_PATH\} element=\{<Food \/>\}/);
+    expect(read("src/App.jsx")).toMatch(/<Route path=\{ROUTES\.food\} element=\{<Food \/>\}/);
   });
   it("Your goals lists Goals, Food, Health, Workout plan in that order", () => {
     const p = read("src/pages/Profile.jsx");
     const at = (t) => p.indexOf(t);
-    expect(at('Link to="/profile/nutrition"')).toBeLessThan(at("to={FOOD_PATH}"));
+    expect(at('Link to={ROUTES.nutritionGoals}')).toBeLessThan(at("to={FOOD_PATH}"));
     expect(at("to={FOOD_PATH}")).toBeLessThan(at("to={HEALTH_PATH}"));
-    expect(at("to={HEALTH_PATH}")).toBeLessThan(at('to="/planner"'));
+    expect(at("to={HEALTH_PATH}")).toBeLessThan(at('to={ROUTES.bodyGoals}'));
     expect(p).toMatch(/Foods for your goals/);
     expect(p).toMatch(/food tip\$\{.*\} from your lab report/);
   });

@@ -1,12 +1,14 @@
-// Where Health and its food side live. Every health link comes from here, so a route rename is one edit (and in App.jsx).
+// Where Health and its food side live. The paths come from the app's route table (src/routes.js); every health link comes from here.
 // Health is its own area (results only, /health). Food guidance, supplements and targets are the "Food" tab of the Goals page.
-export const HEALTH_PATH = "/health";
-export const HEALTH_GOALS_PATH = "/health/goals"; // goals per lab marker ("reduce how much")
+import { ROUTES, historyPath } from "../../routes.js";
+
+export const HEALTH_PATH = ROUTES.health;
+export const HEALTH_GOALS_PATH = ROUTES.healthGoals; // goals per lab marker ("reduce how much")
 export const LEGACY_HEALTH_PATH = "/profile/health"; // the first home of Health: redirected
-export const FOOD_GOALS_PATH = "/profile/nutrition"; // the Goals page (targets); its old ?tab=food redirects to FOOD_PATH
-export const FOOD_PATH = "/nutrition/food"; // Food, a page under "Your goals"
-export const HISTORY_HEALTH_PATH = "/history?type=health";
-export const NUTRITION_PATH = "/track"; // for "add this food" from the Goals page
+export const FOOD_GOALS_PATH = ROUTES.nutritionGoals; // the Goals page (targets); its old ?tab=food redirects to FOOD_PATH
+export const FOOD_PATH = ROUTES.food; // Food, a page under "Your goals"
+export const HISTORY_HEALTH_PATH = historyPath("health");
+export const NUTRITION_PATH = ROUTES.nutrition; // for "add this food" from the Goals page
 
 export const foodLink = () => FOOD_PATH;
 export const healthEditLink = (reportId) => `${HEALTH_PATH}?edit=${reportId}`;

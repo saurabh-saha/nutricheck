@@ -5,6 +5,7 @@ import { Link, useNavigate } from "react-router-dom";
 import { loginWithGoogle, logout } from "../utils/firebaseLogin";
 import { auth } from "../utils/firebaseConfig";
 import { useAuthState } from "react-firebase-hooks/auth";
+import { ROUTES } from "../routes";
 
 export default function ProfileMenu() {
   const [open, setOpen] = useState(false);
@@ -20,7 +21,7 @@ export default function ProfileMenu() {
   const handleLogin = async () => {
     setOpen(false);
     await loginWithGoogle();
-    navigate("/track");
+    navigate(ROUTES.nutrition);
   };
 
   return (

@@ -32,6 +32,7 @@ import { useIntake } from "../context/ProfileContext"
 import { landingSearchFrom } from '../utils/landingSearch'
 import { track } from '../utils/track'
 import { loadProfileFromFirestore } from "../utils/firebaseLogin"
+import { ROUTES, historyPath } from "../routes";
 
 // First visit with no profile anywhere -> show onboarding.
 async function needsOnboarding(user) {
@@ -206,7 +207,7 @@ export default function NutritionTracker() {
           <div className="flex min-w-0 items-center gap-2"><AreaBadge area="nutrition" /><h1 className="text-2xl font-bold">Nutrition</h1></div>
           <DateChip value={selectedDate} onChange={setSelectedDate} />
         </div>
-        <div className="-mt-2"><AreaMeta streak={loaded ? streakOf(history) : null} historyTo="/history" goalTo="/profile/nutrition#targets" foodTo={health.loaded && health.reports.length > 0 ? foodLink() : undefined} /></div>
+        <div className="-mt-2"><AreaMeta streak={loaded ? streakOf(history) : null} historyTo={historyPath("nutrition")} goalTo={`${ROUTES.nutritionGoals}#targets`} foodTo={health.loaded && health.reports.length > 0 ? foodLink() : undefined} /></div>
 
         {loaded && intakeLoaded ? <DaySummary summary={summary} intake={intake} /> : <SummarySkeleton />}
 

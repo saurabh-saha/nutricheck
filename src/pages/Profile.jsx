@@ -11,6 +11,7 @@ import { useGoals } from "../hooks/useGoals";
 import { LEVELS, FOCUSES } from "../utils/gymPlan";
 import { daysSince } from "../utils/goals";
 import { fmtWater } from "../utils/waterMath";
+import { ROUTES } from "../routes";
 
 const ago = (iso) => {
   const d = daysSince(iso);
@@ -71,7 +72,7 @@ export default function Profile() {
 
         {/* Daily targets and water have their own page, so this one stays short */}
         {complete && targets && (
-          <Link to="/profile/nutrition" className="flex items-center gap-3 rounded-3xl bg-gray-50 p-4 dark:bg-gray-800/70">
+          <Link to={ROUTES.nutritionGoals} className="flex items-center gap-3 rounded-3xl bg-gray-50 p-4 dark:bg-gray-800/70">
             <span className="grid h-10 w-10 shrink-0 place-items-center rounded-2xl bg-emerald-500 text-white"><Apple size={20} /></span>
             <span className="min-w-0 flex-1">
               <span className="block font-semibold">Goals</span>
@@ -104,7 +105,7 @@ export default function Profile() {
         </Link>
 
         {/* The gym plan lives on its own page now */}
-        <Link to="/planner" className="flex items-center gap-3 rounded-3xl bg-gray-50 p-4 dark:bg-gray-800/70">
+        <Link to={ROUTES.bodyGoals} className="flex items-center gap-3 rounded-3xl bg-gray-50 p-4 dark:bg-gray-800/70">
           <span className="grid h-10 w-10 shrink-0 place-items-center rounded-2xl bg-blue-600 text-white"><Dumbbell size={20} /></span>
           <span className="min-w-0 flex-1">
             <span className="block font-semibold">Workout plan</span>

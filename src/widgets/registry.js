@@ -6,6 +6,7 @@ import MeditationWidget from "./MeditationWidget";
 import GoalsWidget from "./GoalsWidget";
 import ReviewWidget from "./ReviewWidget";
 import { orderWidgets, weekRange } from "../utils/homeSummary";
+import { ROUTES } from "../routes";
 
 /**
  * Home is a dashboard in three sections; it renders this list and nothing else. Each page owns its summary (`Widget`, in this folder).
@@ -24,13 +25,13 @@ export const HOME_SECTIONS = [
   {
     id: "today", title: "How is your day going?", layout: "tiles",
     widgets: orderWidgets([
-      { id: "food", title: "Nutrition", icon: Utensils, route: "/track", Widget: FoodWidget, order: 10 },
-      { id: "workout", title: "Body", icon: Dumbbell, route: "/workout", Widget: WorkoutWidget, order: 20 },
-      { id: "water", title: "Hydration", icon: Droplet, route: "/water", Widget: WaterWidget, order: 30 },
-      { id: "meditation", title: "Mind", icon: Flower2, route: "/meditate", Widget: MeditationWidget, order: 40 },
+      { id: "food", title: "Nutrition", icon: Utensils, route: ROUTES.nutrition, Widget: FoodWidget, order: 10 },
+      { id: "workout", title: "Body", icon: Dumbbell, route: ROUTES.body, Widget: WorkoutWidget, order: 20 },
+      { id: "water", title: "Hydration", icon: Droplet, route: ROUTES.hydration, Widget: WaterWidget, order: 30 },
+      { id: "meditation", title: "Mind", icon: Flower2, route: ROUTES.mind, Widget: MeditationWidget, order: 40 },
     ]),
   },
-  { id: "week", title: "Your week", layout: "mini", hint: () => weekRange(), widgets: [{ id: "review", title: "Your week", icon: Dumbbell, route: "/history", Widget: ReviewWidget }] },
-  { id: "goals", title: "Set your goals", layout: "mini", widgets: [{ id: "goals", title: "Your goals", icon: Utensils, route: "/profile/nutrition", Widget: GoalsWidget }] },
+  { id: "week", title: "Your week", layout: "mini", hint: () => weekRange(), widgets: [{ id: "review", title: "Your week", icon: Dumbbell, route: ROUTES.history, Widget: ReviewWidget }] },
+  { id: "goals", title: "Set your goals", layout: "mini", widgets: [{ id: "goals", title: "Your goals", icon: Utensils, route: ROUTES.nutritionGoals, Widget: GoalsWidget }] },
 ];
 
