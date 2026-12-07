@@ -13,6 +13,7 @@ import Workout from "./pages/Workout";
 import Meditate from "./pages/Meditate";
 import Water from "./pages/Water";
 import Health from "./pages/Health";
+import { HEALTH_PATH } from "./utils/health/routes";
 import Terms from "./pages/Terms";
 import Admin from "./pages/Admin";
 import WelcomeModal from "./components/WelcomeModal";
@@ -43,7 +44,7 @@ export default function App() {
           <Route path="/workout" element={<Workout />} />
           <Route path="/meditate" element={<Meditate />} />
           <Route path="/water" element={<Water />} />
-          <Route path="/health" element={<Health />} />
+          <Route path={HEALTH_PATH} element={<Health />} />
           <Route path="/terms" element={<Terms />} />
           <Route path="/profile" element={<Profile />} />
           <Route path="/profile/nutrition" element={<ProfileNutrition />} />

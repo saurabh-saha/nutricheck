@@ -23,3 +23,10 @@ export function doctorLine(notices) {
 
 /** The count in the header and on "See all": food focus cards. */
 export const focusCount = (guidance) => (guidance?.cards || []).length;
+
+/** What the card shows vs what exists: { total, shown, hidden }. The badge and the "See all" link both use `total`. */
+export function focusSummary(cards, { rows = CARD_ROWS } = {}) {
+  const total = (cards || []).length;
+  const shown = Math.min(total, rows);
+  return { total, shown, hidden: total - shown };
+}

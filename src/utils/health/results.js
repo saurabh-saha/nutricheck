@@ -1,0 +1,65 @@
+// The "worth mentioning to your doctor" list: one row per marker with a small range bar, grouped by area, food-relevant markers apart
+// from the rest. Pure: takes the notices from rules.js, returns plain data for the UI.
+import { markerInfo } from "./markers.js";
+import { deviation } from "./markers.js";
+
+export const COLLAPSE_AT = 4; // a group with more rows than this starts collapsed ("Blood count (5)")
+
+export const GROUP_LABEL = {
+  Lipids: "Cholesterol and lipids", "Blood count": "Blood count", Iron: "Iron", Sugar: "Blood sugar", Kidney: "Kidney and uric acid",
+  Liver: "Liver", Vitamins: "Vitamins", Thyroid: "Thyroid", Minerals: "Minerals", Other: "Other results",
+};
+
+const SHORT = { ldl: "LDL", hdl: "HDL", total_cholesterol: "Total chol.", non_hdl: "Non-HDL", triglycerides: "Triglycerides", hba1c: "HbA1c", glucose_fasting: "Fasting glucose", vitamin_d: "Vitamin D", vitamin_b12: "B12", uric_acid: "Uric acid", sgpt: "ALT", sgot: "AST" };
+/** A short name for a chip: "LDL", "Ferritin". */
+export const shortName = (marker) => SHORT[marker.key] || marker.name;
+const num = (v) => (Math.round(v * 100) / 100).toLocaleString();
+/** "LDL 166.6 · high" */
+export const reasonChip = (marker, dir) => `${shortName(marker)} ${num(marker.value)} · ${dir}`;
+
+/**
+ * Where a value sits against its usual range, for a small bar: { dot, bandStart, bandEnd } as percentages 0 to 100, or null without a usable range.
+ * With both limits the usual range is the middle half of the bar; with one limit it is the half on the safe side.
+ */
+export function rangeBar({ value, low, high }) {
+  let min, max, bandStart, bandEnd;
+  if (low != null && high != null && high > low) { const span = high - low; min = low - span * 0.5; max = high + span * 0.5; bandStart = 25; bandEnd = 75; }
+  else if (high != null && low == null && high > 0) { min = 0; max = high * 2; bandStart = 0; bandEnd = 50; }
+  else if (low != null && high == null && low > 0) { min = 0; max = low * 2; bandStart = 50; bandEnd = 100; }
+  else return null;
+  const dot = Math.min(97, Math.max(3, ((value - min) / (max - min)) * 100));
+  return { dot, bandStart, bandEnd };
+}
+
+const rangeText = (m) => (m.low != null && m.high != null ? `${m.low} to ${m.high}` : m.high != null ? `up to ${m.high}` : m.low != null ? `from ${m.low}` : "");
+
+function toRow(n) {
+  const m = n.marker;
+  const dir = m.flag === "low" || m.flag === "high" ? m.flag : m.low != null && m.value < m.low ? "low" : "high";
+  return { key: m.key, name: m.name, value: m.value, unit: m.unit, usual: rangeText(m), dir, level: n.level, deviation: deviation(m), bar: rangeBar(m), group: GROUP_LABEL[markerInfo(m.key)?.group] || GROUP_LABEL.Other, marker: m };
+}
+
+const byWorst = (a, b) => (a.level === b.level ? b.deviation - a.deviation : a.level === "severe" ? -1 : 1);
+
+/** rows -> [{ label, rows, collapsed }]: worst group first, rows worst first. */
+export function groupRows(rows) {
+  const map = new Map();
+  for (const r of [...rows].sort(byWorst)) { if (!map.has(r.group)) map.set(r.group, []); map.get(r.group).push(r); }
+  return [...map].map(([label, rs]) => ({ label, rows: rs, collapsed: rs.length > COLLAPSE_AT }));
+}
+
+/**
+ * notices (rules.js) -> { food, other, check }:
+ *   food: groups of rows for markers that have a food angle (these may appear in the food guidance sheet),
+ *   other: groups of rows for the rest (blood-count items and the like: Health page only),
+ *   check: "check this value" notices.
+ */
+export function splitResults(notices, hasFoodAngle) {
+  const rows = (notices || []).filter((n) => n.level === "severe" || n.level === "mention").map(toRow);
+  return {
+    food: groupRows(rows.filter((r) => hasFoodAngle(r.key))),
+    other: groupRows(rows.filter((r) => !hasFoodAngle(r.key))),
+    check: (notices || []).filter((n) => n.level === "check"),
+  };
+}
+export const countRows = (groups) => groups.reduce((s, g) => s + g.rows.length, 0);

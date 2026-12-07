@@ -16,6 +16,7 @@ import MissesCard from '../components/MissesCard'
 import MealsCard from '../components/MealsCard'
 import ForYouCard from '../components/health/ForYouCard'
 import { useHealth } from '../hooks/useHealth'
+import { useScrollRestore } from '../hooks/useScrollRestore'
 import { effectiveIntake } from '../utils/health/targets'
 import WeekChart from '../components/WeekChart'
 import { SummarySkeleton, MealsSkeleton, WeekChartSkeleton } from '../components/skeletons'
@@ -95,6 +96,7 @@ export default function NutritionTracker() {
   const [landingUsed, setLandingUsed] = useState(false)
   const { recommendedIntake, intakeLoaded } = useIntake()
   const health = useHealth() // lab-report guidance (only read once the person has agreed to it)
+  useScrollRestore(loaded && intakeLoaded && health.loaded) // Back from the Health page returns to the same spot
   // The fibre goal can be raised by the lab report; the Goals page shows the same number and the reason.
   const intake = useMemo(() => effectiveIntake(recommendedIntake || getDefaultIntake(), health.markers).intake, [recommendedIntake, health.markers])
 

@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { useSearchParams } from "react-router-dom";
+import { useSearchParams, useLocation } from "react-router-dom";
 import { ClipboardPaste, PencilLine, Trash2, UserPlus, ArrowUp, ArrowDown, Minus } from "lucide-react";
 import Layout from "../components/Layout";
 import AreaBadge from "../components/AreaBadge";
@@ -8,7 +8,8 @@ import Sparkline from "../components/Sparkline";
 import ConsentCard from "../components/health/ConsentCard";
 import ReportReview from "../components/health/ReportReview";
 import Disclaimer from "../components/health/Disclaimer";
-import { GuidanceList } from "../components/health/ForYouCard";
+import FoodFocus from "../components/health/FoodFocus";
+import { FOOD_FOCUS_ID, DOCTOR_NOTES_ID } from "../utils/health/routes";
 import { Skeleton, SkeletonRegion } from "../components/ui/skeleton";
 import { useHealth } from "../hooks/useHealth";
 import { toast } from "../hooks/use-toast";
@@ -55,6 +56,20 @@ export default function Health() {
 
   // "Edit this value": open the report that value came from (also reached from Nutrition as /health?edit=<report id>).
   const [params, setParams] = useSearchParams();
+  // Arriving with #food-focus or #doctor-notes (from the Nutrition card): open that section, scroll to it, and highlight it for a moment.
+  const { hash } = useLocation();
+  const arrived = hash ? hash.slice(1) : null;
+  const [highlight, setHighlight] = useState(null);
+  const ready = loaded && consented && (guidance.cards.length > 0 || guidance.notices.length > 0);
+  useEffect(() => {
+    if (!ready || !arrived) return;
+    const el = document.getElementById(arrived);
+    if (!el) return;
+    el.scrollIntoView({ block: "start", behavior: "smooth" });
+    setHighlight(arrived);
+    const t = setTimeout(() => setHighlight(null), 2200);
+    return () => clearTimeout(t);
+  }, [ready, arrived]);
   const editReport = (id) => { const r = reports.find((x) => x.id === id); if (r) setDraft(r); };
   const editMarker = (m) => editReport(m.reportId);
   const wanted = params.get("edit");
@@ -128,7 +143,7 @@ export default function Health() {
         </section>
 
 
-        {(guidance.cards.length > 0 || guidance.notices.length > 0) && <section className={`${sheetCard} space-y-2`}><h2 className="font-semibold">Food focus</h2><GuidanceList guidance={guidance} onEdit={editMarker} /></section>}
+        {(guidance.cards.length > 0 || guidance.notices.length > 0) && <section id={FOOD_FOCUS_ID} style={{ scrollMarginTop: "5rem" }} className={`${sheetCard} space-y-2 transition ${highlight === FOOD_FOCUS_ID ? "ring-2 ring-amber-400" : ""}`}><h2 className="font-semibold">Food focus</h2><FoodFocus guidance={guidance} onEdit={editMarker} arrived={arrived} highlight={highlight} /></section>}
 
         {markers.length > 0 && (
           <section className={`${sheetCard} space-y-2`}>

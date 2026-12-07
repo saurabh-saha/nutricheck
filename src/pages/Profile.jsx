@@ -1,5 +1,6 @@
 import { useEffect, useRef } from "react";
 import { Link, useLocation } from "react-router-dom";
+import { HEALTH_PATH } from "../utils/health/routes";
 import { Dumbbell, Scale, ChevronRight, Apple, HeartPulse } from "lucide-react";
 import Layout from "../components/Layout";
 import { Card, NumberTile, SaveBar } from "../components/GoalParts";
@@ -80,7 +81,7 @@ export default function Profile() {
         )}
 
         {/* Lab reports: food tips from your results (signed in, stored in your account only) */}
-        <Link to="/health" className="flex items-center gap-3 rounded-3xl bg-gray-50 p-4 dark:bg-gray-800/70">
+        <Link to={HEALTH_PATH} className="flex items-center gap-3 rounded-3xl bg-gray-50 p-4 dark:bg-gray-800/70">
           <span className="grid h-10 w-10 shrink-0 place-items-center rounded-2xl bg-rose-500 text-white"><HeartPulse size={20} /></span>
           <span className="min-w-0 flex-1">
             <span className="block font-semibold">Health reports</span>

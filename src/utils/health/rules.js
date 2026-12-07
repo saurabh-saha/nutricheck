@@ -3,6 +3,7 @@
 import { flagOf, markerInfo, inSentence } from "./markers.js";
 import { severityOf } from "./severity.js";
 import { consistencyIssues } from "./consistency.js";
+import { splitResults } from "./results.js";
 
 export const DISCLAIMER = "General wellness information, not medical advice. Talk to your doctor about your results.";
 
@@ -32,6 +33,10 @@ export const RULES = [
   r("creatinine-high", "creatinine", "high", "Kidney numbers: ask your doctor", [], [], "Do not change how much protein, salt or potassium you eat for this without your doctor's advice."),
   r("urea-high", "urea", "high", "Kidney numbers: ask your doctor", [], [], "Do not change how much protein, salt or potassium you eat for this without your doctor's advice."),
 ];
+
+const FOOD_KEYS = new Set(RULES.map((r) => r.marker));
+/** Does this marker have a food angle (a rule uses it)? Blood-count items such as platelets do not. */
+export const hasFoodAngle = (key) => FOOD_KEYS.has(key);
 
 const label = (key) => markerInfo(key)?.name || key;
 
@@ -85,10 +90,12 @@ export function guidanceFor(markers) {
     let card = cards.find((c) => c.id === id);
     if (!card) { card = { id, title: i.rule.title, focus: i.focus, easeOff: i.easeOff, notes: [], reasons: [] }; cards.push(card); }
     if (i.note && !card.notes.includes(i.note)) card.notes.push(i.note);
-    card.reasons.push({ why: i.why, marker: i.marker, severity: i.severity });
+    card.reasons.push({ why: i.why, marker: i.marker, dir: i.rule.dir, severity: i.severity });
   }
   const notices = noticesFor(markers);
-  return { items, cards, notices, seeDoctor: notices.some((n) => n.level === "severe") };
+  // Notices that belong in a FOOD sheet: a marker with a food angle, or anything clearly severe (never hide that).
+  const foodNotices = notices.filter((n) => n.level === "severe" || hasFoodAngle(n.marker.key));
+  return { items, cards, notices, foodNotices, results: splitResults(notices, hasFoodAngle), seeDoctor: notices.some((n) => n.level === "severe") };
 }
 
 /** All tags the guidance wants more of / less of. */

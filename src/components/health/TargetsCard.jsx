@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Link } from "react-router-dom";
 import { HeartPulse, ChevronDown } from "lucide-react";
 import { Card } from "../GoalParts";
+import { HEALTH_PATH } from "../../utils/health/routes";
 import { microTargets, effectiveIntake } from "../../utils/health/targets";
 import { CardSkeleton } from "../skeletons";
 import { Skeleton } from "../ui/skeleton";
@@ -18,7 +19,7 @@ export default function TargetsCard({ health, intake }) {
   if (health.failed) return null;
   if (!health.signedIn || !health.consented || health.reports.length === 0) {
     return (
-      <Link to="/health" className="flex min-h-11 items-center gap-3 rounded-3xl bg-gray-50 p-4 dark:bg-gray-800/70">
+      <Link to={HEALTH_PATH} className="flex min-h-11 items-center gap-3 rounded-3xl bg-gray-50 p-4 dark:bg-gray-800/70">
         <span className="grid h-10 w-10 shrink-0 place-items-center rounded-2xl bg-rose-500 text-white"><HeartPulse size={20} /></span>
         <span className="min-w-0 flex-1"><span className="block font-semibold">Personalise with a lab report</span><span className="block text-xs text-gray-500 dark:text-gray-400">Targets can follow your results</span></span>
       </Link>
