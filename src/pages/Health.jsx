@@ -104,7 +104,7 @@ export default function Health() {
         {body}
         <Disclaimer />
       </div>
-      {streakOpen && <StreakSheet dates={dates} today={today} months={months} onMonths={(n) => guard(() => goals.update((s) => ({ ...s, intervalMonths: n })), "Couldn't save that")} onAdd={() => setPasting(true)} onClose={() => setStreakOpen(false)} />}
+      {streakOpen && <StreakSheet dates={dates} today={today} months={months} onAdd={() => setPasting(true)} onClose={() => setStreakOpen(false)} />}
       {explain && <MarkerSheet row={explain} reports={reports} guidance={guidance} onClose={() => setExplain(null)} onEdit={(m) => { setExplain(null); editMarker(m); }} onGoFood={() => { setExplain(null); navigate(foodLink()); }} />}
       {pasting && <PasteResults open onClose={() => setPasting(false)} onParsed={review} onManual={manual} />}
       {draft && <ReportReview key={draft.id || "new"} open draft={draft} saving={saving} onClose={() => setDraft(null)} onSave={onSave} />}

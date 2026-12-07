@@ -1,12 +1,14 @@
 import { Plus } from "lucide-react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "../ui/dialog";
-import { cycleStatus, INTERVALS } from "../../utils/health/reportCycle";
+import { Link } from "react-router-dom";
+import { HEALTH_GOALS_PATH } from "../../utils/health/routes";
+import { cycleStatus } from "../../utils/health/reportCycle";
 import { COPY } from "../../utils/health/copy";
 
 const fmt = (d) => new Date(`${d}T00:00:00`).toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" });
 
-/** What the streak pill means, in plain words: the streak, what counts, the last and next report, the interval, and Add report. */
-export default function StreakSheet({ dates, today, months, onMonths, onAdd, onClose }) {
+/** What the streak pill means, in plain words: the streak, what counts, the last and next report, a link to the reminder setting (on the Goals page), and Add report. Read-only. */
+export default function StreakSheet({ dates, today, months, onAdd, onClose }) {
   const c = cycleStatus(dates, today, months);
   const last = [...dates].sort().pop();
   return (
@@ -24,15 +26,7 @@ export default function StreakSheet({ dates, today, months, onMonths, onAdd, onC
             <p>Next report due <b className="font-semibold">{fmt(c.due)}</b> <span className="text-gray-500 dark:text-gray-400">({c.label.replace(/^due /, "")})</span></p>
           </div>
         )}
-        <div>
-          <p className="text-sm font-medium">{COPY.cycle.interval}</p>
-          <div className="mt-1 flex gap-1.5" role="radiogroup" aria-label="Reminder interval">
-            {INTERVALS.map((n) => (
-              <button key={n} type="button" role="radio" aria-checked={months === n} onClick={() => onMonths(n)} className={`min-h-10 flex-1 rounded-full px-3 text-sm font-medium ${months === n ? "bg-rose-500 text-white" : "bg-gray-100 dark:bg-gray-800"}`}>{n} months</button>
-            ))}
-          </div>
-        </div>
-        <p className="text-xs text-gray-600 dark:text-gray-300">{COPY.cycle.cadence}</p>
+        <Link to={HEALTH_GOALS_PATH} onClick={onClose} className="inline-flex min-h-10 items-center text-xs font-semibold text-blue-600 underline dark:text-blue-400">{COPY.cycle.change}</Link>
         <button type="button" onClick={() => { onClose(); onAdd(); }} className="flex min-h-12 w-full items-center justify-center gap-2 rounded-2xl bg-rose-500 px-4 text-sm font-semibold text-white active:scale-[0.98]"><Plus size={16} aria-hidden /> Add report</button>
       </DialogContent>
     </Dialog>

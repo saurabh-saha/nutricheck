@@ -51,8 +51,10 @@ export const COPY = {
     streak: (n) => `${n} report cycle${n === 1 ? "" : "s"} in a row`,
     none: "No report yet. Add one to start your streak.",
     what: (months) => `A cycle is ${months} months. Add a lab report in each one to keep the streak.`,
-    cadence: "6 months is our default reminder. Many people repeat blood tests every 6 to 12 months, but your doctor decides how often you need them.",
+    cadence: "6 months is our default. Your doctor decides how often you need tests.",
     interval: "Remind me every",
+    reminderTitle: "Report reminder",
+    change: "Change reminder in Goals",
   },
 
   // ---- Supplements

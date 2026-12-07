@@ -1,3 +1,4 @@
+import { COPY } from "../utils/health/copy";
 import RangeScale from "../components/health/RangeScale";
 import { useState } from "react";
 import { Link } from "react-router-dom";
@@ -13,7 +14,7 @@ import { goalRows, groupGoals, goalState, goalSummary } from "../utils/health/he
 import { infoFor } from "../utils/health/markerInfo";
 import { ICONS, IMPACT_TONE } from "../utils/health/markerIcons";
 import { noticeFor } from "../utils/health/rules";
-import { cycleStatus, cleanInterval } from "../utils/health/reportCycle";
+import { cycleStatus, cleanInterval, INTERVALS } from "../utils/health/reportCycle";
 import { getTodayDate } from "../utils/nutritionTracker";
 import { HEALTH_PATH } from "../utils/health/routes";
 import { toast } from "../hooks/use-toast";
@@ -80,6 +81,21 @@ export function GoalCard({ row, onEdit, onReset, onRemove }) {
   );
 }
 
+/** The report reminder: how often a new report is due (3, 6 or 12 months). Same saved setting as before; the streak sheet only links here. */
+export function ReminderCard({ months, onChange }) {
+  return (
+    <section id="reminder" className="space-y-1.5 rounded-2xl bg-gray-50 p-3 dark:bg-gray-800/70" aria-label={COPY.cycle.reminderTitle}>
+      <h2 className="text-sm font-semibold">{COPY.cycle.reminderTitle}</h2>
+      <div className="flex gap-1.5" role="radiogroup" aria-label="Reminder interval">
+        {INTERVALS.map((n) => (
+          <button key={n} type="button" role="radio" aria-checked={months === n} onClick={() => onChange(n)} className={`min-h-10 flex-1 rounded-full px-3 text-sm font-medium ${months === n ? "bg-rose-500 text-white" : "bg-white dark:bg-gray-900"}`}>{n} months</button>
+        ))}
+      </div>
+      <p className="text-xs text-gray-600 dark:text-gray-300">{COPY.cycle.cadence}</p>
+    </section>
+  );
+}
+
 /** Add a goal: a collapsed, searchable list of the results that have no goal yet. */
 export function AddGoal({ options, onAdd }) {
   const [open, setOpen] = useState(false);
@@ -131,6 +147,7 @@ export default function HealthGoals() {
           : !ready ? <p className="text-sm text-gray-500">Loading…</p>
           : (
             <>
+              <ReminderCard months={cleanInterval(goals.saved.intervalMonths)} onChange={(n) => update((s) => ({ ...s, intervalMonths: n }))} />
               <p className="rounded-2xl bg-gray-50 p-3 text-sm font-medium dark:bg-gray-800/70" role="status">{goalSummary(rows, due)}</p>
               {groupGoals(rows).map((g) => (
                 <section key={g.label} className="space-y-1.5">
