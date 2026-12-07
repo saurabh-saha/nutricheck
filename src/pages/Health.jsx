@@ -10,6 +10,8 @@ import ReportReview from "../components/health/ReportReview";
 import PasteResults from "../components/health/PasteResults";
 import MarkerSheet from "../components/health/MarkerSheet";
 import ReportStreakPill from "../components/health/ReportStreakPill";
+import StreakSheet from "../components/health/StreakSheet";
+import { useHealthGoals } from "../hooks/useHealthGoals";
 import DoctorQuestions from "../components/health/DoctorQuestions";
 import Disclaimer from "../components/health/Disclaimer";
 import { SevereLines } from "../components/health/FoodFocus";
@@ -18,7 +20,7 @@ import { Skeleton, SkeletonRegion } from "../components/ui/skeleton";
 import { useHealth } from "../hooks/useHealth";
 import { toast } from "../hooks/use-toast";
 import { getTodayDate } from "../utils/nutritionTracker";
-import { cycleStatus } from "../utils/health/reportCycle";
+import { cycleStatus, cleanInterval } from "../utils/health/reportCycle";
 import { HISTORY_HEALTH_PATH, HEALTH_GOALS_PATH, foodLink } from "../utils/health/routes";
 import { giveConsent, saveReport } from "../utils/health/store";
 
@@ -38,6 +40,9 @@ export default function Health() {
   const [draft, setDraft] = useState(null); // { id?, date, lab, markers } being reviewed
   const [saving, setSaving] = useState(false);
   const [explain, setExplain] = useState(null); // the result whose explainer is open
+  const [streakOpen, setStreakOpen] = useState(false);
+  const goals = useHealthGoals(loaded && signedIn && consented && reports.length > 0); // holds the reminder interval
+  const months = cleanInterval(goals.saved.intervalMonths);
   const today = getTodayDate();
 
   const guard = async (fn, fail) => { try { await fn(); } catch { toast({ title: fail, description: "Please try again.", variant: "destructive" }); } };
@@ -65,7 +70,7 @@ export default function Health() {
   };
 
   const dates = reports.map((r) => r.date);
-  const cycle = cycleStatus(dates, today);
+  const cycle = cycleStatus(dates, today, months);
   const outN = markers.filter((m) => m.flag === "low" || m.flag === "high").length;
 
   let body, ready = false;
@@ -95,10 +100,11 @@ export default function Health() {
     <Layout>
       <div className="space-y-3 pb-24">
         <div className="flex items-center gap-2"><AreaBadge area="health" /><h1 className="text-2xl font-bold">Health</h1></div>
-        {ready && <div className="-mt-1"><AreaMeta historyTo={HISTORY_HEALTH_PATH} goalTo={HEALTH_GOALS_PATH} streakNode={<ReportStreakPill dates={dates} today={today} />} /></div>}
+        {ready && <div className="-mt-1"><AreaMeta historyTo={HISTORY_HEALTH_PATH} goalTo={HEALTH_GOALS_PATH} streakNode={<ReportStreakPill dates={dates} today={today} months={months} onOpen={() => setStreakOpen(true)} />} /></div>}
         {body}
         <Disclaimer />
       </div>
+      {streakOpen && <StreakSheet dates={dates} today={today} months={months} onMonths={(n) => guard(() => goals.update((s) => ({ ...s, intervalMonths: n })), "Couldn't save that")} onAdd={() => setPasting(true)} onClose={() => setStreakOpen(false)} />}
       {explain && <MarkerSheet row={explain} reports={reports} guidance={guidance} onClose={() => setExplain(null)} onEdit={(m) => { setExplain(null); editMarker(m); }} onGoFood={() => { setExplain(null); navigate(foodLink()); }} />}
       {pasting && <PasteResults open onClose={() => setPasting(false)} onParsed={review} onManual={manual} />}
       {draft && <ReportReview key={draft.id || "new"} open draft={draft} saving={saving} onClose={() => setDraft(null)} onSave={onSave} />}

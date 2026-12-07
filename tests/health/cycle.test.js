@@ -118,3 +118,44 @@ describe("goal progress", () => {
     expect(goalRows(reports, latest, { tracked: ["hdl"] }).find((r) => r.key === "hdl").progress).toBeNull(); // in range and no goal chosen yet
   });
 });
+
+describe("the reminder interval: 3, 6 or 12 months", () => {
+  it("only 3, 6 and 12 are accepted; anything else is the default 6", async () => {
+    const { cleanInterval, INTERVALS } = await import("../../src/utils/health/reportCycle.js");
+    expect(INTERVALS).toEqual([3, 6, 12]);
+    for (const n of [3, 6, 12, "3", "12"]) expect(INTERVALS).toContain(cleanInterval(n));
+    for (const bad of [0, 1, 4, 24, -6, null, undefined, "x", NaN]) expect(cleanInterval(bad)).toBe(6);
+  });
+  it("the due date follows the interval, month-end safe", async () => {
+    expect(nextDue("2026-11-30", 3)).toBe("2027-02-28");
+    expect(nextDue("2026-11-30", 6)).toBe("2027-05-30");
+    expect(nextDue("2026-11-30", 12)).toBe("2027-11-30");
+    expect(nextDue("2027-08-31", 6)).toBe("2028-02-29");
+    expect(nextDue("2028-02-29", 12)).toBe("2029-02-28"); // a leap day plus a year
+    expect(nextDue("2026-11-07", 5)).toBe("2027-05-07"); // an invalid interval falls back to 6
+  });
+  it("the streak counts periods of the chosen length", () => {
+    const dates = ["2026-11-07", "2026-08-01", "2026-05-01"];
+    expect(streakOf(dates, "2026-12-08", 3)).toBe(3); // (7 Aug, 7 Nov], (7 May, 7 Aug], (7 Feb, 7 May]
+    expect(streakOf(dates, "2026-12-08", 6)).toBe(2); // 7 Nov and 1 Aug share a window, 1 May is in the next
+    expect(streakOf(dates, "2026-12-08", 12)).toBe(1);
+  });
+  it("the due state and the grace follow the interval", () => {
+    expect(cycleStatus(["2026-11-07"], "2026-12-08", 3)).toMatchObject({ due: "2027-02-07", state: "ok", months: 3 });
+    expect(cycleStatus(["2026-11-07"], "2027-02-01", 3).state).toBe("now");
+    expect(cycleStatus(["2026-11-07"], "2027-02-08", 3).state).toBe("overdue");
+    expect(cycleStatus(["2026-11-07"], "2027-05-08", 12).state).toBe("ok");
+    expect(streakOf(["2026-11-07"], "2027-03-09", 3)).toBe(1); // due 7 Feb; 30 days of grace end on 9 Mar
+    expect(streakOf(["2026-11-07"], "2027-03-10", 3)).toBe(0);
+    expect(streakOf(["2026-11-07"], "2027-03-10", 12)).toBe(1); // a 12-month interval is not late yet
+  });
+  it("the recent cycles row: done, missed, and the current one upcoming or overdue", async () => {
+    const { cycleHistory } = await import("../../src/utils/health/reportCycle.js");
+    const h = cycleHistory(["2026-11-07", "2025-12-01"], "2026-12-08", 6, 4);
+    expect(h.map((x) => x.state)).toEqual(["missed", "done", "done", "upcoming"]); // oldest first; 2025-12-01 is in (7 Nov 2025, 7 May 2026]
+    expect(h[3]).toMatchObject({ from: "2026-11-07", to: "2027-05-07" });
+    expect(cycleHistory(["2026-11-07"], "2027-06-01", 6, 2).map((x) => x.state)).toEqual(["done", "overdue"]); // the latest report's own cycle is done
+    expect(cycleHistory([], "2026-12-08")).toEqual([]);
+    expect(cycleHistory(["2026-11-07"], "2026-12-08", 3, 3).map((x) => x.state)).toEqual(["missed", "done", "upcoming"]);
+  });
+});

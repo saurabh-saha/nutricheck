@@ -2,7 +2,8 @@ import { HeartPulse } from "lucide-react";
 import { HomeTile } from "../components/HomeWidget";
 import { useHealth } from "../hooks/useHealth";
 import { getTodayDate } from "../utils/nutritionTracker";
-import { cycleStatus } from "../utils/health/reportCycle";
+import { cycleStatus, cleanInterval } from "../utils/health/reportCycle";
+import { useHealthGoals } from "../hooks/useHealthGoals";
 import { HEALTH_PATH } from "../utils/health/routes";
 
 const short = (d) => new Date(`${d}T00:00:00`).toLocaleDateString(undefined, { day: "numeric", month: "short" });
@@ -11,7 +12,8 @@ const short = (d) => new Date(`${d}T00:00:00`).toLocaleDateString(undefined, { d
 export default function HealthWidget() {
   const h = useHealth();
   const has = h.loaded && h.consented && h.reports.length > 0;
-  const c = cycleStatus(h.reports.map((r) => r.date), getTodayDate());
+  const goals = useHealthGoals(has);
+  const c = cycleStatus(h.reports.map((r) => r.date), getTodayDate(), cleanInterval(goals.saved.intervalMonths));
   const out = h.markers.filter((m) => m.flag === "low" || m.flag === "high").length;
   const elapsed = has ? Math.min(100, Math.max(0, Math.round(((183 - Math.max(0, c.days)) / 183) * 100))) : 0;
   return (

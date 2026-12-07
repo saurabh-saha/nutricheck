@@ -5,6 +5,7 @@
 import { collection, doc, getDoc, getDocs, setDoc, deleteDoc, writeBatch } from "firebase/firestore";
 import { db, auth } from "../firebaseConfig";
 import { deleteAllSupplements } from "./supplementStore.js";
+import { cleanInterval } from "./reportCycle.js";
 
 export const CONSENT_VERSION = 1;
 // Today a NutriCheck account is one person: the owner. Their reports stay under healthPeople/me (where earlier saves already are),
@@ -59,11 +60,11 @@ export async function deleteAllHealthData() {
 }
 
 // Goals per lab marker (the "Goal" page of Health): one small document under healthMeta, owner only.
-//   users/{uid}/healthMeta/goals  { goals: { [markerKey]: number }, tracked: string[], removed: string[] }
+//   users/{uid}/healthMeta/goals  { goals: { [markerKey]: number }, tracked: string[], removed: string[], intervalMonths: 3 | 6 | 12 }
 const goalsRef = () => doc(db, "users", uid(), "healthMeta", "goals");
 export async function getGoals() {
   const snap = await getDoc(goalsRef());
   const d = snap.exists() ? snap.data() : {};
-  return { goals: d.goals && typeof d.goals === "object" ? d.goals : {}, tracked: Array.isArray(d.tracked) ? d.tracked : [], removed: Array.isArray(d.removed) ? d.removed : [] };
+  return { goals: d.goals && typeof d.goals === "object" ? d.goals : {}, tracked: Array.isArray(d.tracked) ? d.tracked : [], removed: Array.isArray(d.removed) ? d.removed : [], intervalMonths: cleanInterval(d.intervalMonths) };
 }
-export const saveGoals = (g) => setDoc(goalsRef(), { goals: g.goals || {}, tracked: g.tracked || [], removed: g.removed || [] });
+export const saveGoals = (g) => setDoc(goalsRef(), { goals: g.goals || {}, tracked: g.tracked || [], removed: g.removed || [], intervalMonths: cleanInterval(g.intervalMonths) });

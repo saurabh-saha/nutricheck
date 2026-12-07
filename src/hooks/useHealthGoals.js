@@ -3,7 +3,7 @@ import { getGoals, saveGoals } from "../utils/health/store";
 
 /** The person's goals per lab marker (edited goals, markers added, markers removed): one small owner-only document. */
 export function useHealthGoals(enabled) {
-  const [state, setState] = useState({ loaded: false, saved: { goals: {}, tracked: [], removed: [] } });
+  const [state, setState] = useState({ loaded: false, saved: { goals: {}, tracked: [], removed: [], intervalMonths: 6 } });
   const load = useCallback(async () => {
     if (!enabled) { setState((s) => ({ ...s, loaded: true })); return; }
     try { setState({ loaded: true, saved: await getGoals() }); } catch { setState((s) => ({ ...s, loaded: true })); } // never log: paths
