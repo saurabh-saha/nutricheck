@@ -10,6 +10,9 @@ import { DOMAINS, LIMITS, ChatError, isDomain, domainLabel, cleanEntry, rescaleN
 let counter = 0;
 const uid = (p) => `${p}-${Date.now().toString(36)}-${(counter++).toString(36)}`;
 
+/** The items of a proposal (older turns only have `entry`). */
+export const entriesOf = (proposal) => proposal?.entries || (proposal?.entry ? [proposal.entry] : []);
+
 /** The adapter interface (see docs): createConversation(), sendMessage(req), confirm(req), cancel(req). */
 export class ChatClient {
   constructor({ adapter, handlers = {}, context = () => ({}) } = {}) {
@@ -91,49 +94,61 @@ export class ChatClient {
       .map((m) => ({
         role: m.role, type: m.type, text: m.text,
         ...(m.questions ? { questions: m.questions } : {}),
-        ...(m.proposal ? { proposal: { domain: m.proposal.domain, entry: m.proposal.entry } } : {}),
+        ...(m.proposal ? { proposal: { domain: m.proposal.domain, entries: entriesOf(m.proposal) } } : {}),
         ...(m.attachments?.length ? { attachments: m.attachments.map((a) => ({ type: a.type, mimeType: a.mimeType })) } : {}),
       }));
   }
 
   // ---- proposals --------------------------------------------------------
-  /** Edit a proposal's fields in place (the card). Changing grams rescales calories and macros. */
-  edit(messageId, field, value) {
+  /** Edit one item of a proposal in place (the card). Changing grams rescales calories and macros. `index` picks the item (default the first). */
+  edit(messageId, field, value, index = 0) {
     const m = this.state.messages.find((x) => x.id === messageId);
     if (!m?.proposal || m.proposal.status) return;
     const { domain } = m.proposal;
-    let entry = { ...m.proposal.entry };
-    if (domain === "nutrition" && field === "grams") entry = rescaleNutrition(entry, value);
-    else entry[field] = value;
-    this.#patch(messageId, { proposal: { ...m.proposal, entry } });
+    const entries = entriesOf(m.proposal).map((e, i) => {
+      if (i !== index) return e;
+      return domain === "nutrition" && field === "grams" ? rescaleNutrition(e, value) : { ...e, [field]: value };
+    });
+    this.#patch(messageId, { proposal: { ...m.proposal, entries, entry: entries[0] } });
   }
 
-  /** The user confirms (with optional last edits). The entry is validated, saved by the handler, then reported to the server. */
+  /**
+   * The user confirms (with optional last edits to the first item). Every item is validated first, so nothing is saved if one is wrong;
+   * then each is saved by the handler in order. If a save fails part-way the ones already saved are removed from the card and the rest stay open.
+   */
   async confirm(messageId, edits = {}) {
     const m = this.state.messages.find((x) => x.id === messageId);
     if (!m?.proposal || m.proposal.status === "saved" || m.proposal.saving) return null;
     const { domain } = m.proposal;
-    let merged = { ...m.proposal.entry, ...edits };
-    if (domain === "nutrition" && edits.grams != null) merged = { ...rescaleNutrition(m.proposal.entry, edits.grams), ...edits, grams: Math.round(Number(edits.grams)) };
-    const entry = cleanEntry(domain, merged);
-    if (!entry) { this.#push({ role: "assistant", type: "error", text: "Some of those numbers don't look right. Check them and try again." }); return null; }
+    const list = entriesOf(m.proposal);
+    const merged = list.map((e, i) => {
+      if (i !== 0) return e;
+      return domain === "nutrition" && edits.grams != null ? { ...rescaleNutrition(e, edits.grams), ...edits, grams: Math.round(Number(edits.grams)) } : { ...e, ...edits };
+    });
+    const entries = merged.map((e) => cleanEntry(domain, e));
+    if (entries.some((e) => !e)) { this.#push({ role: "assistant", type: "error", text: "Some of those numbers don't look right. Check them and try again." }); return null; }
     const handler = this.handlers[domain];
     if (!handler?.save) { this.#push({ role: "assistant", type: "error", text: `${domainLabel(domain)} isn't set up in this app.` }); return null; }
-    this.#patch(messageId, { proposal: { ...m.proposal, entry, saving: true } });
-    try {
-      const saved = await handler.save(entry);
-      this.#patch(messageId, { proposal: { ...m.proposal, entry, saving: false, status: "saved" } });
-      this.adapter.confirm?.({ conversationId: this.state.conversationId, proposalId: messageId, domain, entry }).catch(() => {}); // the server only records it
-      this.#push({ role: "assistant", type: "message", domain, text: handler.describe ? handler.describe(entry, saved) : "Added.", done: true,
-        suggestions: DOMAINS.map((d) => ({ label: d.id === domain ? "Add another" : d.label, domain: d.id })) });
-      this.#set({ domain: null });
-      return saved ?? entry;
-    } catch (err) {
-      console.error("Chat save failed:", err);
-      this.#patch(messageId, { proposal: { ...m.proposal, entry, saving: false } });
-      this.#push({ role: "assistant", type: "error", text: "I couldn't save that. Nothing was added, so you can try again." });
-      return null;
+    this.#patch(messageId, { proposal: { ...m.proposal, entries, entry: entries[0], saving: true } });
+    const results = [];
+    for (const [i, entry] of entries.entries()) {
+      try {
+        results.push(await handler.save(entry));
+      } catch (err) {
+        console.error("Chat save failed:", err);
+        const rest = entries.slice(i);
+        this.#patch(messageId, { proposal: { ...m.proposal, entries: rest, entry: rest[0], saving: false } });
+        this.#push({ role: "assistant", type: "error", text: i ? `I saved ${i} of ${entries.length}, but not the rest. Try again to add the others.` : "I couldn't save that. Nothing was added, so you can try again." });
+        return null;
+      }
     }
+    this.#patch(messageId, { proposal: { ...m.proposal, entries, entry: entries[0], saving: false, status: "saved" } });
+    this.adapter.confirm?.({ conversationId: this.state.conversationId, proposalId: messageId, domain, entry: entries[0], entries }).catch(() => {}); // the server only records it
+    const text = handler.describeAll ? handler.describeAll(entries, results) : entries.map((e, i) => (handler.describe ? handler.describe(e, results[i]) : "Added.")).join(" ");
+    this.#push({ role: "assistant", type: "message", domain, text, done: true,
+      suggestions: DOMAINS.map((d) => ({ label: d.id === domain ? "Add another" : d.label, domain: d.id })) });
+    this.#set({ domain: null });
+    return entries.length === 1 ? results[0] ?? entries[0] : results;
   }
 
   /** "Not this": drop the proposal and keep talking. */

@@ -60,7 +60,7 @@ Request:
 | `domain` | `nutrition \| mind \| body \| hydration`, or omitted/`null` when the person typed without choosing. The server infers it, or asks (`clarify` with the four areas as options). |
 | `content.text` | 0 to 2000 characters. Text or at least one attachment is required. |
 | `content.attachments` | Up to 3 images, `image/jpeg \| image/png \| image/webp`, base64 up to about 1.1 MB each (clients downscale to 1024 px). Photos are only sent on the turn they were attached; `history` keeps just their count. |
-| `history` | The last 24 turns, oldest first: `{ role, type, text, questions?, proposal?: { domain, entry }, attachments?: [{ type, mimeType }] }`. Errors are not included. |
+| `history` | The last 24 turns, oldest first: `{ role, type, text, questions?, proposal?: { domain, entries }, attachments?: [{ type, mimeType }] }`. Errors are not included. |
 | `context` | Free-form hints (`today`, `locale`, units). Servers must ignore unknown keys. |
 
 Response: `{ "message": Turn }`.
@@ -109,6 +109,9 @@ At least one question or `requestImage` is required, otherwise the turn is inval
   "text": "Here's what I'll add.",
   "proposal": {
     "domain": "nutrition",
+    "entries": [
+      { "name": "Veg pizza", "grams": 136, "calories": 309, "protein": 12.8, "carbs": 38.3, "fat": 11.6 }
+    ],
     "entry": { "name": "Veg pizza", "grams": 136, "calories": 309, "protein": 12.8, "carbs": 38.3, "fat": 11.6 },
     "editable": ["name", "grams", "calories", "protein", "carbs", "fat"],
     "confidence": "medium",
@@ -117,7 +120,17 @@ At least one question or `requestImage` is required, otherwise the turn is inval
 }
 ```
 
-`confidence` is `low | medium | high`. `editable` lists the fields the person may change before confirming (the server may omit it; clients fall back to the table below). `proposalId` is chosen by the client (the id of the message that holds the proposal).
+`entries` holds **one or more** items (max 8); `entry` is the first of them, kept so single-item clients keep working (a server may send either; clients always read `entries` first). `confidence` is `low | medium | high`. `editable` lists the fields the person may change before confirming (the server may omit it; clients fall back to the table below). `proposalId` is chosen by the client (the id of the message that holds the proposal).
+
+#### Several items in one message
+
+One message can name several things ("humus on sourdough, 1 piece, with 2 eggs, 1 had entire yolk"). The assistant must:
+
+1. **Account for every item**: one proposal with all of them in `entries` (here: hummus, sourdough bread, whole egg, egg yolk), each separately editable. The lead-in `text` lists what it found ("I found 4 items: …. If I missed anything, tell me") so a missing item is noticed. A proposal never carries a subset without saying so.
+2. **Ask instead of dropping or guessing** anything unclear that changes the numbers (slice size, amount of a spread, whole egg or yolk only) with `clarify` turns, one question at a time, before proposing. Answers accumulate across turns until every item is known (or a photo stands in, with `confidence: "low"`).
+3. **Validate all or nothing**: if any item fails `cleanEntry`, the whole turn is invalid (`sanitizeTurn` returns `null`), never a silently shortened list.
+
+The client saves every item on one confirm, in order, through the domain handler. If a save fails part-way it reports "saved N of M" and keeps only the unsaved items open on the card. `confirm` to the server carries `entries` (and `entry` = first).
 
 ### 4.2 Entries per domain
 

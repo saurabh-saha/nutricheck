@@ -53,6 +53,8 @@ export function useChatHandlers({ onSaved } = {}) {
         return saved;
       },
       describe: (e) => `Added ${e.grams} g of ${e.name} (${e.calories} kcal) to your ${(e.meal || defaultMealForNow())}.`,
+      describeAll: (list) => (list.length === 1 ? `Added ${list[0].grams} g of ${list[0].name} (${list[0].calories} kcal) to your ${list[0].meal || defaultMealForNow()}.`
+        : `Added ${list.length} items (${list.reduce((n, e) => n + e.calories, 0)} kcal) to your ${list[0].meal || defaultMealForNow()}: ${list.map((e) => e.name).join(", ")}.`),
     },
     mind: {
       async save(entry) {

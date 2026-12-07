@@ -33,7 +33,7 @@ export function createHttpAdapter({ baseUrl = `/api/${API_VERSION}`, getToken = 
       if (!message) throw new ChatError("unavailable", "The assistant sent something I couldn't read.");
       return { message };
     },
-    confirm: ({ conversationId, proposalId, domain, entry }) => call("POST", `/conversations/${encodeURIComponent(conversationId)}/proposals/${encodeURIComponent(proposalId)}/confirm`, { domain, entry }),
+    confirm: ({ conversationId, proposalId, domain, entry, entries }) => call("POST", `/conversations/${encodeURIComponent(conversationId)}/proposals/${encodeURIComponent(proposalId)}/confirm`, { domain, entry, entries: entries || [entry] }),
     cancel: ({ conversationId, proposalId }) => call("POST", `/conversations/${encodeURIComponent(conversationId)}/proposals/${encodeURIComponent(proposalId)}/cancel`, {}),
   };
 }

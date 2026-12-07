@@ -214,3 +214,77 @@ describe("http adapter", () => {
     await expect(a.sendMessage({ conversationId: "c", content: { text: "x" } })).rejects.toMatchObject({ code: "unavailable" });
   });
 });
+
+describe("one message with several foods", () => {
+  const SENTENCE = "humus bread which sardough cut and i had 1 piece with 2 eggs 1 had entire yolk";
+  const ask = async (chat, text) => { await chat.send({ text }); return last(chat); };
+
+  it("asks about each unknown (hummus, bread slice, whole vs yolk) instead of dropping or guessing", async () => {
+    const { chat } = setup();
+    await chat.start(); await chat.choose("nutrition");
+    let m = await ask(chat, SENTENCE);
+    const asked = [];
+    // Answer whatever it asks with the first option until it proposes; remember what it asked.
+    for (let i = 0; i < 6 && m.type === "clarify"; i++) { asked.push(m.questions[0].text); m = await ask(chat, m.questions[0].options[i === 2 ? 1 : 0]); }
+    expect(asked.join(" | ")).toMatch(/hummus/i);
+    expect(asked.join(" | ")).toMatch(/slice of bread/i);
+    expect(asked.join(" | ")).toMatch(/whole|yolk/i);
+    expect(m.type).toBe("proposal");
+  });
+
+  it("proposes bread, hummus and the eggs together, splitting whole egg from yolk", async () => {
+    const { chat, save } = setup();
+    await chat.start(); await chat.choose("nutrition");
+    await chat.send({ text: SENTENCE });
+    await chat.send({ text: "2 tbsp (~30 g)" });       // hummus
+    await chat.send({ text: "Regular (~45 g)" });        // bread slice
+    await chat.send({ text: "1 whole, 1 yolk only" });   // eggs
+    const m = last(chat);
+    expect(m.type).toBe("proposal");
+    const names = m.proposal.entries.map((e) => e.name);
+    expect(names).toEqual(["Hummus", "Sourdough bread", "Whole egg", "Egg yolk"]);
+    expect(m.proposal.entries.map((e) => e.grams)).toEqual([30, 45, 50, 17]);
+    expect(m.text).toMatch(/4 items/);              // says what it found, so a missing item is noticed
+    expect(m.proposal.entry).toEqual(m.proposal.entries[0]);
+    // Every item is saved on one confirm, nothing before.
+    expect(save.nutrition).not.toHaveBeenCalled();
+    await chat.confirm(m.id);
+    expect(save.nutrition.mock.calls.map((c) => c[0].name)).toEqual(names);
+  });
+
+  it("each item is editable on its own and edits only change that item", async () => {
+    const { chat } = setup();
+    await chat.start(); await chat.choose("nutrition");
+    await chat.send({ text: "2 eggs and a thick sourdough slice, hummus 30 g" });
+    const m = last(chat);
+    expect(m.type).toBe("proposal");
+    const [first, second] = m.proposal.entries;
+    chat.edit(m.id, "grams", second.grams * 2, 1);
+    const after = chat.getState().messages.find((x) => x.id === m.id).proposal.entries;
+    expect(after[0]).toEqual(first);
+    expect(after[1].grams).toBe(second.grams * 2);
+    expect(after[1].calories).toBeGreaterThan(second.calories * 1.9);
+  });
+
+  it("a failing save part-way keeps the unsaved items open and says how many were saved", async () => {
+    let n = 0;
+    const chat = new ChatClient({ adapter: createMockAdapter({ delay: 0 }), handlers: { nutrition: { save: async () => { if (++n === 2) throw new Error("x"); } } } });
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    await chat.start(); await chat.choose("nutrition");
+    await chat.send({ text: "a banana and an apple and 2 idli" });
+    const id = last(chat).id;
+    expect(last(chat).proposal.entries).toHaveLength(3);
+    await chat.confirm(id);
+    expect(last(chat).text).toMatch(/saved 1 of 3/i);
+    expect(chat.getState().messages.find((x) => x.id === id).proposal.entries).toHaveLength(2);
+    expect(chat.getState().messages.find((x) => x.id === id).proposal.status).toBeUndefined();
+  });
+
+  it("the contract refuses a proposal with an invalid item instead of passing a subset", () => {
+    const ok = { name: "Egg", grams: 50, calories: 70 };
+    expect(sanitizeTurn({ type: "proposal", proposal: { domain: "nutrition", entries: [ok, { name: "x" }] } })).toBeNull();
+    const t = sanitizeTurn({ type: "proposal", proposal: { domain: "nutrition", entries: [ok, { ...ok, name: "Toast" }] } });
+    expect(t.proposal.entries).toHaveLength(2);
+    expect(t.proposal.entry.name).toBe("Egg");
+  });
+});

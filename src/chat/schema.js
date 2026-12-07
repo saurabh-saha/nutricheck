@@ -27,6 +27,7 @@ export const LIMITS = {
   questions: 3,
   options: 8,
   history: 24,
+  entries: 8, // items in one proposal ("hummus on sourdough and 2 eggs" is three)
 };
 
 /** Error with a contract code, thrown by adapters and handled by the client. */
@@ -145,12 +146,15 @@ export function sanitizeTurn(raw, { domain } = {}) {
   const type = TURN_TYPES.includes(raw.type) ? raw.type : null;
   if (type === "proposal") {
     const pd = isDomain(raw.proposal?.domain) ? raw.proposal.domain : d;
-    const entry = cleanEntry(pd, raw.proposal?.entry);
-    if (!entry) return null;
+    // One entry (`entry`) or several (`entries`). Every item must be valid: a subset is never passed on silently.
+    const rawList = Array.isArray(raw.proposal?.entries) ? raw.proposal.entries : raw.proposal?.entry ? [raw.proposal.entry] : [];
+    if (!rawList.length || rawList.length > LIMITS.entries) return null;
+    const entries = rawList.map((e) => cleanEntry(pd, e));
+    if (entries.some((e) => !e)) return null;
     const confidence = ["low", "medium", "high"].includes(raw.proposal.confidence) ? raw.proposal.confidence : "medium";
     return {
       type, domain: pd, text: text || "Here is what I'll add. Check it and confirm.",
-      proposal: { domain: pd, entry, editable: ENTRIES[pd].editable, confidence, ...(tidy(raw.proposal.note, 200) ? { note: tidy(raw.proposal.note, 200) } : {}) },
+      proposal: { domain: pd, entries, entry: entries[0], editable: ENTRIES[pd].editable, confidence, ...(tidy(raw.proposal.note, 200) ? { note: tidy(raw.proposal.note, 200) } : {}) },
     };
   }
   if (type === "clarify") {
