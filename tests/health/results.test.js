@@ -94,3 +94,44 @@ describe("routes", () => {
     expect(HEALTH_PATH).toBe("/health");
   });
 });
+
+import { rangeScale } from "../../src/utils/health/results.js";
+describe("rangeScale: zones and positions on a clamped axis", () => {
+  const tones = (s) => s.zones.map((z) => z.tone);
+  it("an upper limit only: green from the left to the limit, then amber, then red", () => {
+    const s = rangeScale({ value: 166.6, low: null, high: 100 });
+    expect(tones(s)).toEqual(["ok", "mild", "far"]);
+    expect(s.zones[0]).toMatchObject({ from: 0, to: 50 });
+    expect(s.tone).toBe("far");
+    expect(s.now).toBeGreaterThan(50);
+  });
+  it("a lower limit only: red, amber, then green to the right", () => {
+    const s = rangeScale({ value: 8, low: 30, high: null });
+    expect(tones(s)).toEqual(["far", "mild", "ok"]);
+    expect(s.zones[2]).toMatchObject({ to: 100 });
+    expect(s.tone).toBe("far");
+    expect(rangeScale({ value: 28, low: 30, high: null }).tone).toBe("mild");
+  });
+  it("both limits: five zones, symmetric, with an in-range value green", () => {
+    const s = rangeScale({ value: 15, low: 10, high: 20 });
+    expect(tones(s)).toEqual(["far", "mild", "ok", "mild", "far"]);
+    expect(s.tone).toBe("ok");
+    expect(s.now).toBeCloseTo(50, 5);
+  });
+  it("a value beyond the axis is clamped to the end and says which end", () => {
+    expect(rangeScale({ value: 9999, low: null, high: 100 })).toMatchObject({ now: 100, beyond: "high" });
+    expect(rangeScale({ value: 0.1, low: 30, high: 40 })).toMatchObject({ now: 0, beyond: "low" });
+    expect(rangeScale({ value: 150, low: null, high: 100 }).beyond).toBeNull();
+  });
+  it("baseline, now and goal keep their order to scale", () => {
+    const s = rangeScale({ value: 150, low: null, high: 100, goal: 100, baseline: 190 });
+    expect(s.goal).toBeCloseTo(50, 5);
+    expect(s.baseline).toBeGreaterThan(s.now);
+    expect(s.now).toBeGreaterThan(s.goal);
+    expect(rangeScale({ value: 150, low: null, high: 100, goal: 100 }).baseline).toBeNull();
+  });
+  it("no usable range gives no scale", () => {
+    expect(rangeScale({ value: 5, low: null, high: null })).toBeNull();
+    expect(rangeScale({ value: 5, low: 0, high: null })).toBeNull();
+  });
+});

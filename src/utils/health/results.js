@@ -30,12 +30,44 @@ export function rangeBar({ value, low, high }) {
   return { dot, bandStart, bandEnd };
 }
 
+/**
+ * A range scale to scale on a clamped axis, shared by the Results list and the Goals cards.
+ * zones: [{ from, to, tone }] as percentages, tone "ok" (usual range), "mild" (a little out) or "far"; only the sides that exist are drawn.
+ * pos(v) gives a clamped 0 to 100 position; `beyond` says a value is past the axis end ("low" | "high"), so the page can add a ▸ cue.
+ * With one limit the axis is 0 to twice the limit; with two it adds the width of the range on each side. Null without a usable range.
+ */
+export function rangeScale({ value, low, high, goal = null, baseline = null }) {
+  let min, max;
+  const hasBoth = low != null && high != null && high > low;
+  if (hasBoth) { const span = high - low; min = Math.max(0, low - span); max = high + span; }
+  else if (high != null && low == null && high > 0) { min = 0; max = high * 2; }
+  else if (low != null && high == null && low > 0) { min = 0; max = low * 2; }
+  else return null;
+  const at = (v) => ((v - min) / (max - min)) * 100;
+  const pos = (v) => Math.min(100, Math.max(0, at(v)));
+  const zones = [];
+  const add = (a, b, tone) => { if (b > a) zones.push({ from: pos(a), to: pos(b), tone }); };
+  const lo = low != null ? low : null, hi = high != null ? high : null;
+  const slack = (hasBoth ? high - low : (hi ?? lo)) * 0.25; // "a little out" is a quarter of the range (or of the limit) beyond the edge
+  if (lo != null) { add(min, lo - slack, "far"); add(lo - slack, lo, "mild"); }
+  add(lo != null ? lo : min, hi != null ? hi : max, "ok");
+  if (hi != null) { add(hi, hi + slack, "mild"); add(hi + slack, max, "far"); }
+  const zoneOf = (v) => (lo != null && v < lo ? (v < lo - slack ? "far" : "mild") : hi != null && v > hi ? (v > hi + slack ? "far" : "mild") : "ok");
+  const num = (v) => (Number.isFinite(v) ? v : null);
+  return {
+    min, max, zones,
+    now: pos(value), beyond: value < min ? "low" : value > max ? "high" : null, tone: zoneOf(value),
+    goal: num(goal) == null ? null : pos(goal),
+    baseline: num(baseline) == null ? null : pos(baseline),
+  };
+}
+
 const rangeText = (m) => (m.low != null && m.high != null ? `${m.low} to ${m.high}` : m.high != null ? `up to ${m.high}` : m.low != null ? `from ${m.low}` : "");
 
 function toRow(n) {
   const m = n.marker;
   const dir = m.flag === "low" || m.flag === "high" ? m.flag : m.low != null && m.value < m.low ? "low" : "high";
-  return { key: m.key, name: m.name, value: m.value, unit: m.unit, usual: rangeText(m), dir, level: n.level, deviation: deviation(m), bar: rangeBar(m), group: markerInfo(m.key)?.group || GROUP_LABEL.Other, info: infoFor(m.key), marker: m };
+  return { key: m.key, name: m.name, value: m.value, unit: m.unit, usual: rangeText(m), dir, level: n.level, deviation: deviation(m), bar: rangeBar(m), scale: rangeScale(m), group: markerInfo(m.key)?.group || GROUP_LABEL.Other, info: infoFor(m.key), marker: m };
 }
 
 const RANK = { severe: 0, mention: 1, none: 2, ok: 3 };
@@ -70,7 +102,7 @@ export function allRows(markers, notices) {
     const n = (notices || []).find((x) => x.marker === m);
     const out = m.flag === "low" || m.flag === "high";
     const level = n && (n.level === "severe" || n.level === "mention") ? n.level : out ? "mention" : m.flag === "normal" ? "ok" : "none";
-    return { key: m.key, name: m.name, value: m.value, unit: m.unit, usual: rangeText(m), dir: out ? m.flag : m.flag === "normal" ? "in range" : "", level, outOfRange: out, deviation: deviation(m), bar: rangeBar(m), group: markerInfo(m.key)?.group || GROUP_LABEL.Other, info: infoFor(m.key), marker: m };
+    return { key: m.key, name: m.name, value: m.value, unit: m.unit, usual: rangeText(m), dir: out ? m.flag : m.flag === "normal" ? "in range" : "", level, outOfRange: out, deviation: deviation(m), bar: rangeBar(m), scale: rangeScale(m), group: markerInfo(m.key)?.group || GROUP_LABEL.Other, info: infoFor(m.key), marker: m };
   });
 }
 

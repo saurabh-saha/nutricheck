@@ -159,3 +159,6 @@ Therefore:
 - Function `netlify/functions/supplement-options.mjs` (logic in `netlify/lib/supplementOptions.mjs`): sign-in required, per-user daily limit (`SUPPLEMENT_OPTIONS_DAILY_LIMIT_USER`, default 10). The body is exactly `{nutrient, country, form}`; no lab values or personal data reach the model. Nothing is stored or logged. Answers pass a strict schema and a denylist (doses, claims, rankings, prices, links); on any failure the sheet shows only the generic tips and search links.
 - Not tested: the real model's output quality and brand accuracy. Brand names can be wrong or not sold nearby.
 - Health is no longer a Home tile (removed at the user's request).
+
+- **Range scale** (`rangeScale` in `results.js`, `RangeScale.jsx`): Results rows and Goals cards share one scale: colour zones on a clamped axis (green usual, amber a little out, red far out; only the sides that exist), a pin at the current value, a tick at the goal, and with 2+ reports a faint dot and dashed line from the first report. A value past the axis sits at the end with a ▸ cue. The scale has a text label for screen readers. Goal cards show no "waiting" chip; the page summary says it once.
+- The streak sheet no longer lists recent cycles. Questions for my doctor live only on the Health page.

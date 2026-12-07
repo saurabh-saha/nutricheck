@@ -1,3 +1,4 @@
+import RangeScale from "./RangeScale";
 import { Link } from "react-router-dom";
 import { healthEditLink } from "../../utils/health/routes";
 import { ICONS, IMPACT_TONE } from "../../utils/health/markerIcons";
@@ -30,12 +31,7 @@ export function ResultRow({ row, onOpen }) {
         <span className="shrink-0 text-sm font-semibold tabular-nums">{row.value.toLocaleString()} <span className="text-xs font-normal text-gray-500 dark:text-gray-400">{row.unit}</span></span>
       </div>
       <div className="mt-1.5 flex items-center gap-2">
-        {row.bar ? (
-          <div className="relative h-1.5 min-w-0 flex-1 rounded-full bg-gray-200 dark:bg-gray-700" role="img" aria-label={`${row.name}: ${row.dir || "no range"}`}>
-            <div className="absolute inset-y-0 rounded-full bg-emerald-300/70 dark:bg-emerald-700/60" style={{ left: `${row.bar.bandStart}%`, width: `${row.bar.bandEnd - row.bar.bandStart}%` }} />
-            <div className={`absolute top-1/2 h-3 w-3 -translate-x-1/2 -translate-y-1/2 rounded-full ring-2 ring-white dark:ring-gray-900 ${t.dot}`} style={{ left: `${row.bar.dot}%` }} />
-          </div>
-        ) : <div className="flex-1" />}
+        {row.scale ? <div className="min-w-0 flex-1"><RangeScale scale={row.scale} name={row.name} valueLabel={`${row.value.toLocaleString()} ${row.unit || ""}`.trim()} showValue={false} /></div> : <div className="flex-1" />}
         {row.dir && <span className={`shrink-0 rounded-full px-2 py-0.5 text-[11px] font-semibold capitalize ${t.chip}`}>{row.dir}</span>}
       </div>
       <p className="mt-0.5 text-[11px] text-gray-500 dark:text-gray-400">{row.usual ? `Usual ${row.usual} ${row.unit}` : "No range given"}</p>

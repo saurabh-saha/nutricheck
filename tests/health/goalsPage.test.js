@@ -107,7 +107,8 @@ describe("the goals page", () => {
     expect(src).toMatch(/Reset to usual range/);
     expect(src).toMatch(/Remove this goal/);
     expect(src).toMatch(/Add a goal/);
-    expect(src).toMatch(/Waiting for next report/);
+    expect(src).toMatch(/waiting: \["", ""\]/); // no chip on every card
+    expect(src).toMatch(/<RangeScale/);
     expect(src).not.toMatch(/Pick results you would like to move/);
   });
 });

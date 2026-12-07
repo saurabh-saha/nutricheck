@@ -2,6 +2,7 @@
 // (the latest), a goal (by default the edge of its usual range on the side it is out of), and how far along that is. Neutral and plain.
 
 import { markerInfo } from "./markers.js";
+import { rangeScale } from "./results.js";
 
 const round = (n) => Math.round(n * 100) / 100;
 
@@ -85,7 +86,7 @@ export function goalRows(reports, latestMarkers, saved = {}) {
     if (!Number.isFinite(goal)) return { key, marker, series, group, goal: null, progress: null, edited: false, gap: 0 };
     const p = progress(series, goal);
     const gap = p && !p.reached ? Math.abs(p.latest - goal) / Math.max(Math.abs(goal), 1e-9) : 0;
-    return { key, marker, series, group, goal, defaultGoal: d?.goal ?? null, edited: Number.isFinite(goals[key]), progress: p, gap, bar: barPosition(p) };
+    return { key, marker, series, group, goal, defaultGoal: d?.goal ?? null, edited: Number.isFinite(goals[key]), progress: p, gap, bar: barPosition(p), scale: rangeScale({ value: marker.value, low: marker.low, high: marker.high, goal, baseline: p && p.reports >= 2 ? p.baseline : null }) };
   }).filter(Boolean);
 }
 

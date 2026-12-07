@@ -1,3 +1,4 @@
+import RangeScale from "../components/health/RangeScale";
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import { ChevronLeft, ChevronDown, Minus, Plus, Search, Stethoscope } from "lucide-react";
@@ -8,7 +9,7 @@ import Sparkline from "../components/Sparkline";
 import Disclaimer from "../components/health/Disclaimer";
 import { useHealth } from "../hooks/useHealth";
 import { useHealthGoals } from "../hooks/useHealthGoals";
-import { goalRows, groupGoals, goalState, goalSummary, nowLine } from "../utils/health/healthGoals";
+import { goalRows, groupGoals, goalState, goalSummary } from "../utils/health/healthGoals";
 import { infoFor } from "../utils/health/markerInfo";
 import { ICONS, IMPACT_TONE } from "../utils/health/markerIcons";
 import { noticeFor } from "../utils/health/rules";
@@ -21,10 +22,12 @@ const CHIP = {
   improving: ["Improving", "bg-emerald-100 text-emerald-800 dark:bg-emerald-900/40 dark:text-emerald-200"],
   same: ["Same", "bg-gray-100 text-gray-700 dark:bg-gray-800 dark:text-gray-300"],
   worse: ["Worse", "bg-amber-100 text-amber-900 dark:bg-amber-900/40 dark:text-amber-100"],
-  waiting: ["Waiting for next report", "bg-sky-100 text-sky-800 dark:bg-sky-900/40 dark:text-sky-200"],
+  waiting: ["", ""], // one report: no chip on each card; the page summary says it once
   reached: ["Reached", "bg-emerald-100 text-emerald-800 dark:bg-emerald-900/40 dark:text-emerald-200"],
   none: ["", ""],
 };
+const valueText = (row) => `${round(row.marker.value)} ${row.marker.unit || ""}`.trim();
+const goalText = (row) => (row.goal == null ? "" : `goal ${row.progress?.dir === "down" ? "<" : row.progress?.dir === "up" ? ">" : ""} ${round(row.goal)}`.replace(/\s+/g, " "));
 const stepFor = (g) => (g >= 100 ? 1 : g >= 10 ? 0.5 : 0.1);
 const round = (n) => Math.round(n * 100) / 100;
 
@@ -43,18 +46,15 @@ export function GoalCard({ row, onEdit, onReset, onRemove }) {
           <Icon size={16} className={`mt-0.5 shrink-0 ${IMPACT_TONE[info.impact] || IMPACT_TONE.Other}`} role="img" aria-label={info.impact} />
           <span className="min-w-0 flex-1">
             <span className="block text-sm font-semibold">{row.marker.name}</span>
-            {row.progress && <span className="block text-sm tabular-nums text-gray-700 dark:text-gray-200">{nowLine(row)}</span>}
+            <span className="block text-xs tabular-nums text-gray-600 dark:text-gray-300">{valueText(row)}{goalText(row) && <span className="text-gray-500 dark:text-gray-400"> · {goalText(row)}</span>}</span>
           </span>
           {chipText && <span className={`shrink-0 rounded-full px-2 py-0.5 text-[11px] font-semibold ${chipTone}`}>{chipText}</span>}
           <ChevronDown size={14} className={`mt-1 shrink-0 text-gray-400 transition ${open ? "rotate-180" : ""}`} aria-hidden />
         </span>
-        {row.progress && (
-          <span className="mt-2 flex items-center gap-3">
-            <span className="relative block h-1.5 min-w-0 flex-1 rounded-full bg-gray-200 dark:bg-gray-700" role="img" aria-label={`${row.bar.current}% of the way from your first report to the goal`}>
-              <span className="absolute inset-y-0 left-0 rounded-full bg-emerald-400/70" style={{ width: `${row.bar.current}%` }} />
-              <span className="absolute top-1/2 h-3 w-3 -translate-x-1/2 -translate-y-1/2 rounded-full bg-gray-800 ring-2 ring-white dark:bg-white dark:ring-gray-900" style={{ left: `${Math.max(2, Math.min(98, row.bar.current))}%` }} />
-            </span>
-            {row.series.length >= 2 && <Sparkline values={row.series.map((s) => s.value)} goal={row.goal} verdict={state === "improving" ? "good" : state === "worse" ? "low" : "none"} width={64} height={24} />}
+        {row.scale && (
+          <span className="mt-1 flex items-center gap-3">
+            <span className="block min-w-0 flex-1"><RangeScale scale={row.scale} name={row.marker.name} valueLabel={valueText(row)} goalLabel={goalText(row).replace(/^goal /, "")} /></span>
+            {row.series.length >= 2 && <Sparkline values={row.series.map((s) => s.value)} goal={row.goal} verdict={state === "improving" ? "good" : state === "worse" ? "low" : "none"} width={56} height={24} />}
           </span>
         )}
       </button>
