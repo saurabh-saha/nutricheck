@@ -114,7 +114,7 @@ describe("tile with food only, supplement only, or both", () => {
 
 describe("Estimate now", () => {
   it("only entries missing something are asked, and at most one batch", () => {
-    const full = entry("f", { sugar: 1, saturatedFat: 1, omega3: 0.1, vitaminD: 0.2, epaDha: 0 });
+    const full = entry("f", { sugar: 1, saturatedFat: 1, omega3: 0.1, vitaminD: 0.2, epaDha: 5, iron: 1, calcium: 10, vitaminB12: 1, vitaminC: 1, potassium: 10, sodium: 10, magnesium: 1, zinc: 1 });
     expect(entriesMissing([full, entry("a"), entry("b", { sugar: 2 })]).map((e) => e.id)).toEqual(["a", "b"]);
     expect(entriesMissing([entry("tried", { extrasTried: true })])).toEqual([]); // the AI already tried this one
     expect(entriesMissing([{ dish: "x", nutrition: {} }])).toEqual([]); // an entry with no id cannot be saved, so it is not asked
@@ -143,7 +143,7 @@ describe("Estimate now", () => {
   });
   it("makes ONE call for the batch, saves each entry that gained something, and returns the new values", async () => {
     const calls = [], saved = [];
-    const r = await estimateNow([entry("a"), entry("full", { sugar: 1, saturatedFat: 1, omega3: 0.1, vitaminD: 0.2, epaDha: 5 }), entry("b")], {
+    const r = await estimateNow([entry("a"), entry("full", { sugar: 1, saturatedFat: 1, omega3: 0.1, vitaminD: 0.2, epaDha: 5, iron: 1, calcium: 10, vitaminB12: 1, vitaminC: 1, potassium: 10, sodium: 10, magnesium: 1, zinc: 1 }), entry("b")], {
       ask: async (dishes) => { calls.push(dishes); return [{ sugar: 5 }, {}]; },
       save: async (e, nutrition) => saved.push([e.id, nutrition.sugar]),
     });
@@ -154,7 +154,7 @@ describe("Estimate now", () => {
   });
   it("makes no call when nothing is missing, and a limit error from the AI reaches the caller", async () => {
     let called = false;
-    expect(await estimateNow([entry("f", { sugar: 1, saturatedFat: 1, omega3: 0.1, vitaminD: 0.2, epaDha: 5 })], { ask: async () => { called = true; return []; }, save: async () => {} })).toEqual({ asked: 0, filled: 0, updated: [] });
+    expect(await estimateNow([entry("f", { sugar: 1, saturatedFat: 1, omega3: 0.1, vitaminD: 0.2, epaDha: 5, iron: 1, calcium: 10, vitaminB12: 1, vitaminC: 1, potassium: 10, sodium: 10, magnesium: 1, zinc: 1 })], { ask: async () => { called = true; return []; }, save: async () => {} })).toEqual({ asked: 0, filled: 0, updated: [] });
     expect(called).toBe(false);
     await expect(estimateNow([entry("a")], { ask: async () => { throw new Error("Daily limit of 100 AI lookups reached."); }, save: async () => {} })).rejects.toThrow(/Daily limit/);
   });
@@ -166,7 +166,9 @@ describe("storage and privacy", () => {
     expect(read("firebase/qa-firestore.rules")).toMatch(/healthSupplements\/\{id\}[\s\S]*request\.auth\.uid == uid/);
     expect(read("src/utils/health/store.js")).toMatch(/deleteAllSupplements/);
     for (const f of ["src/utils/health/supplementStore.js", "src/hooks/useSupplements.js", "src/components/health/SupplementSheet.jsx", "src/components/health/MySupplements.jsx", "src/components/health/HealthTiles.jsx"]) {
-      expect(read(f), f).not.toMatch(/track\(|console\.|localStorage|fetch\(/);
+      expect(read(f), f).not.toMatch(/track\(|console\.|fetch\(/);
+      if (f.endsWith("HealthTiles.jsx")) expect(read(f).match(/localStorage\.\w+\(([^,)]+)/g).every((c) => c.includes("OPEN_KEY"))).toBe(true); // only the open/closed choice of the card
+      else expect(read(f), f).not.toMatch(/localStorage/);
     }
   });
   it("the sheet carries the neutral note and no dosing advice", () => {

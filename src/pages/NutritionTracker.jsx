@@ -5,7 +5,7 @@ import { auth } from "../utils/firebaseConfig";
 import { onAuthStateChanged } from "firebase/auth";
 import { Plus } from 'lucide-react'
 import Layout from '../components/Layout'
-import { refreshTrackerState, updateEntry, hasGuestEntries, getTodayDate, computeSummary, getDefaultIntake, defaultMealForNow, streakOf } from '../utils/nutritionTracker.js'
+import { refreshTrackerState, updateEntry, hasGuestEntries, getTodayDate, formatDate, computeSummary, getDefaultIntake, defaultMealForNow, streakOf } from '../utils/nutritionTracker.js'
 import { toast } from "../hooks/use-toast"
 import GuestBanner from "../components/GuestBanner"
 import AddFoodDialog from '../components/AddFoodDialog'
@@ -16,6 +16,7 @@ import AreaBadge from '../components/AreaBadge'
 import MissesCard from '../components/MissesCard'
 import MealsCard from '../components/MealsCard'
 import HealthTiles from '../components/health/HealthTiles'
+import { useSupplements } from '../hooks/useSupplements'
 import { estimateNow } from '../utils/health/estimateNow'
 import { estimateExtrasFromGemini } from '../utils/gemini.jsx'
 import { foodTabLink } from '../utils/health/routes'
@@ -102,6 +103,7 @@ export default function NutritionTracker() {
   const [landingUsed, setLandingUsed] = useState(false)
   const { recommendedIntake, intakeLoaded } = useIntake()
   const health = useHealth() // lab-report guidance (only read once the person has agreed to it)
+  const sup = useSupplements(health.loaded && health.signedIn && health.consented && health.reports.length > 0)
   useScrollRestore(loaded && intakeLoaded && health.loaded) // Back from the Health page returns to the same spot
   // The fibre goal can be raised by the lab report; the Goals page shows the same number and the reason.
   const intake = useMemo(() => effectiveIntake(recommendedIntake || getDefaultIntake(), health.markers).intake, [recommendedIntake, health.markers])
@@ -165,6 +167,16 @@ export default function NutritionTracker() {
     if (r.updated.length) setHistory((list) => list.map((e) => { const u = r.updated.find((x) => x.id === e.id); return u ? { ...e, nutrition: u.nutrition } : e }))
     return r
   }
+  // The same for the foods of the week shown in the chart (one AI call, at most 20 foods).
+  const estimateWeek = async () => {
+    const week = new Set(Array.from({ length: 7 }, (_, i) => { const d = new Date(); d.setDate(d.getDate() - i); return formatDate(d) }))
+    const r = await estimateNow(history.filter((e) => week.has(e.date)), {
+      ask: estimateExtrasFromGemini,
+      save: (e, nutrition) => updateEntry(e.id, { date: e.date, dish: e.dish, nutrition, meal: e.meal }),
+    })
+    if (r.updated.length) setHistory((list) => list.map((e) => { const u = r.updated.find((x) => x.id === e.id); return u ? { ...e, nutrition: u.nutrition } : e }))
+    return r
+  }
   // A suggested fix: open the sheet ready to add it (today, to that meal).
   const addFix = (f) => {
     setSelectedDate(getTodayDate())
@@ -198,14 +210,14 @@ export default function NutritionTracker() {
 
         {loaded && intakeLoaded ? <DaySummary summary={summary} intake={intake} /> : <SummarySkeleton />}
 
-        {loaded && intakeLoaded && <HealthTiles health={health} entries={dayEntries} calories={intake.calories} onAddFix={addFix} onEstimate={estimateDay} />}
+        {loaded && intakeLoaded && <HealthTiles health={health} entries={dayEntries} calories={intake.calories} sup={sup} onAddFix={addFix} onEstimate={estimateDay} />}
 
         <MissesCard history={history} loaded={loaded} intake={intake} onAddFix={addFix} healthFixes={healthFixes} />
 
         {loaded ? <MealsCard entries={dayEntries} onAdd={(meal) => openAdd(meal)} intake={intake} onEdit={setEditing} guidance={health.guidance} /> : <MealsSkeleton />}
 
 
-        {loaded && intakeLoaded ? <WeekChart history={history} intake={intake} selectedDate={selectedDate} onSelectDate={setSelectedDate} /> : <WeekChartSkeleton />}
+        {loaded && intakeLoaded ? <WeekChart history={history} intake={intake} selectedDate={selectedDate} onSelectDate={setSelectedDate} extra={{ sex: health.person?.sex, markers: health.markers, supplements: sup.list, onEstimate: estimateWeek }} /> : <WeekChartSkeleton />}
       </div>
 
       {/* One clear way to log food, clear of the phone's bottom edge */}

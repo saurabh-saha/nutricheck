@@ -1,5 +1,5 @@
 // "Estimate now": fill the missing sugar, saturated fat, omega-3 and vitamin D on foods already logged. Pure: the AI call and the save are passed in.
-import { EXTRA_KEYS, cleanGrams, extraOf } from "../nutrientExtras.js";
+import { ALL_EXTRA_KEYS as EXTRA_KEYS, cleanGrams, extraOf } from "../nutrientExtras.js";
 
 export const MAX_BATCH = 20;
 

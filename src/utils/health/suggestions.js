@@ -4,6 +4,7 @@ import { FOODS } from "../../data/calorieFoods.js";
 import { standardServing } from "../caloriePages.js";
 import { tagsOfFood, TAGS } from "./foodTags.js";
 import { extrasFor } from "../../data/extraNutrients.js";
+import { MICRO_KEYS, EXTRA_INFO } from "../nutrientExtras.js";
 
 export const PER_FOCUS = 5;
 
@@ -33,6 +34,7 @@ function describe(food, card) {
     extras,
     slug: food.slug, name: food.name.replace(/\s*\(.*\)\s*$/, ""), portion: std.label, grams: std.grams, calories: std.calories,
     nutrients: [
+      ...(MICRO_KEYS.includes(card.by) && extras[card.by] !== undefined ? [`${extras[card.by]} ${EXTRA_INFO[card.by].unit} ${EXTRA_INFO[card.by].label.toLowerCase()}`] : []),
       ...((matched.includes("omega3") || matched.includes("ala")) && extras.omega3 !== undefined ? [`${extras.omega3} g omega-3`] : []),
       ...(matched.includes("vitD") && extras.vitaminD !== undefined ? [`${extras.vitaminD} µg vitamin D`] : []),
       ...(matched.includes("fishOmega3") && extras.epaDha !== undefined ? [`${extras.epaDha} mg EPA+DHA`] : []),
@@ -46,6 +48,7 @@ function describe(food, card) {
 }
 
 /** Foods that fit a card's focus, best first: more of its "more" tags, a little for fibre or protein content, none that carry a "go easy" tag. */
+// (the card may carry `by`: a nutrient to sort and show, such as "iron")
 export function suggestFor(card, { limit = PER_FOCUS, foods = card.foods || FOODS, by = card.by || "fit" } = {}) {
   const scored = [];
   for (const food of foods) {
@@ -66,8 +69,9 @@ export function suggestFor(card, { limit = PER_FOCUS, foods = card.foods || FOOD
 }
 
 const SORTS = { epaDha: { key: "epaDha", asc: false }, satFat: { key: "saturatedFat", asc: true }, sugar: { key: "sugar", asc: true }, omega3: { key: "omega3", asc: false }, vitaminD: { key: "vitaminD", asc: false } };
+const MICRO_SORTS = Object.fromEntries(MICRO_KEYS.map((k) => [k, { key: k, asc: k === "sodium" }]));
 export function sortSuggestions(list, by = "fit") {
-  const s = SORTS[by];
+  const s = SORTS[by] || MICRO_SORTS[by];
   if (!s) return list;
   const known = list.filter((x) => x.extras[s.key] !== undefined).sort((a, b) => (s.asc ? a.extras[s.key] - b.extras[s.key] : b.extras[s.key] - a.extras[s.key]));
   return [...known, ...list.filter((x) => x.extras[s.key] === undefined)];

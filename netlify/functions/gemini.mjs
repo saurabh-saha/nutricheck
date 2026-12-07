@@ -3,7 +3,7 @@
 // can't be used as a general-purpose Gemini proxy.
 import { extractJsonFromText } from '../../src/utils/extractJson.js';
 import { describeServing, cleanPortionData } from '../../src/utils/units.js';
-import { cleanExtras, EXTRA_KEYS } from '../../src/utils/nutrientExtras.js';
+import { cleanExtras, ALL_EXTRA_KEYS as EXTRA_KEYS } from '../../src/utils/nutrientExtras.js';
 import { checkOrigin, verifyFirebaseUser, consumeQuota, readCache, writeCache, catalogPut } from '../lib/guard.mjs';
 import { generate, hasAI } from '../lib/ai.mjs';
 import { mealIdeas, missFixes, fixesRequest } from '../lib/advice.mjs';
@@ -22,9 +22,9 @@ const IMAGES = ['badfats.webp', 'calorie.webp', 'carbs.webp', 'fiber.webp', 'goo
 // Keep in sync with nutrientMap in src/utils/nutritionTracker.js
 const NUTRIENT_KEYS = ['calories', 'protein', 'fat', 'carbs', 'vitamins', 'minerals', 'fiber'];
 // Estimated extras, optional: the app treats a missing one as unknown, never as 0 (src/utils/nutrientExtras.js).
-const EXTRAS = { sugar: 0, saturatedFat: 0, omega3: 0, vitaminD: 0, epaDha: 0 };
+const EXTRAS = { sugar: 0, saturatedFat: 0, omega3: 0, vitaminD: 0, epaDha: 0, iron: 0, calcium: 0, vitaminB12: 0, vitaminC: 0, potassium: 0, sodium: 0, magnesium: 0, zinc: 0 };
 const jsonTemplate = JSON.stringify({ ...Object.fromEntries(NUTRIENT_KEYS.map((k) => [k, 0])), ...EXTRAS }, null, 2);
-const EXTRAS_RULE = '"sugar" (total sugars), "saturatedFat" and "omega3" (plant omega-3, ALA) are in grams and "vitaminD" is in micrograms, all with ONE decimal place (for example 0.4). "epaDha" (fish omega-3, EPA plus DHA) is in whole milligrams. If you cannot estimate one of them, use null rather than 0.';
+const EXTRAS_RULE = '"sugar" (total sugars), "saturatedFat" and "omega3" (plant omega-3, ALA) are in grams and "vitaminD" is in micrograms, all with ONE decimal place (for example 0.4). "epaDha" (fish omega-3, EPA plus DHA) is in whole milligrams. "iron", "vitaminC", "magnesium" and "zinc" are in milligrams with one decimal, "calcium", "potassium" and "sodium" in whole milligrams, "vitaminB12" in micrograms with one decimal. If you cannot estimate one of them, use null rather than 0.';
 
 const json = (status, body) =>
   new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } });
@@ -134,9 +134,9 @@ Output strictly one JSON object, no extra text:
 
 const MAX_ESTIMATE = 20;
 const estimatePrompt = (dishes) => `
-Estimate five nutrients for each logged food, each exactly as described (amount included): ${JSON.stringify(dishes)}.
+Estimate these nutrients for each logged food, each exactly as described (amount included): ${JSON.stringify(dishes)}.
 Return strictly a JSON array with ONE object per food, in the same order, each like:
-{"sugar": 0, "saturatedFat": 0, "omega3": 0, "vitaminD": 0, "epaDha": 0}
+{"sugar": 0, "saturatedFat": 0, "omega3": 0, "vitaminD": 0, "epaDha": 0, "iron": 0, "calcium": 0, "vitaminB12": 0, "vitaminC": 0, "potassium": 0, "sodium": 0, "magnesium": 0, "zinc": 0}
 ${EXTRAS_RULE} JSON only, no extra text.`;
 
 const nutritionPrompt = (serving) => `

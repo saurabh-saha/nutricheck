@@ -1,7 +1,7 @@
 /* global process */
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { readFileSync } from "node:fs";
-import { cleanGrams, cleanExtras, scaleValue, extraOf, dayExtra, dayExtras, sumExtras, extraTargets, limitState, goalState, tagsFromExtras, EXTRA_KEYS, SATFAT_PCT_LOWERED } from "../../src/utils/nutrientExtras.js";
+import { cleanGrams, cleanExtras, scaleValue, extraOf, dayExtra, dayExtras, sumExtras, extraTargets, limitState, goalState, tagsFromExtras, EXTRA_KEYS, ALL_EXTRA_KEYS, MICRO_KEYS, SATFAT_PCT_LOWERED } from "../../src/utils/nutrientExtras.js";
 import { nutritionFor } from "../../src/utils/units.js";
 import { breakdownTotal } from "../../src/utils/multiFood.js";
 import { rescale } from "../../src/utils/entryScale.js";
@@ -66,7 +66,8 @@ describe("daily sums with unknowns", () => {
   });
   it("all known: 'full'; a real zero counts as known", () => {
     expect(dayExtra([full, entry("y", { sugar: 0 })], "sugar").state).toBe("full");
-    expect(Object.keys(dayExtras([full]))).toEqual(EXTRA_KEYS);
+    expect(Object.keys(dayExtras([full]))).toEqual(ALL_EXTRA_KEYS);
+    expect(MICRO_KEYS).toEqual(["iron", "calcium", "vitaminB12", "vitaminC", "potassium", "sodium", "magnesium", "zinc"]);
     expect(EXTRA_KEYS).toContain("vitaminD");
   });
 });

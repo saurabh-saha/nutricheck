@@ -16,13 +16,45 @@ const T = {
   flaxseed: [1.6, 3.7, 22.8], "chia-seeds": [0, 3.3, 17.8], "mustard-oil": [0, 11.6, 5.9],
 };
 
+// Vitamins and minerals per 100 g (iron, calcium, potassium, sodium, magnesium, zinc, vitamin C in mg; vitamin B12 in µg), typical USDA values for
+// the foods listed. Everything else is unknown, not zero. Check against a reference before relying on them.
+const M = {
+  milk: { calcium: 113, potassium: 132, vitaminB12: 0.5, sodium: 43, magnesium: 10, zinc: 0.4 },
+  curd: { calcium: 121, potassium: 155, vitaminB12: 0.4, sodium: 46, magnesium: 12, zinc: 0.6 },
+  "boiled-egg": { iron: 1.2, calcium: 50, vitaminB12: 1.1, potassium: 126, sodium: 124, magnesium: 10, zinc: 1.1 },
+  almonds: { iron: 3.7, calcium: 269, potassium: 733, magnesium: 270, zinc: 3.1, sodium: 1 },
+  cashews: { iron: 6.7, calcium: 37, potassium: 660, magnesium: 292, zinc: 5.8, sodium: 12 },
+  walnuts: { iron: 2.9, calcium: 98, potassium: 441, magnesium: 158, zinc: 3.1, sodium: 2 },
+  peanuts: { iron: 4.6, calcium: 92, potassium: 705, magnesium: 168, zinc: 3.3, sodium: 18 },
+  orange: { vitaminC: 53, calcium: 40, potassium: 181, magnesium: 10 },
+  guava: { vitaminC: 228, potassium: 417, magnesium: 22, calcium: 18, iron: 0.3, zinc: 0.2 },
+  kiwi: { vitaminC: 93, potassium: 312, magnesium: 17, calcium: 34 },
+  strawberries: { vitaminC: 59, potassium: 153, calcium: 16, magnesium: 13 },
+  papaya: { vitaminC: 61, potassium: 182, calcium: 20, magnesium: 21 },
+  pineapple: { vitaminC: 48, potassium: 109 },
+  mango: { vitaminC: 36, potassium: 168 },
+  banana: { potassium: 358, magnesium: 27, vitaminC: 8.7 },
+  tomato: { vitaminC: 14, potassium: 237 },
+  dates: { potassium: 696, magnesium: 54, iron: 0.9, calcium: 64 },
+  raisins: { potassium: 749, iron: 1.9, calcium: 50, magnesium: 32 },
+  "coconut-water": { potassium: 250, sodium: 105, magnesium: 25, calcium: 24 },
+  salmon: { vitaminB12: 3.2, potassium: 384, sodium: 59 },
+};
+
 const KEYS = ["sugar", "saturatedFat", "omega3", "vitaminD", "epaDha"];
 /** { sugar?, saturatedFat?, omega3? } per 100 g for a food slug: only the fields we have. */
 export function extrasFor(slug) {
   const row = T[slug];
-  if (!row) return {};
-  return Object.fromEntries(KEYS.map((k, i) => [k, row[i] ?? null]).filter(([, v]) => v !== null));
+  if (!row) return M[slug] ? { ...M[slug] } : {};
+  return { ...Object.fromEntries(KEYS.map((k, i) => [k, row[i] ?? null]).filter(([, v]) => v !== null)), ...(M[slug] || {}) };
 }
 /** How many foods have each field (for the docs and a test). */
 export const coverage = () => Object.fromEntries(KEYS.map((k, i) => [k, Object.values(T).filter((r) => (r[i] ?? null) !== null).length]));
 export const SLUGS = Object.keys(T);
+
+/** How many foods have any vitamin or mineral figure, and how many have each. */
+export function microCoverage() {
+  const per = {};
+  for (const m of Object.values(M)) for (const k of Object.keys(m)) per[k] = (per[k] || 0) + 1;
+  return { foods: Object.keys(M).length, per };
+}

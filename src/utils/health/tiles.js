@@ -1,6 +1,6 @@
 // The small health tiles under the calorie ring: Sugar and Saturated fat (limits), Omega-3 (goal) and one vitamin or mineral goal chosen
 // from the report. Pure. Values are AI estimates and only count foods that have them; a vitamin or mineral has no intake data yet.
-import { dayExtra, extraTargets, limitState, goalState, extraOf, EXTRA_INFO } from "../nutrientExtras.js";
+import { dayExtra, extraTargets, limitState, goalState, extraOf, EXTRA_INFO, MICRO_KEYS } from "../nutrientExtras.js";
 import { microTargets } from "./targets.js";
 import { PLANT_OMEGA3_FOODS } from "../../data/plantOmega3.js";
 import { FOODS } from "../../data/calorieFoods.js";
@@ -75,7 +75,7 @@ export function tileCard(tile, mode = "ala") {
     omega3: { focus: ["ala"], easeOff: [], by: "omega3", foods: [...FOODS, ...PLANT_OMEGA3_FOODS] },
     vitaminD: { focus: ["vitD"], easeOff: [], by: "vitaminD" },
   };
-  const c = cards[tile.id] || { focus: tile.tag ? [tile.tag] : [], easeOff: [], by: "fit" };
+  const c = cards[tile.id] || { focus: tile.tag ? [tile.tag] : [], easeOff: [], by: MICRO_KEYS.includes(tile.id) ? tile.id : "fit" };
   return { id: `tile-${tile.id}`, title: tile.label, focus: c.focus, easeOff: c.easeOff, notes: [], reasons: [], by: c.by, ...(c.foods ? { foods: c.foods } : {}) };
 }
 
