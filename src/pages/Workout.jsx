@@ -151,7 +151,7 @@ export default function Workout() {
   }
   // The pills open the explanation with the action in it (so there is no separate info button in the row).
   const askReschedule = () => { if (weekdayOf(new Date()) === "Sun") { explainReschedule(); return } setNote({ title: "Can't train today?", text: `Moves today's session to ${tomorrowLong()}.`, confirm: { label: "Reschedule", run: moveToTomorrow } }) }
-  const askUndo = () => setNote({ title: "Want to train today?", text: movedTo() ? `Moves ${movedTo()} back to today.` : "Moves it back to today.", confirm: { label: "Move it back", run: undoMove } })
+  const askUndo = () => setNote({ title: "Want to train today?", text: movedTo() ? `Moves ${movedTo()} back to today.` : "Moves it back to today.", confirm: { label: "Schedule today", run: undoMove } })
   const undoMove = () => { saveMove(null); setLocked(null) }
   const missedNames = shifted ? (shift.missed || []).map((i) => plan.sessions[i]?.name).filter(Boolean) : []
   const canMove = isToday && !restMoved && Boolean(plan) && schedule[weekdayOf(new Date())] !== undefined && dayExercises.length === 0
@@ -175,7 +175,7 @@ export default function Workout() {
             <div className="mt-2">
               <AreaMeta streak={loaded ? days : null} historyTo={historyPath("body")} goalTo={ROUTES.bodyGoals}>
                 {planName && canMove && <button type="button" onClick={askReschedule} className={pill}><CalendarClock size={14} aria-hidden /> Reschedule</button>}
-                {shifted && isToday && <button type="button" onClick={askUndo} className={pill}><Undo2 size={14} aria-hidden /> Undo move</button>}
+                {shifted && isToday && <button type="button" onClick={askUndo} className={pill}><Undo2 size={14} aria-hidden /> Schedule today</button>}
               </AreaMeta>
             </div>
             {loaded && !planName && session.title && <p className="mt-0.5 text-xs font-semibold text-gray-800 dark:text-gray-100">{session.title}</p>}
