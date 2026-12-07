@@ -70,21 +70,31 @@ function walk(steps, scope, root, path, silent) {
 }
 
 /** Every field the flow could read from one message (for the parser): the ones asked now first, then the rest. */
-export function collectFields(flow, need) {
+export function collectFields(flow, need, rootData = {}) {
   const out = new Map();
   const add = (f, answering) => { if (!out.has(f.slot) || answering) out.set(f.slot, { ...f, answering: Boolean(answering) }); };
-  const scope = need?.scope || {};
-  const go = (steps) => {
+  const go = (steps, scope) => {
     for (const s of steps) {
-      if (s.loop) go(s.steps);
-      else if (s.confirm) add({ slot: s.id, type: "yesno", hint: "yes when they say it is right; leave out otherwise" });
-      else { let fs = []; try { fs = dyn(s.fields, scope, {}) || []; } catch { /* a field list that needs more state is not offered yet */ } fs.forEach((f) => add(f)); }
+      if (s.loop) {
+        // A list the flow built (the items of a meal): offer every item's fields, so one answer can settle several items.
+        if (s.loop.over && Array.isArray(scope[s.loop.key])) scope[s.loop.key].forEach((item) => go(s.steps, item));
+        else go(s.steps, need?.scope || scope);
+      } else if (s.confirm) add({ slot: s.id, type: "yesno", hint: "yes when they say it is right; leave out otherwise" });
+      else { let fs = []; try { fs = dyn(s.fields, scope, rootData) || []; } catch { /* a field list that needs more state is not offered yet */ } fs.forEach((f) => add(f)); }
     }
   };
-  go(flow.steps);
+  go(flow.steps, rootData);
   // With several questions in one (reps and weight), a bare number answers the first one only.
   if (need) need.fields.forEach((f, i) => add(f, i === 0));
   return [...out.values()];
+}
+
+/** The scopes from the root down to the one a path like "exercises.0.sets.1." points into. */
+function scopesAlong(root, path) {
+  const out = [root];
+  let cur = root;
+  for (const part of String(path || "").split(".").filter(Boolean)) { cur = cur?.[part]; if (cur && typeof cur === "object") out.push(cur); else break; }
+  return out;
 }
 
 const keyOf = (need) => `${need.path}${need.fields.map((f) => f.slot).join("+")}`;
@@ -148,7 +158,7 @@ export async function runFlow({ flow, state: rawState, text = "", attachments = 
   const opening = Object.keys(state.data).filter((k) => k !== "_text" && k !== "_photo").length === 0 && !Object.keys(state.tries).length;
   if (!need) return finish(flow, state, { context, text, attachments, parser });
 
-  const fields = collectFields(flow, need);
+  const fields = collectFields(flow, need, state.data);
   const parsed = (await parser.parse({ domain: flow.domain, flowId: flow.id, fields, text, attachments, data: state.data, context, question: first.fields.map((f) => f.slot) })) || {};
   const values = { ...state.pending, ...(isObj(parsed.values) ? parsed.values : {}) };
   state.pending = {};
@@ -199,7 +209,10 @@ export async function runFlow({ flow, state: rawState, text = "", attachments = 
 
   for (const k of [...used]) used.add(k.replace(/^.*\./, "")); // a table applied somewhere is consumed everywhere
   // What was read but not asked yet is kept for when the flow gets there.
-  const keep = Object.fromEntries(Object.entries(values).filter(([k]) => !used.has(k) && fields.some((f) => f.slot === k && f.keep)));
+  // Anything volunteered for a slot that is still empty is kept for when the flow reaches it (not answers to yes/no questions, not slots
+  // that repeat per set or per exercise, and not a slot that already has a value somewhere on the path: that would leak into the next exercise).
+  const chain = need ? scopesAlong(state.data, need.path) : [state.data];
+  const keep = Object.fromEntries(Object.entries(values).filter(([k]) => !used.has(k) && fields.some((f) => f.slot === k && f.keep !== false && f.type !== "yesno") && !chain.some((sc) => sc[k] !== undefined)));
   state.pending = keep;
   state.notes = [...state.notes, ...notes].slice(-10);
 

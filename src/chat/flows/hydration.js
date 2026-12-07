@@ -9,8 +9,9 @@ export function readMl(text, { answering } = {}) {
   const l = t.match(/(\d+(?:[.,]\d+)?)\s*(?:l|litres?|liters?)\b/), ml = t.match(/(\d+)\s*ml\b/);
   if (ml) return Number(ml[1]);
   if (l) return Math.round(num(l[1]) * 1000);
-  const g = t.match(/(\d+(?:\.\d+)?|a|an|one|two|three|four|five|six|half)?\s*(?:x\s*)?(glass(?:es)?|cups?|bottles?|mugs?)\b/);
-  if (g) return Math.round((g[1] ? (Number(g[1]) || WORDS[g[1]] || 1) : 1) * PER[g[2]]);
+  // "a glass and a bottle" is 750 ml: every amount in the message counts.
+  const parts = [...t.matchAll(/(\d+(?:\.\d+)?|a|an|one|two|three|four|five|six|half)?\s*(?:x\s*)?(glass(?:es)?|cups?|bottles?|mugs?)\b/g)];
+  if (parts.length) return Math.round(parts.reduce((sum, g) => sum + (g[1] ? (Number(g[1]) || WORDS[g[1]] || 1) : 1) * PER[g[2]], 0));
   if (answering) { const b = t.match(/^\s*(\d{2,4})\s*$/); if (b) return Number(b[1]); }
   return undefined;
 }

@@ -44,7 +44,8 @@ export function createLlmParser({ complete }) {
       if (!isObj(raw)) return {};
       const slots = new Set(req.fields.map((f) => f.slot));
       const values = {};
-      if (isObj(raw.values)) for (const [k, v] of Object.entries(raw.values)) if (slots.has(k) && v !== null && JSON.stringify(v).length < 2000) values[k] = v;
+      const alias = { sets: "table", rows: "table", setTable: "table", table: "table" };
+      if (isObj(raw.values)) for (const [k0, v] of Object.entries(raw.values)) { const k = !slots.has(k0) && Array.isArray(v) && slots.has(alias[k0]) ? alias[k0] : k0; if (slots.has(k) && v !== null && JSON.stringify(v).length < 2000) values[k] = v; }
       const edits = (Array.isArray(raw.edits) ? raw.edits : []).filter(isObj).slice(0, 10).map((e) => ({ set: Number(e.set), ...(Number.isFinite(Number(e.reps)) && e.reps !== null ? { reps: Number(e.reps) } : {}), ...(Number.isFinite(Number(e.load)) && e.load !== null ? { load: Number(e.load) } : {}), ...(Number.isFinite(Number(e.total)) && e.total !== null ? { total: Number(e.total) } : {}) }));
       return { values, yes: raw.yes === true, no: raw.no === true, skip: raw.skip === true, change: raw.change === true, edits, side: typeof raw.side === "string" ? tidy(raw.side, 300) : "" };
     },

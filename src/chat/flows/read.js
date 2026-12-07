@@ -65,10 +65,13 @@ export function readSetRows(text, { answering } = {}) {
   const delta = t.match(new RegExp(`(?:\\+|plus|added|add|another|extra)\\s*(?:another\\s*)?${N}`));
   const kgs = kgFigures(t);
   let rest = t.replace(new RegExp(`first\\s*${N}\\s*(?:kgs?)?`, "g"), " ").replace(new RegExp(`${N}\\s*(?:kgs?|kilos?)\\b`, "g"), " ").replace(new RegExp(`(?:\\+|plus|added|add|another|extra)\\s*(?:another\\s*)?${N}`, "g"), " ");
+  // "3 sets, 12 then 10 then 8": the 3 counts the sets. ("12 sets , then 10, 8" has "then" after the comma, so there 12 is a rep count.)
+  let hadCount = false;
+  rest = rest.replace(/\b(\d{1,2})\s*sets?\s*[,:;]\s*(?=\d)/, () => { hadCount = true; return " "; });
   const list = rest.match(/(\d{1,3})((?:\s*(?:sets?|reps?)?\s*(?:,|->|→|=>|-|–|—|\/|then|and)\s*(?:then\s+)?\d{1,3}\b)+)/);
   if (!list) return undefined;
   const reps = `${list[1]}${list[2]}`.split(/\D+/).filter(Boolean).map(Number).slice(0, 20);
-  if (reps.length < 2 || (!answering && !/\b(reps?|sets?|then|->|→)\b/.test(rest))) return undefined;
+  if (reps.length < 2 || (!answering && !hadCount && !/\b(reps?|sets?|then|->|→)\b/.test(rest))) return undefined;
   const sideFor = /\b(each|every|per|a)\s*(side|hand|dumbbell|arm)\b/.test(t);
   const base = first ? num(first[1]) : kgs.length === 1 && !/total|on the bar/.test(t) ? kgs[0] : undefined;
   const total = /\b(total|on the bar|altogether)\b/.test(t) && !sideFor;

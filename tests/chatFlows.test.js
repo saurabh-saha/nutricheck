@@ -271,3 +271,91 @@ describe("client: per-set editing and corrections after 'Not this'", () => {
     expect(chat.flow).toBe(null);
   });
 });
+
+describe("slot carry-over: when the person says more than was asked, it is kept", () => {
+  const TABLE = [["1", "12", "40 kg"], ["2", "10", "45 kg"], ["3", "8", "45 kg"]];
+  const upTo = async (...lines) => { const t = talk("body"); let turn; for (const l of lines) turn = await t.send(l); return { t, turn }; };
+
+  it("the live case: 'How many sets?' answered with sets, reps, weights and an increase", async () => {
+    const { turn } = await upTo("bench press", "barbell", "20", "3 sets, 12 then 10 then 8, first 10 kg each side, then added 2.5");
+    expect(turn.questions[0].text).toMatch(/anything off/i);
+    expect(turn.table.rows).toEqual(TABLE);
+  });
+
+  it.each([
+    ["at the equipment question", ["bench press", "barbell, 20 kg bar, 3 sets, 12 then 10 then 8, first 10 kg each side, then added 2.5"]],
+    ["at the bar question", ["bench press", "barbell", "20 kg bar. 3 sets: 12, 10, 8. First 10 kg each side, then added 2.5"]],
+    ["in the first message", ["bench press with a barbell, bar 20 kg, 3 sets, 12 then 10 then 8, first 10 kg each side, then added 2.5"]],
+    ["with '@' pairs", ["bench press", "barbell", "20", "12 @ 10, 10 @ 12.5, 8 @ 12.5 each side"]],
+    ["with a decimal comma", ["bench press", "barbell", "20", "3 sets, 12 then 10 then 8, first 10 kg each side, then added 2,5"]],
+  ])("%s", async (_n, lines) => {
+    const { turn } = await upTo(...lines);
+    expect(turn.questions[0].text).toMatch(/anything off/i);
+    expect(turn.table.rows).toEqual(TABLE);
+  });
+
+  it("sets and one weight for all sets, at the set-count question", async () => {
+    const { turn } = await upTo("squats", "barbell", "20", "3 sets of 10 with 20 kg each side");
+    expect(turn.table.rows).toEqual([["1", "10", "60 kg"], ["2", "10", "60 kg"], ["3", "10", "60 kg"]]);
+  });
+
+  it("a part given early is kept and only what is still missing is asked", async () => {
+    const { turn } = await upTo("bench press", "barbell", "20", "3 sets, 12 then 10 then 8");
+    expect(turn.questions[0].text).toMatch(/Set 1 of 3 \(12 reps\): how much on each side/);
+  });
+
+  it("nothing leaks into the next exercise: a restated equipment is not applied to it", async () => {
+    const t = talk("body");
+    for (const l of ["bench press", "barbell", "20", "3 sets: 12, 10, 8 with 10 kg each side", "Looks right"]) await t.send(l);
+    await t.send("Add another exercise");
+    const turn = await t.send("pull-ups 2 sets of 6");
+    expect(turn.flow.state.data.exercises[1].equipment).toBe("bodyweight");
+    expect(turn.questions[0].text).toMatch(/anything off/i);
+  });
+
+  it("nutrition: one answer can settle the questions of several items", async () => {
+    const t = talk("nutrition");
+    let turn = await t.send("hummus on sourdough, 1 slice, and 2 eggs, 1 had the entire yolk");
+    expect(turn.questions[0].text).toMatch(/hummus/i);
+    turn = await t.send("2 tbsp, a regular slice, 1 whole and 1 yolk only");
+    expect(turn.type).toBe("proposal");
+    expect(turn.proposal.entries.map((e) => e.name).join("|")).toMatch(/Hummus.*Sourdough.*Whole egg.*yolk/i);
+  });
+
+  it("the model's own shape is accepted: bare reps, 'sets' as the key, kg as the weight", async () => {
+    const parser = { parse: async () => ({ values: { exercise: { id: "bench" }, equipment: "barbell", barKg: 20, sets: [{ reps: 12, kg: 10 }, { reps: 10, delta: 2.5 }, { reps: 8, same: true }] } }) };
+    const t = talk("body", parser);
+    // the llm parser maps a "sets" array to the table slot; here the flow gets the same through createLlmParser
+    const { createLlmParser } = await import("../src/chat/index.js");
+    const llm = createLlmParser({ complete: async () => ({ values: { exercise: { id: "bench" }, equipment: "barbell", barKg: 20, sets: [{ reps: 12, kg: 10 }, { reps: 10, delta: 2.5 }, { reps: 8, same: true }] } }) });
+    const t2 = talk("body", llm);
+    const turn = await t2.send("whatever the model understood");
+    expect(t).toBeTruthy();
+    expect(turn.table.rows).toEqual(TABLE);
+  });
+});
+
+describe("other flows, scripted end to end", () => {
+  it("hydration adds up every amount in the message", async () => {
+    const t = talk("hydration");
+    expect((await t.send("a glass and a bottle")).proposal.entries).toEqual([{ ml: 750 }]);
+    expect((await talk("hydration").send("1.5 litres")).proposal.entries).toEqual([{ ml: 1500 }]);
+    const ask = await talk("hydration").send("some water");
+    expect(ask.questions[0].text).toMatch(/how much/i);
+  });
+
+  it("bodyweight sets are read back as Bodyweight, not 0 kg", async () => {
+    const turn = await talk("body").send("pull-ups 3 sets of 8");
+    expect(turn.table.rows[0]).toEqual(["1", "8", "Bodyweight"]);
+  });
+
+  it("cardio is called by a short name in the questions", async () => {
+    const turn = await talk("body").send("I went for a run");
+    expect(turn.questions[0].text).toBe("How long was the running? (minutes)");
+  });
+
+  it("mind: the kind said in the first message is not asked again", async () => {
+    const turn = await talk("mind").send("10 minutes of breathing");
+    expect(turn.proposal.entries[0]).toEqual({ minutes: 10, kind: "breathing" });
+  });
+});

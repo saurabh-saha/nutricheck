@@ -28,7 +28,9 @@ function resolveLoad(raw, set, ex, prev) {
 /** Fill the set table the person gave in one go; sets still missing a weight are asked one by one. */
 function applyRows(rows, scope) {
   if (!Array.isArray(rows) || !rows.length || (scope.sets || []).some((s) => s.reps !== undefined)) return undefined;
-  const list = rows.slice(0, 20).filter((r) => Number.isFinite(Number(r?.reps)) && r.reps >= 1 && r.reps <= 200);
+  // Lenient about shape: a bare number is a rep count, and a model may call the weight kg / perSide / plates.
+  const list = rows.slice(0, 20).map((r) => (typeof r === "number" || typeof r === "string" ? { reps: num(r) } : r && typeof r === "object" ? { ...r, load: r.load ?? r.perSide ?? r.plates ?? r.kg ?? undefined, delta: r.delta ?? r.added ?? r.increase ?? undefined } : null))
+    .filter((r) => r && Number.isFinite(Number(r.reps)) && r.reps >= 1 && r.reps <= 200);
   if (!list.length) return undefined;
   scope.sets = [];
   list.forEach((r, i) => {
@@ -42,7 +44,7 @@ function applyRows(rows, scope) {
 }
 
 const exerciseField = {
-  slot: "exercise", type: "exercise",
+  slot: "exercise", keep: false, type: "exercise",
   hint: "The exercise the person did, as { id, name, kind } using an id from the exercise list when one fits; { pick: [ids] } when it could be several; a plain name for something not in the list. kind is reps (sets and reps) or time.",
   ask: (s) => (s.exercisePick ? "Which one did you mean?" : "Which exercise was it?"),
   help: (s) => (s.exercisePick ? "Tap the one you did, or type its name." : "Tell me the exercise, like “bench press”, “squats” or “a 30 minute run”."),
@@ -77,7 +79,7 @@ const kindField = {
 };
 
 const equipmentField = {
-  slot: "equipment", keep: true, type: "enum", values: EQUIPMENT, hint: "barbell, dumbbell, machine (also cables) or bodyweight",
+  slot: "equipment", type: "enum", values: EQUIPMENT, hint: "barbell, dumbbell, machine (also cables) or bodyweight",
   derive: (s) => { const o = equipmentFor(s.exercise); return o.length === 1 ? o[0] : undefined; },
   ask: (s) => `${s.exercise?.name}: was that with a barbell, dumbbells or a machine?`,
   chips: (s) => equipmentFor(s.exercise).map((e) => EQUIPMENT_LABEL[e]),
@@ -86,7 +88,7 @@ const equipmentField = {
 };
 
 const barField = {
-  slot: "barKg", keep: true, type: "number", min: 0, max: 60, optional: true, assume: 20, assumeNote: "I assumed a 20 kg bar.",
+  slot: "barKg", type: "number", min: 0, max: 60, optional: true, assume: 20, assumeNote: "I assumed a 20 kg bar.",
   hint: "weight of the bar itself in kg (usually 20, or 15, or 10 for a short or EZ bar)",
   ask: () => "How heavy is the bar itself? (kg)", help: () => "Just the bar with no plates: most gym bars are 20 kg. Say 20, or skip and I'll use 20.",
   chips: ["20", "15", "10"],
@@ -95,19 +97,19 @@ const barField = {
 };
 
 const tableField = {
-  slot: "table", keep: true, type: "table", silent: true, apply: applyRows,
-  hint: "Only when they give several sets at once: rows [{ reps, load?, delta?, same?, total? }]. load = kg per side (barbell) / per hand (dumbbell) / on the stack (machine); delta = kg added to the previous set; same = same weight as the previous set; total = everything on the bar. A number written as 'N sets' followed by more numbers is probably reps.",
+  slot: "table", type: "table", silent: true, apply: applyRows,
+  hint: "Only when they give several sets at once: rows [{ reps, load?, delta?, same?, total? }]. load = kg per side (barbell) / per hand (dumbbell) / on the stack (machine); delta = kg added to the previous set; same = same weight as the previous set; total = everything on the bar. Example: '3 sets, 12 then 10 then 8, first 10 kg each side, then added 2.5' gives [{reps:12,load:10},{reps:10,delta:2.5},{reps:8,same:true}] (an increase applies once, to the next set; later sets keep that weight). Also fill setCount.",
   read: (text) => readSetRows(text, { answering: false }),
 };
 
 const setCountField = {
-  slot: "setCount", keep: true, type: "number", integer: true, min: 1, max: 20, hint: "how many sets they did",
+  slot: "setCount", type: "number", integer: true, min: 1, max: 20, hint: "how many sets they did",
   ask: (s) => `How many sets of ${s.exercise?.name?.toLowerCase()}?`, help: () => "Just a number, like 3.", chips: ["2", "3", "4", "5"],
   read: (text, { answering }) => { const m = text.match(/(\d{1,2})\s*sets?\b/i) || (/^\s*\d{1,2}\s*$/.test(text) && answering ? [0, text.trim()] : null); return m ? Number(m[1]) : undefined; },
 };
 
 const repsField = {
-  slot: "reps", type: "number", integer: true, min: 1, max: 200, hint: "reps in this set",
+  slot: "reps", keep: false, type: "number", integer: true, min: 1, max: 200, hint: "reps in this set",
   coerce: (raw, scope, root) => { if (raw?.same) { const prev = cur(root).sets?.[scope._i - 1]; return prev?.reps; } const n = num(raw); return Number.isFinite(n) && n >= 1 && n <= 200 ? Math.round(n) : undefined; },
   ask: (s, root) => `Set ${s._i + 1} of ${cur(root).setCount}: how many reps?`, help: (s) => `Set ${s._i + 1}: just the number of reps, like 10.`,
   chips: (s) => (s._i > 0 ? ["Same reps", "8", "10", "12"] : ["5", "8", "10", "12"]),
@@ -117,7 +119,7 @@ const repsField = {
 const stepChip = (ex) => (equipOf(ex) === "barbell" ? "+2.5 per side" : equipOf(ex) === "dumbbell" ? "+2 kg" : "+5 kg");
 
 const loadField = {
-  slot: "load", type: "number", min: 0, max: 500, hint: "weight for this set: kg per side (barbell), per hand (dumbbell) or on the stack (machine). { same: true } for 'same as last set', { delta: n } for kg added to the last set, { total: n } when they give everything on the bar.",
+  slot: "load", keep: false, type: "number", min: 0, max: 500, hint: "weight for this set: kg per side (barbell), per hand (dumbbell) or on the stack (machine). { same: true } for 'same as last set', { delta: n } for kg added to the last set, { total: n } when they give everything on the bar.",
   derive: (s, root) => (equipOf(cur(root)) === "bodyweight" ? 0 : undefined),
   coerce: (raw, scope, root) => resolveLoad(raw, scope, cur(root), cur(root).sets?.[scope._i - 1]),
   ask: (s, root) => { const ex = cur(root); return `Set ${s._i + 1} of ${ex.setCount}${s.reps ? ` (${s.reps} reps)` : ""}: how much ${equipOf(ex) === "barbell" ? "on each side of the bar (kg, not the total)" : equipOf(ex) === "dumbbell" ? "in each hand (kg)" : "on the stack (kg)"}?`; },
@@ -128,7 +130,7 @@ const loadField = {
 };
 
 const minutesField = {
-  slot: "minutes", keep: true, type: "number", integer: true, min: 1, max: 600, hint: "minutes the session lasted",
+  slot: "minutes", type: "number", integer: true, min: 1, max: 600, hint: "minutes the session lasted",
   ask: (s) => `How long was the ${s.exercise?.name?.toLowerCase()}? (minutes)`, help: () => "Just the time, like “30 minutes”.", chips: ["15", "30", "45", "60"],
   read: (text, { answering }) => readMinutes(text, { answering }),
 };
@@ -138,7 +140,7 @@ const intensityField = {
   read: (text) => (/\b(light|easy|gentle|slow)\b/i.test(text) ? "light" : /\b(hard|intense|heavy|fast|tough)\b/i.test(text) ? "hard" : /\b(moderate|medium|normal|ok)\b/i.test(text) ? "moderate" : undefined),
 };
 
-const rows = (ex) => (ex.sets || []).map((s, i) => [String(i + 1), String(s.reps), `${fmt(kgOf(ex, s.load))} kg`]);
+const rows = (ex) => (ex.sets || []).map((s, i) => [String(i + 1), String(s.reps), equipOf(ex) === "bodyweight" && !s.load ? "Bodyweight" : `${fmt(kgOf(ex, s.load))} kg`]);
 const show = (ex) => {
   const eq = equipOf(ex);
   const how = eq === "barbell" ? `Barbell, bar ${fmt(barOf(ex))} kg + plates on both sides.` : eq === "dumbbell" ? "Dumbbells, weight per hand." : eq === "machine" ? "Machine, weight on the stack." : "Bodyweight.";
