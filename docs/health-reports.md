@@ -77,6 +77,7 @@ Therefore:
 
 ## Not covered here / open questions
 
+- Firestore rules were run against the emulator (`tests/rules/health.rules.mjs`, 7 checks pass: owner reads and writes, other users and signed-out are refused). Not in `npm test` because it needs Java and a package not in the lockfile; see the file header.
 - Real-report extraction accuracy is untested (only fake data was used); lab layouts differ a lot.
 - Person model: do extra people need their own food log and targets (today only the report side is per person)? Should a person be linkable to another login? Age/sex per person for the reference ranges (only sex is stored)?
 - Whether Health should become a fifth tab or stay under Profile (the tab bar has four areas plus Home).
