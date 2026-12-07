@@ -6,7 +6,7 @@ import AddButton from "./AddButton"
 import { MEALS } from "../utils/nutritionTracker"
 import { cleanDishLabel } from "../utils/units"
 import { foodIcon } from "../utils/foodIcon"
-import { tagsOfName, TAGS } from "../utils/health/foodTags"
+import { tagsOfEntry, TAGS } from "../utils/health/foodTags"
 import { flagsForTags } from "../utils/health/rules"
 
 const MEAL_ICONS = { breakfast: Sunrise, lunch: Sun, snack: Cookie, dinner: Moon }
@@ -21,9 +21,9 @@ function Thumb({ entry }) {
 }
 
 // "Helps" / "Go easy" from the lab-report guidance, with the reason on hover and for screen readers. Nothing without a report.
-function FoodFlags({ dish, guidance }) {
+function FoodFlags({ entry, guidance }) {
   if (!guidance?.items?.length) return null
-  const { helps, hurts } = flagsForTags(tagsOfName(dish), guidance)
+  const { helps, hurts } = flagsForTags(tagsOfEntry(entry), guidance)
   if (!helps.length && !hurts.length) return null
   return (
     <span className="mt-0.5 flex flex-wrap gap-1">
@@ -62,7 +62,7 @@ export default function MealsCard({ entries, onAdd, intake, onEdit, guidance }) 
                       <span className="block text-xs text-gray-500 dark:text-gray-400">
                         P {Math.round(e.nutrition?.protein || 0)}g · C {Math.round(e.nutrition?.carbs || 0)}g · F {Math.round(e.nutrition?.fat || 0)}g
                       </span>
-                      <FoodFlags dish={e.dish} guidance={guidance} />
+                      <FoodFlags entry={e} guidance={guidance} />
                     </span>
                     <span className="pr-2 text-sm font-semibold">{kcal(e)}</span>
                     </button>

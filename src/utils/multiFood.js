@@ -3,6 +3,7 @@
 // This only decides whether a search looks like several foods; the AI does the
 // real work of naming and sizing them. Over-splitting is the expensive mistake
 // (it turns one dish into nonsense), so the rules below stay conservative.
+import { sumExtras } from './nutrientExtras.js';
 import { parseFoodQuery, nutritionFor, unitInfo, isMeasure } from './units.js';
 
 // Commas, semicolons, newlines, "+" and "&" are always separators.
@@ -72,9 +73,12 @@ export const amountLabel = (quantity, unit) =>
   isMeasure(unit) ? `${quantity} ${unit}` : `${quantity} ${(unitInfo(unit)?.label ?? unit).toLowerCase()}`;
 
 // What the whole meal comes to, from the rows still included.
-export const breakdownTotal = (rows) =>
-  rows.filter((r) => !r.removed).reduce((sum, r) => {
-    const n = nutritionFor(r.item, r.quantity, r.unit) || {};
-    for (const k of ['calories', 'protein', 'carbs', 'fat', 'fiber']) sum[k] = (sum[k] || 0) + (Number(n[k]) || 0);
-    return sum;
+export const breakdownTotal = (rows) => {
+  const parts = rows.filter((r) => !r.removed).map((r) => nutritionFor(r.item, r.quantity, r.unit) || {});
+  const sum = parts.reduce((s, n) => {
+    for (const k of ['calories', 'protein', 'carbs', 'fat', 'fiber']) s[k] = (s[k] || 0) + (Number(n[k]) || 0);
+    return s;
   }, {});
+  // Sugar, saturated fat and omega-3: only when every food in the meal has them, so the total is never an undercount.
+  return { ...sum, ...sumExtras(parts) };
+};

@@ -12,6 +12,11 @@ import Disclaimer from "../components/health/Disclaimer";
 import { EmptyHealth, DeleteAllLink, ResultsTab, FoodTab, DoctorTab } from "../components/health/HealthViews";
 import { Skeleton, SkeletonRegion } from "../components/ui/skeleton";
 import { useHealth } from "../hooks/useHealth";
+import { useFoodLog } from "../hooks/useFoodLog";
+import { getTodayDate, getDefaultIntake } from "../utils/nutritionTracker";
+import { useIntake } from "../context/ProfileContext";
+import { dayExtras, extraTargets } from "../utils/nutrientExtras";
+import { inSentence } from "../utils/health/markers";
 import { toast } from "../hooks/use-toast";
 import { TABS, pickTab, tabFromUrl, rememberTab, NUTRITION_PATH, HISTORY_HEALTH_PATH } from "../utils/health/routes";
 import { healthStatus } from "../utils/health/summary";
@@ -24,6 +29,10 @@ export default function Health() {
   const health = useHealth();
   const { loaded, signedIn, consented, reports, markers, guidance, failed } = health;
   const navigate = useNavigate();
+  // Today's sugar, saturated fat and omega-3 (from the food log) for the food focus rows about them.
+  const { history: log } = useFoodLog();
+  const { recommendedIntake } = useIntake();
+  const todayLog = { day: dayExtras(log.filter((e) => e.date === getTodayDate())), targets: extraTargets({ calories: (recommendedIntake || getDefaultIntake()).calories, sex: health.person?.sex, markers: health.markers, nameOf: (m) => inSentence(m.name) }) };
   const location = useLocation();
   const [params, setParams] = useSearchParams();
   const [tab, setTab] = useState(() => pickTab(location));
@@ -108,7 +117,7 @@ export default function Health() {
     body = (
       <>
         {tab === "results" && <ResultsTab markers={markers} notices={guidance.notices} onOpen={setExplain} />}
-        {tab === "food" && <FoodTab guidance={guidance} onAdd={addFood} openId={openFocus} />}
+        {tab === "food" && <FoodTab guidance={guidance} onAdd={addFood} openId={openFocus} today={todayLog} />}
         {tab === "doctor" && <DoctorTab guidance={guidance} onEdit={editMarker} onOpen={setExplain} highlight={highlight} />}
         <div className="flex flex-wrap items-center justify-between gap-2 pt-2">
           <Link to={HISTORY_HEALTH_PATH} className="flex min-h-10 items-center text-sm font-medium text-blue-600 dark:text-blue-400">Saved reports ({reports.length}) in History</Link>

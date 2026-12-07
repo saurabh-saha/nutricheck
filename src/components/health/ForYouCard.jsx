@@ -11,7 +11,7 @@ import { Skeleton, SkeletonRegion } from "../ui/skeleton";
  * "For you" on Nutrition: a slim card (header with a count, two short rows, a doctor line). The details live on the Health page:
  * "See all" and the doctor line are links there (to #food-focus and #doctor-notes).
  */
-export default function ForYouCard({ health, onAddFix }) {
+export default function ForYouCard({ health, onAddFix, today }) {
   const { loaded, signedIn, consented, reports, guidance, failed } = health;
   const [more, setMore] = useState(false); // the chevron: show every row instead of two
   const [openId, setOpenId] = useState(null); // the focus whose foods are showing
@@ -58,7 +58,7 @@ export default function ForYouCard({ health, onAddFix }) {
                   <span className="min-w-0 flex-1"><span className="block text-sm font-medium">{r.title}</span><span className="mt-1 block"><Chips chips={r.chips} /></span></span>
                   <ChevronDown size={16} className={`shrink-0 text-gray-400 transition ${open ? "rotate-180" : ""}`} aria-hidden />
                 </button>
-                {open && card && <div className="px-2.5 pb-2.5"><Suggestions card={card} onAdd={(fix) => onAddFix?.(fix)} /></div>}
+                {open && card && <div className="px-2.5 pb-2.5"><Suggestions card={card} onAdd={(fix) => onAddFix?.(fix)} today={today} /></div>}
               </li>
             );
           })}

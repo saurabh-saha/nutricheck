@@ -16,6 +16,9 @@ import AreaBadge from '../components/AreaBadge'
 import MissesCard from '../components/MissesCard'
 import MealsCard from '../components/MealsCard'
 import ForYouCard from '../components/health/ForYouCard'
+import ExtraBars from '../components/ExtraBars'
+import { dayExtras, extraTargets } from '../utils/nutrientExtras'
+import { inSentence } from '../utils/health/markers'
 import { useHealth } from '../hooks/useHealth'
 import { useScrollRestore } from '../hooks/useScrollRestore'
 import { effectiveIntake } from '../utils/health/targets'
@@ -50,7 +53,7 @@ const MACROS = [
 ]
 
 // Calories left (big), then the four macros against their goals.
-function DaySummary({ summary, intake }) {
+function DaySummary({ summary, intake, entries, sex, markers }) {
   const eaten = Math.round(summary.calories || 0)
   const goal = Math.round(intake.calories)
   const left = goal - eaten
@@ -78,6 +81,7 @@ function DaySummary({ summary, intake }) {
             </div>
           )
         })}
+        <ExtraBars entries={entries} calories={intake.calories} sex={sex} markers={markers} nameOf={(m) => inSentence(m.name)} />
       </div>
     </section>
   )
@@ -151,6 +155,8 @@ export default function NutritionTracker() {
     setPrefill(fill)
     setAddOpen(true)
   }
+  // Today's (or the shown day's) sugar, saturated fat and omega-3 against their limits and goal, for the food focus rows.
+  const todayExtras = useMemo(() => ({ day: dayExtras(dayEntries), targets: extraTargets({ calories: intake.calories, sex: health.person?.sex, markers: health.markers, nameOf: (m) => inSentence(m.name) }) }), [dayEntries, intake.calories, health.person, health.markers])
   // Foods from the lab report, in the same list as the existing easy fixes (same addFix flow, a meal for the time of day).
   const healthFixes = useMemo(() => topAcross(health.guidance.cards).map((s) => ({ ...s, addable: { ...s.fix, meal: mealForHour(new Date().getHours()) } })), [health.guidance])
   // A suggested fix: open the sheet ready to add it (today, to that meal).
@@ -184,9 +190,9 @@ export default function NutritionTracker() {
         </div>
         <div className="-mt-2"><AreaMeta streak={loaded ? streakOf(history) : null} historyTo="/history" goalTo="/profile/nutrition#targets" /></div>
 
-        {loaded && intakeLoaded ? <DaySummary summary={summary} intake={intake} /> : <SummarySkeleton />}
+        {loaded && intakeLoaded ? <DaySummary summary={summary} intake={intake} entries={dayEntries} sex={health.person?.sex} markers={health.markers} /> : <SummarySkeleton />}
 
-        <ForYouCard health={health} onAddFix={addFix} />
+        <ForYouCard health={health} onAddFix={addFix} today={todayExtras} />
 
         <MissesCard history={history} loaded={loaded} intake={intake} onAddFix={addFix} healthFixes={healthFixes} />
 

@@ -30,7 +30,7 @@ export function SevereLines({ notices, onEdit }) {
 }
 
 /** One food focus as a button: title and chips. Opens to foods to add, a "Why" toggle with the markers, and foods to go easy on. */
-export function FocusRow({ c, open, onToggle, onAdd }) {
+export function FocusRow({ c, open, onToggle, onAdd, today }) {
   const [why, setWhy] = useState(false);
   return (
     <li className="rounded-2xl bg-white dark:bg-gray-900/60">
@@ -46,7 +46,7 @@ export function FocusRow({ c, open, onToggle, onAdd }) {
           {c.notes[0] && <p className="text-xs text-gray-600 dark:text-gray-300">{c.notes[0]}</p>}
           <button type="button" onClick={() => setWhy((w) => !w)} aria-expanded={why} className="flex min-h-9 items-center gap-1 text-xs font-semibold text-gray-700 dark:text-gray-200">Why <ChevronDown size={12} className={`transition ${why ? "rotate-180" : ""}`} aria-hidden /></button>
           {why && <div className="flex flex-wrap gap-1">{c.reasons.map((r) => <span key={r.why} className={chip("bg-gray-100 text-gray-700 tabular-nums dark:bg-gray-800 dark:text-gray-200")} title={r.why}>{reasonChip(r.marker, r.dir)}</span>)}</div>}
-          <Suggestions card={c} onAdd={onAdd} />
+          <Suggestions card={c} onAdd={onAdd} today={today} />
         </div>
       )}
     </li>
@@ -54,11 +54,11 @@ export function FocusRow({ c, open, onToggle, onAdd }) {
 }
 
 /** The Food focus tab: one tappable row per food focus, one open at a time. */
-export default function FoodFocus({ guidance, onAdd, openId: initial = null }) {
+export default function FoodFocus({ guidance, onAdd, openId: initial = null, today }) {
   const [openId, setOpenId] = useState(initial);
   return (
     <ul className="space-y-1.5">
-      {guidance.cards.map((c) => <FocusRow key={c.id} c={c} open={openId === c.id} onToggle={() => setOpenId(openId === c.id ? null : c.id)} onAdd={onAdd} />)}
+      {guidance.cards.map((c) => <FocusRow key={c.id} c={c} open={openId === c.id} onToggle={() => setOpenId(openId === c.id ? null : c.id)} onAdd={onAdd} today={today} />)}
     </ul>
   );
 }

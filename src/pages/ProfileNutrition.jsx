@@ -11,6 +11,8 @@ import { useGoals } from "../hooks/useGoals";
 import { useHealth } from "../hooks/useHealth";
 import TargetsCard from "../components/health/TargetsCard";
 import { effectiveIntake } from "../utils/health/targets";
+import { extraTargets, EXTRA_INFO } from "../utils/nutrientExtras";
+import { inSentence } from "../utils/health/markers";
 import { macroSplit, targetNotes } from "../utils/goals";
 import { WATER_MIN, WATER_MAX, WATER_STEP, GLASS_ML, fmtWater } from "../utils/waterMath";
 
@@ -34,6 +36,7 @@ export default function ProfileNutrition() {
   const notes = targets ? targetNotes(targets, profile.weight) : [];
   // The lab report can raise the fibre target that Nutrition uses; say so here, with the same number and reason as the lab report card.
   const eff = targets ? effectiveIntake(targets, health.markers) : null;
+  const extra = targets ? extraTargets({ calories: targets.calories, sex: health.person?.sex, markers: health.markers, nameOf: (m) => inSentence(m.name) }) : null;
   const fiberNote = eff?.fiberRaise ? `Nutrition uses ${eff.intake.fiber} g: +${eff.fiberRaise} g. ${eff.fiberWhy}.` : undefined;
 
   // Arriving from a Home goal row: scroll to its card once the cards exist.
@@ -81,7 +84,7 @@ export default function ProfileNutrition() {
             <div className="mt-4 space-y-4">
               <TargetSlider label="Calories" unit="kcal" value={targets.calories} min={1200} max={4500} step={10}
                 onChange={g.tune("calories")} accent="accent-blue-600"
-                sub={plan && targets.calories !== plan.calories ? `Your plan suggests ${plan.calories} kcal` : "From your goal weight"} />
+                sub={`${plan && targets.calories !== plan.calories ? `Your plan suggests ${plan.calories} kcal` : "From your goal weight"} · Sugar stays under 10% of calories (${extra.sugar.amount} g)`} />
               <TargetSlider label="Protein" unit="g" value={targets.protein} min={Math.round(w * 0.5)} max={Math.round(w * 2.5)}
                 onChange={g.tune("protein")} accent="accent-emerald-500" dot={COLORS.protein}
                 sub={`${(targets.protein / w).toFixed(1)} g per kg of body weight`} />
@@ -96,6 +99,16 @@ export default function ProfileNutrition() {
               </div>
               <TargetSlider label="Fiber" unit="g" value={targets.fiber} min={15} max={60} onChange={g.tune("fiber")} accent="accent-lime-500"
                 sub={fiberNote} />
+            </div>
+
+            <div className="mt-4 space-y-1.5" aria-label="Limits and goals (estimates)">
+              <p className="text-xs font-medium uppercase tracking-wide text-gray-500 dark:text-gray-400">Limits and goals · estimates</p>
+              {["saturatedFat", "omega3"].map((k) => (
+                <div key={k} className="rounded-2xl bg-white p-2.5 dark:bg-gray-900/60">
+                  <div className="flex justify-between gap-2 text-sm"><span className="font-medium">{EXTRA_INFO[k].label} ({EXTRA_INFO[k].kind})</span><span className="font-semibold tabular-nums">{EXTRA_INFO[k].kind === "limit" ? "under " : "goal "}{extra[k].amount} g</span></div>
+                  <p className="text-xs text-gray-500 dark:text-gray-400">{extra[k].reason}. Counted from foods that have an AI estimate.</p>
+                </div>
+              ))}
             </div>
 
             {notes.length > 0 && (

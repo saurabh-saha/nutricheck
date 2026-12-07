@@ -3,6 +3,7 @@
 import { FOODS } from "../../data/calorieFoods.js";
 import { standardServing } from "../caloriePages.js";
 import { tagsOfFood, TAGS } from "./foodTags.js";
+import { extrasFor } from "../../data/extraNutrients.js";
 
 export const PER_FOCUS = 5;
 
@@ -25,18 +26,22 @@ function describe(food, card) {
   for (const t of [...matched, ...slowed]) { const n = NUTRIENT[t]; if (n && !shown.some((x) => x.key === n[0])) shown.push({ key: n[0], label: n[1], grams: std[n[0]] }); }
   if (!shown.length) shown.push({ key: "protein", label: "protein", grams: std.protein });
   const { quantity, unit } = appUnit(food);
+  // Sugar, saturated fat and omega-3 for the serving, only where our table has them (unknown otherwise).
+  const per100 = extrasFor(food.slug);
+  const extras = Object.fromEntries(Object.entries(per100).map(([k, v]) => [k, round((v * std.grams) / 100)]));
   return {
+    extras,
     slug: food.slug, name: food.name.replace(/\s*\(.*\)\s*$/, ""), portion: std.label, grams: std.grams, calories: std.calories,
     nutrients: shown.slice(0, 2).map((n) => `${round(n.grams)} g ${n.label}`),
     tags, matched, slowed,
     why: matched.length ? `${matched.map((t) => TAGS[t]).join(" · ")}` : `${slowed.map((t) => TAGS[t]).join(" · ")}`,
     // What the Nutrition page's addFix() takes: name, quantity, unit, meal, nutrition (for that serving).
-    fix: { name: food.name.replace(/\s*\(.*\)\s*$/, ""), quantity, unit, nutrition: { calories: std.calories, protein: std.protein, carbs: std.carbs, fat: std.fat, fiber: std.fiber, vitamins: 0, minerals: 0 } },
+    fix: { name: food.name.replace(/\s*\(.*\)\s*$/, ""), quantity, unit, nutrition: { calories: std.calories, protein: std.protein, carbs: std.carbs, fat: std.fat, fiber: std.fiber, vitamins: 0, minerals: 0, ...extras } },
   };
 }
 
 /** Foods that fit a card's focus, best first: more of its "more" tags, a little for fibre or protein content, none that carry a "go easy" tag. */
-export function suggestFor(card, { limit = PER_FOCUS, foods = FOODS } = {}) {
+export function suggestFor(card, { limit = PER_FOCUS, foods = FOODS, by = "fit" } = {}) {
   const scored = [];
   for (const food of foods) {
     const tags = tagsOfFood(food);
@@ -51,7 +56,19 @@ export function suggestFor(card, { limit = PER_FOCUS, foods = FOODS } = {}) {
     scored.push({ food, score: score + Math.min(2, std.protein / 5) - treat * 2.5, calories: std.calories });
   }
   scored.sort((a, b) => b.score - a.score || a.calories - b.calories);
-  return scored.slice(0, limit).map((s) => describe(s.food, card));
+  const all = scored.map((s) => describe(s.food, card));
+  return sortSuggestions(all, by).slice(0, limit);
+}
+
+/**
+ * Reorder suggestions: "fit" keeps the ranking; "satFat" lowest saturated fat first; "omega3" most omega-3 first. Foods we have no figure for
+ * go last (never treated as zero), keeping their ranking among themselves.
+ */
+export function sortSuggestions(list, by = "fit") {
+  if (by !== "satFat" && by !== "omega3") return list;
+  const key = by === "satFat" ? "saturatedFat" : "omega3";
+  const known = list.filter((x) => x.extras[key] !== undefined).sort((a, b) => (by === "satFat" ? a.extras[key] - b.extras[key] : b.extras[key] - a.extras[key]));
+  return [...known, ...list.filter((x) => x.extras[key] === undefined)];
 }
 
 /** Foods to go easy on for a card: the ones carrying its "go easy" tags, the most so first. */

@@ -1,6 +1,7 @@
 // Qualitative food tags ("iron", "satFat"…) for the Indian foods in src/data/calorieFoods.js and for anything a person logs by name.
 // They are a food-class judgement, NOT measured amounts: the app has no per-nutrient micro data yet (see docs/health-reports.md).
 import { FOODS } from "../../data/calorieFoods.js";
+import { tagsFromExtras } from "../nutrientExtras.js";
 
 export const TAGS = {
   iron: "Iron-rich", vitC: "Vitamin C", fibre: "High fibre", lowGI: "Slow-release carbs", highGI: "Fast carbs",
@@ -80,4 +81,18 @@ export function tagsOfName(dish) {
   const tags = [];
   for (const [tag, words] of Object.entries(BY_WORD)) if (words.some((w) => d.includes(w))) tags.push(tag);
   return tags;
+}
+
+/**
+ * Tags for a logged entry: from its name as above, then corrected by the entry's own numbers when it has them (an entry with
+ * saturated fat under 5 g is not "Saturated fat" whatever its name; one with 10 g or more of sugar is "Added sugar"; 0.5 g omega-3 counts).
+ */
+export function tagsOfEntry(entry) {
+  const tags = new Set(tagsOfName(entry?.dish));
+  const real = tagsFromExtras(entry);
+  for (const [tag, has] of [["satFat", real.satFat], ["addedSugar", real.addedSugar], ["omega3", real.omega3]]) {
+    if (has === true) tags.add(tag);
+    else if (has === false) tags.delete(tag);
+  }
+  return [...tags];
 }

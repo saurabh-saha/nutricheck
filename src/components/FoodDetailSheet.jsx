@@ -2,6 +2,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from "./ui/dialog";
 import { cleanDishLabel } from "../utils/units";
 import { foodIcon } from "../utils/foodIcon";
 import { MEALS } from "../utils/nutritionTracker";
+import { EXTRA_KEYS, EXTRA_INFO, extraOf } from "../utils/nutrientExtras";
 
 const MACROS = [
   { key: "protein", label: "Protein", unit: "g", bar: "bg-emerald-500" },
@@ -57,6 +58,11 @@ export default function FoodDetailSheet({ entry, intake, onClose, onEdit }) {
                       <div className="mt-1 h-1.5 overflow-hidden rounded-full bg-gray-200 dark:bg-gray-700"><div className={`h-full rounded-full ${m.bar}`} style={{ width: `${Math.min(100, (v / top) * 100)}%` }} /></div>
                     </div>
                   );
+                })}
+                {EXTRA_KEYS.map((k) => {
+                  const g = extraOf(entry, k);
+                  if (g === null) return null;
+                  return <div key={k} className="flex justify-between text-sm"><span>{EXTRA_INFO[k].label} <span className="text-xs text-gray-500 dark:text-gray-400">est.</span></span><b className="tabular-nums">{g} g</b></div>;
                 })}
               </div>
             </div>

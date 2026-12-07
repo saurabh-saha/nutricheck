@@ -27,17 +27,12 @@ export default function TargetsCard({ health, intake }) {
   }
   const eff = effectiveIntake(intake, health.markers);
   const micros = microTargets(health.person, health.markers);
-  const sugarLimit = Math.round(((intake?.calories || 2000) * 0.1) / 4);
   return (
     <Card id="lab-targets" title="From your lab report" Icon={HeartPulse}>
       <ul className="space-y-1.5 text-sm">
         <li className="rounded-2xl bg-white p-2.5 dark:bg-gray-900/60">
           <div className="flex justify-between gap-2"><span className="font-medium">Fibre</span><span className="font-semibold">{fmt(eff.intake.fiber)} g</span></div>
           <p className="text-xs text-gray-500 dark:text-gray-400">{eff.fiberRaise ? `${eff.fiberWhy}: your goal of ${fmt(eff.fiberBase)} g plus ${eff.fiberRaise} g. This is the fibre target used on Nutrition.` : "Your own goal, set above. Nothing in your report changes it."}</p>
-        </li>
-        <li className="rounded-2xl bg-white p-2.5 dark:bg-gray-900/60">
-          <div className="flex justify-between gap-2"><span className="font-medium">Sugar (limit)</span><span className="font-semibold">under {sugarLimit} g</span></div>
-          <p className="text-xs text-gray-500 dark:text-gray-400">About 10% of your calories.</p>
         </li>
       </ul>
       <button type="button" onClick={() => setOpen((o) => !o)} aria-expanded={open} className="mt-2 flex min-h-10 w-full items-center justify-between text-left text-sm font-semibold">

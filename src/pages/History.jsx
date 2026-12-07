@@ -20,6 +20,7 @@ import HealthHistory from "../components/health/HealthHistory";
 import { Skeleton } from "../components/ui/skeleton";
 import { HistorySkeleton } from "../components/skeletons";
 import AreaBadge from "../components/AreaBadge";
+import { EXTRA_KEYS, EXTRA_INFO, extraOf } from "../utils/nutrientExtras";
 
 const PAGE_SIZE = 50;
 
@@ -69,6 +70,7 @@ function EntryRow({ entry, onEdit, onDelete, onToggleFavorite, isFavorite, busy 
           )}
           <span className="font-medium text-gray-700 dark:text-gray-300">{toNumber(n.calories)} kcal</span>
           <span>· P {toNumber(n.protein)}g · C {toNumber(n.carbs)}g · F {toNumber(n.fat)}g</span>
+          {EXTRA_KEYS.some((k) => extraOf(entry, k) !== null) && <span>· {EXTRA_KEYS.filter((k) => extraOf(entry, k) !== null).map((k) => `${EXTRA_INFO[k].short} ${extraOf(entry, k)}g`).join(" · ")} (est.)</span>}
         </div>
       </div>
       <button onClick={onToggleFavorite} disabled={busy} aria-pressed={isFavorite}
