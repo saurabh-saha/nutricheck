@@ -27,8 +27,8 @@ export function createHttpAdapter({ baseUrl = `/api/${API_VERSION}`, getToken = 
   return {
     name: "http",
     createConversation: () => call("POST", "/conversations", {}),
-    async sendMessage({ conversationId, domain, content, history, context }) {
-      const data = await call("POST", `/conversations/${encodeURIComponent(conversationId)}/messages`, { domain, content, history, context });
+    async sendMessage({ conversationId, domain, content, history, flow, context }) {
+      const data = await call("POST", `/conversations/${encodeURIComponent(conversationId)}/messages`, { domain, content, history, ...(flow ? { flow } : {}), context });
       const message = sanitizeTurn(data?.message, { domain });
       if (!message) throw new ChatError("unavailable", "The assistant sent something I couldn't read.");
       return { message };

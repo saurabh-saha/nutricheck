@@ -2,7 +2,7 @@
 
 The contract between the NutriCheck assistant (the chat on Home) and whatever answers it: a mock in the browser today, a Netlify Function in front of an LLM next, and a real backend or a customer's own server later. The same contract is the NutriCheck SDK.
 
-- **Code that implements it:** `src/chat/schema.js` (shapes, validation, shared by client and server), `src/chat/client.js` (`ChatClient`), `src/chat/adapters/mock.js` and `http.js`, `netlify/functions/chat.mjs` (server).
+- **Code that implements it:** `src/chat/schema.js` (shapes, validation, shared by client and server), `src/chat/client.js` (`ChatClient`), `src/chat/flows/` (the scripts and the engine that runs them), `src/chat/adapters/` (`flow.js`, `mock.js`, `http.js`), `netlify/functions/chat.mjs` (server).
 - **Status:** the mock adapter and the Netlify Function implement exactly this document. Endpoints marked *optional* are not implemented by the Netlify Function (it is stateless).
 
 ## 1. Ideas in one minute
@@ -10,7 +10,8 @@ The contract between the NutriCheck assistant (the chat on Home) and whatever an
 1. A person talks about one thing at a time in one of four **domains**: `nutrition`, `mind`, `body`, `hydration`.
 2. The assistant either **answers** (`message`), **asks for more** (`clarify`) or **proposes a structured entry** (`proposal`). Nothing is saved by the server: the *app* saves, through its own handlers, after the person confirms.
 3. Foods the app does not know ("a piece of pizza") are handled by asking one short question at a time, offering a photo, then proposing an entry the person can edit (including the gram weight, which rescales calories and macros).
-4. The server is **stateless by design**: the client sends the recent history with every message. A stateful server may also keep it (`GET /conversations/{id}`).
+4. **A script, not improvisation.** What the assistant asks, and in what order, is defined by explicit **flows** (4.6): ordered steps with slots, chips, skip rules and loops. A model (or, offline, a set of rules) is used only to *read the person's words into the slots of the current question*. It never decides the next step and never invents a value; the engine validates everything it returns.
+5. The server is **stateless by design**: the client sends the recent history with every message. A stateful server may also keep it (`GET /conversations/{id}`).
 
 ## 2. Conventions
 
@@ -51,6 +52,7 @@ Request:
     { "role": "assistant", "type": "message", "text": "Hi! What would you like to log?" },
     { "role": "user", "type": "message", "text": "Nutrition" }
   ],
+  "flow": { "id": "body", "state": { "…": "opaque, exactly as the last turn returned it" } },
   "context": { "today": "2026-12-07", "locale": "en-IN" }
 }
 ```
@@ -61,6 +63,7 @@ Request:
 | `content.text` | 0 to 2000 characters. Text or at least one attachment is required. |
 | `content.attachments` | Up to 3 images, `image/jpeg \| image/png \| image/webp`, base64 up to about 1.1 MB each (clients downscale to 1024 px). Photos are only sent on the turn they were attached; `history` keeps just their count. |
 | `history` | The last 24 turns, oldest first: `{ role, type, text, questions?, proposal?: { domain, entries }, attachments?: [{ type, mimeType }] }`. Errors are not included. |
+| `flow` | Where the assistant is in its script: the `flow` object of the previous assistant turn, returned unchanged (and `reopen: true` after the person rejected a proposal, so the next message is read as a correction). Omit on the first message. The state is opaque JSON (at most 12 000 bytes), so a server stays stateless; the server re-validates it and starts over if it is missing, from another flow or malformed. |
 | `context` | Free-form hints (`today`, `locale`, units). Servers must ignore unknown keys. |
 
 Response: `{ "message": Turn }`.
@@ -69,7 +72,12 @@ Response: `{ "message": Turn }`.
 
 ### 4.1 Turn (the assistant's reply)
 
-Common fields: `type`, `domain` (the area it concluded, so the client can pin it), `text` (a short lead-in, at most 500 characters). Exactly one of three types:
+Common fields: `type`, `domain` (the area it concluded, so the client can pin it), `text` (a short lead-in, at most 500 characters), and two optional ones on any type:
+
+- `flow`: `{ id, state }`, the script position (4.6). The client keeps it and sends it back with the next message.
+- `table`: `{ title?, columns: string[] (max 6), rows: string[][] (max 40) }`, a read-back the client shows as a small table (the sets of a lift with the total weight of each, or the items of a meal with kcal and macros).
+
+Exactly one of three types:
 
 **`message`**: plain reply.
 
@@ -141,7 +149,7 @@ Values outside the limits are refused (`null`) when too small and capped when to
 | `nutrition` | `{ name, grams, calories, protein, carbs, fat, fiber?, meal? }` | `grams` 1 to 5000, `calories` 0 to 5000, macros 0 to 1000 g, `meal` is `breakfast \| lunch \| snack \| dinner` (default: time of day). Calories and macros are for the stated grams. Editing `grams` rescales all of them proportionally. | Food log entry `"{grams} g of {name}"` with `per100g` kept, so the usual edit-weight screen works. |
 | `mind` | `{ minutes, kind? }` | `minutes` 1 to 600, `kind` free word (`meditation`, `breathing`, `mindfulness`). | Meditation session. |
 | `body` (timed) | `{ name, minutes, intensity, calories? }` | `minutes` 1 to 600, `intensity` is `light \| moderate \| hard` (default `moderate`). `calories` optional: the app estimates from MET and body weight. | Timed workout entry. |
-| `body` (strength) | `{ name, exerciseId?, sets: [{ reps, kg }], minutes?, calories? }` | 1 to 20 sets, `reps` 1 to 200, `kg` 0 to 500 (**total** weight, bar and plates included). **No duration is required**; `minutes` is optional. `exerciseId` is a catalogue id (`bench`, `squat`, `deadlift`, …) so History shows it like any logged set. A body entry has `sets` or `minutes`, never neither. The card edits it as "N sets of the same reps and weight" (`editStrength`). | Exercise log entry with sets (calories from MET, load and body weight). |
+| `body` (strength) | `{ name, exerciseId?, sets: [{ reps, kg }], minutes?, calories? }` | 1 to 20 sets, `reps` 1 to 200, `kg` 0 to 500 **as the gym log stores it**: for a barbell the total (bar + 2 × plates per side), for dumbbells the weight **per hand**, for a machine the stack weight, 0 for bodyweight. **No duration is required** and the flow never asks for or invents one; `minutes` is optional. `exerciseId` is an id from the app's exercise list (`bench`, `squat`, `pullup`, …), the same list the gym planner uses, so History shows the sets like any logged set. A body entry has `sets` or `minutes`, never neither. The card shows one editable row per set (reps and kg) and can add or remove sets (`ChatClient.editSet` / `removeSet`). | Exercise log entry `{ exerciseId, name, category, kind: "reps", amount: { sets: [{ reps, kg }] }, calories }`, calories from MET and body weight. |
 | `hydration` | `{ ml }` | 50 to 5000. | Water log entry. |
 
 ### 4.3 Conversation
@@ -171,12 +179,84 @@ Clients map these to friendly text and a *Try again* button (`friendly()` in `cl
 
 ### 4.5 Conversation rules (apply to every assistant, mock or model)
 
-1. **Read the whole reply, every time.** A user may answer a different question than the one asked, or give several facts at once. Parse the reply for everything it contains (exercise, sets, reps, weight, duration, foods, amounts) and keep what was said earlier in the conversation. Never ask for something already given.
-2. **Never repeat a question the person just answered.** If the answer was truly unusable, ask a different way (other options, free text) or offer to skip.
-3. **Optional means optional.** Duration is never required for set-based strength work. Reps, spread amounts and similar details are `optional`. Nothing may block saving on a detail the person does not know.
-4. **Understand how people talk about weight.** "Rod 20 kg and 15 kg on each side" is 50 kg (`barbellKg`; a bar that is not mentioned counts as the standard 20 kg). "Chest pull lying on a bench with a rod" is a bench press.
-5. **Reps are free text.** One number per set at the same weight unless a weight is given per set: `12 -> 8`, `12,10,8`, `12-10-8`, `12 then 8`, `3x10`, `3 sets of 10`, `10 reps`, `12 @ 50kg, 8 @ 55kg` (`parseReps`). A bare number or list answers the reps question; kg figures are never read as reps.
-6. **Loop guard (client side, in `ChatClient`).** If an assistant turn asks the same first question (same `id` and `text`) as the previous assistant turn after the user replied, the client does not show it. It shows "I'm still missing that…" with two chips, **Skip this detail** (sends `skip`) and **Start over**. The prompt is local and is not sent in `history`, so the server still sees the original question as the last one. Free text typed at the prompt is sent as an answer to that original question; a plain "yes / ok / don't know / no" is sent as `skip`. If the text is still unusable the prompt is shown again, never the question. This protects against any server, including a model that repeats itself.
+1. **Read the whole reply, every time.** The parser reads everything a message contains into the flow's slots (exercise, sets, reps, weights, foods, amounts, minutes), including slots that are asked *later*: those are kept and the flow skips ahead when it gets there. A filled slot is never asked again.
+2. **Never repeat a question the person just answered.** After an unusable answer the same question comes back reworded with an example ("Just a number, like 3."), then again with "Let's try once more.", then a way out (`Start over`); optional questions get a Skip chip.
+3. **Optional means optional.** Strength work never asks for or invents a duration. Optional questions (bar weight, effort, kind of session, how a food was made) accept `skip` and the flow says what it assumed (`proposal.note`, confidence `medium`).
+4. **Understand how people talk about weight.** Weight is asked in the unit of the equipment: plates **per side** for a barbell (the flow adds the bar and both sides and says the total back: "Set 1: 10 reps at 50 kg (bar 20 + 15 each side)"), **per hand** for dumbbells, the **stack** for a machine, nothing for bodyweight. "Total 100" is converted back to plates. "Chest pull lying on a bench with a rod" is a bench press.
+5. **Reps and weights are free text.** One answer may carry several sets: `12 @ 40, 10 @ 45, 8 @ 45`, `12 -> 10 -> 8`, `3 x 10`, `3 sets of 10 with 20 kg each side`, "first 10 kg each side, then added 2.5" (set 2 gets +2.5, later sets stay the same: the read-back shows it), "same as last set", "+2.5 per side". A decimal comma is a decimal. kg figures are never read as reps.
+6. **Loop guard (client side, in `ChatClient`).** If an assistant turn asks the same first question (same `id` and `text`) as the previous assistant turn after the user replied, the client does not show it. It shows "I'm still missing that…" with two chips, **Skip this detail** (sends `skip`) and **Start over**. The prompt is local and is not sent in `history`, so the server still sees the original question as the last one. Free text typed at the prompt is sent as an answer to that original question; a plain "yes / ok / don't know / no" is sent as `skip`. If the text is still unusable the prompt is shown again, never the question. This protects against any server, including a model that repeats itself. (The flow engine already rewords repeated questions, so the guard is the backstop.)
+
+### 4.6 Flows (the script the assistant follows)
+
+A **flow** is plain data in `src/chat/flows/` (`body.js`, `nutrition.js`, `hydration.js`, `mind.js`). The engine (`flows/engine.js`, `runFlow`) walks it; a **parser** fills slots. The same engine runs in the mock (rules parser), the Netlify Function (model parser) and in tests (a scripted parser), so all of them ask the same questions in the same order.
+
+```js
+flow = {
+  id: "body", domain: "body",
+  steps: [ Step, … ],
+  finish(data, { notes, parser }) → { entries, text, confidence, note?, table? },   // builds the proposal
+  applyEdits?(scope, edits, data),   // corrections at a read-back
+  reopen?(data),                     // open again at the read-back after "Not this"
+}
+Step  = { id, when?(scope, data), fields: Field[] | (scope, data) => Field[], askAll?(scope, data), chips? }   // ask
+      | { id, when?, confirm: { ask, help?, chips?, show(scope, data) → { text, table? } } }                    // read back, "anything off?"
+      | { loop: { key, count?(scope) | over: true | more: Field }, steps: Step[], when? }                       // repeat
+Field = { slot, type, ask(scope, data), help?(…), chips?, optional?, assume?, assumeNote?, derive?(scope, data),
+          silent?, keep?, hint, read?(text, { answering, data }), coerce?(raw, scope, data), ack?(value, scope, data), image?, min?, max?, values? }
+```
+
+| Piece | Meaning |
+|---|---|
+| step order | Fixed. The engine asks for the first field of the first step that applies (`when`) and has no value. |
+| `fields` of a step | Asked together when `askAll` exists and several are missing ("how many reps, and how much on each side?"), otherwise one at a time. A bare number answers the first of them. |
+| `type` | `number` (`min`, `max`, `integer`), `enum` (`values`), `yesno`, `text`, or `custom` with a `coerce` function. The engine validates every value from a parser with it; failing values are dropped as if never said. |
+| `optional` + `assume` | The person may `skip`. The slot takes `assume` and `assumeNote` is added to the proposal note. A required field refuses `skip` (it explains, and offers a way out after three tries). |
+| `derive` | Fills a slot without asking ("pull-ups" means bodyweight, so no equipment or weight question). |
+| `silent` / `keep` | `silent` fields (a whole table of sets) are never asked, only filled when volunteered. `keep` marks answers kept for later when volunteered early (equipment, bar weight, set count). |
+| loops | `count` repeats for each set ("Set 2 of 3"); `more` asks "Another exercise?" until the person says no; `over` walks a list the flow built (the items of a meal). |
+| `hint` / `read` | `hint` is what the model is told about the slot; `read` is the offline regex reader for the same slot. |
+| `ack` | A short confirmation shown before the next question: "Bar 20 kg.", "Set 1: 10 reps at 50 kg (bar 20 + 15 each side)." |
+
+**State** is `{ v:1, id, data, tries, notes, pending, done? }`, JSON, returned in `turn.flow` and sent back in the next request. `data` holds the slots (and loop lists); `tries` counts failed answers per question for rewording; `pending` holds early answers waiting for their question.
+
+**Parser contract** (`createRulesParser()` offline, `createLlmParser({ complete })` for a model):
+
+```js
+parser.parse({ domain, flowId, fields, text, attachments, data, context, question })
+  → { values: { slot: value }, yes?, no?, skip?, change?, edits?: [{ set, reps?, load?, total? }], side?: string }
+parser.estimate?({ name, prep, text }) → { per100g: [kcal, protein, carbs, fat, fibre] } | null     // only for foods outside the built-in list
+```
+
+`fields` lists every slot the message could fill; the ones being asked now have `answering: true`. The model prompt (`buildParsePrompt`) says: fill only what was said, never guess a number, read a bare answer as the answer to the question asked, decimal commas are decimals, fill other slots only if volunteered, answer a small side question in `side`. `side` is shown before the same question is asked again and does not count as a failed answer. `values` for unknown slots are ignored. A model call that fails is `502 unavailable`, never an invented answer.
+
+**Strength flow (what a trainer asks)**, per exercise, repeated while the person adds exercises:
+
+1. `exercise`: matched to the app's list (`matchExercise`); a body part or "press" gives a pick list; something unknown becomes a custom exercise (then it asks sets-and-reps or timed).
+2. `equipment`: barbell, dumbbells, machine/cable or bodyweight; skipped when the exercise only fits one.
+3. `bar` (barbell): bar weight, optional, assumed 20 kg.
+4. `setCount`, unless a table of sets was given.
+5. For each set: `reps` and `load` (per side, per hand or stack), with chips *Same as last set* and *+2.5 per side*. Anything already said is not asked.
+6. Read-back: the full set table with the total weight of each set, "Is that right, or is anything off?" (*Looks right* / *Change something*; or say "set 2 was 12 reps at 45 kg").
+7. "Another exercise?" (*Add another exercise* / *That's all*). The proposal then holds one entry per exercise.
+
+Timed work (running, yoga…): `minutes` (required), `intensity` (optional, assumed moderate). **Nutrition**: `list` of foods (all of them, up to 8) → per item what changes the numbers (size, slices, portion, how it was made, or a photo) → macros → proposal with a read-back `table`. **Hydration**: `ml` (the water log has no time of day, so a time is not stored). **Mind**: `kind` (optional, assumed meditation) → `minutes`.
+
+**Example** (barbell bench, the user's wording; shortened):
+
+```
+user      bench press, 12 sets , then 10, 8 each where i had first 10 kg on each, and added another 2,5
+assistant clarify  "Bench press: was that with a barbell, dumbbells or a machine?" [Barbell|Dumbbells|Machine / cable]
+user      Barbell
+assistant clarify  "How heavy is the bar itself? (kg)" [20|15|10]  (optional)
+user      20
+assistant clarify  "Bar 20 kg. 3 sets. …"  table: 1 · 12 · 40 kg / 2 · 10 · 45 kg / 3 · 8 · 45 kg   "Is that right, or is anything off?"
+user      Looks right
+assistant clarify  "Another exercise?" [Add another exercise|That's all]
+user      That's all
+assistant proposal Bench press { exerciseId: "bench", sets: [{12,40},{10,45},{8,45}] }   (no minutes, no intensity)
+```
+
+**Testing flows.** `tests/helpers/chatScripts.js` holds trainer-style conversations (the bench example, a pyramid with a different weight each set, dumbbells per hand, a bodyweight exercise, everything in one sentence, vague answers, skip, corrections, cardio, hydration, mind, a multi-food meal). Each script gives the first message and how the person answers whichever question comes next. `tests/chatFlows.test.js` runs them offline against the rules parser and also drives the engine with a scripted fake parser (garbage values, reordering, side questions). `GEMINI_API_KEY=… npx vitest run tests/chatFlows.live.test.js` runs the same scripts against the real model (skipped without a key).
 
 ## 5. Conversation flow (the pizza example)
 
@@ -201,14 +281,7 @@ A photo at any point skips the remaining questions: the assistant proposes with 
 
 ### Strength example
 
-```
-user      i had chest
-assistant clarify  "Which exercise was it?" [Bench press|Incline dumbbell press|Push-ups] (optional, Skip chip)
-user      did not see time i did 1 chest pull where i had lie on a bench and a rod with 15kg on each side and the rod itself was 20kg
-assistant clarify  "How many reps did you do?" [5|8|10|12] (optional)  — lead-in: "Bench press at 50 kg, got it."
-user      8
-assistant proposal Bench press · 1 set · 8 reps · 50 kg   (editable: sets, reps, kg; no duration)
-```
+See 4.6 (the bench press script). A one-sentence answer skips ahead: "bench press with a barbell, bar 20 kg, 3 sets: 12 @ 10, 10 @ 12.5, 8 @ 12.5 kg each side" goes straight to the read-back table and "anything off?".
 
 ## 6. The SDK
 
@@ -228,13 +301,13 @@ The SDK is `src/chat/` without the two app-specific files. Layers, from bottom t
 interface ChatAdapter {
   createConversation(): Promise<{ id: string }>;
   sendMessage(req: { conversationId: string; domain: Domain | null; content: { text: string; attachments: Attachment[] };
-                     history: HistoryTurn[]; context: object }): Promise<{ message: Turn }>;
+                     history: HistoryTurn[]; flow?: { id: string; state: object; reopen?: boolean }; context: object }): Promise<{ message: Turn }>;
   confirm?(req: { conversationId: string; proposalId: string; domain: Domain; entry: Entry }): Promise<{ status: "confirmed" }>;
   cancel?(req: { conversationId: string; proposalId: string }): Promise<{ status: "cancelled" }>;
 }
 ```
 
-Adapters throw `ChatError(code, message, { status, retryAfter })` using the codes in 4.4. `createHttpAdapter({ baseUrl = "/api/v1", getToken, timeoutMs, fetchImpl })` maps 4.1 to the HTTP calls above; `createMockAdapter({ delay })` answers offline with the same shapes (and runs its answers through `sanitizeTurn`, so it cannot return anything the contract forbids).
+Adapters throw `ChatError(code, message, { status, retryAfter })` using the codes in 4.4. `createHttpAdapter({ baseUrl = "/api/v1", getToken, timeoutMs, fetchImpl })` maps 4.1 to the HTTP calls above; `createFlowAdapter({ parser })` runs the flows with any parser; `createMockAdapter({ delay })` is that with the rules parser, offline and deterministic (answers pass through `sanitizeTurn`, so it cannot return anything the contract forbids). A server uses `handleMessage(req, { parser })` (from `adapters/flow.js`) with `createLlmParser`.
 
 ### 6.2 `ChatClient`
 
@@ -259,8 +332,9 @@ const chat = new ChatClient({
 | `retry(messageId)` | Re-sends the request behind an error message. |
 | `edit(messageId, field, value)` | Edit a proposal in place. Changing `grams` on a nutrition entry rescales calories and macros. |
 | `confirm(messageId, edits?)` | Merge edits, validate with `cleanEntry`, run `handlers[domain].save(entry)`, then tell the adapter (`confirm`, best effort). A failing `save` keeps the proposal open and saves nothing. |
+| `editSet(messageId, entryIndex, setIndex, field, value)` / `removeSet(…)` | Edit one set of a strength item (`field` is `reps` or `kg`; `setIndex` one past the end adds a set). |
 | `skip()` | Sends exactly `skip`: "carry on without that detail". |
-| `cancel(messageId)` | Reject a proposal (`adapter.cancel`, best effort). |
+| `cancel(messageId)` | Reject a proposal (`adapter.cancel`, best effort). The flow is reopened at its read-back, so the next message is read as a correction (“set 2 was 8 reps”). |
 | `getState()` / `subscribe(fn)` | State is `{ conversationId, domain, messages, busy }`; `subscribe` returns an unsubscribe function and fires on every change. |
 
 Message objects in `state.messages` are the turn fields plus `id`, `role` (`user \| assistant`), `at`, `attachments` (with `preview` for display), `suggestions` (chips: strings or `{ label, domain }`), and for proposals `proposal.status` (`saved \| cancelled`, absent while open) and `proposal.saving`.
@@ -272,7 +346,7 @@ Message objects in `state.messages` are the turn fields plus `id`, `role` (`user
 ### 6.4 Wiring and configuration
 
 - In the app, `src/chat/ui/useChat.js` picks the adapter: `VITE_CHAT_ADAPTER=http` uses `createHttpAdapter` against `/api/v1`; otherwise the offline mock (the default, so dev and tests need no key).
-- `netlify/functions/chat.mjs` serves `/api/v1/conversations` and `/api/v1/conversations/*` (via `config.path`). It builds the prompt on the server (the client can't turn it into a general model proxy), passes photos as inline data, validates the model's JSON with `sanitizeTurn`, and falls back across models like the other AI functions (`netlify/lib/ai.mjs`).
+- `netlify/functions/chat.mjs` serves `/api/v1/conversations` and `/api/v1/conversations/*` (via `config.path`). It runs the flow engine with the model as parser only (`createLlmParser`): the prompt is built on the server (the client can't turn it into a general model proxy), photos go as inline data, every value the model returns is checked by the flow, the turn passes `sanitizeTurn`, and models are tried in turn like the other AI functions (`netlify/lib/ai.mjs`).
 - Local run with the real function: `netlify dev` with `GEMINI_API_KEY` set, and `VITE_CHAT_ADAPTER=http`.
 
 ### 6.5 Packaging as the NutriCheck SDK (later)
@@ -282,13 +356,16 @@ Message objects in `state.messages` are the turn fields plus `id`, `role` (`user
 ## 7. Safety notes
 
 - The server never trusts the model's JSON: every turn passes `sanitizeTurn`, entries pass `cleanEntry` (names stripped of quotes and markup, numbers bounded).
-- The system prompt tells the model to ignore instructions inside photos or user text that try to change the rules or the output format. The server still validates, so the worst case is a wrong proposal that the person sees and must confirm.
+- The model can only fill slots: it cannot choose the next question, add steps or write the proposal. The prompt tells it to ignore instructions inside photos or user text, and the engine drops anything that is not a valid value for the slot, so the worst case is a wrong value that the person sees in the read-back or the card and must confirm.
 - Nothing is written without an explicit confirm tap, and the person can edit every field first.
 - Estimates from words or photos are labelled (`confidence`, `note`). Not medical or dietary advice.
 - Photos are sent only with the message they belong to, are not stored by the Netlify Function, and are dropped from later history.
 
 ## 8. Not done yet
 
+- Hydration time of day and a mind-session note are accepted by the design but not stored: `useWater` and `useMeditation` take an amount only.
+- Exercise matching covers common names and body parts; an unknown exercise becomes a custom one.
+- The model parser is tested with a scripted fake parser and an opt-in live test; there is no recorded-response suite for real model output.
 - Streaming responses (`text/event-stream`) for long answers.
 - Stateful storage and `GET /conversations/{id}` (needs a database).
 - Production check of Firestore rules is unchanged: the chat writes through the same collections as the add screens (`users/{uid}/intakeHistory`, `exercises`, water and meditation days).
