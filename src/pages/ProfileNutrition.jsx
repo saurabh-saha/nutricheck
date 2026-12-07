@@ -10,6 +10,7 @@ import { MEDITATION_MIN, MEDITATION_MAX, fmtMinutes } from "../utils/meditationM
 import { useGoals } from "../hooks/useGoals";
 import { macroSplit, targetNotes } from "../utils/goals";
 import { WATER_MIN, WATER_MAX, WATER_STEP, GLASS_ML, fmtWater } from "../utils/waterMath";
+import { ROUTES } from "../routes";
 
 const COLORS = { protein: "bg-emerald-500", carbs: "bg-amber-400", fat: "bg-rose-400" };
 
@@ -126,7 +127,7 @@ export default function ProfileNutrition() {
           </Card>
         )}
 
-        <Link to="/planner" className="flex items-center justify-between rounded-3xl bg-gray-50 p-4 text-sm font-semibold dark:bg-gray-800/70">
+        <Link to={ROUTES.bodyGoals} className="flex items-center justify-between rounded-3xl bg-gray-50 p-4 text-sm font-semibold dark:bg-gray-800/70">
           Body: your workout plan <span className="text-blue-600 dark:text-blue-400">Open →</span>
         </Link>
       </div>

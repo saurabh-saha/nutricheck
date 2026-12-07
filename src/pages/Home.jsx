@@ -6,6 +6,7 @@ import GuestBanner from "../components/GuestBanner";
 import { auth } from "../utils/firebaseConfig";
 import { landingSearchFrom } from "../utils/landingSearch";
 import { HOME_SECTIONS } from "../widgets/registry";
+import { ROUTES } from "../routes";
 
 const greeting = (name) => {
   const h = new Date().getHours();
@@ -14,13 +15,13 @@ const greeting = (name) => {
 };
 
 // Home: a dashboard. Every page of the app adds one summary tile (src/widgets/registry.js); tapping it opens that page.
-// Logging food by meal lives on Track.
+// Logging food by meal lives on Nutrition.
 export default function Home() {
   const { search } = useLocation();
   const [user, authLoading] = useAuthState(auth);
 
-  // Campaign links (/?q=paneer%20tikka&qty=2) used to search here; the search now lives on Track.
-  if (landingSearchFrom(search)) return <Navigate to={`/track${search}`} replace />;
+  // Campaign links (/?q=paneer%20tikka&qty=2) used to search here; the search now lives on Nutrition.
+  if (landingSearchFrom(search)) return <Navigate to={`${ROUTES.nutrition}${search}`} replace />;
 
   const first = user?.displayName?.split(" ")[0];
   return (

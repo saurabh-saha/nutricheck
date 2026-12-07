@@ -74,7 +74,7 @@ describe('serving maths', () => {
   it('names the standard serving as one of the first serving', () => expect(standardServing(roti)).toMatchObject({ label: '1 medium roti', grams: 40, calories: 119 }))
   it('links into the add-food flow with campaign tags', () => {
     const q = new URLSearchParams(appLink(roti).split('?')[1])
-    expect(appLink(roti).startsWith('/track?')).toBe(true)
+    expect(appLink(roti).startsWith('/nutrition?')).toBe(true)
     expect(q.get('q')).toBe('Roti')
     expect(q.get('unit')).toBe('piece')
     expect(q.get('utm_source')).toBe('calorie_pages')

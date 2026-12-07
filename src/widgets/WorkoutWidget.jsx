@@ -7,6 +7,7 @@ import { currentPlan } from "../utils/currentPlan";
 import { todayWorkout } from "../utils/todayWorkout";
 import { daySummary } from "../utils/planDisplay";
 import { groupLogs, workoutDaysInWeek } from "../utils/workoutStats";
+import { ROUTES } from "../routes";
 
 /** Body: today's sets done against today's planned workout, and the days trained this week. */
 export default function WorkoutWidget() {
@@ -22,7 +23,7 @@ export default function WorkoutWidget() {
   const kcal = `${Math.round(burned)} kcal`;
 
   return (
-    <HomeTile title="Body" icon={Dumbbell} tone="orange" to="/workout" loading={!loaded}
+    <HomeTile title="Body" icon={Dumbbell} tone="orange" to={ROUTES.body} loading={!loaded}
       value={planned ? done : total || (name ? "–" : "Rest")} unit={planned ? `of ${planned} sets` : total ? (total === 1 ? "set today" : "sets today") : name ? "sets today" : "day"}
       pct={planned ? Math.min(100, Math.round((done / planned) * 100)) : total ? 100 : 0} bar={planned && done >= planned ? "bg-emerald-500" : "bg-orange-500"}
       caption={planned ? `${name} · ${kcal}` : total ? `${kcal} · ${week}` : name ? `${name} · tap to start` : week} />

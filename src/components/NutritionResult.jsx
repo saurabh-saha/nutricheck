@@ -1,6 +1,7 @@
 import { Link } from "react-router-dom";
 import { Check, X } from "lucide-react";
 import { MEALS } from "../utils/nutritionTracker";
+import { ROUTES } from "../routes";
 
 // Nutrition for the chosen dish, protein first (plus an "Added" note after logging it).
 const MACROS = [
@@ -60,7 +61,7 @@ export default function NutritionResult({ result, added = null, onDismiss = null
           <span className="flex items-center gap-2 font-medium text-emerald-800 dark:text-emerald-300">
             <Check size={18} /> Added to {mealLabel(added)}
           </span>
-          <Link to="/track" className="font-semibold text-blue-600 dark:text-blue-400">View tracker →</Link>
+          <Link to={ROUTES.nutrition} className="font-semibold text-blue-600 dark:text-blue-400">View tracker →</Link>
         </div>
       )}
     </div>

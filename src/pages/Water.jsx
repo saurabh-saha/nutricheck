@@ -12,6 +12,7 @@ import { useWater } from "../hooks/useWater";
 import { getTodayDate } from "../utils/nutritionTracker";
 import { fmtWater, waterPct } from "../utils/waterMath";
 import { daySeries, goalStreak } from "../utils/homeSummary";
+import { ROUTES, historyPath } from "../routes";
 
 // Water: like Track. The day's ring on top, the add card, the week as bars below, and that day's drinks.
 export default function Water() {
@@ -32,7 +33,7 @@ export default function Water() {
           <DateChip value={date} onChange={setDate} />
         </div>
 
-        <div className="-mt-2"><AreaMeta streak={loaded ? goalStreak(days, "ml", goal) : null} historyTo="/history?type=water" goalTo="/profile/nutrition#water" /></div>
+        <div className="-mt-2"><AreaMeta streak={loaded ? goalStreak(days, "ml", goal) : null} historyTo={historyPath("hydration")} goalTo={`${ROUTES.nutritionGoals}#water`} /></div>
 
         {loaded
           ? <RingSummary label="Water today" big={fmtWater(left)} small={ml >= goal ? "goal reached" : "to go"} pct={waterPct(ml, goal)} done={ml >= goal} stroke="#0ea5e9"
@@ -46,7 +47,7 @@ export default function Water() {
           ? <DayBars series={series} goal={goal} format={fmtWater} tone="bg-sky-500" selectedDate={date} onSelectDate={setDate} />
           : <WeekChartSkeleton chart={140} chips={0} />}
 
-        <Link to="/profile/nutrition#water" className="block text-center text-xs font-medium text-gray-500 hover:text-blue-600 dark:text-gray-400">Change your daily water goal →</Link>
+        <Link to={`${ROUTES.nutritionGoals}#water`} className="block text-center text-xs font-medium text-gray-500 hover:text-blue-600 dark:text-gray-400">Change your daily water goal →</Link>
       </div>
     </Layout>
   );

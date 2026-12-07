@@ -4,12 +4,7 @@ import Header from '../components/Header';
 import BottomNav from './BottomNav';
 import PullToRefresh from './PullToRefresh';
 
-// The tab title for each page (Home keeps the long title from index.html, which search engines read).
-const TITLES = {
-  '/track': 'Nutrition', '/workout': 'Body', '/water': 'Hydration', '/meditate': 'Mind', '/planner': 'Workout plan',
-  '/history': 'History', '/profile/nutrition': 'Goals', '/profile': 'Profile', '/settings': 'Settings',
-  '/admin': 'Admin', '/admin/videos': 'Exercise videos', '/terms': 'Terms & disclaimer',
-};
+import { PAGE_TITLES as TITLES } from '../routes';
 const HOME_TITLE = document.title;
 
 export default function Layout({ children }) {

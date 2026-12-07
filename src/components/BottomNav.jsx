@@ -1,12 +1,13 @@
 import { NavLink } from "react-router-dom";
 import { LayoutDashboard, Utensils, Droplet, Dumbbell, Flower2 } from "lucide-react";
+import { ROUTES } from "../routes";
 
 const TABS = [
-  { to: "/", label: "Home", icon: LayoutDashboard, end: true },
-  { to: "/track", label: "Nutrition", icon: Utensils },
-  { to: "/workout", label: "Body", icon: Dumbbell },
-  { to: "/water", label: "Hydration", icon: Droplet },
-  { to: "/meditate", label: "Mind", icon: Flower2 },
+  { to: ROUTES.home, label: "Home", icon: LayoutDashboard, end: true },
+  { to: ROUTES.nutrition, label: "Nutrition", icon: Utensils },
+  { to: ROUTES.body, label: "Body", icon: Dumbbell },
+  { to: ROUTES.hydration, label: "Hydration", icon: Droplet },
+  { to: ROUTES.mind, label: "Mind", icon: Flower2 },
 ];
 
 const base = "flex min-h-14 flex-1 flex-col items-center justify-center gap-0.5 text-[11px] font-medium transition active:scale-95";
