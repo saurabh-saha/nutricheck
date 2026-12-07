@@ -28,20 +28,22 @@ function TodayLine({ today, keys }) {
   );
 }
 
-const SORTS = [["fit", "Best fit"], ["satFat", "Lowest saturated fat"], ["omega3", "Most omega-3"]];
+const SORTS = [["fit", "Best fit"], ["satFat", "Lowest saturated fat"], ["omega3", "Most omega-3"], ["sugar", "Lowest sugar"], ["vitaminD", "Most vitamin D"]];
+const SORT_INFO = { satFat: ["saturatedFat", "g", "sat. fat"], sugar: ["sugar", "g", "sugar"], omega3: ["omega3", "g", "omega-3"], vitaminD: ["vitaminD", "µg", "vitamin D"] };
 
 export default function Suggestions({ card, onAdd, today }) {
   const keys = [card.easeOff.includes("satFat") && "saturatedFat", card.focus.includes("omega3") && "omega3"].filter(Boolean);
-  const [by, setBy] = useState("fit");
+  const sortable = Boolean(keys.length || (card.by && card.by !== "fit"));
+  const [by, setBy] = useState(card.by || "fit");
   const list = useMemo(() => suggestFor(card, { by }), [card, by]);
   const easy = useMemo(() => goEasyFor(card), [card]);
   const [showEasy, setShowEasy] = useState(false);
   return (
     <div className="space-y-2">
       {today && keys.length > 0 && <TodayLine today={today} keys={keys} />}
-      {keys.length > 0 && (
+      {sortable && (
         <div className="flex flex-wrap gap-1" role="radiogroup" aria-label="Sort foods">
-          {SORTS.filter(([id]) => id === "fit" || (id === "satFat" && keys.includes("saturatedFat")) || (id === "omega3" && keys.includes("omega3"))).map(([id, label]) => <button key={id} type="button" role="radio" aria-checked={by === id} onClick={() => setBy(id)} className={`min-h-9 rounded-full px-3 text-xs font-medium ${by === id ? "bg-rose-500 text-white" : "bg-gray-100 dark:bg-gray-800"}`}>{label}</button>)}
+          {SORTS.filter(([id]) => id === "fit" || id === card.by || (id === "satFat" && keys.includes("saturatedFat")) || (id === "omega3" && keys.includes("omega3"))).map(([id, label]) => <button key={id} type="button" role="radio" aria-checked={by === id} onClick={() => setBy(id)} className={`min-h-9 rounded-full px-3 text-xs font-medium ${by === id ? "bg-rose-500 text-white" : "bg-gray-100 dark:bg-gray-800"}`}>{label}</button>)}
         </div>
       )}
       {list.length === 0 && <p className="text-xs text-gray-500 dark:text-gray-400">No foods in our list match this yet.</p>}
@@ -50,7 +52,7 @@ export default function Suggestions({ card, onAdd, today }) {
           <li key={s.slug} className="flex items-center gap-3 py-2">
             <div className="min-w-0 flex-1">
               <p className="truncate text-sm font-medium">{s.name}</p>
-              <p className="text-xs text-gray-500 tabular-nums dark:text-gray-400">{s.portion} · {s.calories} kcal · {s.nutrients.join(" · ")}{by !== "fit" ? ` · ${by === "satFat" ? "sat. fat" : "omega-3"} ${s.extras[by === "satFat" ? "saturatedFat" : "omega3"] ?? "unknown"}${s.extras[by === "satFat" ? "saturatedFat" : "omega3"] !== undefined ? " g" : ""}` : ""}</p>
+              <p className="text-xs text-gray-500 tabular-nums dark:text-gray-400">{s.portion} · {s.calories} kcal · {s.nutrients.join(" · ")}{SORT_INFO[by] ? ` · ${SORT_INFO[by][2]} ${s.extras[SORT_INFO[by][0]] !== undefined ? `${s.extras[SORT_INFO[by][0]]} ${SORT_INFO[by][1]}` : "unknown"}` : ""}</p>
               <p className="text-xs text-emerald-700 dark:text-emerald-400">Why this: {s.why}</p>
             </div>
             <button type="button" onClick={() => onAdd({ ...s.fix, meal: mealForHour(new Date().getHours()) })} aria-label={`Add ${s.name}`}

@@ -3,7 +3,7 @@
 // can't be used as a general-purpose Gemini proxy.
 import { extractJsonFromText } from '../../src/utils/extractJson.js';
 import { describeServing, cleanPortionData } from '../../src/utils/units.js';
-import { cleanExtras } from '../../src/utils/nutrientExtras.js';
+import { cleanExtras, EXTRA_KEYS } from '../../src/utils/nutrientExtras.js';
 import { checkOrigin, verifyFirebaseUser, consumeQuota, readCache, writeCache, catalogPut } from '../lib/guard.mjs';
 import { generate, hasAI } from '../lib/ai.mjs';
 import { mealIdeas, missFixes, fixesRequest } from '../lib/advice.mjs';
@@ -22,9 +22,9 @@ const IMAGES = ['badfats.webp', 'calorie.webp', 'carbs.webp', 'fiber.webp', 'goo
 // Keep in sync with nutrientMap in src/utils/nutritionTracker.js
 const NUTRIENT_KEYS = ['calories', 'protein', 'fat', 'carbs', 'vitamins', 'minerals', 'fiber'];
 // Estimated extras, optional: the app treats a missing one as unknown, never as 0 (src/utils/nutrientExtras.js).
-const EXTRAS = { sugar: 0, saturatedFat: 0, omega3: 0 };
+const EXTRAS = { sugar: 0, saturatedFat: 0, omega3: 0, vitaminD: 0 };
 const jsonTemplate = JSON.stringify({ ...Object.fromEntries(NUTRIENT_KEYS.map((k) => [k, 0])), ...EXTRAS }, null, 2);
-const EXTRAS_RULE = '"sugar" (total sugars), "saturatedFat" and "omega3" (omega-3 fatty acids) are in grams with ONE decimal place (for example 0.4). If you cannot estimate one of them, use null rather than 0.';
+const EXTRAS_RULE = '"sugar" (total sugars), "saturatedFat" and "omega3" (omega-3 fatty acids) are in grams and "vitaminD" is in micrograms, all with ONE decimal place (for example 0.4). If you cannot estimate one of them, use null rather than 0.';
 
 const json = (status, body) =>
   new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } });
@@ -132,6 +132,13 @@ ${GYM_LIFTS.map((e) => `${e.id}: ${e.name}, ${CORE.includes(e.id) ? 'core' : e.c
 Output strictly one JSON object, no extra text:
 {"note": "...", "perWeek": ${r.perWeek}, "parts": {"chest": {"days": 1}, "back": {"days": 1}, "shoulders": {"days": 1}, "arms": {"days": 1}, "legs": {"days": 1}, "glutes": {"days": 1}}, "sessions": [{"name": "Chest & arms", "exercises": [{"id": "chest-press", "sets": [[12, 30], [10, 35], [8, 40], [6, 45]]}]}]}`;
 
+const MAX_ESTIMATE = 20;
+const estimatePrompt = (dishes) => `
+Estimate four nutrients for each logged food, each exactly as described (amount included): ${JSON.stringify(dishes)}.
+Return strictly a JSON array with ONE object per food, in the same order, each like:
+{"sugar": 0, "saturatedFat": 0, "omega3": 0, "vitaminD": 0}
+${EXTRAS_RULE} JSON only, no extra text.`;
+
 const nutritionPrompt = (serving) => `
 Give a nutrition breakdown for the following serving: "${serving}".
 Return strictly this JSON format:
@@ -236,6 +243,22 @@ export default async (req, context) => {
     const result = parsed && sanitizeAiExercise(parsed, ids);
     if (!result) return json(502, { error: 'AI service unavailable, please try again' });
     await writeCache(key, parsed).catch((err) => console.warn('Cache write failed:', err.message));
+    return json(200, { result });
+  }
+  // "Estimate now": the extras for foods that are already logged, in one call. Same daily limit as any lookup.
+  if (kind === 'estimate') {
+    const dishes = (Array.isArray(body?.dishes) ? body.dishes : []).slice(0, MAX_ESTIMATE).map((d) => clean(d, 80)).filter(Boolean);
+    if (!dishes.length) return json(400, { error: 'Provide the foods' });
+    const key = ['v4', 'estimate', dishes.join('|').toLowerCase()];
+    try { const cached = await readCache(key); if (cached) return json(200, { result: cached, cached: true }); } catch (err) { console.warn('Cache read failed:', err.message); }
+    let limited = null;
+    try { limited = await consumeQuota({ uid, ip: context?.ip }); } catch (err) { console.error('Quota check failed, allowing request:', err.message); }
+    if (limited) return json(429, { error: limited });
+    const list = await generate({ parts: [{ text: estimatePrompt(dishes) }], parse: extractJsonFromText, label: 'estimate' });
+    if (!Array.isArray(list)) return json(502, { error: 'AI service unavailable, please try again' });
+    // One answer per food, in order; anything unusable is unknown (an empty object), never a made-up zero.
+    const result = dishes.map((_, i) => { const o = cleanExtras(list[i] && typeof list[i] === 'object' ? list[i] : {}); return Object.fromEntries(EXTRA_KEYS.filter((k) => k in o).map((k) => [k, o[k]])); });
+    await writeCache(key, result).catch((err) => console.warn('Cache write failed:', err.message));
     return json(200, { result });
   }
   // Up to 3 photos of the same meal; `image` is the older single-photo field.

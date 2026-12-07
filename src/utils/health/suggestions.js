@@ -32,7 +32,11 @@ function describe(food, card) {
   return {
     extras,
     slug: food.slug, name: food.name.replace(/\s*\(.*\)\s*$/, ""), portion: std.label, grams: std.grams, calories: std.calories,
-    nutrients: shown.slice(0, 2).map((n) => `${round(n.grams)} g ${n.label}`),
+    nutrients: [
+      ...(matched.includes("omega3") && extras.omega3 !== undefined ? [`${extras.omega3} g omega-3`] : []),
+      ...(matched.includes("vitD") && extras.vitaminD !== undefined ? [`${extras.vitaminD} µg vitamin D`] : []),
+      ...shown.map((n) => `${round(n.grams)} g ${n.label}`),
+    ].slice(0, 2),
     tags, matched, slowed,
     why: matched.length ? `${matched.map((t) => TAGS[t]).join(" · ")}` : `${slowed.map((t) => TAGS[t]).join(" · ")}`,
     // What the Nutrition page's addFix() takes: name, quantity, unit, meal, nutrition (for that serving).
@@ -41,7 +45,7 @@ function describe(food, card) {
 }
 
 /** Foods that fit a card's focus, best first: more of its "more" tags, a little for fibre or protein content, none that carry a "go easy" tag. */
-export function suggestFor(card, { limit = PER_FOCUS, foods = FOODS, by = "fit" } = {}) {
+export function suggestFor(card, { limit = PER_FOCUS, foods = FOODS, by = card.by || "fit" } = {}) {
   const scored = [];
   for (const food of foods) {
     const tags = tagsOfFood(food);
@@ -60,15 +64,12 @@ export function suggestFor(card, { limit = PER_FOCUS, foods = FOODS, by = "fit" 
   return sortSuggestions(all, by).slice(0, limit);
 }
 
-/**
- * Reorder suggestions: "fit" keeps the ranking; "satFat" lowest saturated fat first; "omega3" most omega-3 first. Foods we have no figure for
- * go last (never treated as zero), keeping their ranking among themselves.
- */
+const SORTS = { satFat: { key: "saturatedFat", asc: true }, sugar: { key: "sugar", asc: true }, omega3: { key: "omega3", asc: false }, vitaminD: { key: "vitaminD", asc: false } };
 export function sortSuggestions(list, by = "fit") {
-  if (by !== "satFat" && by !== "omega3") return list;
-  const key = by === "satFat" ? "saturatedFat" : "omega3";
-  const known = list.filter((x) => x.extras[key] !== undefined).sort((a, b) => (by === "satFat" ? a.extras[key] - b.extras[key] : b.extras[key] - a.extras[key]));
-  return [...known, ...list.filter((x) => x.extras[key] === undefined)];
+  const s = SORTS[by];
+  if (!s) return list;
+  const known = list.filter((x) => x.extras[s.key] !== undefined).sort((a, b) => (s.asc ? a.extras[s.key] - b.extras[s.key] : b.extras[s.key] - a.extras[s.key]));
+  return [...known, ...list.filter((x) => x.extras[s.key] === undefined)];
 }
 
 /** Foods to go easy on for a card: the ones carrying its "go easy" tags, the most so first. */

@@ -55,9 +55,9 @@ describe("cleaning what the lookup returns", () => {
 });
 
 describe("daily sums with unknowns", () => {
-  it("none known: 'none', value 0 but shown as not tracked", () => {
-    expect(dayExtra([old, old], "sugar")).toEqual({ key: "sugar", value: 0, known: 0, total: 2, state: "none" });
-    expect(dayExtra([], "omega3").state).toBe("none");
+  it("foods logged but none estimated: 'none' with how many are missing; nothing logged is a real zero", () => {
+    expect(dayExtra([old, old], "sugar")).toEqual({ key: "sugar", value: 0, known: 0, total: 2, missing: 2, state: "none" });
+    expect(dayExtra([], "omega3")).toEqual({ key: "omega3", value: 0, known: 0, total: 0, missing: 0, state: "full" });
   });
   it("some known: 'partial' and the sum counts only the known ones", () => {
     const d = dayExtra([old, full, entry("x", { sugar: 4.5 })], "sugar");
@@ -66,6 +66,7 @@ describe("daily sums with unknowns", () => {
   it("all known: 'full'; a real zero counts as known", () => {
     expect(dayExtra([full, entry("y", { sugar: 0 })], "sugar").state).toBe("full");
     expect(Object.keys(dayExtras([full]))).toEqual(EXTRA_KEYS);
+    expect(EXTRA_KEYS).toContain("vitaminD");
   });
 });
 
@@ -176,8 +177,8 @@ describe("the lookup (scripted fake model)", () => {
   it("the page source shows the extras as Nutrition tiles, History, the entry sheet and the Goals page", () => {
     const read = (f) => readFileSync(`${process.cwd()}/${f}`, "utf8");
     expect(read("src/pages/NutritionTracker.jsx")).toMatch(/<HealthTiles/);
-    expect(read("src/components/health/HealthTiles.jsx")).toMatch(/partly/);
-    expect(read("src/components/health/HealthTiles.jsx")).toMatch(/Not tracked yet/);
+    expect(read("src/utils/health/tiles.js")).toMatch(/not estimated/);
+    expect(read("src/utils/health/tiles.js")).toMatch(/Not tracked yet/);
     expect(read("src/pages/History.jsx")).toMatch(/EXTRA_KEYS/);
     expect(read("src/components/FoodDetailSheet.jsx")).toMatch(/EXTRA_KEYS/);
     expect(read("src/pages/ProfileNutrition.jsx")).toMatch(/Limits and goals/);

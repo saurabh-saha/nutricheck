@@ -1,7 +1,7 @@
 /* global process */
 import { describe, it, expect } from "vitest";
 import { readFileSync } from "node:fs";
-import { tilesFor, microChoice, contributions, sourcesToday, TILE_TITLE } from "../../src/utils/health/tiles.js";
+import { tilesFor, tileText, tileCard, microChoice, contributions, sourcesToday, TILE_TITLE } from "../../src/utils/health/tiles.js";
 
 // Made-up entries and results.
 const e = (dish, nutrition) => ({ dish, nutrition: { calories: 100, ...nutrition } });
@@ -14,7 +14,7 @@ describe("which tiles", () => {
     expect(tiles.map((t) => t.id)).toEqual(["sugar", "saturatedFat", "omega3", "vitaminD"]);
     expect(tiles.map((t) => t.kind)).toEqual(["limit", "limit", "goal", "goal"]);
     const d = tiles[3];
-    expect(d).toMatchObject({ micro: true, unit: "µg", state: "none", target: 18.8 });
+    expect(d).toMatchObject({ extraKey: "vitaminD", unit: "µg", state: "full", value: 0, target: 18.8 }); // nothing logged: a real zero, and food vitamin D is estimated like the rest
     expect(d.reason).toBe("Raised because your vitamin D is low.");
   });
   it("otherwise the fourth is the biggest food-related low finding, in a fixed order", () => {
@@ -40,7 +40,7 @@ describe("tile numbers and states", () => {
   });
   it("a tile with no data is 'none', not a false zero, and shows no progress", () => {
     const none = tilesFor({ entries: [e("x", {})], calories: 2000, markers: [m("vitamin_d", "Vitamin D", 5, 30, 100, "low")] });
-    expect(none.find((t) => t.id === "omega3")).toMatchObject({ state: "none", pct: 0, value: 0 });
+    expect(none.find((t) => t.id === "omega3")).toMatchObject({ state: "none", pct: 0, value: 0, missing: 1 });
     expect(none.find((t) => t.id === "sugar").state).toBe("none");
   });
   it("the sheet lists today's foods by contribution and counts the ones without an estimate", () => {
@@ -80,5 +80,33 @@ describe("the Nutrition page and the Health page after the direction change", ()
     for (const f of ["src/pages/Health.jsx", "src/components/health/HealthViews.jsx", "src/components/health/ConsentCard.jsx"]) expect(read(f), f).not.toMatch(/Delete all my health data|deleteAllHealthData|wipe/);
     expect(read("src/pages/Health.jsx")).toMatch(/Saved reports \(/);
     expect(read("src/components/health/HealthHistory.jsx")).toMatch(/deleteReport/);
+  });
+});
+
+describe("what a tile says", () => {
+  const markers = [m("ldl", "LDL cholesterol", 160, null, 100, "high"), m("vitamin_d", "Vitamin D", 12, 30, 100, "low")];
+  const by = (entries, id) => tilesFor({ entries, calories: 2000, sex: "female", markers }).find((t) => t.id === id);
+  it("nothing logged yet is a real zero, not 'Not tracked'", () => {
+    expect(tileText(by([], "sugar"))).toBe("0 / under 50 g");
+    expect(tileText(by([], "omega3"))).toBe("0 / goal 1.1 g");
+    expect(tileText(by([], "vitaminD"))).toBe("0 / goal 18.8 µg");
+  });
+  it("foods logged without estimates say how many are not estimated yet", () => {
+    expect(tileText(by([e("a", {}), e("b", {})], "sugar"))).toBe("2 not estimated yet · under 50 g");
+  });
+  it("some estimated: the sum and how many are not", () => {
+    expect(tileText(by([e("a", { sugar: 12 }), e("b", {})], "sugar"))).toBe("12 / under 50 g · 1 not estimated");
+    expect(tileText(by([e("a", { sugar: 12 })], "sugar"))).toBe("12 / under 50 g");
+  });
+  it("vitamin D from food is summed in micrograms; iron and B12 have no intake data and say so", () => {
+    expect(tileText(by([e("egg", { vitaminD: 1.1 })], "vitaminD"))).toBe("1.1 / goal 18.8 µg");
+    const iron = tilesFor({ entries: [e("a", {})], calories: 2000, markers: [m("ferritin", "Ferritin", 10, 30, 400, "low")] }).find((t) => t.id === "iron");
+    expect(tileText(iron)).toMatch(/^Not tracked yet · goal /);
+  });
+  it("a tile's foods: lower choices for limits, helpful foods for goals, sorted by the nutrient", () => {
+    const g = tilesFor({ entries: [], calories: 2000, markers });
+    expect(tileCard(g.find((t) => t.id === "sugar"))).toMatchObject({ by: "sugar", easeOff: ["addedSugar", "highGI"] });
+    expect(tileCard(g.find((t) => t.id === "omega3"))).toMatchObject({ by: "omega3", focus: ["omega3"] });
+    expect(tileCard(g.find((t) => t.id === "vitaminD"))).toMatchObject({ by: "vitaminD", focus: ["vitD"] });
   });
 });

@@ -62,7 +62,7 @@ export default function FoodDetailSheet({ entry, intake, onClose, onEdit }) {
                 {EXTRA_KEYS.map((k) => {
                   const g = extraOf(entry, k);
                   if (g === null) return null;
-                  return <div key={k} className="flex justify-between text-sm"><span>{EXTRA_INFO[k].label} <span className="text-xs text-gray-500 dark:text-gray-400">est.</span></span><b className="tabular-nums">{g} g</b></div>;
+                  return <div key={k} className="flex justify-between text-sm"><span>{EXTRA_INFO[k].label} <span className="text-xs text-gray-500 dark:text-gray-400">est.</span></span><b className="tabular-nums">{g} {EXTRA_INFO[k].unit}</b></div>;
                 })}
               </div>
             </div>

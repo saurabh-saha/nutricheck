@@ -66,9 +66,15 @@ export function ResultsTab({ markers, notices, onOpen }) {
 }
 
 /** The food tab: tappable focus rows with foods to add. */
-export function FoodTab({ guidance, onAdd, openId, today }) {
-  if (guidance.cards.length === 0) return <p className={`${card} text-sm text-gray-600 dark:text-gray-300`}>Nothing in your results needs a food change from the checks we do.</p>;
-  return <FoodFocus key={openId || "none"} guidance={guidance} onAdd={onAdd} openId={openId} today={today} />;
+export function FoodTab({ guidance, onAdd, openId, today, supplements }) {
+  return (
+    <div className="space-y-3">
+      {guidance.cards.length === 0
+        ? <p className={`${card} text-sm text-gray-600 dark:text-gray-300`}>Nothing in your results needs a food change from the checks we do.</p>
+        : <FoodFocus key={openId || "none"} guidance={guidance} onAdd={onAdd} openId={openId} today={today} />}
+      {supplements}
+    </div>
+  );
 }
 
 /** Out-of-range results only, the doctor line said once, severe first. Blood-count style items sit in their own block here. */

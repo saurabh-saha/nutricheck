@@ -8,6 +8,7 @@ import ConsentCard from "../components/health/ConsentCard";
 import ReportReview from "../components/health/ReportReview";
 import PasteResults from "../components/health/PasteResults";
 import MarkerSheet from "../components/health/MarkerSheet";
+import MySupplements from "../components/health/MySupplements";
 import Disclaimer from "../components/health/Disclaimer";
 import { EmptyHealth, ResultsTab, FoodTab, DoctorTab } from "../components/health/HealthViews";
 import { Skeleton, SkeletonRegion } from "../components/ui/skeleton";
@@ -113,7 +114,7 @@ export default function Health() {
     body = (
       <>
         {tab === "results" && <ResultsTab markers={markers} notices={guidance.notices} onOpen={setExplain} />}
-        {tab === "food" && <FoodTab guidance={guidance} onAdd={addFood} openId={openFocus} today={todayLog} />}
+        {tab === "food" && <FoodTab guidance={guidance} onAdd={addFood} openId={openFocus} today={todayLog} supplements={<MySupplements />} />}
         {tab === "notes" && <DoctorTab guidance={guidance} onEdit={editMarker} onOpen={setExplain} highlight={highlight} />}
         <div className="flex flex-wrap items-center justify-between gap-2 pt-2">
           <Link to={HISTORY_HEALTH_PATH} className="flex min-h-10 items-center text-sm font-medium text-blue-600 dark:text-blue-400">Saved reports ({reports.length}) in History</Link>

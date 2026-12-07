@@ -2,11 +2,12 @@
 // the lookup returned a number: an entry from before they existed, or a food the AI could not estimate, is "unknown", never 0.
 // Pure (shared by the browser and the Netlify function).
 
-export const EXTRA_KEYS = ["sugar", "saturatedFat", "omega3"];
+export const EXTRA_KEYS = ["sugar", "saturatedFat", "omega3", "vitaminD"];
 export const EXTRA_INFO = {
-  sugar: { label: "Sugar", short: "sugar", kind: "limit", decimals: 1 },
-  saturatedFat: { label: "Saturated fat", short: "sat. fat", kind: "limit", decimals: 1 },
-  omega3: { label: "Omega-3", short: "omega-3", kind: "goal", decimals: 1 },
+  sugar: { label: "Sugar", short: "sugar", kind: "limit", unit: "g" },
+  saturatedFat: { label: "Saturated fat", short: "sat. fat", kind: "limit", unit: "g" },
+  omega3: { label: "Omega-3", short: "omega-3", kind: "goal", unit: "g" },
+  vitaminD: { label: "Vitamin D", short: "vit. D", kind: "goal", unit: "µg" }, // micrograms; 1 µg = 40 IU
 };
 const MAX_G = 500; // anything above this per entry is a misread, not a nutrient value
 
@@ -48,8 +49,9 @@ export function dayExtra(entries, key) {
   const list = entries || [];
   let value = 0, known = 0;
   for (const e of list) { const g = extraOf(e, key); if (g !== null) { value += g; known += 1; } }
-  const state = known === 0 ? "none" : known < list.length ? "partial" : "full";
-  return { key, value: Math.round(value * 10) / 10, known, total: list.length, state };
+  // Nothing logged is a real zero ("full"); logged foods with no estimate are "none" or "partial".
+  const state = list.length === 0 ? "full" : known === 0 ? "none" : known < list.length ? "partial" : "full";
+  return { key, value: Math.round(value * 10) / 10, known, total: list.length, missing: list.length - known, state };
 }
 export const dayExtras = (entries) => Object.fromEntries(EXTRA_KEYS.map((k) => [k, dayExtra(entries, k)]));
 

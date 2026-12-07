@@ -25,5 +25,11 @@ await check('owner can read and write consent, others cannot', async () => {
   await assertFails(getDoc(doc(bob, 'users', 'alice', 'healthMeta', 'consent')));
 });
 await check('owner can delete a report', () => assertSucceeds(deleteDoc(p(alice))));
+const sp = (db, uid = 'alice') => doc(db, 'users', uid, 'healthSupplements', 's1');
+const supp = { name: 'Vitamin D', nutrient: 'vitaminD', dose: { amount: 60000, unit: 'IU' }, schedule: { type: 'weekly', days: [1] }, taken: {}, createdAt: 1 };
+await check('owner can write and read a supplement', async () => { await assertSucceeds(setDoc(sp(alice), supp)); await assertSucceeds(getDoc(sp(alice))); });
+await check('another user cannot read, write or delete it', async () => { await assertFails(getDoc(sp(bob))); await assertFails(setDoc(sp(bob), supp)); await assertFails(deleteDoc(sp(bob))); });
+await check('signed-out cannot read a supplement', () => assertFails(getDoc(sp(anon))));
+await check('owner can delete a supplement', () => assertSucceeds(deleteDoc(sp(alice))));
 await env.cleanup();
 process.exit(failed ? 1 : 0);

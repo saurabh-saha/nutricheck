@@ -16,6 +16,8 @@ import AreaBadge from '../components/AreaBadge'
 import MissesCard from '../components/MissesCard'
 import MealsCard from '../components/MealsCard'
 import HealthTiles from '../components/health/HealthTiles'
+import { estimateNow } from '../utils/health/estimateNow'
+import { estimateExtrasFromGemini } from '../utils/gemini.jsx'
 import { healthTabLink } from '../utils/health/routes'
 import { useHealth } from '../hooks/useHealth'
 import { useScrollRestore } from '../hooks/useScrollRestore'
@@ -154,6 +156,15 @@ export default function NutritionTracker() {
   }
   // Foods from the lab report, in the same list as the existing easy fixes (same addFix flow, a meal for the time of day).
   const healthFixes = useMemo(() => topAcross(health.guidance.cards).map((s) => ({ ...s, addable: { ...s.fix, meal: mealForHour(new Date().getHours()) } })), [health.guidance])
+  // "Estimate now" on a health tile: fill the missing sugar, saturated fat, omega-3 and vitamin D for the shown day's foods in one AI call.
+  const estimateDay = async () => {
+    const r = await estimateNow(dayEntries, {
+      ask: estimateExtrasFromGemini,
+      save: (e, nutrition) => updateEntry(e.id, { date: e.date, dish: e.dish, nutrition, meal: e.meal }),
+    })
+    if (r.updated.length) setHistory((list) => list.map((e) => { const u = r.updated.find((x) => x.id === e.id); return u ? { ...e, nutrition: u.nutrition } : e }))
+    return r
+  }
   // A suggested fix: open the sheet ready to add it (today, to that meal).
   const addFix = (f) => {
     setSelectedDate(getTodayDate())
@@ -187,7 +198,7 @@ export default function NutritionTracker() {
 
         {loaded && intakeLoaded ? <DaySummary summary={summary} intake={intake} /> : <SummarySkeleton />}
 
-        {loaded && intakeLoaded && <HealthTiles health={health} entries={dayEntries} calories={intake.calories} />}
+        {loaded && intakeLoaded && <HealthTiles health={health} entries={dayEntries} calories={intake.calories} onAddFix={addFix} onEstimate={estimateDay} />}
 
         <MissesCard history={history} loaded={loaded} intake={intake} onAddFix={addFix} healthFixes={healthFixes} />
 

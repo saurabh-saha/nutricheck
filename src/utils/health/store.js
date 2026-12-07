@@ -4,6 +4,7 @@
 //   users/{uid}/healthPeople/me/reports/{reportId}
 import { collection, doc, getDoc, getDocs, setDoc, deleteDoc, writeBatch } from "firebase/firestore";
 import { db, auth } from "../firebaseConfig";
+import { deleteAllSupplements } from "./supplementStore.js";
 
 export const CONSENT_VERSION = 1;
 // Today a NutriCheck account is one person: the owner. Their reports stay under healthPeople/me (where earlier saves already are),
@@ -52,6 +53,7 @@ export async function deleteAllHealthData() {
     await Promise.all(rs.docs.map((d) => deleteDoc(d.ref)));
     await deleteDoc(p.ref);
   }
+  await deleteAllSupplements();
   await deleteDoc(ownerRef());
   await deleteDoc(doc(db, "users", uid(), "healthMeta", "consent"));
 }
