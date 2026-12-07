@@ -39,7 +39,7 @@ describe("food or other", () => {
     const food = guidance.results.food.flatMap((g) => g.rows.map((r) => r.key)).sort();
     const other = guidance.results.other.flatMap((g) => g.rows.map((r) => r.key)).sort();
     expect(food).toEqual(["ldl", "total_cholesterol", "vitamin_d"]);
-    expect(other).toEqual(["other:mpv", "other:p-lcr", "other:pdw", "platelets"]);
+    expect(other).toEqual(["mpv", "pdw", "platelets", "plcr"]);
     expect(hasFoodAngle("platelets")).toBe(false);
     expect(hasFoodAngle("ldl")).toBe(true);
   });
@@ -72,7 +72,7 @@ describe("order and groups", () => {
     expect(groups.map((g) => [g.label, g.rows.length, g.collapsed])).toEqual([["Blood count", 5, true], ["Vitamins", 2, false]]);
     expect(groups.find((g) => g.label === "Blood count").collapsed).toBe(true);
     expect(groups.find((g) => g.label === "Vitamins").collapsed).toBe(false);
-    expect(Object.values(GROUP_LABEL)).toContain("Cholesterol and lipids");
+    expect(GROUP_LABEL.Other).toBe("Other results");
   });
   it("check-this-value notices are separate from the rows", () => {
     const g = guidanceFor([mk("LDL Cholesterol", 160, null, 100, "mg/dL"), mk("HDL Cholesterol", 40, 40, null, "mg/dL"), mk("LDL/HDL Ratio", 9, 0, 3)]);

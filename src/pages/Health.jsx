@@ -7,6 +7,7 @@ import GuestBanner from "../components/GuestBanner";
 import ConsentCard from "../components/health/ConsentCard";
 import ReportReview from "../components/health/ReportReview";
 import PasteResults from "../components/health/PasteResults";
+import MarkerSheet from "../components/health/MarkerSheet";
 import Disclaimer from "../components/health/Disclaimer";
 import { EmptyHealth, DeleteAllLink, ResultsTab, FoodTab, DoctorTab } from "../components/health/HealthViews";
 import { Skeleton, SkeletonRegion } from "../components/ui/skeleton";
@@ -27,6 +28,8 @@ export default function Health() {
   const [params, setParams] = useSearchParams();
   const [tab, setTab] = useState(() => pickTab(location));
   const [highlight, setHighlight] = useState(null);
+  const [explain, setExplain] = useState(null); // the result whose explainer is open
+  const [openFocus, setOpenFocus] = useState(null);
   const [pasting, setPasting] = useState(false);
   const [draft, setDraft] = useState(null); // { id?, date, lab, markers } being reviewed
   const [saving, setSaving] = useState(false);
@@ -104,9 +107,9 @@ export default function Health() {
     showTabs = true;
     body = (
       <>
-        {tab === "results" && <ResultsTab markers={markers} reports={reports} notices={guidance.notices} onEdit={editMarker} />}
-        {tab === "food" && <FoodTab guidance={guidance} onAdd={addFood} openId={null} />}
-        {tab === "doctor" && <DoctorTab guidance={guidance} onEdit={editMarker} highlight={highlight} />}
+        {tab === "results" && <ResultsTab markers={markers} notices={guidance.notices} onOpen={setExplain} />}
+        {tab === "food" && <FoodTab guidance={guidance} onAdd={addFood} openId={openFocus} />}
+        {tab === "doctor" && <DoctorTab guidance={guidance} onEdit={editMarker} onOpen={setExplain} highlight={highlight} />}
         <div className="flex flex-wrap items-center justify-between gap-2 pt-2">
           <Link to={HISTORY_HEALTH_PATH} className="flex min-h-10 items-center text-sm font-medium text-blue-600 dark:text-blue-400">Saved reports ({reports.length}) in History</Link>
           <DeleteAllLink onClick={wipe} />
@@ -141,6 +144,7 @@ export default function Health() {
         <button type="button" onClick={() => setPasting(true)}
           className="fixed bottom-[calc(4.5rem+env(safe-area-inset-bottom))] right-4 z-30 flex min-h-12 items-center gap-2 rounded-full bg-rose-500 py-3 pl-4 pr-5 text-base font-semibold text-white shadow-xl shadow-rose-500/30 active:scale-95 sm:right-8"><Plus size={20} aria-hidden /> Add results</button>
       )}
+      {explain && <MarkerSheet row={explain} reports={reports} guidance={guidance} onClose={() => setExplain(null)} onEdit={(m) => { setExplain(null); editMarker(m); }} onGoFood={(id) => { setExplain(null); setOpenFocus(id); go("food"); }} />}
       {pasting && <PasteResults open onClose={() => setPasting(false)} onParsed={review} onManual={manual} />}
       {draft && <ReportReview key={draft.id || "new"} open draft={draft} saving={saving} onClose={() => setDraft(null)} onSave={onSave} />}
     </Layout>

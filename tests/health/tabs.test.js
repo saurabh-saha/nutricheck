@@ -112,3 +112,28 @@ describe("profile status line, sex and the new places", () => {
     expect(read("src/App.jsx")).toMatch(/Navigate to=\{\{ pathname: HEALTH_PATH, search, hash \}\}/);
   });
 });
+
+describe("results groups: real groups, open when something is out of range", () => {
+  it("the 45-marker 'Other' bucket is split into real groups; only truly unknown ones stay in Other results", async () => {
+    const { allRows, groupRows, groupOpenByDefault } = await import("../../src/utils/health/results.js");
+    const mk = (name, value, low, high, unit) => cleanMarker({ name, value, low, high, unit });
+    const markers = [
+      mk("SGPT/ALT", 30, null, 40, "U/L"), mk("Alkaline Phosphatase", 90, 40, 130, "U/L"), mk("Creatinine", 0.9, 0.6, 1.3, "mg/dL"), mk("TSH", 2, 0.4, 4.5, "µIU/mL"),
+      mk("Sodium", 150, 135, 145, "mmol/L"), mk("Ferritin", 20, 30, 400, "ng/mL"), mk("CRP", 1, null, 5, "mg/L"), mk("Cortisol", 12, 6, 20, "µg/dL"),
+      mk("Neutrophils", 60, 40, 80, "%"), mk("HbA1c", 5.3, null, 5.7, "%"), mk("Vitamin D", 40, 30, 100, "ng/mL"), mk("Some Unlisted Test", 5, 1, 9, "u"),
+    ];
+    const groups = groupRows(allRows(markers, []));
+    const labels = groups.map((g) => g.label).sort();
+    expect(labels).toEqual(["Blood count", "Blood sugar", "Electrolytes and minerals", "Hormones", "Inflammation", "Iron studies", "Kidney", "Liver", "Other results", "Thyroid", "Vitamins"]);
+    expect(groups.find((g) => g.label === "Other results").rows).toHaveLength(1);
+    // Out-of-range groups open, in-range ones collapsed, Other collapsed; searching opens everything.
+    const open = (label, o) => groupOpenByDefault(groups.find((g) => g.label === label), o);
+    expect(open("Electrolytes and minerals")).toBe(true); // sodium is high
+    expect(open("Iron studies")).toBe(true); // ferritin is low
+    expect(open("Liver")).toBe(false);
+    expect(open("Thyroid")).toBe(false);
+    expect(open("Other results")).toBe(false);
+    expect(open("Liver", { searching: true })).toBe(true);
+    expect(open("Other results", { searching: true })).toBe(true);
+  });
+});

@@ -1,14 +1,13 @@
 // The "worth mentioning to your doctor" list: one row per marker with a small range bar, grouped by area, food-relevant markers apart
 // from the rest. Pure: takes the notices from rules.js, returns plain data for the UI.
 import { markerInfo } from "./markers.js";
+import { infoFor } from "./markerInfo.js";
 import { deviation } from "./markers.js";
 
 export const COLLAPSE_AT = 4; // a group with more rows than this starts collapsed ("Blood count (5)")
 
-export const GROUP_LABEL = {
-  Lipids: "Cholesterol and lipids", "Blood count": "Blood count", Iron: "Iron", Sugar: "Blood sugar", Kidney: "Kidney and uric acid",
-  Liver: "Liver", Vitamins: "Vitamins", Thyroid: "Thyroid", Minerals: "Minerals", Other: "Other results",
-};
+// The catalogue groups are the labels. Markers we do not know are "Other results" (collapsed by default).
+export const GROUP_LABEL = { Other: "Other results" };
 
 const SHORT = { ldl: "LDL", hdl: "HDL", total_cholesterol: "Total chol.", non_hdl: "Non-HDL", triglycerides: "Triglycerides", hba1c: "HbA1c", glucose_fasting: "Fasting glucose", vitamin_d: "Vitamin D", vitamin_b12: "B12", uric_acid: "Uric acid", sgpt: "ALT", sgot: "AST" };
 /** A short name for a chip: "LDL", "Ferritin". */
@@ -36,7 +35,7 @@ const rangeText = (m) => (m.low != null && m.high != null ? `${m.low} to ${m.hig
 function toRow(n) {
   const m = n.marker;
   const dir = m.flag === "low" || m.flag === "high" ? m.flag : m.low != null && m.value < m.low ? "low" : "high";
-  return { key: m.key, name: m.name, value: m.value, unit: m.unit, usual: rangeText(m), dir, level: n.level, deviation: deviation(m), bar: rangeBar(m), group: GROUP_LABEL[markerInfo(m.key)?.group] || GROUP_LABEL.Other, marker: m };
+  return { key: m.key, name: m.name, value: m.value, unit: m.unit, usual: rangeText(m), dir, level: n.level, deviation: deviation(m), bar: rangeBar(m), group: markerInfo(m.key)?.group || GROUP_LABEL.Other, info: infoFor(m.key), marker: m };
 }
 
 const RANK = { severe: 0, mention: 1, none: 2, ok: 3 };
@@ -71,7 +70,7 @@ export function allRows(markers, notices) {
     const n = (notices || []).find((x) => x.marker === m);
     const out = m.flag === "low" || m.flag === "high";
     const level = n && (n.level === "severe" || n.level === "mention") ? n.level : out ? "mention" : m.flag === "normal" ? "ok" : "none";
-    return { key: m.key, name: m.name, value: m.value, unit: m.unit, usual: rangeText(m), dir: out ? m.flag : m.flag === "normal" ? "in range" : "", level, outOfRange: out, deviation: deviation(m), bar: rangeBar(m), group: GROUP_LABEL[markerInfo(m.key)?.group] || GROUP_LABEL.Other, marker: m };
+    return { key: m.key, name: m.name, value: m.value, unit: m.unit, usual: rangeText(m), dir: out ? m.flag : m.flag === "normal" ? "in range" : "", level, outOfRange: out, deviation: deviation(m), bar: rangeBar(m), group: markerInfo(m.key)?.group || GROUP_LABEL.Other, info: infoFor(m.key), marker: m };
   });
 }
 
@@ -79,4 +78,10 @@ export function allRows(markers, notices) {
 export function filterRows(rows, { query = "", filter = "all" } = {}) {
   const q = query.trim().toLowerCase();
   return rows.filter((r) => (!q || r.name.toLowerCase().includes(q) || r.group.toLowerCase().includes(q)) && (filter === "out" ? r.outOfRange : filter === "in" ? !r.outOfRange : true));
+}
+
+/** Which groups start open on the Results list: those with something out of range, never "Other results", all of them while searching. */
+export function groupOpenByDefault(group, { searching = false } = {}) {
+  if (searching) return true;
+  return group.label !== GROUP_LABEL.Other && group.rows.some((r) => r.outOfRange);
 }

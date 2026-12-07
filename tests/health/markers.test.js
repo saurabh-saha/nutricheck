@@ -32,7 +32,8 @@ describe("flagOf", () => {
 
 describe("keyFor", () => {
   it("maps lab spellings to the catalogue", () => {
-    expect(keyFor("Glycosylated Hemoglobin (HbA1c)")).toBe("other:glycosylated-hemoglobin-hba1c"); // unknown spelling stays other
+    expect(keyFor("Glycosylated Hemoglobin (HbA1c)")).toBe("hba1c");
+    expect(keyFor("Totally Unlisted Test")).toBe("other:totally-unlisted-test"); // unknown spelling stays other
     expect(keyFor("HbA1c")).toBe("hba1c");
     expect(keyFor("LDL Cholesterol")).toBe("ldl");
     expect(keyFor("SGPT/ALT")).toBe("sgpt");
