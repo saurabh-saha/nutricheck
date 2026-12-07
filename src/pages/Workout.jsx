@@ -1,10 +1,10 @@
 import { useMemo, useState } from "react"
 import { useAuthState } from "react-firebase-hooks/auth"
-import { Plus, CalendarClock, Info, Undo2 } from "lucide-react"
+import { Plus, CalendarClock, Info, Undo2, Pencil } from "lucide-react"
 import Layout from "../components/Layout"
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "../components/ui/dialog"
 import DateChip from "../components/DateChip"
-import AreaMeta from "../components/AreaMeta"
+import AreaMeta, { pill } from "../components/AreaMeta"
 import AreaBadge from "../components/AreaBadge"
 import { WorkoutSummary, ExerciseFeed } from "../components/WorkoutToday"
 import TodayPlan from "../components/TodayPlan"
@@ -170,26 +170,29 @@ export default function Workout() {
               </div>
               <DateChip value={date} onChange={setDate} ahead={28} />
             </div>
-            <div className="mt-2"><AreaMeta streak={loaded ? days : null} historyTo={historyPath("body")} goalTo={ROUTES.bodyGoals} /></div>
+            <div className="mt-2">
+              <AreaMeta streak={loaded ? days : null} historyTo={historyPath("body")} goalTo={ROUTES.bodyGoals}>
+                {planName && <Link to={ROUTES.bodyGoals} className={pill}><Pencil size={14} aria-hidden /> Edit plan</Link>}
+                {planName && canMove && (
+                  <>
+                    <button type="button" onClick={moveToTomorrow} className={pill}><CalendarClock size={14} aria-hidden /> Reschedule</button>
+                    <button type="button" aria-label="What does rescheduling do?" onClick={explainReschedule} className="grid h-7 w-7 shrink-0 place-items-center rounded-full text-gray-400 active:bg-gray-100 dark:active:bg-gray-700"><Info size={14} aria-hidden /></button>
+                  </>
+                )}
+                {shifted && isToday && (
+                  <>
+                    <button type="button" onClick={undoMove} className={pill}><Undo2 size={14} aria-hidden /> Undo reschedule</button>
+                    <button type="button" aria-label="What does undoing do?" onClick={explainUndo} className="grid h-7 w-7 shrink-0 place-items-center rounded-full text-gray-400 active:bg-gray-100 dark:active:bg-gray-700"><Info size={14} aria-hidden /></button>
+                  </>
+                )}
+              </AreaMeta>
+            </div>
             {loaded && !planName && session.title && <p className="mt-0.5 text-xs font-semibold text-gray-800 dark:text-gray-100">{session.title}</p>}
             {!loaded && <div className="mt-0.5 flex h-11 items-start gap-3"><Skeleton className="h-4 w-20" /><Skeleton className="h-7 w-44 rounded-full" /></div>}
             {planName && (
               <p className="mt-0.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs">
                 <span className="font-semibold text-gray-800 dark:text-gray-100">{planName}</span>
                 {(isFuture ? ahead.weekLabel : weekLabel) && <span className={`mr-2 font-semibold ${(isFuture ? ahead.deload : deload) ? "text-emerald-700 dark:text-emerald-300" : "text-gray-500 dark:text-gray-400"}`}>{isFuture ? ahead.weekLabel : weekLabel}</span>}
-                <Link to={ROUTES.bodyGoals} className="font-medium text-blue-600 dark:text-blue-400">Edit plan</Link>
-                {canMove && (
-                  <span className="inline-flex items-center gap-1">
-                    <button type="button" onClick={moveToTomorrow} className="flex items-center gap-1 rounded-full bg-blue-50 px-2.5 py-1 font-semibold text-blue-700 active:scale-95 dark:bg-blue-500/15 dark:text-blue-300"><CalendarClock size={13} aria-hidden /> Reschedule today's session</button>
-                    <button type="button" aria-label="What does rescheduling do?" onClick={explainReschedule} className="grid h-5 w-5 place-items-center rounded-full text-gray-400 active:bg-gray-100 dark:active:bg-gray-700"><Info size={13} aria-hidden /></button>
-                  </span>
-                )}
-                {shifted && isToday && (
-                  <button type="button" onClick={undoMove} className="flex items-center gap-1 rounded-full bg-amber-50 px-2.5 py-1 font-semibold text-amber-800 active:scale-95 dark:bg-amber-500/15 dark:text-amber-300"><Undo2 size={13} aria-hidden /> Undo the reschedule</button>
-                )}
-                {shifted && isToday && (
-                  <button type="button" aria-label="What does undoing do?" onClick={explainUndo} className="-ml-2 grid h-5 w-5 place-items-center rounded-full text-gray-400 active:bg-gray-100 dark:active:bg-gray-700"><Info size={13} aria-hidden /></button>
-                )}
               </p>
             )}
             {isToday && missedNames.length > 0 && <p className="mt-1 text-xs font-medium text-amber-700 dark:text-amber-400">Missed this week: {missedNames.join(", ")}</p>}
