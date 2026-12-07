@@ -1,4 +1,4 @@
-import { Routes, Route, Navigate, useLocation } from "react-router-dom";
+import { Routes, Route, Navigate, useLocation, useNavigate } from "react-router-dom";
 import { ROUTES, LEGACY_REDIRECTS } from "./routes";
 import { IntakeProvider } from "./context/ProfileContext";
 import { DarkModeProvider } from "./context/DarkModeContext";
@@ -38,11 +38,15 @@ function LegacyRedirect({ to }) {
 
 export default function App() {
   const [welcome, setWelcome] = useState({ show: false, name: "", isNew: false });
+  const navigate = useNavigate();
 
-  // Register the handler once so loginWithGoogle can trigger the modal
+  // Register the handler once so loginWithGoogle can trigger the modal. Signing in lands on Home (not on whatever page was open).
   useEffect(() => {
-    registerWelcomeHandler(setWelcome);
-  }, []);
+    registerWelcomeHandler((w) => {
+      setWelcome(w);
+      if (w?.show) navigate("/", { replace: true });
+    });
+  }, [navigate]);
 
   // One page_view per screen (the URL keeps any utm_* tags for attribution).
   const { pathname } = useLocation();
