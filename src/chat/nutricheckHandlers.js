@@ -82,9 +82,8 @@ export function useChatHandlers({ onSaved } = {}) {
         return saved;
       },
       describe: (e, saved) => Array.isArray(e.sets)
-        ? `Added ${e.name.toLowerCase()}: ${e.sets.map((x) => (x.kg ? `${x.reps}×${x.kg}` : `${x.reps}`)).join(", ")}${e.sets.some((x) => x.kg) ? " kg" : " reps"}${saved?.calories ? `, about ${saved.calories} kcal burned` : ""}.`
+        ? `Added ${e.sets.length} set${e.sets.length > 1 ? "s" : ""} of ${e.name.toLowerCase()} (${e.sets[0].reps} reps${e.sets[0].kg ? ` at ${e.sets[0].kg} kg` : ""})${saved?.calories ? `, about ${saved.calories} kcal burned` : ""}.`
         : `Added ${e.minutes} min of ${e.name.toLowerCase()}${saved?.calories ? ` (about ${saved.calories} kcal burned)` : ""}.`,
-      describeAll: (list) => (list.length === 1 ? undefined : `Added ${list.length} exercises: ${list.map((e) => e.name.toLowerCase()).join(", ")}.`),
     },
     hydration: {
       async save(entry) {

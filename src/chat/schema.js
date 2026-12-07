@@ -17,7 +17,7 @@ export const domainLabel = (id) => DOMAINS.find((d) => d.id === id)?.label ?? id
 /** What an assistant turn can be. */
 export const TURN_TYPES = ["message", "clarify", "proposal"];
 
-export const ERROR_CODES = ["invalid_request", "unauthorized", "rate_limited", "payload_too_large", "daily_budget_exceeded", "unavailable", "internal"];
+export const ERROR_CODES = ["invalid_request", "unauthorized", "rate_limited", "payload_too_large", "unavailable", "internal"];
 
 export const LIMITS = {
   text: 2000,
@@ -27,20 +27,17 @@ export const LIMITS = {
   questions: 3,
   options: 8,
   history: 24,
-  flowState: 12000, // bytes of flow state a turn may carry
   entries: 8, // items in one proposal ("hummus on sourdough and 2 eggs" is three)
 };
 
 /** Error with a contract code, thrown by adapters and handled by the client. */
 export class ChatError extends Error {
-  constructor(code, message, { status, retryAfter, resetsAt, remainingPct } = {}) {
+  constructor(code, message, { status, retryAfter } = {}) {
     super(message || code);
     this.name = "ChatError";
     this.code = ERROR_CODES.includes(code) ? code : "internal";
     this.status = status;
     this.retryAfter = retryAfter;
-    this.resetsAt = resetsAt;
-    this.remainingPct = remainingPct;
   }
 }
 
@@ -160,21 +157,8 @@ const cleanQuestion = (q, i) => {
   const text = tidy(q?.text ?? q, 160);
   if (!text) return null;
   const options = (Array.isArray(q?.options) ? q.options : []).map((o) => tidy(o, 40)).filter(Boolean).slice(0, LIMITS.options);
-  return { id: tidy(q?.id, 60) || `q${i + 1}`, text, ...(options.length ? { options } : {}), ...(q?.optional ? { optional: true } : {}) };
+  return { id: tidy(q?.id, 30) || `q${i + 1}`, text, ...(options.length ? { options } : {}), ...(q?.optional ? { optional: true } : {}) };
 };
-
-const cleanTable = (t) => {
-  if (!t || typeof t !== "object" || !Array.isArray(t.columns) || !Array.isArray(t.rows)) return null;
-  const columns = t.columns.slice(0, 6).map((c) => tidy(c, 24));
-  const rows = t.rows.slice(0, 40).map((r) => (Array.isArray(r) ? r.slice(0, columns.length).map((c) => tidy(c, 40)) : null)).filter(Boolean);
-  return columns.length && rows.length ? { ...(tidy(t.title, 60) ? { title: tidy(t.title, 60) } : {}), columns, rows } : null;
-};
-// Flow state is opaque JSON the server hands back to the client and the client returns with the next message.
-const cleanFlow = (f) => {
-  if (!f || typeof f !== "object" || typeof f.id !== "string" || !f.state || typeof f.state !== "object") return null;
-  try { const json = JSON.stringify(f.state); return json.length <= LIMITS.flowState ? { id: tidy(f.id, 24), state: JSON.parse(json) } : null; } catch { return null; }
-};
-const extras = (raw) => { const table = cleanTable(raw.table), flow = cleanFlow(raw.flow); return { ...(table ? { table } : {}), ...(flow ? { flow } : {}) }; };
 
 /**
  * Turn whatever a model or server returned into a contract turn, or null when unusable.
@@ -195,7 +179,6 @@ export function sanitizeTurn(raw, { domain } = {}) {
     const confidence = ["low", "medium", "high"].includes(raw.proposal.confidence) ? raw.proposal.confidence : "medium";
     return {
       type, domain: pd, text: text || "Here is what I'll add. Check it and confirm.",
-      ...extras(raw),
       proposal: { domain: pd, entries, entry: entries[0], editable: ENTRIES[pd].editable, confidence, ...(tidy(raw.proposal.note, 200) ? { note: tidy(raw.proposal.note, 200) } : {}) },
     };
   }
@@ -205,11 +188,8 @@ export function sanitizeTurn(raw, { domain } = {}) {
     const suggestions = (Array.isArray(raw.suggestions) ? raw.suggestions : []).map((s) => tidy(s, 40)).filter(Boolean).slice(0, LIMITS.options);
     const req = raw.requestImage;
     const requestImage = req ? { reason: tidy(req?.reason ?? req, 160) || "A photo helps me estimate the portion.", optional: req?.optional !== false } : null;
-    return { type, domain: d, text: text || questions[0]?.text || "Can you tell me a bit more?", questions, suggestions, requestImage, ...extras(raw) };
+    return { type, domain: d, text: text || questions[0]?.text || "Can you tell me a bit more?", questions, suggestions, requestImage };
   }
-  if (type === "message" && text) {
-    const chips = (Array.isArray(raw.suggestions) ? raw.suggestions : []).filter((c) => c && ["restart", "skip"].includes(c.action)).map((c) => ({ label: tidy(c.label, 30) || "Start over", action: c.action })).slice(0, 2);
-    return { type, domain: d, text, ...(chips.length ? { suggestions: chips } : {}), ...extras(raw) };
-  }
+  if (type === "message" && text) return { type, domain: d, text };
   return null;
 }
