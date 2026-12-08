@@ -93,8 +93,12 @@ export function useGoals() {
     setSaving(true);
     const weightChanged = String(weight) !== String(savedWeight ?? "");
     const updatedAt = weightChanged || !weightUpdatedAt ? new Date().toISOString() : weightUpdatedAt;
+    const before = rawProfile.current || {};
+    // Where the person started, so Home can say how much closer they are. A new goal weight starts a new journey from today's weight.
+    const goalChanged = Number(before.goalWeight) > 0 && Number(before.goalWeight) !== gw;
+    const startWeight = Number(before.startWeight) > 0 && !goalChanged ? Number(before.startWeight) : Number(before.weight) > 0 && !goalChanged ? Number(before.weight) : profile.weight;
     const data = {
-      ...(rawProfile.current || {}), ...profile, goal: plan.goal, goalWeight: gw, pace, weightUpdatedAt: updatedAt,
+      ...before, ...profile, goal: plan.goal, goalWeight: gw, startWeight, pace, weightUpdatedAt: updatedAt,
       targets: { calories: targets.calories, protein: targets.protein, fat: targets.fat, fiber: targets.fiber }, customTargets: custom,
       waterGoal: waterGoal ?? null, nutrientTargets: nutrients,
     };

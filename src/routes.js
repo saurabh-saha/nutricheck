@@ -12,6 +12,7 @@ export const ROUTES = {
   mind: "/mind",
   health: "/health",
   healthGoals: "/health/goals",
+  goals: "/goals",
   history: "/history",
   profile: "/profile",
   settings: "/settings",
@@ -38,6 +39,10 @@ export const DEFAULT_HISTORY_FILTER = "nutrition";
 // The old /history?type=<x> values.
 export const LEGACY_HISTORY_TYPES = { food: "nutrition", exercise: "body", water: "hydration", meditation: "mind", health: "health" };
 
+// Where the current weight is edited (Profile, the "You" card), landing on the weight field; `from=goal` adds a way back to the goal weight card.
+export const UPDATE_WEIGHT_PATH = `${ROUTES.profile}?focus=weight&from=goal`;
+export const GOAL_WEIGHT_PATH = `${ROUTES.nutritionGoals}#weight`;
+
 export const historyPath = (area) => (area && area !== DEFAULT_HISTORY_FILTER ? `${ROUTES.history}?filter=${area}` : ROUTES.history);
 
 /** The filter a History URL asks for (the new ?filter=, else an old ?type=), always one of HISTORY_FILTERS. */
@@ -50,7 +55,7 @@ export function historyFilterFrom(params) {
 // Tab title per page (Home keeps the long title from index.html, which search engines read).
 export const PAGE_TITLES = {
   [ROUTES.nutrition]: "Nutrition", [ROUTES.body]: "Body", [ROUTES.hydration]: "Hydration", [ROUTES.mind]: "Mind",
-  [ROUTES.bodyGoals]: "Workout plan", [ROUTES.health]: "Health", [ROUTES.healthGoals]: "Health goals", [ROUTES.food]: "Food", [ROUTES.nutritionGoals]: "Goals", [ROUTES.history]: "History",
+  [ROUTES.bodyGoals]: "Workout plan", [ROUTES.health]: "Health", [ROUTES.healthGoals]: "Health goals", [ROUTES.food]: "Food", [ROUTES.nutritionGoals]: "Goals", [ROUTES.history]: "History", [ROUTES.goals]: "Goal tracker",
   [ROUTES.profile]: "Profile", [ROUTES.settings]: "Settings", [ROUTES.admin]: "Admin", [ROUTES.adminVideos]: "Exercise videos",
   [ROUTES.terms]: "Terms & disclaimer",
 };

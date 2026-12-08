@@ -20,6 +20,7 @@ The wipe runs **only** from an explicit logout. A reload, a token refresh or a s
 | `nutricheck-onboarding-done` | first-run welcome: `done`, `skipped`, `skipped:<uid>` (old `1` = done) | cleared |
 | `nutricheck-guest-entries`, `-guest-exercises`, `-guest-favorites` | food, exercises, favourites logged while signed out (copied to the account on login) | cleared; **warn first** if not empty |
 | `nutricheck-water`, `nutricheck-meditation`, `nutricheck-meditation-goal` | per-day water and meditation, and the mind goal (mirrored to the account) | cleared |
+| `nutricheck-goal-tracker-seen` | which Home goal cards were seen or snoozed, and until when (small map, max 40 goals) | cleared |
 | `nutricheck-custom-exercises` | the person's own exercises | cleared |
 | `mealIdeas`, `missFixes` | cached AI suggestions | cleared |
 | `weightNudgeSnoozedAt`, `nutricheck-vitamins-open`, `firstFoodTracked` | UI and analytics flags of this person | cleared |

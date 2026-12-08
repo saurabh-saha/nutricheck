@@ -136,7 +136,7 @@ export default function Onboarding({ onDone, onLogFirstMeal }) {
   const under13 = age !== "" && Number(age) < 13;
 
   const finish = async () => {
-    const profile = { age: Number(age), sex, height: Number(height), weight: Number(weight), activityLevel, goal, weightUpdatedAt: new Date().toISOString() };
+    const profile = { age: Number(age), sex, height: Number(height), weight: Number(weight), activityLevel, goal, startWeight: Number(weight), weightUpdatedAt: new Date().toISOString() };
     const result = calculatePersonalizedIntake(profile);
     localStorage.setItem("userProfile", JSON.stringify(profile));
     markOnboarding("done");

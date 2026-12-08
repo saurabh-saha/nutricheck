@@ -12,7 +12,7 @@ const fill = () => {
   const mine = {
     userProfile: "{}", recommendedIntake: "{}", "nutricheck-onboarding-done": "done", "nutricheck-water": "{}", "nutricheck-meditation": "{}",
     "nutricheck-meditation-goal": "15", "nutricheck-custom-exercises": "[]", mealIdeas: "{}", missFixes: "{}", weightNudgeSnoozedAt: "1",
-    "nutricheck-vitamins-open": "1", firstFoodTracked: "1",
+    "nutricheck-vitamins-open": "1", firstFoodTracked: "1", "nutricheck-goal-tracker-seen": "{}",
   };
   for (const [k, v] of Object.entries(mine)) localStorage.setItem(k, v);
   for (const k of KEEP_LOCAL_KEYS) localStorage.setItem(k, "keep");

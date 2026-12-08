@@ -1,16 +1,15 @@
-import { Utensils, Droplet, Dumbbell, Flower2 } from "lucide-react";
+import { Utensils, Droplet, Dumbbell, Flower2, Target } from "lucide-react";
 import FoodWidget from "./FoodWidget";
 import WaterWidget from "./WaterWidget";
 import WorkoutWidget from "./WorkoutWidget";
 import MeditationWidget from "./MeditationWidget";
-import GoalsWidget from "./GoalsWidget";
-import ReviewWidget from "./ReviewWidget";
-import { orderWidgets, weekRange } from "../utils/homeSummary";
+import GoalTrackerWidget from "./GoalTrackerWidget";
+import { orderWidgets } from "../utils/homeSummary";
 import { ROUTES } from "../routes";
 
 /**
- * Home is a dashboard in three sections; it renders this list and nothing else. Each page owns its summary (`Widget`, in this folder).
- * To add a feature to Home, add one entry to "today" (how it is going now) and mention it in the goals and week-review widgets.
+ * Home is a dashboard in two sections; it renders this list and nothing else. Each page owns its summary (`Widget`, in this folder).
+ * To add a feature to Home, add one entry to "today" (how it is going now) and, if it has a goal, a card in the goal tracker.
  * Fields of a widget:
  *   id      stable key (also used for tests and analytics)
  *   title   name shown on the tile and by screen readers
@@ -18,8 +17,10 @@ import { ROUTES } from "../routes";
  *   route   the page a tap opens
  *   Widget  the component; it shows its own skeleton while loading (HomeTile / MiniTile do that for you)
  *   order   lower first; ties keep list order
- * A section may have a `hint()`: short text shown at the end of its heading (the week shows its first and last day).
- * Each section has a `layout`: "tiles" (2 across, HomeTile) for "how is your day going"; "mini" (4 across, MiniTile) for the week and the goals.
+ * A section may have a `hint()`: short text shown at the end of its heading.
+ * Each section has a `layout`: "tiles" (2 across, HomeTile) for "how is your day going"; "board" (one full-width widget that draws itself) for the goal tracker.
+ * The goal tracker (src/utils/goalTracker.js) replaces the old "your week" and "set your goals" rows: it reads the same data and says how each goal is going.
+ * To make a new feature show up there, add a card in `buildGoalTracker`.
  */
 export const HOME_SECTIONS = [
   {
@@ -31,7 +32,6 @@ export const HOME_SECTIONS = [
       { id: "meditation", title: "Mind", icon: Flower2, route: ROUTES.mind, Widget: MeditationWidget, order: 40 },
     ]),
   },
-  { id: "week", title: "Your week", layout: "mini", hint: () => weekRange(), widgets: [{ id: "review", title: "Your week", icon: Dumbbell, route: ROUTES.history, Widget: ReviewWidget }] },
-  { id: "goals", title: "Set your goals", layout: "mini", widgets: [{ id: "goals", title: "Your goals", icon: Utensils, route: ROUTES.nutritionGoals, Widget: GoalsWidget }] },
+  { id: "goals", title: "Goal tracker", layout: "board", widgets: [{ id: "goal-tracker", title: "Goal tracker", icon: Target, route: ROUTES.nutritionGoals, Widget: GoalTrackerWidget }] },
 ];
 

@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { Link, useLocation, useSearchParams, Navigate } from "react-router-dom";
 import { RotateCcw, ChevronLeft, Droplet, Flower2, HeartPulse } from "lucide-react";
 import Layout from "../components/Layout";
+import LogRow from "../components/LogRow";
 import { Card, GoalRow, SaveBar, GoalWeightCard, ActivityCard } from "../components/GoalParts";
 import { NutritionSkeleton, CardSkeleton } from "../components/skeletons";
 import { Skeleton } from "../components/ui/skeleton";
@@ -105,6 +106,9 @@ export default function ProfileNutrition() {
                 {notes.map((n) => <li key={n}>{n}</li>)}
               </ul>
             )}
+
+            {/* Just set or checked your targets? Log a meal from here (the same place as the row at the top). */}
+            <div className="mt-4"><LogRow add={{ to: ROUTES.nutrition, label: "Add nutrition" }} history="nutrition" /></div>
           </Card>
         )}
 
@@ -121,6 +125,7 @@ export default function ProfileNutrition() {
             <GoalRow label="Daily water" unit="" value={fmtWater(g.water)} min={WATER_MIN} max={WATER_MAX} step={WATER_STEP}
               rawValue={g.water} onChange={g.setWater} accent="accent-sky-500"
               sub={`${Math.round(g.water / GLASS_ML)} glasses of ${GLASS_ML} ml · about ${fmtWater(g.waterSuggested)} suits your weight`} />
+            <div className="mt-4"><LogRow add={{ to: ROUTES.hydration, label: "Add water" }} history="hydration" /></div>
           </Card>
         )}
 
@@ -129,6 +134,7 @@ export default function ProfileNutrition() {
         ) : (
           <Card id="mind" title="Mind" Icon={Flower2} right={<span className={`text-xs font-medium text-emerald-600 transition-opacity dark:text-emerald-400 ${savedFlash ? "opacity-100" : "opacity-0"}`} role="status">{savedFlash ? "Saved ✓" : ""}</span>}>
             <GoalRow label="Minutes a day" value={fmtMinutes(mind.goal)} rawValue={mind.goal} min={MEDITATION_MIN} max={MEDITATION_MAX} step={1} onChange={changeMind} accent="accent-violet-500" />
+            <div className="mt-4"><LogRow add={{ to: ROUTES.mind, label: "Add meditation" }} history="mind" /></div>
           </Card>
         )}
 
