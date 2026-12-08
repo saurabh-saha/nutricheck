@@ -74,7 +74,9 @@ export function cleanSupplement(raw) {
   const unit = raw?.dose?.unit;
   const schedule = cleanSchedule(raw?.schedule);
   if (!info || !name || !(amount > 0) || amount > 10_000_000 || !info.units.includes(unit) || !schedule) return null;
-  return { name, nutrient, dose: { amount, unit }, schedule, taken: raw?.taken && typeof raw.taken === "object" ? Object.fromEntries(Object.entries(raw.taken).filter(([d, v]) => /^\d{4}-\d{2}-\d{2}$/.test(d) && (v === true || (typeof v === "string" && /^\d{2}:\d{2}$/.test(v))))) : {}, createdAt: Number(raw?.createdAt) || Date.now() };
+  return { name, nutrient, dose: { amount, unit }, schedule, taken: raw?.taken && typeof raw.taken === "object" ? Object.fromEntries(Object.entries(raw.taken).filter(([d, v]) => /^\d{4}-\d{2}-\d{2}$/.test(d) && (v === true || (typeof v === "string" && /^\d{2}:\d{2}$/.test(v))))) : {}, createdAt: Number(raw?.createdAt) || Date.now(),
+    ...(typeof raw?.time === "string" && /^([01]\d|2[0-3]):[0-5]\d$/.test(raw.time) ? { time: raw.time } : {}), // optional time of day ("08:00"), a label for the person
+    emailReminder: raw?.emailReminder === true }; // opt in, off by default: "Email me on due days" (sending is behind a server flag, off)
 }
 
 /** The average per day over a week, in the supplement's own unit: secondary, muted information only, never a comparison. */

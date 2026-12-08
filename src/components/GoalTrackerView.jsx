@@ -78,7 +78,7 @@ const slide = (solo) => `relative flex h-[236px] shrink-0 ${solo ? "basis-full" 
  * One goal as a slide: name and state, one plain sentence, where you are, a nudge. The card is one link to the goal's page (stretched over it);
  * "Not now" and the weight action sit above it. A small "New" tag shows until the person has seen it.
  */
-export function GoalCard({ goal: g, index, total, isNew, onOpen = () => {}, onSnooze, list = false, snoozedUntil = 0, onUnsnooze }) {
+export function GoalCard({ goal: g, index, total, isNew, onOpen = () => {}, onSnooze, onTake, list = false, snoozedUntil = 0, onUnsnooze }) {
   const s = STATE[g.state];
   const until = snoozedUntil ? new Date(snoozedUntil).toLocaleDateString(undefined, { weekday: "short", day: "numeric", month: "short" }) : "";
   return (
@@ -91,7 +91,7 @@ export function GoalCard({ goal: g, index, total, isNew, onOpen = () => {}, onSn
         </span>
         <span className={`inline-flex shrink-0 items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-semibold ${s.chip}`}>
           {g.state === "done" ? <Check size={11} strokeWidth={3} aria-hidden /> : <span className={`h-1.5 w-1.5 rounded-full ${s.dot}`} aria-hidden />}
-          {STATE_LABEL[g.state]}
+          {g.chip || STATE_LABEL[g.state]}
         </span>
       </div>
       <p className="mt-1.5 text-[15px] font-semibold leading-snug">
@@ -100,7 +100,11 @@ export function GoalCard({ goal: g, index, total, isNew, onOpen = () => {}, onSn
       <div className="mt-3 flex min-h-[38px] flex-col justify-center"><Visual g={g} /></div>
       <p className="mt-2 line-clamp-2 text-xs text-gray-500 dark:text-gray-400">{g.nudge}</p>
       <div className="mt-auto flex items-center justify-between gap-2 pt-1">
-        {g.action ? (
+        {g.action?.kind === "take" ? (
+          <button type="button" onClick={() => onTake?.(g)} className="relative z-10 inline-flex min-h-10 min-w-0 items-center gap-1.5 rounded-full bg-emerald-600 px-4 text-xs font-semibold text-white active:scale-95">
+            <Check size={14} className="shrink-0" aria-hidden /> <span className="truncate">{g.action.label}</span>
+          </button>
+        ) : g.action ? (
           <Link to={g.action.to} onClick={() => onOpen(g)} className="relative z-10 inline-flex min-h-9 min-w-0 items-center gap-1.5 rounded-full bg-blue-50 px-3 text-xs font-semibold text-blue-700 active:scale-95 dark:bg-blue-500/15 dark:text-blue-300">
             <Scale size={14} className="shrink-0" aria-hidden /> <span className="truncate">{g.action.label}</span>
           </Link>
@@ -141,7 +145,7 @@ const SEEN_AFTER_MS = 1500;
  * The Home goal tracker: a header line (overall, and a badge), then ONE goal at a time in a swipeable row (scroll-snap, the next card peeks),
  * arrows on desktop, dots, arrow keys. `goals`: the deck, in order. `newIds`: goals that are new. onSeen / onSnooze save to the device.
  */
-export function GoalTrackerView({ goals, summary, newIds, next, onSeen, onSnooze }) {
+export function GoalTrackerView({ goals, summary, newIds, next, onSeen, onSnooze, onTake }) {
   const track = useRef(null);
   const [active, setActive] = useState(0);
   const [seen, setSeen] = useState(() => new Set());
@@ -184,7 +188,7 @@ export function GoalTrackerView({ goals, summary, newIds, next, onSeen, onSnooze
         <div ref={track} onScroll={onScroll} tabIndex={0} role="region" aria-roledescription="carousel" aria-label="Your goals, swipe for the next one"
           onKeyDown={(e) => { if (e.key === "ArrowRight") { e.preventDefault(); goTo(index + 1); } else if (e.key === "ArrowLeft") { e.preventDefault(); goTo(index - 1); } }}
           className="flex snap-x snap-mandatory scroll-px-3 gap-2.5 overflow-x-auto scroll-smooth px-3 pb-1 [scrollbar-width:none] motion-reduce:scroll-auto focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 [&::-webkit-scrollbar]:hidden">
-          {goals.map((g, i) => <GoalCard key={g.id} goal={g} index={i} total={total} isNew={newIds.has(g.id) && !seen.has(g.id)} onOpen={markSeen} onSnooze={onSnooze} />)}
+          {goals.map((g, i) => <GoalCard key={g.id} goal={g} index={i} total={total} isNew={newIds.has(g.id) && !seen.has(g.id)} onOpen={markSeen} onSnooze={onSnooze} onTake={onTake} />)}
           <CaughtUpCard summary={summary} next={next} index={goals.length} total={total} solo={goals.length === 0} />
         </div>
         {[["Previous goal", -1, "left-1"], ["Next goal", 1, "right-1"]].map(([label, dir, pos]) => (

@@ -15,6 +15,8 @@ import { dayExtra } from "./nutrientExtras.js";
 import { fmtWater } from "./waterMath.js";
 import { fmtMinutes } from "./meditationMath.js";
 import { ROUTES, UPDATE_WEIGHT_PATH, GOAL_WEIGHT_PATH } from "../routes.js";
+import { adherence, dueCount, titleName } from "./health/supplementTracker.js";
+import { isDue, takenOn } from "./health/supplements.js";
 
 export const WINDOW = 7;
 export const ON_TRACK_RATE = 0.7; // share of finished days that must be met
@@ -189,6 +191,43 @@ export function healthCard(rows, { route = ROUTES.healthGoals, logTo = ROUTES.he
   return { ...base, state: "waiting", sentence, nudge: `Same as the last report${more}`, severity: 0 };
 }
 
+/**
+ * The Supplements goal: how the person's scheduled supplements went over the last four weeks ("Vitamin D: taken on time 3 of 4 weeks").
+ * on track = at least 70% of finished scheduled doses ticked, slipping = below that, waiting = fewer than 2 finished doses. Plain wording, no advice.
+ * Null with no supplement. supps: the supplement list (with `taken`), today: a Date.
+ */
+export function supplementCard(supps, today, { route = ROUTES.nutrition, logTo = ROUTES.nutrition } = {}) {
+  const list = (supps || []).filter((x) => x && x.schedule);
+  if (!list.length) return null;
+  const date = ymd(today);
+  const rows = list.map((sp) => { const a = adherence(sp, date); return { sp, a, rate: a.scheduled ? a.taken / a.scheduled : null, waiting: a.scheduled < 2 }; });
+  const judged = rows.filter((r) => !r.waiting);
+  const slip = judged.filter((r) => r.rate < ON_TRACK_RATE).sort((x, y) => x.rate - y.rate);
+  const state = !judged.length ? "waiting" : slip.length ? "slipping" : "onTrack";
+  const pick = slip[0] || judged.sort((x, y) => y.rate - x.rate)[0] || rows[0];
+  const name = titleName(pick.sp.name);
+  const more = rows.length > 1 ? ` · ${rows.length - 1} more supplement${rows.length > 2 ? "s" : ""}` : "";
+  const sentence = pick.a.countedWeeks ? `${name}: taken on time ${pick.a.doneWeeks} of ${pick.a.countedWeeks} ${pick.a.countedWeeks === 1 ? "week" : "weeks"}` : `${name}: no scheduled dose finished yet`;
+  const nudge = state === "waiting" ? `A couple of weeks of ticks fills this in${more}` : state === "slipping" ? `Some scheduled doses were not ticked${more}` : `Keeping to your schedule${more}`;
+  return { id: "supplements", area: "supplements", label: "Supplements", state, sentence, nudge,
+    visual: { type: "steps", total: 4, done: pick.a.doneWeeks, expected: pick.a.countedWeeks }, route, logTo, severity: state === "slipping" ? 1 - (pick.rate ?? 0) : 0 };
+}
+
+/**
+ * Today's nudge: supplements due today and not ticked, as one card with a Taken button on it. A new id every day, and it is not hidden just because it
+ * was seen (`persist`): it goes away when the dose is ticked or when the person says "Not now". Null when nothing is due.
+ */
+export function supplementDueCard(supps, today, { route = ROUTES.nutrition } = {}) {
+  const date = ymd(today);
+  const due = (supps || []).filter((x) => x && x.schedule && isDue(x, date) && !takenOn(x, date));
+  if (!due.length || dueCount(supps, date) === 0) return null;
+  const one = due.length === 1;
+  return { id: `supp-due-${date}`, area: "supplements", label: "Supplements", chip: "Due today", persist: true, state: "notStarted",
+    sentence: one ? `${titleName(due[0].name)} is due today, tap to log it` : `${due.length} supplements are due today, tap to log them`,
+    nudge: "Log it here or on Nutrition. NutriCheck only keeps a record.", visual: { type: "steps", total: due.length, done: 0, expected: 0 },
+    action: { kind: "take", ids: due.map((x) => x.id), label: one ? "Taken" : "All taken" }, route, logTo: route, severity: 0.5 };
+}
+
 const fmtG = (g) => `${Math.round(g * 10) / 10} g`;
 
 /** The food-log extras by day: valueOf(date) -> { value, partial } | null for sugar, saturatedFat, omega3. */
@@ -219,7 +258,7 @@ const hasAny = (days, field, dates) => dates.some((d) => num(days?.[d]?.[field])
  * -> { goals (sorted, every one, each with its `sig`), summary }. The Home carousel decides which to show: see planDeck.
  */
 export function buildGoalTracker(input = {}) {
-  const { today = new Date(), profile = null, intake = null, history = [], water = null, mind = null, perWeek = 0, sessionDays = 0, healthRows = [], targets = null } = input;
+  const { today = new Date(), profile = null, intake = null, history = [], water = null, mind = null, perWeek = 0, sessionDays = 0, healthRows = [], targets = null, supplements = [] } = input;
   const dates = lastDates(today, 14);
   const cards = [];
 
@@ -231,6 +270,11 @@ export function buildGoalTracker(input = {}) {
 
   const health = healthCard(healthRows);
   if (health) cards.push(health);
+
+  const dueNow = supplementDueCard(supplements, today);
+  if (dueNow) cards.push(dueNow);
+  const supp = supplementCard(supplements, today);
+  if (supp) cards.push(supp);
 
   if (num(perWeek) > 0) { const c = trainingCard({ perWeek, doneDays: sessionDays, today }); if (c) cards.push(c); }
 
@@ -340,6 +384,7 @@ export const isNewGoal = (g, store) => store?.[g.id]?.sig !== signature(g);
 export function hiddenUntil(g, store) {
   const e = store?.[g.id];
   if (!e || e.sig !== signature(g)) return 0;
+  if (g.persist) return e.snoozedUntil || 0; // a nudge (a dose due today) stays until it is done or snoozed, whether or not it was seen
   return Math.max(e.snoozedUntil || 0, (e.seenAt || 0) + quietDays(g) * DAY_MS);
 }
 

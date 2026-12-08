@@ -66,14 +66,14 @@ export const COPY = {
   tracker: {
     title: "Supplements",
     mark: "Mark taken",
+    takeNow: "Take now",
+    log: "Log a dose",
     taken: "Taken",
     later: "Later this week",
     missed: "Missed doses",
     missedNote: "Follow what your doctor told you.",
     add: "Add supplement",
     manage: "Manage",
-    nothing: "Nothing due today.",
-    legend: "Dots: taken, not ticked, not scheduled.",
   },
   targets: {
     heading: "Limits and goals",

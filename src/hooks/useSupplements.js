@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from "react";
 import { onAuthStateChanged } from "firebase/auth";
 import { auth } from "../utils/firebaseConfig";
 import { listSupplements, saveSupplement, deleteSupplement, setTaken } from "../utils/health/supplementStore";
+import { setSupplementCache } from "../utils/health/supplementCache";
 import { readPending, writePending, addPending, dropPending, applyPending, nowTime } from "../utils/health/supplementTracker";
 
 /** The signed-in person's supplement log (owner-only in Firestore). Only reads when `enabled` (a saved report and consent exist). */
@@ -12,6 +13,7 @@ export function useSupplements(enabled = true) {
     if (!enabled || !auth.currentUser) { setState({ loaded: true, list: [], failed: false }); return; }
     try {
       const list = await listSupplements();
+      setSupplementCache(list);
       setState({ loaded: true, list: applyPending(list, readPending()), failed: false });
       flush(list);
     } catch { setState((s) => ({ ...s, loaded: true, failed: true })); } // never log: the error may carry document paths
@@ -34,7 +36,7 @@ export function useSupplements(enabled = true) {
   const tick = useCallback(async (supp, date, value) => {
     const v = value ? (value === true ? nowTime() : value) : false;
     writePending(addPending(readPending(), supp.id, date, v));
-    setState((s) => ({ ...s, list: applyPending(s.list, { [supp.id]: { [date]: v } }) }));
+    setState((s) => { const next = applyPending(s.list, { [supp.id]: { [date]: v } }); setSupplementCache(next); return { ...s, list: next }; });
     try { await setTaken(supp, date, v); writePending(dropPending(readPending(), supp.id, date)); await load(); }
     catch { /* stays on the device and is saved on the next load */ }
   }, [load]);

@@ -179,3 +179,53 @@ export function applyPending(list, pending) {
     return { ...s, taken };
   });
 }
+
+// ---- Rows for the card: every supplement, loggable any time ------------------------------------------------------------------------
+/** The name as typed, trimmed, with its first letter in capitals ("vit d" shows as "Vit d"). */
+export const titleName = (name) => { const n = String(name ?? "").trim().replace(/\s+/g, " "); return n ? n[0].toUpperCase() + n.slice(1) : ""; };
+
+/** The next scheduled day after `date` (within a week): { date, day } or null. */
+export function nextDue(supp, date) {
+  for (let i = 1; i <= 7; i++) { const d = addDays(date, i); if (isDue(supp, d)) return { date: d, day: dayName(d) }; }
+  return null;
+}
+
+/**
+ * Every supplement as a row, so a dose can be logged any time: not-yet-taken due doses first, then taken ones, then the rest.
+ * -> [{ supp, name, due, taken, at, unscheduled (taken on a day it was not scheduled), next: "Due today" | "Next: Tuesday" | "Next: tomorrow", dots }]
+ */
+export function supplementRows(supps, date) {
+  const rows = (supps || []).map((supp) => {
+    const due = isDue(supp, date), taken = takenOn(supp, date);
+    const nx = nextDue(supp, date);
+    const next = due && !taken ? "Due today" : nx ? `Next: ${nx.date === addDays(date, 1) ? "tomorrow" : nx.day}` : "";
+    return { supp, name: titleName(supp.name), due, taken, at: takenAt(supp, date), unscheduled: taken && !due, next, dots: adherenceDots(supp, date) };
+  });
+  const rank = (r) => (r.due && !r.taken ? 0 : r.taken ? 1 : 2);
+  return rows.map((r, i) => ({ r, i })).sort((a, b) => rank(a.r) - rank(b.r) || a.i - b.i).map(({ r }) => r);
+}
+
+/** How many scheduled doses are due today and not ticked yet (for the Nutrition tab badge and the Home nudge). */
+export const dueCount = (supps, date) => (supps || []).filter((s) => isDue(s, date) && !takenOn(s, date)).length;
+
+// ---- Adherence over the last four weeks (the Supplements goal) ----------------------------------------------------------------------
+/**
+ * Four 7-day blocks ending today, oldest first. A block counts when it had at least one scheduled dose (after the supplement was added; today
+ * only when already ticked, since it is not over yet) and is "done" when every one of them was ticked on its scheduled day.
+ * -> { weeks: [{ counted, done, scheduled, taken }], doneWeeks, countedWeeks, scheduled, taken }
+ */
+export function adherence(supp, date) {
+  const made = createdDate(supp);
+  const weeks = Array.from({ length: 4 }, (_, w) => {
+    let scheduled = 0, taken = 0;
+    for (let k = 0; k < 7; k++) {
+      const d = addDays(date, -(27 - (w * 7 + k)));
+      if (d < made || !isDue(supp, d)) continue;
+      const got = takenOn(supp, d);
+      if (d === date && !got) continue; // today is not over
+      scheduled++; if (got) taken++;
+    }
+    return { counted: scheduled > 0, done: scheduled > 0 && taken === scheduled, scheduled, taken };
+  });
+  return { weeks, doneWeeks: weeks.filter((x) => x.done).length, countedWeeks: weeks.filter((x) => x.counted).length, scheduled: weeks.reduce((a, x) => a + x.scheduled, 0), taken: weeks.reduce((a, x) => a + x.taken, 0) };
+}
