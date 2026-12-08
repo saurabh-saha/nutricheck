@@ -12,7 +12,7 @@ const ACCENT = { limit: "accent-amber-500", goal: "accent-emerald-500" };
 function Row({ id, label, kind, unit, value, suggested, edited, hint, info, g }) {
   const lim = NUTRIENT_LIMITS[id];
   return (
-    <GoalRow label={label} limit={kind === "limit"} value={fmt(value)} rawValue={value} unit={unit} min={lim.min} max={lim.max} step={lim.step}
+    <GoalRow iconKey={id} label={label} limit={kind === "limit"} value={fmt(value)} rawValue={value} unit={unit} min={lim.min} max={lim.max} step={lim.step}
       accent={ACCENT[kind]} sub={hint} info={info} edited={edited} onChange={(v) => g.tuneNutrient(id, v)} onReset={() => g.resetNutrient(id)}
       resetLabel={`${COPY.targets.reset}: ${label}, ${COPY.targets.suggested(fmt(suggested), unit)}`} />
   );

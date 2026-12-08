@@ -1,3 +1,4 @@
+import NutrientBadge from "./health/NutrientBadge"
 import { useMemo, useState } from "react"
 import { getHistoricalSummary } from "../utils/nutritionTracker"
 import { ChevronDown } from "lucide-react"
@@ -62,7 +63,7 @@ export default function WeekChart({ history, intake, selectedDate, onSelectDate,
                 <div key={g.label}>
                   <p className="px-3 pb-0.5 pt-2 text-[11px] font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400">{g.label}</p>
                   {g.keys.map((k) => (
-                    <button key={k} type="button" role="menuitem" onClick={() => pick(k)} className={`flex min-h-11 w-full items-center rounded-xl px-3 text-left text-sm ${metric === k ? "bg-gray-100 font-semibold dark:bg-gray-700" : ""}`}>{weekSeries(k, { history: [], dates: [], calories: intake.calories, sex: extra?.sex, markers: extra?.markers }).info.label}</button>
+                    <button key={k} type="button" role="menuitem" onClick={() => pick(k)} className={`flex min-h-11 w-full items-center gap-2 rounded-xl px-3 text-left text-sm ${metric === k ? "bg-gray-100 font-semibold dark:bg-gray-700" : ""}`}><NutrientBadge k={k} />{weekSeries(k, { history: [], dates: [], calories: intake.calories, sex: extra?.sex, markers: extra?.markers }).info.label}</button>
                   ))}
                 </div>
               ))}

@@ -5,6 +5,7 @@ import { Skeleton, SkeletonRegion } from "./ui/skeleton";
 import { STATE_LABEL, deckBadge } from "../utils/goalTracker";
 import { ROUTES } from "../routes";
 import { SupplementBadge } from "./AreaBadge";
+import NutrientBadge from "./health/NutrientBadge";
 
 // The Home goal tracker: a headline, a one-glance bar (one segment per goal), then one card per goal. Pure view: the data comes from
 // buildGoalTracker (src/utils/goalTracker.js). Colour carries the STATE here (green on track, amber slipping, grey not started, blue
@@ -88,6 +89,7 @@ export function GoalCard({ goal: g, index, total, isNew, onOpen = () => {}, onSn
       <div className="flex items-center justify-between gap-2">
         <span className="flex min-w-0 items-center gap-1.5 text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400">
           {g.area === "supplements" && <SupplementBadge size={18} glyph={11} />}
+          {g.area === "nutrition" && <NutrientBadge k={g.id} size={18} glyph={11} />}
           <span className="truncate">{g.label}</span>
           {isNew && <span className="inline-flex shrink-0 items-center rounded-full bg-blue-600 px-1.5 py-px text-[10px] font-bold normal-case tracking-normal text-white" data-testid="new-dot">New</span>}
         </span>

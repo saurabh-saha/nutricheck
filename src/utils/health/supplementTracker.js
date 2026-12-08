@@ -1,7 +1,7 @@
 // The supplement tracker on the Nutrition page: what is due today, what is coming later this week, a gentle note for a missed weekly dose,
 // seven small dots per supplement, and the ticks kept on the device until they are saved (so today's tick works offline). Pure: no React,
 // no Firestore. No advice: it never says how much to take or how to catch up.
-import { WEEKDAYS, NUTRIENTS, isDue, takenOn, takenAt, fmtAmount, convertDose } from "./supplements.js";
+import { WEEKDAYS, NUTRIENTS, titleName, isDue, takenOn, takenAt, fmtAmount, convertDose } from "./supplements.js";
 
 const DAY_NAMES = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
 const pad = (n) => String(n).padStart(2, "0");
@@ -138,6 +138,7 @@ export function supplementBreakdown(supps, nutrient, unit, date) {
   }
   return { rows, share: Math.round(rows.reduce((a, r) => a + r.share, 0) * 100) / 100 };
 }
+export { titleName };
 export const knownNutrient = (key) => Boolean(NUTRIENTS[key]);
 
 // ---- Ticks kept on the device until saved ------------------------------------------------------------------------------------------
@@ -181,8 +182,6 @@ export function applyPending(list, pending) {
 }
 
 // ---- Rows for the card: every supplement, loggable any time ------------------------------------------------------------------------
-/** The name as typed, trimmed, with its first letter in capitals ("vit d" shows as "Vit d"). */
-export const titleName = (name) => { const n = String(name ?? "").trim().replace(/\s+/g, " "); return n ? n[0].toUpperCase() + n.slice(1) : ""; };
 
 /** The next scheduled day after `date` (within a week): { date, day } or null. */
 export function nextDue(supp, date) {

@@ -4,6 +4,7 @@ import { UPDATE_WEIGHT_PATH } from "../routes";
 import { Target, Scale, Info, ChevronDown, Armchair, Footprints, Bike, Dumbbell, Flame, Activity } from "lucide-react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "./ui/dialog";
 import { COPY } from "../utils/health/copy";
+import NutrientBadge from "./health/NutrientBadge";
 import { PACES } from "../utils/goals";
 
 // Pieces the two goal pages (Profile and Profile > Nutrition) share.
@@ -41,13 +42,14 @@ export function NumberTile({ label, unit, value, onChange, inputRef, hint, highl
  * the explanation and a "Reset to suggested" once the value was changed. `limit` adds a small "limit" tag. Daily targets, limits, vitamins
  * and minerals, Hydration all use it, so they look the same.
  */
-export function GoalRow({ label, value, rawValue = value, unit, min, max, step = 1, onChange, sub, accent = "accent-rose-500", dot, limit = false, info, edited = false, onReset, resetLabel, readOnly = false }) {
+export function GoalRow({ label, value, rawValue = value, unit, min, max, step = 1, onChange, sub, accent = "accent-rose-500", dot, limit = false, info, edited = false, onReset, resetLabel, readOnly = false, iconKey = null }) {
   const [open, setOpen] = useState(false);
   return (
     <div>
       <div className="flex items-baseline justify-between gap-2">
         <span className="flex min-w-0 items-center gap-2 font-medium">
           {dot && <span className={`h-2.5 w-2.5 shrink-0 rounded-full ${dot}`} />}
+          {iconKey && <NutrientBadge k={iconKey} />}
           <span className="truncate">{label}</span>
           {limit && <span className="shrink-0 rounded-full bg-amber-100 px-1.5 py-0.5 text-[10px] font-semibold text-amber-900 dark:bg-amber-900/40 dark:text-amber-100">limit</span>}
           {info && <button type="button" onClick={() => setOpen(true)} aria-label={`${COPY.targets.info}: ${label}`} className="-my-2 grid h-9 w-9 shrink-0 place-items-center rounded-full text-gray-500 dark:text-gray-400"><Info size={15} aria-hidden /></button>}
