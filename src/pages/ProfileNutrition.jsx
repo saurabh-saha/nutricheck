@@ -58,7 +58,7 @@ export default function ProfileNutrition() {
           <Link to="/profile" className="mb-1 flex items-center gap-1 text-sm font-medium text-blue-600 dark:text-blue-400"><ChevronLeft size={16} /> Your goals</Link>
           <h1 className="text-2xl font-bold">Goals</h1>
         </div>
-        <LogRow add={{ to: ROUTES.nutrition, label: "Log food" }} history="nutrition" />
+        <LogRow add={{ to: ROUTES.nutrition, label: "Add nutrition" }} history="nutrition" />
 
         {!loaded && <NutritionSkeleton />}
 
@@ -107,6 +107,9 @@ export default function ProfileNutrition() {
                 {notes.map((n) => <li key={n}>{n}</li>)}
               </ul>
             )}
+
+            {/* Just set or checked your targets? Log a meal from here (the same place as the row at the top). */}
+            <div className="mt-4"><LogRow add={{ to: ROUTES.nutrition, label: "Add nutrition" }} history="nutrition" /></div>
           </Card>
         )}
 
