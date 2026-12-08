@@ -70,7 +70,9 @@ function Steps({ v, state }) {
 const Visual = ({ g }) => (g.visual.type === "dots" ? <Dots days={g.visual.days} state={g.state} /> : g.visual.type === "bar" ? <Journey v={g.visual} state={g.state} /> : <Steps v={g.visual} state={g.state} />);
 
 const slideList = "relative flex flex-col rounded-2xl bg-white p-3.5 pl-4 shadow-sm ring-1 ring-black/5 dark:bg-gray-900/70 dark:ring-white/10";
-const slide = "relative flex h-[236px] shrink-0 basis-[86%] snap-start flex-col rounded-2xl bg-white p-3.5 pl-4 shadow-sm ring-1 ring-black/5 dark:bg-gray-900/70 dark:ring-white/10 sm:basis-[60%] lg:basis-[48%]";
+// Width of a slide: the row minus a peek, so the next card shows at the edge; alone it fills the row, so it sits centred between equal insets.
+const PEEK = "basis-[calc(100%-28px)] sm:basis-[60%] lg:basis-[48%]";
+const slide = (solo) => `relative flex h-[236px] shrink-0 ${solo ? "basis-full" : PEEK} snap-start flex-col rounded-2xl bg-white p-3.5 pl-4 shadow-sm ring-1 ring-black/5 dark:bg-gray-900/70 dark:ring-white/10`;
 
 /**
  * One goal as a slide: name and state, one plain sentence, where you are, a nudge. The card is one link to the goal's page (stretched over it);
@@ -80,7 +82,7 @@ export function GoalCard({ goal: g, index, total, isNew, onOpen = () => {}, onSn
   const s = STATE[g.state];
   const until = snoozedUntil ? new Date(snoozedUntil).toLocaleDateString(undefined, { weekday: "short", day: "numeric", month: "short" }) : "";
   return (
-    <div {...(list ? {} : { role: "group", "aria-roledescription": "slide", "aria-label": `${index + 1} of ${total}` })} data-goal={g.id} data-state={g.state} className={list ? slideList : slide}>
+    <div {...(list ? {} : { role: "group", "aria-roledescription": "slide", "aria-label": `${index + 1} of ${total}` })} data-goal={g.id} data-state={g.state} className={list ? slideList : slide(false)}>
       <span className={`absolute inset-y-3 left-0 w-1 rounded-r-full ${s.dot}`} aria-hidden />
       <div className="flex items-center justify-between gap-2">
         <span className="flex min-w-0 items-center gap-1.5 text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400">
@@ -120,9 +122,9 @@ export function GoalCard({ goal: g, index, total, isNew, onOpen = () => {}, onSn
 }
 
 /** The last slide: nothing new, when to look again, and the way to everything. */
-function CaughtUpCard({ summary, next, index, total }) {
+function CaughtUpCard({ summary, next, index, total, solo }) {
   return (
-    <div role="group" aria-roledescription="slide" aria-label={`${index + 1} of ${total}`} data-testid="caught-up" className={`${slide} items-center justify-center text-center`}>
+    <div role="group" aria-roledescription="slide" aria-label={`${index + 1} of ${total}`} data-testid="caught-up" className={`${slide(solo)} items-center justify-center text-center`}>
       <span className="grid h-11 w-11 place-items-center rounded-full bg-emerald-50 text-emerald-600 dark:bg-emerald-500/15 dark:text-emerald-300" aria-hidden><Check size={22} strokeWidth={3} /></span>
       <p className="mt-3 text-base font-bold">All caught up</p>
       <p className="mt-1 text-sm text-gray-500 dark:text-gray-400">No new goal updates. Next check {next}.</p>
@@ -183,8 +185,7 @@ export function GoalTrackerView({ goals, summary, newIds, next, onSeen, onSnooze
           onKeyDown={(e) => { if (e.key === "ArrowRight") { e.preventDefault(); goTo(index + 1); } else if (e.key === "ArrowLeft") { e.preventDefault(); goTo(index - 1); } }}
           className="flex snap-x snap-mandatory scroll-px-3 gap-2.5 overflow-x-auto scroll-smooth px-3 pb-1 [scrollbar-width:none] motion-reduce:scroll-auto focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 [&::-webkit-scrollbar]:hidden">
           {goals.map((g, i) => <GoalCard key={g.id} goal={g} index={i} total={total} isNew={newIds.has(g.id) && !seen.has(g.id)} onOpen={markSeen} onSnooze={onSnooze} />)}
-          <CaughtUpCard summary={summary} next={next} index={goals.length} total={total} />
-          <span className="w-1 shrink-0" aria-hidden />
+          <CaughtUpCard summary={summary} next={next} index={goals.length} total={total} solo={goals.length === 0} />
         </div>
         {[["Previous goal", -1, "left-1"], ["Next goal", 1, "right-1"]].map(([label, dir, pos]) => (
           <button key={label} type="button" aria-label={label} onClick={() => goTo(index + dir)} disabled={index + dir < 0 || index + dir > total - 1}
@@ -226,7 +227,7 @@ export function GoalTrackerSkeleton() {
     <SkeletonRegion as="section" label="Loading your goals" className="rounded-3xl bg-gray-50 py-3 dark:bg-gray-800/70">
       <div className="flex items-center justify-between px-4"><Skeleton className="h-4 w-40" /><Skeleton className="h-5 w-16 rounded-full" /></div>
       <div className="mt-2.5 flex gap-2.5 px-3 pb-1">
-        <div className="h-[236px] shrink-0 basis-[86%] rounded-2xl bg-white p-3.5 pl-4 dark:bg-gray-900/70">
+        <div className="h-[236px] shrink-0 basis-[calc(100%-28px)] rounded-2xl bg-white p-3.5 pl-4 dark:bg-gray-900/70">
           <div className="flex items-center justify-between"><Skeleton className="h-3 w-16" /><Skeleton className="h-4 w-20 rounded-full" /></div>
           <Skeleton className="mt-2.5 h-4 w-11/12" /><Skeleton className="mt-1.5 h-4 w-2/3" />
           <Skeleton className="mt-4 h-[38px] w-full" />
