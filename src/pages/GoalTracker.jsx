@@ -6,11 +6,12 @@ import { GoalCard, SetGoalsCard } from "../components/GoalTrackerView";
 import { Skeleton, SkeletonRegion } from "../components/ui/skeleton";
 import { useGoalTracker, readSeen, writeSeen } from "../hooks/useGoalTracker";
 import { groupGoalsForPage, unsnoozeGoal } from "../utils/goalTracker";
+import { requestOnboarding } from "../utils/firstRun";
 import { ROUTES } from "../routes";
 
 /** Every goal at once, grouped by status. Home shows them one at a time; here nothing is hidden, and a snoozed goal can go back on Home. */
 export default function GoalTracker() {
-  const { loading, tracker, profile } = useGoalTracker();
+  const { loading, tracker, profile, unset } = useGoalTracker();
   const [seen, setSeen] = useState(() => readSeen());
   const { goals, summary } = tracker;
   const groups = groupGoalsForPage(goals, seen, Date.now());
@@ -28,7 +29,8 @@ export default function GoalTracker() {
           <SkeletonRegion label="Loading your goals" className="space-y-3">
             {[0, 1, 2].map((i) => <div key={i} className="rounded-2xl bg-gray-50 p-3.5 dark:bg-gray-800/70"><Skeleton className="h-3 w-16" /><Skeleton className="mt-2.5 h-4 w-11/12" /><Skeleton className="mt-4 h-[38px] w-full" /></div>)}
           </SkeletonRegion>
-        ) : !goals.length ? <SetGoalsCard to={profile?.weight ? ROUTES.nutritionGoals : ROUTES.profile} />
+        ) : unset ? <SetGoalsCard onStart={requestOnboarding} />
+          : !goals.length ? <SetGoalsCard to={profile?.weight ? ROUTES.nutritionGoals : ROUTES.profile} />
           : groups.map((group) => (
             <section key={group.key} aria-labelledby={`goals-${group.key}`} className="space-y-2">
               <h2 id={`goals-${group.key}`} className="text-xs font-semibold uppercase tracking-wider text-gray-500 dark:text-gray-400">{group.label} · {group.rows.length}</h2>

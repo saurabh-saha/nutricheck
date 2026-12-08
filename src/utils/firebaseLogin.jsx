@@ -4,7 +4,8 @@ import {
   signOut
 } from "firebase/auth";
 import { auth, db } from "./firebaseConfig";
-import { doc, setDoc, getDoc, serverTimestamp } from "firebase/firestore";
+import { doc, setDoc, getDoc, serverTimestamp, waitForPendingWrites } from "firebase/firestore";
+import { checkBeforeLogout, wipeDeviceData } from "./deviceData";
 import { track } from "./track";
 
 const provider = new GoogleAuthProvider();
@@ -82,8 +83,22 @@ export async function setEmailReminders(enabled) {
   await setDoc(doc(db, "users", auth.currentUser.uid), { reminders: { email: enabled } }, { merge: true });
 }
 
-export function logout() {
-  return signOut(auth);
+/**
+ * Step 1 of logging out: wait (briefly) for this account's pending writes, then look for guest data no account has received.
+ * -> { ok, sync, guestItems }. When ok is false the caller asks before going on: logout deletes this device's data.
+ */
+export function prepareLogout() {
+  return checkBeforeLogout({ waitPending: auth.currentUser ? () => waitForPendingWrites(db) : null });
+}
+
+/**
+ * Step 2: sign out, then clear everything NutriCheck stored for the person on this device (see docs/device-data.md).
+ * This is the only place that wipes the device, and it only runs on an explicit logout: never on a reload or token refresh.
+ * The caller reloads the app afterwards so no old state stays in memory.
+ */
+export async function logout() {
+  await signOut(auth);
+  await wipeDeviceData();
 }
 
 export async function saveProfileToFirestore(profileData, intake) {

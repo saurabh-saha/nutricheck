@@ -206,7 +206,7 @@ export function GoalTrackerView({ goals, summary, newIds, next, onSeen, onSnooze
 }
 
 /** A calm card for someone with no goals yet. */
-export function SetGoalsCard({ to = ROUTES.nutritionGoals }) {
+export function SetGoalsCard({ to = ROUTES.nutritionGoals, onStart }) {
   return (
     <section aria-label="Goal tracker" className="rounded-3xl bg-gray-50 p-4 dark:bg-gray-800/70">
       <div className="flex items-start gap-3">
@@ -214,7 +214,9 @@ export function SetGoalsCard({ to = ROUTES.nutritionGoals }) {
         <div className="min-w-0">
           <p className="text-base font-bold leading-tight">Set your goals</p>
           <p className="mt-1 text-sm text-gray-500 dark:text-gray-400">Pick a weight, a daily water amount or a few workouts a week. This turns into your goal tracker and tells you how it is going.</p>
-          <Link to={to} className="mt-3 inline-flex min-h-11 items-center gap-1 rounded-full bg-blue-600 px-5 text-sm font-semibold text-white active:scale-95">Set your goals <ChevronRight size={16} aria-hidden /></Link>
+          {onStart
+            ? <button type="button" onClick={onStart} className="mt-3 inline-flex min-h-11 items-center gap-1 rounded-full bg-blue-600 px-5 text-sm font-semibold text-white active:scale-95">Set your goals <ChevronRight size={16} aria-hidden /></button>
+            : <Link to={to} className="mt-3 inline-flex min-h-11 items-center gap-1 rounded-full bg-blue-600 px-5 text-sm font-semibold text-white active:scale-95">Set your goals <ChevronRight size={16} aria-hidden /></Link>}
         </div>
       </div>
     </section>

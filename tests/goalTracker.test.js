@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { groupGoalsForPage, unsnoozeGoal, nextCheck, isWeightStale, agoWords, signature, cleanSeen, isNewGoal, hiddenUntil, markSeen, snoozeGoal, planDeck, deckBadge, DAY_MS, dayStatus, windowDays, windowState, streakOf, weightCard, trainingCard, healthCard, sortGoals, summarize, buildGoalTracker, lastDates, ymd } from "../src/utils/goalTracker.js";
+import { valueSinceFirst, groupGoalsForPage, unsnoozeGoal, nextCheck, isWeightStale, agoWords, signature, cleanSeen, isNewGoal, hiddenUntil, markSeen, snoozeGoal, planDeck, deckBadge, DAY_MS, dayStatus, windowDays, windowState, streakOf, weightCard, trainingCard, healthCard, sortGoals, summarize, buildGoalTracker, lastDates, ymd } from "../src/utils/goalTracker.js";
 
 const WED = new Date(2026, 11, 9, 12); // Wednesday 9 Dec 2026
 const MON = new Date(2026, 11, 7, 12);
@@ -331,5 +331,25 @@ describe("the Goal tracker page", () => {
     expect(nextCheck([mind, water], snoozeGoal(snoozeGoal({}, mind, NOW), water, NOW), NOW)).toBe("tomorrow");
     expect(nextCheck([mind], snoozeGoal({}, mind, NOW - 3 * DAY_MS), NOW)).toBe("in 4 days");
     expect(nextCheck([], {}, NOW)).toBe("tomorrow");
+  });
+});
+
+describe("days before the first log are not misses", () => {
+  const WED2 = new Date(2026, 11, 9, 12);
+  it("valueSinceFirst: unknown before the first logged day, a number from then on", () => {
+    const days = { "2026-12-09": { ml: 750 } };
+    const v = valueSinceFirst(days, "ml");
+    expect(v("2026-12-08")).toBeNull();
+    expect(v("2026-12-09")).toBe(750);
+    expect(valueSinceFirst({}, "ml")("2026-12-09")).toBeNull();
+  });
+  it("a brand-new water logger is waiting for data, not slipping", () => {
+    const r = buildGoalTracker({ today: WED2, profile: { waterGoal: 2500 }, water: { days: { "2026-12-09": { ml: 750 } }, goal: 2500 } });
+    expect(r.goals[0]).toMatchObject({ id: "water", state: "waiting" });
+  });
+  it("after a missed day since starting it is slipping, as before", () => {
+    const days = { "2026-12-05": { ml: 2500 }, "2026-12-06": { ml: 500 }, "2026-12-07": { ml: 400 }, "2026-12-08": { ml: 300 } };
+    const r = buildGoalTracker({ today: WED2, profile: { waterGoal: 2500 }, water: { days, goal: 2500 } });
+    expect(r.goals[0].state).toBe("slipping");
   });
 });

@@ -203,6 +203,12 @@ const extraValueOf = (history, key) => {
   };
 };
 
+/** valueOf(date) for a per-day map: days before the first one ever logged are unknown (null), not missed: nobody fails a goal before starting it. */
+export function valueSinceFirst(days, field) {
+  const first = Object.keys(days || {}).filter((d) => num(days[d]?.[field]) > 0).sort()[0];
+  return (date) => (first && date >= first ? num(days[date]?.[field]) : null);
+}
+
 const hasAny = (days, field, dates) => dates.some((d) => num(days?.[d]?.[field]) > 0);
 
 /**
@@ -229,13 +235,13 @@ export function buildGoalTracker(input = {}) {
   if (num(perWeek) > 0) { const c = trainingCard({ perWeek, doneDays: sessionDays, today }); if (c) cards.push(c); }
 
   if (water && num(water.goal) > 0 && (num(profile?.waterGoal) > 0 || hasAny(water.days, "ml", dates))) {
-    const valueOf = (d) => num(water.days?.[d]?.ml);
+    const valueOf = valueSinceFirst(water.days, "ml");
     cards.push(dailyCard({ id: "water", area: "hydration", label: "Water", kind: "goal", target: water.goal, valueOf, today, route: ROUTES.hydration, logTo: ROUTES.hydration, active: hasAny(water.days, "ml", lastDates(today)),
       words: ({ t: tt, today: td }) => `Water ${fmtWater(water.goal)}: ${tt.met === 0 ? "not reached yet" : `reached on ${tt.met} of the last ${WINDOW} days`}, today ${fmtWater(td.value)}` }));
   }
 
   if (mind && num(mind.goal) > 0 && (num(profile?.meditationGoal) > 0 || hasAny(mind.days, "minutes", dates))) {
-    const valueOf = (d) => num(mind.days?.[d]?.minutes);
+    const valueOf = valueSinceFirst(mind.days, "minutes");
     cards.push(dailyCard({ id: "mind", area: "mind", label: "Mind", kind: "goal", target: mind.goal, valueOf, today, route: ROUTES.mind, logTo: ROUTES.mind, active: hasAny(mind.days, "minutes", lastDates(today)),
       words: ({ t: tt, streak }) => `Mind ${fmtMinutes(mind.goal)} a day: ${tt.met} of ${WINDOW} days${streak >= 2 ? `, ${streak}-day streak` : ""}` }));
   }
