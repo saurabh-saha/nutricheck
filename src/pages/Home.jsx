@@ -52,7 +52,7 @@ export default function Home() {
             <h2 id={`home-${section.id}`} className="text-xs font-semibold uppercase tracking-wider text-gray-500 dark:text-gray-400">{section.title}</h2>
             {section.hint && <span className="text-xs text-gray-500 dark:text-gray-400">{section.hint()}</span>}
           </div>
-          {/* "tiles": the day, two across. "mini": the widget draws its own four-across row. */}
+          {/* "tiles": the day, two across. "board": one full-width widget. */}
           <div className={section.layout === "tiles" ? "grid grid-cols-2 gap-3" : ""}>
             {section.widgets.map(({ id, Widget }) => <div key={id} data-widget={id} className="contents">{createElement(Widget)}</div>)}
           </div>

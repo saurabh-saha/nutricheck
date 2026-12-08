@@ -16,6 +16,7 @@ import Water from "./pages/Water";
 import Health from "./pages/Health";
 import HealthGoals from "./pages/HealthGoals";
 import Food from "./pages/Food";
+import GoalTracker from "./pages/GoalTracker";
 import { legacyTarget as legacyHealthTarget } from "./utils/health/routes";
 import Terms from "./pages/Terms";
 import Admin from "./pages/Admin";
@@ -75,6 +76,7 @@ export default function App() {
           <Route path={ROUTES.health} element={<Health />} />
           <Route path={ROUTES.healthGoals} element={<HealthGoals />} />
           <Route path={ROUTES.food} element={<Food />} />
+          <Route path={ROUTES.goals} element={<GoalTracker />} />
           {/* Old URLs (bookmarks, the installed app, Google): same page at its new address, query and #hash kept. */}
           {LEGACY_REDIRECTS.map(({ from, to }) => <Route key={from} path={from} element={from === "/profile/health" ? <LegacyHealth /> : <LegacyRedirect to={to} />} />)}
         </Routes>
