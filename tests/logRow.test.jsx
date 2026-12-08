@@ -38,10 +38,11 @@ describe("nutrition goals page rows", () => {
 });
 
 describe("nutrition goals page", () => {
-  it("has an Add nutrition row at the top and at the bottom of Daily targets, both going to /nutrition", () => {
+  it("has one Add nutrition row, at the bottom of Daily targets (each card has its own row; no page-level row under the title)", () => {
     const src = readFileSync(join(globalThis.process.cwd(), "src/pages/ProfileNutrition.jsx"), "utf8");
     const rows = src.match(/<LogRow add=\{\{ to: ROUTES\.nutrition, label: "Add nutrition" \}\} history="nutrition" \/>/g) || [];
-    expect(rows).toHaveLength(2);
-    expect(src.indexOf('id="targets"')).toBeLessThan(src.lastIndexOf("<LogRow"));
+    expect(rows).toHaveLength(1);
+    expect(src.indexOf('id="targets"')).toBeLessThan(src.indexOf("<LogRow"));
+    expect(src.match(/<LogRow/g)).toHaveLength(3); // nutrition, hydration, mind
   });
 });
