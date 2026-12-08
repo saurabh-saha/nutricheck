@@ -1,15 +1,16 @@
 import { useState } from "react";
-import { Bot, Plus, Check, Trash2, Pencil, ChevronDown } from "lucide-react";
+import { Link } from "react-router-dom";
+import { Bot, Check, Trash2, Pencil, ChevronDown } from "lucide-react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "../ui/dialog";
 import { tilesFor, tileCard, tileText, contributions, sourcesToday, TILE_TITLE } from "../../utils/health/tiles";
 import { forTile, supplementLine, needsTick, takenOn, averagePerDay, NUTRIENTS, fmtAmount } from "../../utils/health/supplements";
 import { microRings, ringSummary, vitaminTiles } from "../../utils/health/micros";
 import { supplementBreakdown } from "../../utils/health/supplementTracker";
 import SupplementTracker from "./SupplementTracker";
+import { FOOD_SUPPLEMENTS_PATH } from "../../utils/health/routes";
 import { getTodayDate } from "../../utils/nutritionTracker";
 import { cleanDishLabel } from "../../utils/units";
 import Suggestions from "./Suggestions";
-import SupplementSheet from "./SupplementSheet";
 import Disclaimer from "./Disclaimer";
 import { COPY } from "../../utils/health/copy";
 
@@ -48,8 +49,8 @@ export function SupplementRows({ supps, date, onTick, onEdit, onRemove }) {
           <div className="flex items-start gap-2">
             <span className="min-w-0 flex-1"><b className="font-medium">{s.name}</b><span className="block text-xs text-gray-600 dark:text-gray-300">{supplementLine(s, date)}</span>
               <span className="block text-[11px] text-gray-500 dark:text-gray-400">On average about {fmtAmount(averagePerDay(s))} {s.dose.unit} a day over a week</span></span>
-            <button type="button" aria-label={`Edit ${s.name}`} onClick={() => onEdit(s)} className="grid h-10 w-10 place-items-center rounded-full text-gray-500"><Pencil size={14} /></button>
-            <button type="button" aria-label={`Delete ${s.name}`} onClick={() => onRemove(s)} className="grid h-10 w-10 place-items-center rounded-full text-rose-600"><Trash2 size={14} /></button>
+            {onEdit && <button type="button" aria-label={`Edit ${s.name}`} onClick={() => onEdit(s)} className="grid h-10 w-10 place-items-center rounded-full text-gray-500"><Pencil size={14} /></button>}
+            {onRemove && <button type="button" aria-label={`Delete ${s.name}`} onClick={() => onRemove(s)} className="grid h-10 w-10 place-items-center rounded-full text-rose-600"><Trash2 size={14} /></button>}
           </div>
           {(needsTick(s, date) || takenOn(s, date)) && (
             <button type="button" onClick={() => onTick(s, date, !takenOn(s, date))} aria-pressed={takenOn(s, date)}
@@ -97,7 +98,7 @@ export function Breakdown({ tile, nutrient, supps, date, foodAmount, unit, showT
   );
 }
 
-function TileSheet({ tile, entries, supps, date, onClose, onAddFix, onEstimate, onTick, onAddSupp, onEditSupp, onRemoveSupp }) {
+function TileSheet({ tile, entries, supps, date, onClose, onAddFix, onEstimate, onTick }) {
   const c = tile.extraKey ? contributions(entries, tile.extraKey) : null;
   const sources = tile.micro ? sourcesToday(entries, tile.tag) : [];
   const [busy, setBusy] = useState(false);
@@ -181,8 +182,8 @@ function TileSheet({ tile, entries, supps, date, onClose, onAddFix, onEstimate, 
         {nutrient && (!isOmega || fish) && (
           <section className="space-y-1.5">
             <h3 className="text-[11px] font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400">{isOmega ? "Capsules (EPA + DHA, separate from food)" : "Supplements (separate from food)"}</h3>
-            {supps.length > 0 && <SupplementRows supps={supps} date={date} onTick={onTick} onEdit={onEditSupp} onRemove={onRemoveSupp} />}
-            <button type="button" onClick={() => onAddSupp(nutrient)} className="flex min-h-10 items-center gap-1.5 text-sm font-semibold text-blue-600 dark:text-blue-400"><Plus size={14} aria-hidden /> Add supplement</button>
+            {supps.length > 0 && <SupplementRows supps={supps} date={date} onTick={onTick} />}
+            <Link to={FOOD_SUPPLEMENTS_PATH} onClick={onClose} className="flex min-h-10 items-center gap-1.5 text-sm font-semibold text-blue-600 dark:text-blue-400"><Pencil size={14} aria-hidden /> {supps.length ? "Edit supplements" : "Set up supplements"}</Link>
             <p className="text-xs text-gray-600 dark:text-gray-300">{COPY.supplements.note}</p>
           </section>
         )}
@@ -265,26 +266,23 @@ export function VitaminsCard({ rings, entryCount, hideVitaminD, onOpen, onLogFoo
  */
 export default function HealthTiles({ health, entries, calories, sup, onAddFix, onEstimate, onLogFood }) {
   const [open, setOpen] = useState(null);
-  const [form, setForm] = useState(null); // { supp?, nutrient? }
   const enabled = health.loaded && health.signedIn && health.consented && health.reports.length > 0 && !health.failed;
   if (!enabled) return null;
   const date = getTodayDate();
   const tiles = tilesFor({ entries, calories, sex: health.person?.sex, markers: health.markers, supplements: sup.list, date });
   const rings = microRings({ entries, sex: health.person?.sex, markers: health.markers, supplements: sup.list, date });
   const current = open && [...tiles, ...rings].find((t) => t.id === open);
-  const remove = (s) => { if (window.confirm(`Delete ${s.name}? Its taken days go too.`)) sup.remove(s.id); };
   return (
     <>
       <div className="grid grid-cols-2 gap-2" role="group" aria-label="Health trackers suggested from your lab report">
         {tiles.map((t) => <Tile key={t.id} t={t} supps={forTile(sup.list, t.id)} date={date} onOpen={(x) => setOpen(x.id)} />)}
       </div>
       <VitaminsCard rings={rings} entryCount={entries.length} hideVitaminD={tiles.some((t) => t.id === "vitaminD")} onOpen={setOpen} onLogFood={onLogFood} />
-      {sup.loaded && !sup.failed && <SupplementTracker supps={sup.list} date={date} onTick={sup.tick} onAdd={() => setForm({})} />}
-      {current && !form && (
+      {sup.loaded && !sup.failed && <SupplementTracker supps={sup.list} date={date} onTick={sup.tick} />}
+      {current && (
         <TileSheet tile={current} entries={entries} supps={forTile(sup.list, current.id)} date={date} onClose={() => setOpen(null)} onAddFix={onAddFix} onEstimate={onEstimate}
-          onTick={sup.tick} onAddSupp={(nutrient) => setForm({ nutrient })} onEditSupp={(supp) => setForm({ supp })} onRemoveSupp={remove} />
+          onTick={sup.tick} />
       )}
-      {form && <SupplementSheet supp={form.supp} nutrient={form.nutrient} onClose={() => setForm(null)} onSave={sup.save} />}
     </>
   );
 }

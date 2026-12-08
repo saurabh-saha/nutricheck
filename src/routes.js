@@ -33,7 +33,7 @@ export const LEGACY_REDIRECTS = [
 ];
 
 // History shows one area at a time: /history?filter=<area>. No filter means nutrition.
-export const HISTORY_FILTERS = ["nutrition", "body", "hydration", "mind", "health"];
+export const HISTORY_FILTERS = ["nutrition", "body", "hydration", "mind", "health", "supplements"];
 export const DEFAULT_HISTORY_FILTER = "nutrition";
 
 // The old /history?type=<x> values.

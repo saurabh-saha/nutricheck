@@ -1,8 +1,9 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
-import { ChevronDown, Check, Plus } from "lucide-react";
+import { ChevronDown, Check, Pencil, Plus } from "lucide-react";
+import { SupplementBadge } from "../AreaBadge";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "../ui/dialog";
-import { FOOD_PATH } from "../../utils/health/routes";
+import { FOOD_SUPPLEMENTS_PATH, HISTORY_SUPPLEMENTS_PATH } from "../../utils/health/routes";
 import { COPY } from "../../utils/health/copy";
 import { fmtAmount, scheduleLabel } from "../../utils/health/supplements";
 import { dotsLabel, missedDoses, supplementRows, titleName, trackerSummary } from "../../utils/health/supplementTracker";
@@ -61,10 +62,10 @@ function LogSheet({ rows, date, onTick, onClose }) {
 
 /**
  * The Supplements card on Nutrition, right under Vitamins & minerals: collapsed by default with a one-line summary. Every supplement is a row with a
- * big "Take now" button, so a dose can be logged any time (an off-schedule dose is recorded with its time and marked unscheduled). "Add supplement"
- * opens the form in place; "Manage" is the only link out (edit, delete). A record only: it never suggests a dose or how to catch up.
+ * big "Take now" button, so a dose can be logged any time (an off-schedule dose is recorded with its time and marked unscheduled). Adding, editing and
+ * deleting a supplement happen only on the Food page ("Edit" goes there); "History" lists every dose. A record only: it never suggests a dose.
  */
-export default function SupplementTracker({ supps, date, onTick, onAdd }) {
+export default function SupplementTracker({ supps, date, onTick }) {
   const [open, setOpen] = useState(false);
   const [logging, setLogging] = useState(false);
   const rows = supplementRows(supps, date);
@@ -74,24 +75,33 @@ export default function SupplementTracker({ supps, date, onTick, onAdd }) {
   return (
     <section className="rounded-2xl bg-gray-50 dark:bg-gray-800/70" aria-label={COPY.tracker.title}>
       <button type="button" onClick={() => setOpen((o) => !o)} aria-expanded={open} className="flex min-h-12 w-full items-center justify-between gap-2 rounded-2xl px-3 text-left focus:outline-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-blue-500">
-        <span className="min-w-0"><span className="block text-sm font-semibold">{COPY.tracker.title}</span><span className="block text-xs text-gray-500 dark:text-gray-400">{trackerSummary(supps, date)}</span></span>
+        <span className="flex min-w-0 items-center gap-2"><SupplementBadge /><span className="min-w-0"><span className="block text-sm font-semibold">{COPY.tracker.title}</span><span className="block text-xs text-gray-500 dark:text-gray-400">{trackerSummary(supps, date)}</span></span></span>
         <ChevronDown size={16} className={`shrink-0 text-gray-400 transition ${open ? "rotate-180" : ""}`} aria-hidden />
       </button>
       {open && (
         <div className="space-y-2 px-3 pb-3">
-          {shown.length > 0 && <ul className="space-y-1.5">{shown.map((r) => <DoseRow key={r.supp.id} row={r} date={date} onTick={onTick} />)}</ul>}
-          {many && <button type="button" onClick={() => setLogging(true)} className="flex min-h-11 w-full items-center justify-center gap-1.5 rounded-2xl bg-white text-sm font-semibold text-rose-600 dark:bg-gray-900/60 dark:text-rose-300"><Plus size={14} aria-hidden /> {COPY.tracker.log}</button>}
-          {missed.length > 0 && (
-            <div className="rounded-2xl bg-amber-50 p-2.5 text-sm text-amber-900 dark:bg-amber-900/20 dark:text-amber-100">
-              <ul>{missed.map((m) => <li key={m.supp.id} className="break-words">{titleName(m.supp.name)}: missed {m.day}</li>)}</ul>
-              <p className="text-xs">{COPY.tracker.missedNote}</p>
+          {supps.length === 0 ? (
+            <div className="flex flex-wrap items-center justify-between gap-2 px-1 pb-1">
+              <p className="min-w-0 text-sm text-gray-600 dark:text-gray-300">{COPY.tracker.none}</p>
+              <Link to={FOOD_SUPPLEMENTS_PATH} className="inline-flex min-h-10 shrink-0 items-center rounded-full bg-rose-500 px-4 text-xs font-semibold text-white active:scale-95">{COPY.tracker.setUp}</Link>
             </div>
+          ) : (
+            <>
+              {shown.length > 0 && <ul className="space-y-1.5">{shown.map((r) => <DoseRow key={r.supp.id} row={r} date={date} onTick={onTick} />)}</ul>}
+              {many && <button type="button" onClick={() => setLogging(true)} className="flex min-h-11 w-full items-center justify-center gap-1.5 rounded-2xl bg-white text-sm font-semibold text-rose-600 dark:bg-gray-900/60 dark:text-rose-300"><Plus size={14} aria-hidden /> {COPY.tracker.log}</button>}
+              {missed.length > 0 && (
+                <div className="rounded-2xl bg-amber-50 p-2.5 text-sm text-amber-900 dark:bg-amber-900/20 dark:text-amber-100">
+                  <ul>{missed.map((m) => <li key={m.supp.id} className="break-words">{titleName(m.supp.name)}: missed {m.day}</li>)}</ul>
+                  <p className="text-xs">{COPY.tracker.missedNote}</p>
+                </div>
+              )}
+              <div className="flex items-center justify-between">
+                <Link to={HISTORY_SUPPLEMENTS_PATH} className="flex min-h-11 items-center text-sm font-semibold text-blue-600 dark:text-blue-400">{COPY.tracker.history}</Link>
+                <Link to={FOOD_SUPPLEMENTS_PATH} className="flex min-h-11 items-center gap-1.5 text-sm font-semibold text-blue-600 dark:text-blue-400"><Pencil size={14} aria-hidden /> {COPY.tracker.edit}</Link>
+              </div>
+              <p className="text-xs text-gray-600 dark:text-gray-300">{COPY.supplements.note}</p>
+            </>
           )}
-          <div className="flex items-center justify-between">
-            <button type="button" onClick={onAdd} className="flex min-h-11 items-center gap-1.5 text-sm font-semibold text-blue-600 dark:text-blue-400"><Plus size={14} aria-hidden /> {COPY.tracker.add}</button>
-            {supps.length > 0 && <Link to={FOOD_PATH} className="flex min-h-11 items-center text-sm font-semibold text-blue-600 dark:text-blue-400">{COPY.tracker.manage}</Link>}
-          </div>
-          <p className="text-xs text-gray-600 dark:text-gray-300">{COPY.supplements.note}</p>
         </div>
       )}
       {logging && <LogSheet rows={rows} date={date} onTick={onTick} onClose={() => setLogging(false)} />}

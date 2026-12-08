@@ -1,4 +1,5 @@
-import { Link, useNavigate } from "react-router-dom";
+import { useEffect } from "react";
+import { Link, useLocation, useNavigate } from "react-router-dom";
 import { ChevronLeft } from "lucide-react";
 import Layout from "../components/Layout";
 import GuestBanner from "../components/GuestBanner";
@@ -15,7 +16,12 @@ import { HEALTH_PATH, NUTRITION_PATH } from "../utils/health/routes";
 export default function Food() {
   const health = useHealth();
   const navigate = useNavigate();
+  const { hash } = useLocation();
+  const toSupplements = hash === "#supplements"; // from the Nutrition card's Edit link: open the Supplements row and scroll to it
   const has = health.loaded && health.signedIn && health.consented && health.reports.length > 0;
+  useEffect(() => {
+    if (toSupplements && health.loaded) document.getElementById("supplements")?.scrollIntoView({ block: "center" });
+  }, [toSupplements, health.loaded]);
   return (
     <Layout>
       <div className="space-y-3 pb-24">
@@ -28,7 +34,7 @@ export default function Food() {
           : !has ? <p className="rounded-3xl bg-gray-50 p-4 text-sm text-gray-600 dark:bg-gray-800/70 dark:text-gray-300">Food ideas come from your lab results. Add a report in <Link to={HEALTH_PATH} className="font-semibold text-blue-600 underline dark:text-blue-400">Health</Link> to see them.</p>
           : (
             <>
-              <FoodTab guidance={health.guidance} onAdd={(fix) => navigate(NUTRITION_PATH, { state: { healthAdd: fix } })} supplements={<MySupplements markers={health.markers} />} />
+              <FoodTab guidance={health.guidance} onAdd={(fix) => navigate(NUTRITION_PATH, { state: { healthAdd: fix } })} supplements={<MySupplements markers={health.markers} openOnLoad={toSupplements} />} />
               <SupplementNotes />
             </>
           )}
