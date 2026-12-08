@@ -6,6 +6,9 @@ import GuestBanner from "../components/GuestBanner";
 import { auth } from "../utils/firebaseConfig";
 import { landingSearchFrom } from "../utils/landingSearch";
 import { HOME_SECTIONS } from "../widgets/registry";
+import { useGoalsSet } from "../hooks/useGoalsSet";
+import { requestOnboarding } from "../utils/firstRun";
+import { Target } from "lucide-react";
 import { ROUTES } from "../routes";
 
 const greeting = (name) => {
@@ -19,6 +22,7 @@ const greeting = (name) => {
 export default function Home() {
   const { search } = useLocation();
   const [user, authLoading] = useAuthState(auth);
+  const goals = useGoalsSet();
 
   // Campaign links (/?q=paneer%20tikka&qty=2) used to search here; the search now lives on Nutrition.
   if (landingSearchFrom(search)) return <Navigate to={`${ROUTES.nutrition}${search}`} replace />;
@@ -32,6 +36,15 @@ export default function Home() {
       </div>
 
       {!authLoading && !user && <GuestBanner />}
+
+      {/* No goals yet: ask for them instead of presenting default targets as the person's own. */}
+      {goals.loaded && !goals.set && (
+        <div className="flex items-center gap-3 rounded-2xl bg-blue-50 px-3 py-2 text-sm text-blue-900 dark:bg-blue-900/20 dark:text-blue-100" data-testid="goals-nudge">
+          <Target size={18} className="shrink-0" />
+          <p className="flex-1">Set your goals to get daily targets. Until then the tiles show default targets.</p>
+          <button onClick={requestOnboarding} className="shrink-0 rounded-full bg-blue-600 px-3 py-1.5 font-medium text-white hover:bg-blue-700">Set goals</button>
+        </div>
+      )}
 
       {HOME_SECTIONS.map((section) => (
         <section key={section.id} aria-labelledby={`home-${section.id}`} className="-mb-2 space-y-2 last:mb-0">

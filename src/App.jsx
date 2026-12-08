@@ -20,8 +20,9 @@ import { legacyTarget as legacyHealthTarget } from "./utils/health/routes";
 import Terms from "./pages/Terms";
 import Admin from "./pages/Admin";
 import WelcomeModal from "./components/WelcomeModal";
+import FirstRunGate from "./components/FirstRunGate";
 import { Toaster } from "./components/ui/toaster";
-import { useState, useEffect } from "react";
+import { useState, useEffect, Fragment } from "react";
 import { registerWelcomeHandler } from "./utils/firebaseLogin";
 import { trackPageView } from "./utils/track";
 
@@ -39,6 +40,7 @@ function LegacyRedirect({ to }) {
 export default function App() {
   const [welcome, setWelcome] = useState({ show: false, name: "", isNew: false });
   const navigate = useNavigate();
+  const [goalsEpoch, setGoalsEpoch] = useState(0); // bumped when the welcome ends, so every page re-reads the goals it just set
 
   // Register the handler once so loginWithGoogle can trigger the modal. Signing in lands on Home (not on whatever page was open).
   useEffect(() => {
@@ -55,6 +57,7 @@ export default function App() {
   return (
     <DarkModeProvider>
       <IntakeProvider>
+        <Fragment key={goalsEpoch}>
         <Routes>
           <Route path="/" element={<Home />} />
           <Route path={ROUTES.nutrition} element={<NutritionTracker />} />
@@ -75,8 +78,12 @@ export default function App() {
           {/* Old URLs (bookmarks, the installed app, Google): same page at its new address, query and #hash kept. */}
           {LEGACY_REDIRECTS.map(({ from, to }) => <Route key={from} path={from} element={from === "/profile/health" ? <LegacyHealth /> : <LegacyRedirect to={to} />} />)}
         </Routes>
+        </Fragment>
 
         <Toaster />
+
+        {/* First-run welcome, from whichever page is opened first */}
+        <FirstRunGate suspended={welcome.show} onDone={() => setGoalsEpoch((e) => e + 1)} />
 
         {/* Celebration Popup */}
         <WelcomeModal
