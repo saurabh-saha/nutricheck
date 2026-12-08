@@ -59,10 +59,6 @@ export default function Home() {
         </section>
       ))}
 
-      {/* A plain <a>, not <Link>: /calories is a separate static page, not a route of this app. */}
-      <p className="pt-2 text-center text-sm text-gray-500 dark:text-gray-400">
-        <a href="/calories" className="underline underline-offset-2">Calories in common foods</a>
-      </p>
     </Layout>
   );
 }
