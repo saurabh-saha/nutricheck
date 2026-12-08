@@ -142,7 +142,7 @@ export default function HealthGoals() {
           <Link to={HEALTH_PATH} className="mb-1 flex items-center gap-1 text-sm font-medium text-blue-600 dark:text-blue-400"><ChevronLeft size={16} /> Health</Link>
           <div className="flex items-center gap-2"><AreaBadge area="health" /><h1 className="text-2xl font-bold">Health goals</h1></div>
         </div>
-        <LogRow links={[{ to: HEALTH_PATH, label: "Add a lab report" }]} />
+        <LogRow add={{ to: HEALTH_PATH, label: "Add a lab report" }} history="health" />
         {!health.loaded ? <p className="text-sm text-gray-500">Loading…</p>
           : !health.signedIn ? <GuestBanner />
           : !enabled ? <p className="rounded-3xl bg-gray-50 p-4 text-sm dark:bg-gray-800/70">Add a report in <Link to={HEALTH_PATH} className="font-semibold text-blue-600 underline dark:text-blue-400">Health</Link> and your goals appear here by themselves.</p>
