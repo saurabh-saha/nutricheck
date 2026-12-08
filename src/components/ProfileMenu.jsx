@@ -2,7 +2,10 @@ import { useState } from "react";
 import { createPortal } from "react-dom";
 import { UserRound } from "lucide-react";
 import { Link, useNavigate } from "react-router-dom";
-import { loginWithGoogle, logout } from "../utils/firebaseLogin";
+import { loginWithGoogle, logout, prepareLogout } from "../utils/firebaseLogin";
+import { unsyncedMessage } from "../utils/deviceData";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "./ui/dialog";
+import { toast } from "../hooks/use-toast";
 import { auth } from "../utils/firebaseConfig";
 import { useAuthState } from "react-firebase-hooks/auth";
 import { ROUTES } from "../routes";
@@ -12,10 +15,21 @@ export default function ProfileMenu() {
   const [user] = useAuthState(auth);
   const navigate = useNavigate();
 
+  const [confirm, setConfirm] = useState(null); // { message } when logging out would lose data
+
+  // Sign out, wipe this device, then reload on a fresh signed-out Home so no old numbers stay in memory.
+  const finishLogout = async () => {
+    setConfirm(null);
+    await logout();
+    window.location.replace(ROUTES.home);
+  };
+
   const handleLogout = async () => {
     setOpen(false);
-    await logout(); // wait for Firebase to sign out
-    navigate("/");  // then redirect
+    toast({ title: "Saving your data…", description: "Checking everything is backed up before logging out." });
+    const check = await prepareLogout();
+    if (check.ok) await finishLogout();
+    else setConfirm({ message: unsyncedMessage(check) });
   };
 
   const handleLogin = async () => {
@@ -103,6 +117,19 @@ export default function ProfileMenu() {
           </ul>
         </div>
       )}
+
+      <Dialog open={Boolean(confirm)} onOpenChange={(o) => !o && setConfirm(null)}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Log out and delete this data?</DialogTitle>
+            <DialogDescription>{confirm?.message}</DialogDescription>
+          </DialogHeader>
+          <div className="flex flex-col gap-2 sm:flex-row-reverse">
+            <button onClick={finishLogout} className="rounded-lg bg-red-600 px-4 py-2 text-white">Log out anyway</button>
+            <button onClick={() => setConfirm(null)} className="rounded-lg border border-gray-300 px-4 py-2 dark:border-gray-600">Stay logged in</button>
+          </div>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

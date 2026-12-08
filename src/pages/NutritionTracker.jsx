@@ -27,25 +27,10 @@ import { topAcross } from '../utils/health/suggestions'
 import { mealForHour } from '../utils/mealPlan'
 import WeekChart from '../components/WeekChart'
 import { SummarySkeleton, MealsSkeleton, WeekChartSkeleton } from '../components/skeletons'
-import Onboarding, { ONBOARDING_DONE_KEY } from "../components/Onboarding"
 import { useIntake } from "../context/ProfileContext"
 import { landingSearchFrom } from '../utils/landingSearch'
 import { track } from '../utils/track'
-import { loadProfileFromFirestore } from "../utils/firebaseLogin"
 import { ROUTES, historyPath } from "../routes";
-
-// First visit with no profile anywhere -> show onboarding.
-async function needsOnboarding(user) {
-  if (localStorage.getItem(ONBOARDING_DONE_KEY) || localStorage.getItem("userProfile")) return false;
-  if (user) {
-    const data = await loadProfileFromFirestore().catch(() => null);
-    if (data?.profile) {
-      localStorage.setItem("userProfile", JSON.stringify(data.profile));
-      return false;
-    }
-  }
-  return true;
-}
 
 const MACROS = [
   { key: "protein", label: "Protein", bar: "bg-emerald-500" },
@@ -93,7 +78,6 @@ export default function NutritionTracker() {
   const [history, setHistory] = useState([])
   const [loaded, setLoaded] = useState(false)
   const [selectedDate, setSelectedDate] = useState(getTodayDate())
-  const [showOnboarding, setShowOnboarding] = useState(false)
   const [addOpen, setAddOpen] = useState(false)
   const [addMeal, setAddMeal] = useState(defaultMealForNow)
   const [prefill, setPrefill] = useState(null)
@@ -116,7 +100,6 @@ export default function NutritionTracker() {
       const hadGuestEntries = Boolean(u) && hasGuestEntries();
       await refreshTrackerState({ setHistory });
       setLoaded(true);
-      setShowOnboarding(await needsOnboarding(u));
       if (hadGuestEntries && !hasGuestEntries()) {
         toast({ title: "✅ Saved to your account", description: "Entries from this device are now backed up." });
       }
@@ -198,6 +181,15 @@ export default function NutritionTracker() {
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [pending, loaded])
 
+  // "Log your first meal" at the end of the welcome arrives here with openAdd in the navigation state.
+  const wantsAdd = Boolean(location.state?.openAdd)
+  useEffect(() => {
+    if (!wantsAdd || !loaded) return
+    openAdd()
+    navigate(location.pathname, { replace: true, state: null })
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [wantsAdd, loaded])
+
   return (
     <Layout>
       <div className="space-y-4 pb-24">
@@ -241,12 +233,6 @@ export default function NutritionTracker() {
         history={history}
         setHistory={setHistory}
       />
-      {showOnboarding && (
-        <Onboarding
-          onDone={() => setShowOnboarding(false)}
-          onLogFirstMeal={() => openAdd()}
-        />
-      )}
     </Layout>
   )
 }

@@ -1,13 +1,16 @@
 import { useState } from "react";
-import { Cake, Ruler, Weight, CircleAlert, TriangleAlert, TrendingDown, HeartPulse, Dumbbell, Baby, Stethoscope, Wand2 } from "lucide-react";
+import { Link } from "react-router-dom";
+import { Cake, Ruler, Weight, CircleAlert, TriangleAlert, TrendingDown, HeartPulse, Dumbbell, Baby, Stethoscope, Wand2, Droplet, Flower2 } from "lucide-react";
 import { calculatePersonalizedIntake, safetyFlags, bmiOf } from "../utils/nutritionHistory";
 import { saveProfileToFirestore } from "../utils/firebaseLogin";
 import { auth } from "../utils/firebaseConfig";
 import { useIntake } from "../context/ProfileContext";
 import CalorieRing from "./CalorieRing";
 import { track } from "../utils/track";
-
-export const ONBOARDING_DONE_KEY = "nutricheck-onboarding-done";
+import { markOnboarding, otherTargets } from "../utils/firstRun";
+import { fmtWater } from "../utils/waterMath";
+import { fmtMinutes } from "../utils/meditationMath";
+import { ROUTES } from "../routes";
 
 const GOALS = [
   { value: "lose", label: "Lose weight", Icon: TrendingDown },
@@ -92,7 +95,10 @@ const choice = (selected) =>
     : "border-gray-300 dark:border-gray-600 hover:bg-gray-50 dark:hover:bg-gray-700"}`;
 const field = "w-full py-2 pl-8 pr-2 border rounded-lg bg-white text-gray-800 dark:bg-gray-700 dark:text-gray-100 dark:border-gray-600";
 
-// About 30 seconds: goal -> body -> activity -> your daily target.
+const STEPS = 5;
+
+// About 30 seconds: goal -> body -> activity -> your daily target -> the other targets.
+// Shown once from whichever page a new visitor opens first (see FirstRunGate).
 export default function Onboarding({ onDone, onLogFirstMeal }) {
   const { setRecommendedIntake } = useIntake();
   const [step, setStep] = useState(0);
@@ -130,10 +136,10 @@ export default function Onboarding({ onDone, onLogFirstMeal }) {
   const under13 = age !== "" && Number(age) < 13;
 
   const finish = async () => {
-    const profile = { age: Number(age), sex, height: Number(height), weight: Number(weight), activityLevel, goal, weightUpdatedAt: new Date().toISOString() };
+    const profile = { age: Number(age), sex, height: Number(height), weight: Number(weight), activityLevel, goal, startWeight: Number(weight), weightUpdatedAt: new Date().toISOString() };
     const result = calculatePersonalizedIntake(profile);
     localStorage.setItem("userProfile", JSON.stringify(profile));
-    localStorage.setItem(ONBOARDING_DONE_KEY, "1");
+    markOnboarding("done");
     if (result) setRecommendedIntake(result);
     track("goal_set", { from: "onboarding", goal });
     if (auth.currentUser) {
@@ -144,7 +150,9 @@ export default function Onboarding({ onDone, onLogFirstMeal }) {
   };
 
   const skip = () => {
-    localStorage.setItem(ONBOARDING_DONE_KEY, "1");
+    // No profile is made up: Home keeps asking for goals and labels the defaults it shows meanwhile.
+    markOnboarding("skipped", auth.currentUser?.uid);
+    track("onboarding_skipped", { step });
     onDone();
   };
 
@@ -152,12 +160,12 @@ export default function Onboarding({ onDone, onLogFirstMeal }) {
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4">
       <div className="w-full max-w-md rounded-xl bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 shadow-xl p-6 space-y-5">
         <div className="flex items-center justify-between">
-          <div className="flex gap-1" aria-label={`Step ${step + 1} of 4`}>
-            {[0, 1, 2, 3].map((i) => (
+          <div className="flex gap-1" aria-label={`Step ${step + 1} of ${STEPS}`}>
+            {Array.from({ length: STEPS }, (_, i) => i).map((i) => (
               <span key={i} className={`h-1.5 w-8 rounded-full ${i <= step ? "bg-blue-600" : "bg-gray-200 dark:bg-gray-600"}`} />
             ))}
           </div>
-          {step < 3 && (
+          {step < 4 && (
             <button onClick={skip} className="text-sm text-gray-500 hover:underline">Skip</button>
           )}
         </div>
@@ -298,14 +306,29 @@ export default function Onboarding({ onDone, onLogFirstMeal }) {
             <p className="text-xs text-gray-500 dark:text-gray-400">
               An estimate (Mifflin–St Jeor), not medical advice. Check with a doctor if you're pregnant, have a medical condition, or are under 18.
             </p>
-            <div className="flex flex-col gap-2">
-              <button onClick={() => { onDone(); onLogFirstMeal?.(); }} className="w-full px-4 py-2 rounded bg-blue-600 hover:bg-blue-700 text-white">
-                Log your first meal
-              </button>
-              <button onClick={onDone} className="text-sm text-gray-500 hover:underline">I'll do it later</button>
-            </div>
+            <button onClick={() => setStep(4)} className="w-full px-4 py-2 rounded bg-blue-600 hover:bg-blue-700 text-white">Next</button>
           </>
         )}
+
+        {step === 4 && intake && (() => {
+          const o = otherTargets(weight);
+          return (
+            <>
+              <h2 className="text-xl font-semibold">Your other targets</h2>
+              <p className="text-sm text-gray-600 dark:text-gray-300">We set these from the same answers. They are starting points.</p>
+              <ul className="space-y-2 text-sm">
+                <li className="flex items-center gap-3 rounded-lg bg-sky-50 p-3 dark:bg-sky-900/20"><Droplet size={18} className="shrink-0 text-sky-600" /><span><b>{fmtWater(o.waterMl)}</b> of water a day <span className="text-gray-500 dark:text-gray-400">(about {o.glasses} glasses, from your weight)</span></span></li>
+                <li className="flex items-center gap-3 rounded-lg bg-violet-50 p-3 dark:bg-violet-900/20"><Flower2 size={18} className="shrink-0 text-violet-600" /><span><b>{fmtMinutes(o.mindMin)}</b> of mind time a day</span></li>
+                <li className="flex items-center gap-3 rounded-lg bg-orange-50 p-3 dark:bg-orange-900/20"><Dumbbell size={18} className="shrink-0 text-orange-600" /><span>No workout plan yet. <Link to={ROUTES.bodyGoals} onClick={onDone} className="font-medium text-blue-600 underline underline-offset-2">Build one</Link> when you like.</span></li>
+              </ul>
+              <div className="flex flex-col gap-2">
+                <button onClick={onDone} className="w-full px-4 py-2 rounded bg-blue-600 hover:bg-blue-700 text-white">Looks good</button>
+                <button onClick={() => { onDone(); onLogFirstMeal?.(); }} className="w-full rounded border border-gray-300 px-4 py-2 dark:border-gray-600">Log your first meal</button>
+                <Link to={`${ROUTES.nutritionGoals}#targets`} onClick={onDone} className="text-center text-sm text-blue-600 underline underline-offset-2">Change any of these in Goals</Link>
+              </div>
+            </>
+          );
+        })()}
       </div>
     </div>
   );

@@ -1,0 +1,355 @@
+import { describe, it, expect } from "vitest";
+import { valueSinceFirst, groupGoalsForPage, unsnoozeGoal, nextCheck, isWeightStale, agoWords, signature, cleanSeen, isNewGoal, hiddenUntil, markSeen, snoozeGoal, planDeck, deckBadge, DAY_MS, dayStatus, windowDays, windowState, streakOf, weightCard, trainingCard, healthCard, sortGoals, summarize, buildGoalTracker, lastDates, ymd } from "../src/utils/goalTracker.js";
+
+const WED = new Date(2026, 11, 9, 12); // Wednesday 9 Dec 2026
+const MON = new Date(2026, 11, 7, 12);
+const SUN = new Date(2026, 11, 13, 12);
+const back = (n) => ymd(new Date(2026, 11, 9 - n));
+const mapOf = (obj) => (d) => (d in obj ? obj[d] : 0);
+
+describe("dayStatus", () => {
+  it("goal: met at the target, missed under it, today pending", () => {
+    expect(dayStatus({ kind: "goal", value: 2000, target: 2000 })).toBe("met");
+    expect(dayStatus({ kind: "goal", value: 1500, target: 2000 })).toBe("missed");
+    expect(dayStatus({ kind: "goal", value: 1500, target: 2000, isToday: true })).toBe("pending");
+    expect(dayStatus({ kind: "goal", value: 2500, target: 2000, isToday: true })).toBe("met");
+  });
+  it("limit: unknown without a number, missed over, today under is pending, partial under is unknown", () => {
+    expect(dayStatus({ kind: "limit", value: null, target: 40 })).toBe("unknown");
+    expect(dayStatus({ kind: "limit", value: 30, target: 40 })).toBe("met");
+    expect(dayStatus({ kind: "limit", value: 41, target: 40 })).toBe("missed");
+    expect(dayStatus({ kind: "limit", value: 30, target: 40, isToday: true })).toBe("pending");
+    expect(dayStatus({ kind: "limit", value: 30, target: 40, partial: true })).toBe("unknown");
+    expect(dayStatus({ kind: "limit", value: 45, target: 40, partial: true })).toBe("missed");
+  });
+  it("band: 70% to 110% is met", () => {
+    expect(dayStatus({ kind: "band", value: 1400, target: 2000 })).toBe("met");
+    expect(dayStatus({ kind: "band", value: 1399, target: 2000 })).toBe("missed");
+    expect(dayStatus({ kind: "band", value: 2200, target: 2000 })).toBe("met");
+    expect(dayStatus({ kind: "band", value: 2201, target: 2000 })).toBe("missed");
+  });
+  it("no target is unknown, never a divide or a crash", () => {
+    expect(dayStatus({ kind: "goal", value: 5, target: 0 })).toBe("unknown");
+  });
+});
+
+describe("windows and states", () => {
+  const water = (obj) => windowDays({ today: WED, kind: "goal", target: 2000, valueOf: mapOf(obj) });
+  it("lastDates is seven days, oldest first, ending today", () => {
+    const d = lastDates(WED);
+    expect(d).toHaveLength(7);
+    expect(d[6]).toBe("2026-12-09");
+    expect(d[0]).toBe("2026-12-03");
+  });
+  it("5 of 6 finished days missed is slipping (today is not counted against)", () => {
+    const days = water({ [back(1)]: 2000, [back(0)]: 750 });
+    const s = windowState(days);
+    expect(s).toMatchObject({ state: "slipping", met: 1, missed: 5, pending: 1 });
+  });
+  it("5 of 7 met is on track", () => {
+    const days = water({ [back(0)]: 2000, [back(1)]: 2000, [back(2)]: 2000, [back(3)]: 2000, [back(4)]: 2000 });
+    expect(windowState(days).state).toBe("onTrack");
+  });
+  it("exactly 70% of finished days is on track, just under is slipping", () => {
+    // 6 finished days (today pending): 4 of 6 = 66% -> slipping; add today met -> 5 of 7 = 71% -> on track
+    const four = water({ [back(1)]: 2000, [back(2)]: 2000, [back(3)]: 2000, [back(4)]: 2000, [back(0)]: 100 });
+    expect(windowState(four).state).toBe("slipping");
+    const five = water({ [back(0)]: 2000, [back(1)]: 2000, [back(2)]: 2000, [back(3)]: 2000, [back(4)]: 2000 });
+    expect(windowState(five).state).toBe("onTrack");
+  });
+  it("nothing logged is not started; missing days are not 0 for limits", () => {
+    expect(windowState(water({})).state).toBe("notStarted");
+    const sugar = windowDays({ today: WED, kind: "limit", target: 40, valueOf: (d) => (d === back(1) ? { value: 20, partial: false } : null) });
+    expect(sugar.filter((d) => d.status === "unknown")).toHaveLength(6);
+    expect(windowState(sugar, true).state).toBe("waiting"); // one finished day only
+  });
+  it("a single finished day is waiting for data, not a verdict", () => {
+    const days = windowDays({ today: WED, kind: "limit", target: 40, valueOf: (d) => (d === back(1) ? 10 : null) });
+    expect(windowState(days, true).state).toBe("waiting");
+  });
+});
+
+describe("streakOf", () => {
+  const v = (obj) => mapOf(obj);
+  it("counts back from today, and today not met yet does not break it", () => {
+    expect(streakOf({ today: WED, target: 10, valueOf: v({ [back(1)]: 10, [back(2)]: 12, [back(3)]: 10 }) })).toBe(3);
+    expect(streakOf({ today: WED, target: 10, valueOf: v({ [back(0)]: 10, [back(1)]: 10 }) })).toBe(2);
+  });
+  it("a gap ends it, and no data is 0", () => {
+    expect(streakOf({ today: WED, target: 10, valueOf: v({ [back(1)]: 10, [back(3)]: 10 }) })).toBe(1);
+    expect(streakOf({ today: WED, target: 10, valueOf: v({}) })).toBe(0);
+  });
+});
+
+describe("weightCard", () => {
+  it("losing: closer and to go", () => {
+    const c = weightCard({ weight: 68.2, goalWeight: 65, startWeight: 70 });
+    expect(c).toMatchObject({ state: "onTrack", sentence: "Goal 65 kg: you are 1.8 kg closer, 3.2 kg to go" });
+    expect(c.visual.pos).toBeCloseTo(0.36, 2);
+  });
+  it("gaining works the same way", () => {
+    const c = weightCard({ weight: 61, goalWeight: 65, startWeight: 60 });
+    expect(c).toMatchObject({ state: "onTrack", sentence: "Goal 65 kg: you are 1 kg closer, 4 kg to go" });
+    expect(c.visual.pos).toBeCloseTo(0.2, 2);
+  });
+  it("moving away beyond a small wobble is slipping; a wobble is not started", () => {
+    expect(weightCard({ weight: 71, goalWeight: 65, startWeight: 70 })).toMatchObject({ state: "slipping", sentence: "Goal 65 kg: you are 1 kg further away, 6 kg to go" });
+    expect(weightCard({ weight: 70.1, goalWeight: 65, startWeight: 70 }).state).toBe("notStarted");
+    expect(weightCard({ weight: 70, goalWeight: 65, startWeight: 70 }).state).toBe("notStarted");
+  });
+  it("reached in either direction is done", () => {
+    expect(weightCard({ weight: 64.5, goalWeight: 65, startWeight: 70 }).state).toBe("done");
+    expect(weightCard({ weight: 66, goalWeight: 65, startWeight: 60 }).state).toBe("done");
+  });
+  it("no starting weight is waiting, still says how far", () => {
+    expect(weightCard({ weight: 70, goalWeight: 65 })).toMatchObject({ state: "waiting", sentence: "Goal 65 kg: you are 70 kg now, 5 kg to go" });
+  });
+  it("a stale weigh-in nudges", () => {
+    expect(weightCard({ weight: 68, goalWeight: 65, startWeight: 70, updatedDaysAgo: 20 }).action.label).toMatch(/2 weeks ago/);
+  });
+  it("no goal, no weight, or a goal equal to your weight with no start: no card", () => {
+    expect(weightCard({ weight: 70, goalWeight: null })).toBeNull();
+    expect(weightCard({ weight: null, goalWeight: 65 })).toBeNull();
+    expect(weightCard({ weight: 70, goalWeight: 70 })).toBeNull();
+  });
+});
+
+describe("stale weight", () => {
+  it("is stale from 14 days, never when unknown", () => {
+    expect(isWeightStale(13)).toBe(false);
+    expect(isWeightStale(14)).toBe(true);
+    expect(isWeightStale(null)).toBe(false);
+    expect(isWeightStale(undefined)).toBe(false);
+    expect(isWeightStale(5, 3)).toBe(true);
+  });
+  it("says it in days, weeks, months", () => {
+    expect(agoWords(1)).toBe("1 day ago");
+    expect(agoWords(9)).toBe("9 days ago");
+    expect(agoWords(21)).toBe("3 weeks ago");
+    expect(agoWords(90)).toBe("3 months ago");
+    expect(agoWords("x")).toBe("0 days ago");
+  });
+  it("a stale weight card offers Update weight to the weight field; a fresh one does not", () => {
+    const stale = weightCard({ weight: 68, goalWeight: 65, startWeight: 70, updatedDaysAgo: 21 });
+    expect(stale.action).toEqual({ to: "/profile?focus=weight&from=goal", label: "Last weighed 3 weeks ago, update it" });
+    expect(weightCard({ weight: 68, goalWeight: 65, startWeight: 70, updatedDaysAgo: 3 }).action).toBeNull();
+  });
+});
+
+describe("trainingCard", () => {
+  it("done when all sessions are done", () => {
+    expect(trainingCard({ perWeek: 4, doneDays: 4, today: WED })).toMatchObject({ state: "done", sentence: "4 of 4 sessions done this week" });
+  });
+  it("on track when at or above the pace, slipping below it", () => {
+    expect(trainingCard({ perWeek: 4, doneDays: 2, today: WED }).state).toBe("onTrack"); // expected floor(4*3/7)=1
+    expect(trainingCard({ perWeek: 4, doneDays: 1, today: SUN }).state).toBe("slipping"); // expected 4
+    expect(trainingCard({ perWeek: 4, doneDays: 0, today: WED }).state).toBe("slipping");
+  });
+  it("Monday with nothing yet is not started, not slipping", () => {
+    expect(trainingCard({ perWeek: 4, doneDays: 0, today: MON }).state).toBe("notStarted");
+  });
+  it("no plan is no card", () => {
+    expect(trainingCard({ perWeek: 0, doneDays: 3, today: WED })).toBeNull();
+  });
+});
+
+describe("healthCard", () => {
+  const row = (name, baseline, latest, goal, reports, trend, gap) => ({ goal, gap, marker: { name, unit: "mg/dL" }, progress: { baseline, latest, goal, dir: goal < baseline ? "down" : "up", pct: Math.round(((baseline - latest) / (baseline - goal)) * 100), trend, reached: latest <= goal, reports } });
+  it("picks the furthest from goal and says so plainly", () => {
+    const c = healthCard([row("HDL", 50, 50, 40, 2, "same", 0), row("LDL cholesterol", 180, 166, 100, 2, "better", 0.66)]);
+    expect(c).toMatchObject({ state: "onTrack", label: "LDL cholesterol", sentence: "LDL cholesterol: 166 mg/dL now, goal under 100" });
+  });
+  it("one report is waiting, worse is slipping, reached is done", () => {
+    expect(healthCard([row("LDL", 166, 166, 100, 1, "same", 0.66)]).state).toBe("waiting");
+    expect(healthCard([row("LDL", 166, 175, 100, 2, "worse", 0.75)]).state).toBe("slipping");
+    expect(healthCard([row("LDL", 166, 95, 100, 2, "better", 0)]).state).toBe("done");
+  });
+  it("no goals is no card", () => { expect(healthCard([])).toBeNull(); expect(healthCard(null)).toBeNull(); });
+});
+
+describe("sortGoals and summarize", () => {
+  const g = (id, state, severity = 0) => ({ id, label: id, state, severity });
+  it("needs-attention first, worse first inside a state, stable ties", () => {
+    const out = sortGoals([g("a", "done"), g("b", "onTrack"), g("c", "slipping", 0.5), g("d", "slipping", 0.9), g("e", "notStarted"), g("f", "waiting"), g("h", "onTrack")]).map((x) => x.id);
+    expect(out).toEqual(["d", "c", "e", "f", "b", "h", "a"]);
+  });
+  it("minor goals (sugar...) come after main ones in the same state", () => {
+    const list = sortGoals([{ ...g("sugar", "slipping", 0.9), minor: true }, g("water", "slipping", 0.2), g("weight", "onTrack")]);
+    expect(list.map((x) => x.id)).toEqual(["water", "sugar", "weight"]);
+  });
+  it("headline counts on track and names the slipping one", () => {
+    const s = summarize([g("Water", "slipping"), g("Mind", "onTrack"), g("Weight", "onTrack"), g("Training", "done")]);
+    expect(s.headline).toBe("3 of 4 goals on track this week");
+    expect(s.sub).toBe("Water is the one slipping this week.");
+  });
+  it("all on track, all not started, and empty", () => {
+    expect(summarize([g("A", "onTrack"), g("B", "done")]).sub).toMatch(/Keep it up/);
+    expect(summarize([g("A", "notStarted"), g("B", "waiting")]).headline).toBe("2 goals to get going");
+    expect(summarize([])).toMatchObject({ total: 0, headline: "" });
+  });
+});
+
+describe("buildGoalTracker", () => {
+  const profile = { weight: 68.2, startWeight: 70, goalWeight: 65, waterGoal: 2500, weightUpdatedAt: new Date(2026, 11, 8).toISOString() };
+  const day = (n) => back(n);
+  const entry = (n, o) => ({ date: day(n), nutrition: { calories: 1600, ...o } });
+  it("a brand-new person has no goals", () => {
+    const r = buildGoalTracker({ today: WED, profile: null, intake: null, history: [], water: { days: {}, goal: 2000 }, mind: { days: {}, goal: 10 } });
+    expect(r.goals).toEqual([]);
+    expect(r.summary.total).toBe(0);
+  });
+  it("a person with a weight goal, water and workouts: sorted, capped, with the slipping one first", () => {
+    const waterDays = { [day(0)]: { ml: 750 }, [day(1)]: { ml: 2500 }, [day(2)]: { ml: 900 }, [day(3)]: { ml: 800 } };
+    const mindDays = Object.fromEntries([0, 1, 2, 3, 4, 5].map((n) => [day(n), { minutes: 10 }]));
+    const history = [entry(1, { sugar: 30, saturatedFat: 10, omega3: 1 }), entry(2, { sugar: 55, saturatedFat: 12, omega3: 2 }), entry(3, { sugar: 20, saturatedFat: 11, omega3: 1.5 })];
+    const r = buildGoalTracker({ today: WED, profile, intake: { calories: 1606 }, history, water: { days: waterDays, goal: 2500 }, mind: { days: mindDays, goal: 10 }, perWeek: 4, sessionDays: 2, targets: { sugar: 42, saturatedFat: 20, omega3: 1.6 } });
+    expect(r.goals.length).toBeGreaterThanOrEqual(6);
+    expect(r.goals[0].state).toBe("slipping");
+    expect(r.goals.every((x) => typeof x.sig === "string")).toBe(true);
+    expect(r.goals.find((x) => x.id === "water")).toMatchObject({ state: "slipping", sentence: "Water 2.5 L: reached on 1 of the last 7 days, today 750 ml" });
+    expect(r.goals.find((x) => x.id === "mind")).toMatchObject({ state: "onTrack", sentence: "Mind 10 min a day: 6 of 7 days, 6-day streak" });
+    expect(r.goals.find((x) => x.id === "sugar")).toMatchObject({ sentence: "Sugar: under 42 g a day, you kept under it 2 of the last 3 tracked days" });
+    expect(r.summary.worst).not.toBeNull();
+  });
+  it("nutrient goals appear only with estimates, and only for someone with a goal", () => {
+    const base = { today: WED, profile: {}, history: [entry(1, {})], water: null, mind: null };
+    expect(buildGoalTracker({ ...base, intake: { calories: 1600 }, targets: { sugar: 40, saturatedFat: 20, omega3: 1.6 } }).goals.some((x) => x.id === "sugar")).toBe(false);
+    expect(buildGoalTracker({ ...base, history: [entry(1, { sugar: 10 })], intake: null, targets: { sugar: 40 } }).goals.some((x) => x.id === "sugar")).toBe(false);
+  });
+  it("water with no goal and no logs is not a goal", () => {
+    const r = buildGoalTracker({ today: WED, profile: {}, water: { days: {}, goal: 2000 } });
+    expect(r.goals).toEqual([]);
+  });
+  it("junk input never throws", () => {
+    expect(() => buildGoalTracker({ today: WED, profile: { weight: "x", goalWeight: "y" }, history: [{}], water: { days: null, goal: "z" }, healthRows: [{}] })).not.toThrow();
+  });
+});
+
+describe("freshness: new, seen, snoozed", () => {
+  const NOW = new Date(2026, 11, 9, 9).getTime();
+  const goal = (id, state, extra = {}) => ({ id, label: id, state, visual: { type: "dots", days: [] }, streak: 0, ...extra });
+  it("signature is the state plus a coarse milestone, so small moves are not news", () => {
+    expect(signature(goal("w", "onTrack"))).toBe("onTrack:");
+    expect(signature(goal("w", "onTrack", { streak: 8 }))).toBe("onTrack:s7");
+    expect(signature(goal("w", "onTrack", { streak: 9 }))).toBe("onTrack:s7");
+    expect(signature(goal("w", "onTrack", { streak: 14 }))).toBe("onTrack:s14");
+    expect(signature({ ...goal("weight", "onTrack"), area: "weight", visual: { type: "bar", pos: 0.3 } })).toBe("onTrack:q1");
+    expect(signature({ ...goal("weight", "onTrack"), area: "weight", visual: { type: "bar", pos: 0.34 } })).toBe("onTrack:q1");
+    expect(signature({ ...goal("weight", "onTrack"), area: "weight", visual: { type: "bar", pos: 0.5 } })).toBe("onTrack:q2");
+    expect(signature({ ...goal("training", "onTrack"), visual: { type: "steps", done: 2 } })).toBe("onTrack:d2");
+  });
+  it("never seen is new; seen is not; a changed state is new again", () => {
+    const g = goal("water", "onTrack");
+    expect(isNewGoal(g, {})).toBe(true);
+    const store = markSeen({}, g, NOW);
+    expect(isNewGoal(g, store)).toBe(false);
+    expect(isNewGoal(goal("water", "slipping"), store)).toBe(true);
+  });
+  it("a seen goal stays out for 7 days, a slipping one for 1 day", () => {
+    const ok = goal("mind", "onTrack"), bad = goal("water", "slipping");
+    const store = markSeen(markSeen({}, ok, NOW), bad, NOW);
+    expect(hiddenUntil(ok, store)).toBe(NOW + 7 * DAY_MS);
+    expect(hiddenUntil(bad, store)).toBe(NOW + DAY_MS);
+    expect(planDeck([ok, bad], store, NOW + DAY_MS - 1).ids).toEqual([]);
+    expect(planDeck([ok, bad], store, NOW + DAY_MS).ids).toEqual(["water"]);
+    expect(planDeck([ok, bad], store, NOW + 7 * DAY_MS).ids).toEqual(["water", "mind"]);
+  });
+  it("Not now snoozes 7 days (1 for slipping) and a change breaks through the snooze", () => {
+    const ok = goal("mind", "onTrack");
+    const store = snoozeGoal({}, ok, NOW);
+    expect(hiddenUntil(ok, store)).toBe(NOW + 7 * DAY_MS);
+    expect(planDeck([ok], store, NOW + DAY_MS).ids).toEqual([]);
+    const changed = goal("mind", "slipping");
+    expect(planDeck([changed], store, NOW + DAY_MS).ids).toEqual(["mind"]);
+    expect(planDeck([changed], store, NOW + DAY_MS).newIds).toEqual(["mind"]);
+  });
+  it("order: slipping, then new, then the rest that are due again", () => {
+    const a = goal("a", "onTrack"), b = goal("b", "onTrack"), c = goal("c", "slipping"), d = goal("d", "notStarted");
+    const store = markSeen(markSeen({}, a, NOW - 8 * DAY_MS), c, NOW - 2 * DAY_MS); // a is due again (not new), c is due again (slipping)
+    const deck = planDeck([a, b, c, d], store, NOW);
+    expect(deck.ids).toEqual(["c", "b", "d", "a"]);
+    expect(deck.newIds).toEqual(["b", "d"]);
+    expect(deck.attention).toBe(1);
+  });
+  it("all caught up when every goal was seen recently; says when to look next", () => {
+    const a = goal("a", "onTrack"), b = goal("b", "slipping");
+    const store = markSeen(markSeen({}, a, NOW), b, NOW);
+    const deck = planDeck([a, b], store, NOW + 1000);
+    expect(deck).toMatchObject({ ids: [], caughtUp: true, next: "tomorrow" });
+    const later = planDeck([a], markSeen({}, a, NOW), NOW + 2 * DAY_MS);
+    expect(later).toMatchObject({ caughtUp: true, next: "in 5 days" });
+  });
+  it("no goals is not 'caught up'", () => {
+    expect(planDeck([], {}, NOW)).toMatchObject({ ids: [], caughtUp: false });
+  });
+  it("badge: new first, then to look at, else nothing", () => {
+    expect(deckBadge({ newCount: 1, count: 4 })).toBe("1 new");
+    expect(deckBadge({ newCount: 0, count: 3 })).toBe("3 to look at");
+    expect(deckBadge({ newCount: 0, count: 0 })).toBe("");
+  });
+  it("cleanSeen survives junk and keeps the newest 40", () => {
+    expect(cleanSeen(null)).toEqual({});
+    expect(cleanSeen([1])).toEqual({});
+    expect(cleanSeen({ a: 5, b: { sig: 3 }, c: { sig: "x", seenAt: 1 } })).toEqual({ c: { sig: "x", seenAt: 1, snoozedUntil: 0 } });
+    const many = Object.fromEntries(Array.from({ length: 60 }, (_, i) => [`g${i}`, { sig: "s", seenAt: i }]));
+    expect(Object.keys(cleanSeen(many))).toHaveLength(40);
+    expect(cleanSeen(many).g59).toBeDefined();
+  });
+});
+
+describe("the Goal tracker page", () => {
+  const NOW = new Date(2026, 11, 9, 9).getTime();
+  const goal = (id, state) => ({ id, label: id, state, visual: { type: "dots", days: [] }, streak: 0 });
+  const all = [goal("water", "slipping"), goal("sugar", "slipping"), goal("mind", "onTrack"), goal("weight", "onTrack"), goal("health", "done"), goal("training", "notStarted"), goal("cal", "waiting")];
+  it("groups every goal by status, in order, with empty groups left out; unseen non-slipping goals are New", () => {
+    const store = [goal("mind", "onTrack"), goal("health", "done"), goal("training", "notStarted"), goal("cal", "waiting"), goal("water", "slipping")].reduce((st, g) => markSeen(st, g, NOW), {});
+    const groups = groupGoalsForPage(all, store, NOW);
+    expect(groups.map((g) => g.key)).toEqual(["attention", "new", "onTrack", "done", "waiting"]);
+    expect(Object.fromEntries(groups.map((g) => [g.key, g.rows.map((r) => r.goal.id)]))).toEqual({ attention: ["water", "sugar"], new: ["weight"], onTrack: ["mind"], done: ["health"], waiting: ["training", "cal"] });
+    expect(groupGoalsForPage([goal("a", "onTrack")], markSeen({}, goal("a", "onTrack"), NOW), NOW).map((g) => g.key)).toEqual(["onTrack"]);
+    expect(groupGoalsForPage([], {}, NOW)).toEqual([]);
+  });
+  it("lists snoozed and recently seen goals with the date they come back, others with 0", () => {
+    const mind = goal("mind", "onTrack"), water = goal("water", "slipping");
+    const store = snoozeGoal(markSeen({}, water, NOW), mind, NOW);
+    const rows = groupGoalsForPage([water, mind], store, NOW).flatMap((g) => g.rows);
+    expect(rows.find((r) => r.goal.id === "mind").snoozedUntil).toBe(NOW + 7 * DAY_MS);
+    expect(rows.find((r) => r.goal.id === "water").snoozedUntil).toBe(NOW + DAY_MS);
+    expect(groupGoalsForPage([mind], {}, NOW)[0].rows[0].snoozedUntil).toBe(0);
+  });
+  it("Show on Home again makes the goal due, and not new", () => {
+    const mind = goal("mind", "onTrack");
+    const store = unsnoozeGoal(snoozeGoal({}, mind, NOW), mind);
+    expect(planDeck([mind], store, NOW).ids).toEqual(["mind"]);
+    expect(planDeck([mind], store, NOW).newIds).toEqual([]);
+    expect(groupGoalsForPage([mind], store, NOW)[0]).toMatchObject({ key: "onTrack" });
+    expect(groupGoalsForPage([mind], store, NOW)[0].rows[0].snoozedUntil).toBe(0);
+  });
+  it("the next check is the earliest return: 1 day when a slipping goal is snoozed, else the soonest of the 7", () => {
+    const mind = goal("mind", "onTrack"), water = goal("water", "slipping");
+    expect(nextCheck([mind], snoozeGoal({}, mind, NOW), NOW)).toBe("in 7 days");
+    expect(nextCheck([mind, water], snoozeGoal(snoozeGoal({}, mind, NOW), water, NOW), NOW)).toBe("tomorrow");
+    expect(nextCheck([mind], snoozeGoal({}, mind, NOW - 3 * DAY_MS), NOW)).toBe("in 4 days");
+    expect(nextCheck([], {}, NOW)).toBe("tomorrow");
+  });
+});
+
+describe("days before the first log are not misses", () => {
+  const WED2 = new Date(2026, 11, 9, 12);
+  it("valueSinceFirst: unknown before the first logged day, a number from then on", () => {
+    const days = { "2026-12-09": { ml: 750 } };
+    const v = valueSinceFirst(days, "ml");
+    expect(v("2026-12-08")).toBeNull();
+    expect(v("2026-12-09")).toBe(750);
+    expect(valueSinceFirst({}, "ml")("2026-12-09")).toBeNull();
+  });
+  it("a brand-new water logger is waiting for data, not slipping", () => {
+    const r = buildGoalTracker({ today: WED2, profile: { waterGoal: 2500 }, water: { days: { "2026-12-09": { ml: 750 } }, goal: 2500 } });
+    expect(r.goals[0]).toMatchObject({ id: "water", state: "waiting" });
+  });
+  it("after a missed day since starting it is slipping, as before", () => {
+    const days = { "2026-12-05": { ml: 2500 }, "2026-12-06": { ml: 500 }, "2026-12-07": { ml: 400 }, "2026-12-08": { ml: 300 } };
+    const r = buildGoalTracker({ today: WED2, profile: { waterGoal: 2500 }, water: { days, goal: 2500 } });
+    expect(r.goals[0].state).toBe("slipping");
+  });
+});
