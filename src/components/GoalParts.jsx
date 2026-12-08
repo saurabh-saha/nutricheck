@@ -138,7 +138,7 @@ export function GoalWeightCard({ g }) {
   const { plan, range, gw, flags } = g;
   const delta = Math.round((gw - g.profile.weight) * 10) / 10;
   return (
-    <Card title="Goal weight" Icon={Target}>
+    <Card id="weight" title="Goal weight" Icon={Target}>
       <div className="flex items-end justify-between">
         <div className="text-4xl font-bold">{gw}<span className="text-lg font-medium text-gray-500"> kg</span></div>
         <span className={`rounded-full px-3 py-1 text-sm font-semibold ${delta < 0 ? "bg-emerald-100 text-emerald-800 dark:bg-emerald-900/40 dark:text-emerald-300"

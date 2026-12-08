@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { Link, useLocation, useSearchParams, Navigate } from "react-router-dom";
 import { RotateCcw, ChevronLeft, Droplet, Flower2, HeartPulse } from "lucide-react";
 import Layout from "../components/Layout";
+import LogRow from "../components/LogRow";
 import { Card, GoalRow, SaveBar, GoalWeightCard, ActivityCard } from "../components/GoalParts";
 import { NutritionSkeleton, CardSkeleton } from "../components/skeletons";
 import { Skeleton } from "../components/ui/skeleton";
@@ -57,6 +58,7 @@ export default function ProfileNutrition() {
           <Link to="/profile" className="mb-1 flex items-center gap-1 text-sm font-medium text-blue-600 dark:text-blue-400"><ChevronLeft size={16} /> Your goals</Link>
           <h1 className="text-2xl font-bold">Goals</h1>
         </div>
+        <LogRow links={[{ to: ROUTES.nutrition, label: "Log food" }, { to: ROUTES.hydration, label: "Log water" }]} />
 
         {!loaded && <NutritionSkeleton />}
 

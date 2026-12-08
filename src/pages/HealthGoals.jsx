@@ -4,6 +4,7 @@ import { useState } from "react";
 import { Link } from "react-router-dom";
 import { ChevronLeft, ChevronDown, Minus, Plus, Search, Stethoscope } from "lucide-react";
 import Layout from "../components/Layout";
+import LogRow from "../components/LogRow";
 import AreaBadge from "../components/AreaBadge";
 import GuestBanner from "../components/GuestBanner";
 import Sparkline from "../components/Sparkline";
@@ -141,6 +142,7 @@ export default function HealthGoals() {
           <Link to={HEALTH_PATH} className="mb-1 flex items-center gap-1 text-sm font-medium text-blue-600 dark:text-blue-400"><ChevronLeft size={16} /> Health</Link>
           <div className="flex items-center gap-2"><AreaBadge area="health" /><h1 className="text-2xl font-bold">Health goals</h1></div>
         </div>
+        <LogRow links={[{ to: HEALTH_PATH, label: "Add a lab report" }]} />
         {!health.loaded ? <p className="text-sm text-gray-500">Loading…</p>
           : !health.signedIn ? <GuestBanner />
           : !enabled ? <p className="rounded-3xl bg-gray-50 p-4 text-sm dark:bg-gray-800/70">Add a report in <Link to={HEALTH_PATH} className="font-semibold text-blue-600 underline dark:text-blue-400">Health</Link> and your goals appear here by themselves.</p>

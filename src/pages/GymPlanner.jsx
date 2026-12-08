@@ -2,6 +2,8 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { onAuthStateChanged } from "firebase/auth";
 import { Dumbbell, Sparkles, Loader2, ShieldCheck, ChevronDown, ChevronRight } from "lucide-react";
 import Layout from "../components/Layout";
+import LogRow from "../components/LogRow";
+import { ROUTES } from "../routes";
 import { PlannerSkeleton } from "../components/skeletons";
 import GymPlanView from "../components/GymPlanView";
 import AddPlanExerciseSheet from "../components/AddPlanExerciseSheet";
@@ -221,6 +223,7 @@ export default function GymPlanner() {
       <div className="space-y-4 pb-28">
         <div>
           <h1 className="flex items-center gap-2 text-2xl font-bold"><Dumbbell size={22} className="text-blue-600" /> Workout plan</h1>
+          <div className="mt-2"><LogRow links={[{ to: ROUTES.body, label: "Log a workout" }]} /></div>
           {loaded && !hasPlan && <p className="mt-1 text-sm text-gray-500 dark:text-gray-400">Answer three questions and get a week of workouts built from your log.</p>}
         </div>
 
