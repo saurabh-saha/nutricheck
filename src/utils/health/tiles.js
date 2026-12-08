@@ -2,6 +2,7 @@
 // from the report. Pure. Values are AI estimates and only count foods that have them; a vitamin or mineral has no intake data yet.
 import { dayExtra, extraTargets, limitState, goalState, extraOf, EXTRA_INFO, MICRO_KEYS } from "../nutrientExtras.js";
 import { microTargets } from "./targets.js";
+import { supplementShare } from "./supplementTracker.js";
 import { PLANT_OMEGA3_FOODS } from "../../data/plantOmega3.js";
 import { FOODS } from "../../data/calorieFoods.js";
 import { tagsOfEntry } from "./foodTags.js";
@@ -28,7 +29,7 @@ export function microChoice(markers) {
  * -> tiles [{ id, label, kind: "limit"|"goal", unit, value, target, state: "none"|"partial"|"full", pct, level, reason, extraKey?, micro? }].
  * Nothing before a report exists (the caller does not render them), so `markers` is expected to be non-empty.
  */
-export function tilesFor({ entries, calories, sex, markers }) {
+export function tilesFor({ entries, calories, sex, markers, supplements = [], date = null }) {
   const nameOf = (m) => inSentence(m.name);
   const targets = extraTargets({ calories, sex, markers, nameOf });
   const tiles = ["sugar", "saturatedFat", "omega3"].map((k) => {
@@ -45,7 +46,10 @@ export function tilesFor({ entries, calories, sex, markers }) {
       if (micro.key === "vitaminD") {
         // Vitamin D from food is estimated like the others (µg). Other vitamins and minerals have no intake data yet.
         const ex = dayExtra(entries, "vitaminD"), st = goalState(ex.value, micro.target);
-        tiles.push({ id: "vitaminD", label: micro.label, kind: "goal", unit: micro.unit, value: ex.value, target: micro.target, state: ex.state, missing: ex.missing, total: ex.total, pct: st.pct, level: st.level, reason, extraKey: "vitaminD", tag: micro.tag });
+        const supp = date ? supplementShare(supplements, "vitaminD", micro.unit, date) : 0;
+        const foodPct = ex.state === "none" ? 0 : st.pct;
+        const suppPct = supp > 0 && micro.target > 0 ? Math.max(0, Math.min(100 - foodPct, Math.round((supp / micro.target) * 100))) : 0;
+        tiles.push({ supp, suppPct, covered: supp > 0 && supp >= micro.target, id: "vitaminD", label: micro.label, kind: "goal", unit: micro.unit, value: ex.value, target: micro.target, state: ex.state, missing: ex.missing, total: ex.total, pct: st.pct, level: st.level, reason, extraKey: "vitaminD", tag: micro.tag });
       } else tiles.push({ id: micro.key, label: micro.label, kind: "goal", unit: micro.unit, value: 0, target: micro.target, state: "none", missing: 0, total: 0, pct: 0, level: "under", reason, micro: true, tag: micro.tag });
     }
   }
@@ -86,6 +90,8 @@ const word = (t) => (t.kind === "limit" ? "under" : "goal");
  * without estimates, the sum with "N not estimated" when only some have them, and "Not tracked yet" for a vitamin we have no intake data for.
  */
 export function tileText(t) {
+  if (t.covered) return `Covered by supplement · goal ${fmt(t.target)} ${t.unit}`;
+  if (t.supp > 0 && t.state !== "none") return `${fmt(t.value + t.supp)} / ${word(t)} ${fmt(t.target)} ${t.unit} with supplement`;
   if (t.micro) return `Not tracked yet · goal ${fmt(t.target)} ${t.unit}`;
   if (t.state === "none") return `${t.missing} not estimated yet · ${word(t)} ${fmt(t.target)} ${t.unit}`;
   return `${fmt(t.value)} / ${word(t)} ${fmt(t.target)} ${t.unit}${t.state === "partial" ? ` · ${t.missing} not estimated` : ""}`;

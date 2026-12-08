@@ -68,20 +68,75 @@ export function trackerSummary(supps, date) {
   return `${due.length} due today · ${taken} taken`;
 }
 
+// ---- A dose covers its schedule window --------------------------------------------------------------------------------------------
+/** How many days one tick covers: a daily dose, that day; a weekly dose, 7 days from the day it is taken; a custom dose, until the next scheduled day. */
+export function windowDays(schedule, tickDate) {
+  if (schedule.type === "daily") return 1;
+  if (schedule.type === "weekly") return 7;
+  const wd = at(tickDate).getDay();
+  const next = schedule.days.find((d) => d > wd) ?? schedule.days[0] + 7;
+  return Math.min(7, Math.max(1, next - wd));
+}
+
+/** The latest tick whose window includes `date`: { date, k (days ago), window } or null. */
+export function coveringTick(supp, date) {
+  for (let k = 0; k < 7; k++) {
+    const t = addDays(date, -k);
+    if (takenOn(supp, t)) { const window = windowDays(supp.schedule, t); if (k < window) return { date: t, k, window }; }
+  }
+  return null;
+}
+
 // How a supplement's nutrient maps onto the vitamin and mineral rings (EPA + DHA capsules belong to the omega-3 tile, not a ring).
 const RING_NUTRIENT = { vitaminD: "vitaminD", vitaminB12: "b12", iron: "iron", calcium: "calcium", magnesium: "magnesium", zinc: "zinc", vitaminC: "vitaminC" };
 
-/** What ticked supplements add to a ring today, in the ring's own unit (0 when none, a nutrient with no ring, or a unit that cannot convert). */
-export function ringSupplement(supps, ringKey, ringUnit, date) {
-  const nutrient = RING_NUTRIENT[ringKey];
-  if (!nutrient) return 0;
+/**
+ * What the ticked supplements of one nutrient give on a day, in `unit`: each dose is shared over the days it covers (a weekly 60,000 IU dose
+ * counts one seventh each day for seven days). A unit that cannot be converted adds nothing. No upper limit is computed or implied.
+ */
+export function supplementShare(supps, nutrient, unit, date) {
   let total = 0;
   for (const s of supps || []) {
-    if (s.nutrient !== nutrient || !takenOn(s, date)) continue;
-    const v = convertDose(s.dose.amount, s.dose.unit, ringUnit, nutrient);
-    if (v !== null) total += v;
+    if (s.nutrient !== nutrient) continue;
+    const c = coveringTick(s, date);
+    if (!c) continue;
+    const v = convertDose(s.dose.amount, s.dose.unit, unit, nutrient);
+    if (v !== null) total += v / c.window;
   }
   return Math.round(total * 100) / 100;
+}
+
+/** The same for a vitamin or mineral ring (by its key), 0 for a ring with no supplement nutrient. */
+export function ringSupplement(supps, ringKey, ringUnit, date) {
+  const nutrient = RING_NUTRIENT[ringKey];
+  return nutrient ? supplementShare(supps, nutrient, ringUnit, date) : 0;
+}
+
+const clock = (hhmm) => (hhmm ? `${Number(hhmm.slice(0, 2))}:${hhmm.slice(3)}` : "");
+const whenText = (c, at) => { const t = clock(at); return `${c.k === 0 && c.window === 1 ? "Taken" : `Taken ${dayName(c.date)}`}${t ? ` ${t}` : ""}${c.window === 7 ? ", covers this week" : c.window > 1 ? `, covers ${c.window} days` : ""}`; };
+
+/**
+ * One nutrient's supplement lines for a day, for the breakdown in the sheet: what was taken (and what it covers), what is due and not taken,
+ * and doses whose unit cannot be converted (listed, not counted). Plain wording, no judgement and no advice.
+ * -> { rows: [{ supp, state: "taken" | "due" | "none", line, status, share, counted }], share }
+ */
+export function supplementBreakdown(supps, nutrient, unit, date) {
+  const rows = [];
+  for (const s of (supps || []).filter((x) => x.nutrient === nutrient)) {
+    const conv = convertDose(s.dose.amount, s.dose.unit, unit, nutrient);
+    const dose = `${s.name} ${fmtAmount(s.dose.amount)} ${s.dose.unit}${conv !== null && s.dose.unit !== unit ? ` (${fmtAmount(conv)} ${unit})` : ""}`;
+    const c = coveringTick(s, date);
+    if (c) {
+      const share = conv !== null ? Math.round((conv / c.window) * 100) / 100 : 0;
+      rows.push({ supp: s, state: "taken", line: dose, status: conv === null ? `${whenText(c, takenAt(s, c.date))}. Not counted: this unit can't be converted.` : `${whenText(c, takenAt(s, c.date))}${c.window > 1 ? `, counts ${fmtAmount(share)} ${unit} a day` : ""}`, share, counted: conv !== null });
+      continue;
+    }
+    let status = "Not due today";
+    if (isDue(s, date)) status = "Due, not taken";
+    else { for (let k = 1; k <= 6; k++) { const d = addDays(date, -k); if (d < createdDate(s)) break; if (isDue(s, d)) { status = `Due ${dayName(d)}, not taken`; break; } } }
+    rows.push({ supp: s, state: status === "Not due today" ? "none" : "due", line: dose, status: conv === null ? `${status}. Unit can't be converted.` : status, share: 0, counted: conv !== null });
+  }
+  return { rows, share: Math.round(rows.reduce((a, r) => a + r.share, 0) * 100) / 100 };
 }
 export const knownNutrient = (key) => Boolean(NUTRIENTS[key]);
 
