@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Plus } from "lucide-react";
 import { SupplementRows } from "./HealthTiles";
 import { AccordionRow, TextChips } from "./FoodFocus";
+import { SupplementBadge } from "../AreaBadge";
 import SupplementSheet from "./SupplementSheet";
 import SupplementOptionsSheet from "./SupplementOptionsSheet";
 import { useSupplements } from "../../hooks/useSupplements";
@@ -11,20 +12,20 @@ import { supplementIdeas } from "../../utils/health/supplementIdeas";
 import { COPY } from "../../utils/health/copy";
 
 /** "My supplements" and "Worth asking your doctor about" on the Food page, as accordion rows like the food focuses: what you take, the schedule, a tick for scheduled days. A record only: no advice, no dose changes. */
-export default function MySupplements({ markers = [] }) {
+export default function MySupplements({ markers = [], openOnLoad = false }) {
   const sup = useSupplements(true);
   const [form, setForm] = useState(null);
   const [options, setOptions] = useState(null); // nutrient whose "See options" sheet is open
   const date = getTodayDate();
   const { ideas, severe } = sup.loaded && !sup.failed ? supplementIdeas(markers, sup.list) : { ideas: [], severe: [] };
   const remove = (s) => { if (window.confirm(`Delete ${s.name}? Its taken days go too.`)) sup.remove(s.id); };
-  const [openRow, setOpenRow] = useState(null); // collapsed on load
+  const [openRow, setOpenRow] = useState(openOnLoad ? "mine" : null); // collapsed on load, unless the page was opened at #supplements
   const toggle = (id) => setOpenRow((o) => (o === id ? null : id));
   const names = sup.list.map((x) => x.name);
   const asks = ideas.length + severe.length;
   return (
     <>
-      <AccordionRow title="My supplements" open={openRow === "mine"} onToggle={() => toggle("mine")}
+      <AccordionRow id="supplements" title={<span className="flex items-center gap-2"><SupplementBadge />My supplements</span>} open={openRow === "mine"} onToggle={() => toggle("mine")}
         chips={<TextChips items={sup.loaded && sup.failed ? ["Couldn't load"] : names.length ? names : ["None yet"]} />}>
         {sup.loaded && sup.failed && <p className="text-sm text-gray-600 dark:text-gray-300">Couldn't load your supplements. Check your connection and refresh.</p>}
         {sup.list.length > 0 && <SupplementRows supps={sup.list} date={date} onTick={sup.tick} onEdit={(supp) => setForm({ supp })} onRemove={remove} />}

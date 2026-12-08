@@ -10,6 +10,9 @@ export const FOOD_PATH = ROUTES.food; // Food, a page under "Your goals"
 export const HISTORY_HEALTH_PATH = historyPath("health");
 export const NUTRITION_PATH = ROUTES.nutrition; // for "add this food" from the Goals page
 
+export const FOOD_SUPPLEMENTS_PATH = `${ROUTES.food}#supplements`; // the Food page with its Supplements row open and scrolled into view
+export const HISTORY_SUPPLEMENTS_PATH = historyPath("supplements");
+
 export const foodLink = () => FOOD_PATH;
 export const healthEditLink = (reportId) => `${HEALTH_PATH}?edit=${reportId}`;
 

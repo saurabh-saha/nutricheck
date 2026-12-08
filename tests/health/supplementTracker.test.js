@@ -82,7 +82,7 @@ describe("seven dots", () => {
 
 describe("the summary line", () => {
   it("none yet, nothing due, or N due and M taken", () => {
-    expect(trackerSummary([], WED)).toBe("None yet · Add a supplement");
+    expect(trackerSummary([], WED)).toBe("None yet");
     expect(trackerSummary([weeklyMon], WED)).toBe("Nothing due today");
     expect(trackerSummary([daily, mk("B12", "b12", 500, "µg", { type: "daily" })], WED)).toBe("2 due today · 0 taken");
     expect(trackerSummary([{ ...daily, taken: { [WED]: "07:00" } }, mk("B12", "b12", 500, "µg", { type: "daily" })], WED)).toBe("2 due today · 1 taken");
@@ -169,8 +169,7 @@ describe("the card", () => {
     expect(card).toMatch(/min-h-14/);
     expect(card).toMatch(/aria-pressed=\{taken\}/);
     expect(card).toMatch(/aria-expanded=\{open\}/);
-    expect(card).toMatch(/FOOD_PATH/);
-    expect(card).toMatch(/COPY\.tracker\.add/);
+    expect(card).toMatch(/FOOD_SUPPLEMENTS_PATH/);
     expect(card).toMatch(/role="img" aria-label=\{dotsLabel/);
   });
   it("the home and goal files are untouched, and the copy is plain", () => {

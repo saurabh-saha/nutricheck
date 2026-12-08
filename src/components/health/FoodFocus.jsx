@@ -30,9 +30,9 @@ export function SevereLines({ notices, onEdit }) {
 }
 
 /** The one accordion row of the Food page: title, a short chip line and a chevron; opens in place. Used by the food focuses, My supplements and the doctor ideas. */
-export function AccordionRow({ title, chips, open, onToggle, children, label }) {
+export function AccordionRow({ title, chips, open, onToggle, children, label, id }) {
   return (
-    <li className="rounded-2xl bg-white dark:bg-gray-900/60">
+    <li id={id} className="rounded-2xl bg-white dark:bg-gray-900/60">
       <button type="button" onClick={onToggle} aria-expanded={open} aria-label={label} className="flex min-h-12 w-full items-start gap-2 rounded-2xl p-3 text-left focus-visible:outline focus-visible:outline-2 focus-visible:outline-blue-500">
         <span className="min-w-0 flex-1">
           <span className="block break-words text-sm font-semibold">{title}</span>

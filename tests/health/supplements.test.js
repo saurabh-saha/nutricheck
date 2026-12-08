@@ -72,9 +72,9 @@ describe("taken ticks", () => {
   });
   it("the line says what, how often and whether it was taken, in neutral words", () => {
     const s = make();
-    expect(supplementLine(s, MON)).toBe("vitamin d 60,000 IU weekly on Mon, due today");
-    expect(supplementLine({ ...s, taken: { [MON]: true } }, MON)).toBe("vitamin d 60,000 IU weekly on Mon, taken Mon ✓");
-    expect(supplementLine(s, TUE)).toBe("vitamin d 60,000 IU weekly on Mon");
+    expect(supplementLine(s, MON)).toBe("Vit D sachet 60,000 IU weekly on Mon, due today");
+    expect(supplementLine({ ...s, taken: { [MON]: true } }, MON)).toBe("Vit D sachet 60,000 IU weekly on Mon, taken Mon ✓");
+    expect(supplementLine(s, TUE)).toBe("Vit D sachet 60,000 IU weekly on Mon");
     expect(NEUTRAL_NOTE).toBe("Follow the dose your doctor or the label gives you.");
   });
 });

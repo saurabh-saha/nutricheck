@@ -37,19 +37,25 @@ describe("rows: every supplement, loggable any time", () => {
     expect(supplementRows([{ ...daily(), taken: { [WED]: true } }], WED)[0].next).toBe("Next: tomorrow");
     expect(nextDue(weeklyTue(), WED)).toMatchObject({ day: "Tuesday", date: "2026-12-15" });
   });
-  it("the in-place card source: Take now on every row, Log a dose sheet for many, Add opens the form here, Manage is the only link, no legend or duplicate line", () => {
+  it("the card source: Take now on every row, Log a dose sheet for many, no add form here, Edit and History links, one empty-state button", () => {
     const card = read("src/components/health/SupplementTracker.jsx");
     expect(card).toMatch(/COPY\.tracker\.takeNow/);
     expect(card).toMatch(/const MANY = 4/);
     expect(card).toMatch(/function LogSheet/);
-    expect(card).toMatch(/onClick=\{onAdd\}/);
-    expect((card.match(/<Link /g) || []).length).toBe(1);
-    expect(card).not.toMatch(/Dots: taken|legend|Nothing due today|Later this week/);
-    expect(read("src/components/health/HealthTiles.jsx")).toMatch(/onAdd=\{\(\) => setForm\(\{\}\)\}/); // the add form opens in place
+    expect(card).not.toMatch(/onAdd|Add supplement|SupplementSheet/);
+    expect(card).toMatch(/HISTORY_SUPPLEMENTS_PATH/);
+    expect(card).toMatch(/FOOD_SUPPLEMENTS_PATH/);
+    expect(card).toMatch(/COPY\.tracker\.edit/);
+    expect(card).toMatch(/COPY\.tracker\.setUp/);
+    expect(card).not.toMatch(/Dots: taken|legend|Nothing due today|Later this week|Manage/);
+    const tiles = read("src/components/health/HealthTiles.jsx");
+    expect(tiles).not.toMatch(/SupplementSheet|setForm|onAddSupp|onEditSupp|onRemoveSupp/); // adding, editing and deleting live on the Food page only
+    expect(tiles).toMatch(/FOOD_SUPPLEMENTS_PATH/);
     const sheet = read("src/components/health/SupplementSheet.jsx");
     expect(sheet).toMatch(/Time of day/);
     expect(sheet).toMatch(/Email me on due days/);
     expect(sheet).toMatch(/IU_PER_UG/);
+    expect(read("src/components/health/MySupplements.jsx")).toMatch(/<SupplementSheet/); // the add form is kept, on the Food page
   });
   it("the data keeps an optional time and the email opt-in, off by default", () => {
     expect(mk("A", { type: "daily" }).emailReminder).toBe(false);

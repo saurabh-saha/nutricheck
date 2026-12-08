@@ -63,6 +63,13 @@ export const COPY = {
     recordOnly: "NutriCheck only keeps a record. It does not suggest or change any dose.",
     separate: "Supplements are shown apart from food.",
   },
+  history: {
+    empty: "No doses logged yet.",
+    setUp: "Set up supplements in Food",
+    scheduled: "Scheduled",
+    extra: "Extra",
+    window: "Shows the last 120 days of doses.",
+  },
   tracker: {
     title: "Supplements",
     mark: "Mark taken",
@@ -72,8 +79,10 @@ export const COPY = {
     later: "Later this week",
     missed: "Missed doses",
     missedNote: "Follow what your doctor told you.",
-    add: "Add supplement",
-    manage: "Manage",
+    edit: "Edit",
+    history: "History",
+    setUp: "Set up supplements",
+    none: "No supplements set up yet.",
   },
   targets: {
     heading: "Limits and goals",

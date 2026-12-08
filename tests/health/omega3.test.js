@@ -60,6 +60,6 @@ describe("omega-3 has two kinds", () => {
     const src = readFileSync(`${process.cwd()}/src/components/health/HealthTiles.jsx`, "utf8");
     expect(src).toMatch(/role="tablist"/);
     expect(src).toMatch(/What is this\?/);
-    expect(src).toMatch(/Fish omega-3 \(EPA\+DHA\)/);
+    expect(src).toMatch(/Fish omega-3: \{Math\.round\(t\.epa\.value\)\} mg/);
   });
 });
