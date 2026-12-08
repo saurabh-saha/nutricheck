@@ -16,8 +16,12 @@ import { waterGoalOf } from "../utils/waterMath";
 import { meditationGoalOf } from "../utils/meditationMath";
 import { extraTargets } from "../utils/nutrientExtras";
 import { goalRows } from "../utils/health/healthGoals";
-import { buildGoalTracker } from "../utils/goalTracker";
+import { buildGoalTracker, planDeck, markSeen, snoozeGoal, cleanSeen, SEEN_KEY } from "../utils/goalTracker";
 import { ROUTES } from "../routes";
+
+// What the person has seen or snoozed, on this device only (one small key; the logout wipe clears it with everything else).
+const readSeen = () => { try { return cleanSeen(JSON.parse(localStorage.getItem(SEEN_KEY) || "{}")); } catch { return {}; } };
+const writeSeen = (v) => { try { localStorage.setItem(SEEN_KEY, JSON.stringify(v)); } catch { /* private mode */ } };
 
 /**
  * Goal tracker: what the person set out to do and how it is going, one card per goal (see src/utils/goalTracker.js for the states).
@@ -34,6 +38,9 @@ export default function GoalTrackerWidget() {
   const [water, setWater] = useState({ days: {} });
   const [mind, setMind] = useState({ days: {}, goal: null });
   const [loaded, setLoaded] = useState(false);
+  const [seen, setSeen] = useState(() => readSeen());
+  const [deck, setDeck] = useState(null); // the order is decided once per visit, so cards do not jump while you read them
+  const [gone, setGone] = useState(() => new Set());
   useEffect(() => onAuthStateChanged(auth, () => {
     Promise.allSettled([
       getWaterDays().then((days) => setWater({ days })),
@@ -59,7 +66,16 @@ export default function GoalTrackerWidget() {
   }, [profile, recommendedIntake, history, water, mind, exercises, health.reports, health.markers, healthGoals.saved, healthOn]);
 
   const loading = !(loaded && foodLoaded && gymLoaded && intakeLoaded && health.loaded);
-  if (loading) return <GoalTrackerSkeleton />;
+  if (!loading && deck === null) setDeck(planDeck(tracker.goals, seen, Date.now()));
+  if (loading || deck === null) return <GoalTrackerSkeleton />;
   if (!tracker.goals.length) return <SetGoalsCard to={profile?.weight ? ROUTES.nutritionGoals : ROUTES.profile} />;
-  return <GoalTrackerView tracker={tracker} more={tracker.more} />;
+
+  const byId = new Map(tracker.goals.map((g) => [g.id, g]));
+  const goals = deck.ids.filter((id) => !gone.has(id) && byId.has(id)).map((id) => byId.get(id));
+  const save = (next) => { setSeen(next); writeSeen(next); };
+  return (
+    <GoalTrackerView goals={goals} summary={tracker.summary} newIds={new Set(deck.newIds)} next={deck.next}
+      onSeen={(g) => save(markSeen(seen, g, Date.now()))}
+      onSnooze={(g) => { save(snoozeGoal(seen, g, Date.now())); setGone((s) => new Set(s).add(g.id)); }} />
+  );
 }

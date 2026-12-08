@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { isWeightStale, agoWords, pickShown, dayStatus, windowDays, windowState, streakOf, weightCard, trainingCard, healthCard, sortGoals, summarize, buildGoalTracker, lastDates, ymd } from "../src/utils/goalTracker.js";
+import { isWeightStale, agoWords, signature, cleanSeen, isNewGoal, hiddenUntil, markSeen, snoozeGoal, planDeck, deckBadge, DAY_MS, dayStatus, windowDays, windowState, streakOf, weightCard, trainingCard, healthCard, sortGoals, summarize, buildGoalTracker, lastDates, ymd } from "../src/utils/goalTracker.js";
 
 const WED = new Date(2026, 11, 9, 12); // Wednesday 9 Dec 2026
 const MON = new Date(2026, 11, 7, 12);
@@ -173,13 +173,9 @@ describe("sortGoals and summarize", () => {
     const out = sortGoals([g("a", "done"), g("b", "onTrack"), g("c", "slipping", 0.5), g("d", "slipping", 0.9), g("e", "notStarted"), g("f", "waiting"), g("h", "onTrack")]).map((x) => x.id);
     expect(out).toEqual(["d", "c", "e", "f", "b", "h", "a"]);
   });
-  it("minor goals (sugar...) come after main ones in the same state; the weight goal is always shown", () => {
-    const list = sortGoals([{ ...g("sugar", "slipping", 0.9), minor: true }, g("water", "slipping", 0.2), g("weight", "onTrack"), g("mind", "onTrack"), g("training", "onTrack")]);
-    expect(list.map((x) => x.id).slice(0, 2)).toEqual(["water", "sugar"]);
-    const shown = pickShown(list, 3).map((x) => x.id);
-    expect(shown).toHaveLength(3);
-    expect(shown).toContain("weight");
-    expect(pickShown(list, 5)).toHaveLength(5);
+  it("minor goals (sugar...) come after main ones in the same state", () => {
+    const list = sortGoals([{ ...g("sugar", "slipping", 0.9), minor: true }, g("water", "slipping", 0.2), g("weight", "onTrack")]);
+    expect(list.map((x) => x.id)).toEqual(["water", "sugar", "weight"]);
   });
   it("headline counts on track and names the slipping one", () => {
     const s = summarize([g("Water", "slipping"), g("Mind", "onTrack"), g("Weight", "onTrack"), g("Training", "done")]);
@@ -200,7 +196,6 @@ describe("buildGoalTracker", () => {
   it("a brand-new person has no goals", () => {
     const r = buildGoalTracker({ today: WED, profile: null, intake: null, history: [], water: { days: {}, goal: 2000 }, mind: { days: {}, goal: 10 } });
     expect(r.goals).toEqual([]);
-    expect(r.more).toBe(0);
     expect(r.summary.total).toBe(0);
   });
   it("a person with a weight goal, water and workouts: sorted, capped, with the slipping one first", () => {
@@ -209,9 +204,8 @@ describe("buildGoalTracker", () => {
     const history = [entry(1, { sugar: 30, saturatedFat: 10, omega3: 1 }), entry(2, { sugar: 55, saturatedFat: 12, omega3: 2 }), entry(3, { sugar: 20, saturatedFat: 11, omega3: 1.5 })];
     const r = buildGoalTracker({ today: WED, profile, intake: { calories: 1606 }, history, water: { days: waterDays, goal: 2500 }, mind: { days: mindDays, goal: 10 }, perWeek: 4, sessionDays: 2, targets: { sugar: 42, saturatedFat: 20, omega3: 1.6 } });
     expect(r.goals.length).toBeGreaterThanOrEqual(6);
-    expect(r.shown).toHaveLength(4);
-    expect(r.more).toBe(r.goals.length - 4);
-    expect(r.shown[0].state).toBe("slipping");
+    expect(r.goals[0].state).toBe("slipping");
+    expect(r.goals.every((x) => typeof x.sig === "string")).toBe(true);
     expect(r.goals.find((x) => x.id === "water")).toMatchObject({ state: "slipping", sentence: "Water 2.5 L: reached on 1 of the last 7 days, today 750 ml" });
     expect(r.goals.find((x) => x.id === "mind")).toMatchObject({ state: "onTrack", sentence: "Mind 10 min a day: 6 of 7 days, 6-day streak" });
     expect(r.goals.find((x) => x.id === "sugar")).toMatchObject({ sentence: "Sugar: under 42 g a day, you kept under it 2 of the last 3 tracked days" });
@@ -228,5 +222,77 @@ describe("buildGoalTracker", () => {
   });
   it("junk input never throws", () => {
     expect(() => buildGoalTracker({ today: WED, profile: { weight: "x", goalWeight: "y" }, history: [{}], water: { days: null, goal: "z" }, healthRows: [{}] })).not.toThrow();
+  });
+});
+
+describe("freshness: new, seen, snoozed", () => {
+  const NOW = new Date(2026, 11, 9, 9).getTime();
+  const goal = (id, state, extra = {}) => ({ id, label: id, state, visual: { type: "dots", days: [] }, streak: 0, ...extra });
+  it("signature is the state plus a coarse milestone, so small moves are not news", () => {
+    expect(signature(goal("w", "onTrack"))).toBe("onTrack:");
+    expect(signature(goal("w", "onTrack", { streak: 8 }))).toBe("onTrack:s7");
+    expect(signature(goal("w", "onTrack", { streak: 9 }))).toBe("onTrack:s7");
+    expect(signature(goal("w", "onTrack", { streak: 14 }))).toBe("onTrack:s14");
+    expect(signature({ ...goal("weight", "onTrack"), area: "weight", visual: { type: "bar", pos: 0.3 } })).toBe("onTrack:q1");
+    expect(signature({ ...goal("weight", "onTrack"), area: "weight", visual: { type: "bar", pos: 0.34 } })).toBe("onTrack:q1");
+    expect(signature({ ...goal("weight", "onTrack"), area: "weight", visual: { type: "bar", pos: 0.5 } })).toBe("onTrack:q2");
+    expect(signature({ ...goal("training", "onTrack"), visual: { type: "steps", done: 2 } })).toBe("onTrack:d2");
+  });
+  it("never seen is new; seen is not; a changed state is new again", () => {
+    const g = goal("water", "onTrack");
+    expect(isNewGoal(g, {})).toBe(true);
+    const store = markSeen({}, g, NOW);
+    expect(isNewGoal(g, store)).toBe(false);
+    expect(isNewGoal(goal("water", "slipping"), store)).toBe(true);
+  });
+  it("a seen goal stays out for 7 days, a slipping one for 1 day", () => {
+    const ok = goal("mind", "onTrack"), bad = goal("water", "slipping");
+    const store = markSeen(markSeen({}, ok, NOW), bad, NOW);
+    expect(hiddenUntil(ok, store)).toBe(NOW + 7 * DAY_MS);
+    expect(hiddenUntil(bad, store)).toBe(NOW + DAY_MS);
+    expect(planDeck([ok, bad], store, NOW + DAY_MS - 1).ids).toEqual([]);
+    expect(planDeck([ok, bad], store, NOW + DAY_MS).ids).toEqual(["water"]);
+    expect(planDeck([ok, bad], store, NOW + 7 * DAY_MS).ids).toEqual(["water", "mind"]);
+  });
+  it("Not now snoozes 7 days (1 for slipping) and a change breaks through the snooze", () => {
+    const ok = goal("mind", "onTrack");
+    const store = snoozeGoal({}, ok, NOW);
+    expect(hiddenUntil(ok, store)).toBe(NOW + 7 * DAY_MS);
+    expect(planDeck([ok], store, NOW + DAY_MS).ids).toEqual([]);
+    const changed = goal("mind", "slipping");
+    expect(planDeck([changed], store, NOW + DAY_MS).ids).toEqual(["mind"]);
+    expect(planDeck([changed], store, NOW + DAY_MS).newIds).toEqual(["mind"]);
+  });
+  it("order: slipping, then new, then the rest that are due again", () => {
+    const a = goal("a", "onTrack"), b = goal("b", "onTrack"), c = goal("c", "slipping"), d = goal("d", "notStarted");
+    const store = markSeen(markSeen({}, a, NOW - 8 * DAY_MS), c, NOW - 2 * DAY_MS); // a is due again (not new), c is due again (slipping)
+    const deck = planDeck([a, b, c, d], store, NOW);
+    expect(deck.ids).toEqual(["c", "b", "d", "a"]);
+    expect(deck.newIds).toEqual(["b", "d"]);
+    expect(deck.attention).toBe(1);
+  });
+  it("all caught up when every goal was seen recently; says when to look next", () => {
+    const a = goal("a", "onTrack"), b = goal("b", "slipping");
+    const store = markSeen(markSeen({}, a, NOW), b, NOW);
+    const deck = planDeck([a, b], store, NOW + 1000);
+    expect(deck).toMatchObject({ ids: [], caughtUp: true, next: "tomorrow" });
+    const later = planDeck([a], markSeen({}, a, NOW), NOW + 2 * DAY_MS);
+    expect(later).toMatchObject({ caughtUp: true, next: "in 5 days" });
+  });
+  it("no goals is not 'caught up'", () => {
+    expect(planDeck([], {}, NOW)).toMatchObject({ ids: [], caughtUp: false });
+  });
+  it("badge: new first, then to look at, else nothing", () => {
+    expect(deckBadge({ newCount: 1, count: 4 })).toBe("1 new");
+    expect(deckBadge({ newCount: 0, count: 3 })).toBe("3 to look at");
+    expect(deckBadge({ newCount: 0, count: 0 })).toBe("");
+  });
+  it("cleanSeen survives junk and keeps the newest 40", () => {
+    expect(cleanSeen(null)).toEqual({});
+    expect(cleanSeen([1])).toEqual({});
+    expect(cleanSeen({ a: 5, b: { sig: 3 }, c: { sig: "x", seenAt: 1 } })).toEqual({ c: { sig: "x", seenAt: 1, snoozedUntil: 0 } });
+    const many = Object.fromEntries(Array.from({ length: 60 }, (_, i) => [`g${i}`, { sig: "s", seenAt: i }]));
+    expect(Object.keys(cleanSeen(many))).toHaveLength(40);
+    expect(cleanSeen(many).g59).toBeDefined();
   });
 });

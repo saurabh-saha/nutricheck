@@ -1,7 +1,8 @@
+import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
-import { Check, ChevronRight, Scale, Sparkles } from "lucide-react";
+import { Check, ChevronLeft, ChevronRight, Scale, Sparkles, X } from "lucide-react";
 import { Skeleton, SkeletonRegion } from "./ui/skeleton";
-import { STATE_LABEL } from "../utils/goalTracker";
+import { STATE_LABEL, deckBadge } from "../utils/goalTracker";
 import { ROUTES } from "../routes";
 
 // The Home goal tracker: a headline, a one-glance bar (one segment per goal), then one card per goal. Pure view: the data comes from
@@ -14,7 +15,6 @@ const STATE = {
   notStarted: { dot: "bg-gray-400 dark:bg-gray-500", fill: "bg-gray-400 dark:bg-gray-500", chip: "bg-gray-100 text-gray-600 dark:bg-gray-700/60 dark:text-gray-300" },
   waiting: { dot: "bg-indigo-400", fill: "bg-indigo-400", chip: "bg-indigo-50 text-indigo-700 dark:bg-indigo-500/15 dark:text-indigo-300" },
 };
-const card = "rounded-2xl bg-white dark:bg-gray-900/60";
 const LETTER = ["S", "M", "T", "W", "T", "F", "S"];
 const dayLetter = (date) => LETTER[new Date(`${date}T12:00:00`).getDay()];
 
@@ -69,73 +69,128 @@ function Steps({ v, state }) {
 
 const Visual = ({ g }) => (g.visual.type === "dots" ? <Dots days={g.visual.days} state={g.state} /> : g.visual.type === "bar" ? <Journey v={g.visual} state={g.state} /> : <Steps v={g.visual} state={g.state} />);
 
-/** One goal: its name and state, one plain sentence, where you are, and what to do about it. The whole card opens the goal's page. */
-export function GoalCard({ goal: g }) {
+const slide = "relative flex h-[236px] shrink-0 basis-[86%] snap-start flex-col rounded-2xl bg-white p-3.5 pl-4 shadow-sm ring-1 ring-black/5 dark:bg-gray-900/70 dark:ring-white/10 sm:basis-[60%] lg:basis-[48%]";
+
+/**
+ * One goal as a slide: name and state, one plain sentence, where you are, a nudge. The card is one link to the goal's page (stretched over it);
+ * "Not now" and the weight action sit above it. A small "New" tag shows until the person has seen it.
+ */
+export function GoalCard({ goal: g, index, total, isNew, onOpen, onSnooze }) {
   const s = STATE[g.state];
   return (
-    <li className={`group relative ${card} p-3.5 pl-4 transition active:scale-[0.99]`}>
-      {/* The card is one link (stretched over it); a secondary action sits above it with z-10. */}
-      <Link to={g.route} data-goal={g.id} data-state={g.state}
-        className="block after:absolute after:inset-0 after:rounded-2xl focus-visible:outline-none focus-visible:after:ring-2 focus-visible:after:ring-blue-500">
-        <span className={`absolute inset-y-3 left-0 w-1 rounded-r-full ${s.dot}`} aria-hidden />
-        <div className="flex items-center justify-between gap-2">
-          <span className="min-w-0 truncate text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400">{g.label}</span>
-          <span className={`inline-flex shrink-0 items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-semibold ${s.chip}`}>
-            {g.state === "done" ? <Check size={11} strokeWidth={3} aria-hidden /> : <span className={`h-1.5 w-1.5 rounded-full ${s.dot}`} aria-hidden />}
-            {STATE_LABEL[g.state]}
-          </span>
-        </div>
-        <p className="mt-1.5 flex items-start justify-between gap-2 text-[15px] font-semibold leading-snug">
-          <span className="min-w-0">{g.sentence}</span>
-          <ChevronRight size={18} className="mt-0.5 shrink-0 text-gray-300 transition group-hover:translate-x-0.5 dark:text-gray-600" aria-hidden />
-        </p>
-        <div className="mt-3"><Visual g={g} /></div>
-        <p className="mt-2.5 text-xs text-gray-500 dark:text-gray-400">{g.nudge}</p>
-      </Link>
-      {g.action && (
-        <Link to={g.action.to} className="relative z-10 mt-2 inline-flex min-h-9 items-center gap-1.5 rounded-full bg-blue-50 px-3 text-xs font-semibold text-blue-700 active:scale-95 dark:bg-blue-500/15 dark:text-blue-300">
-          <Scale size={14} aria-hidden /> {g.action.label}
-        </Link>
-      )}
-    </li>
-  );
-}
-
-/** One segment per goal, coloured by state, with the on-track count in a ring beside the headline. */
-function Overview({ goals, summary }) {
-  const pct = summary.total ? summary.good / summary.total : 0;
-  const R = 17, C = 2 * Math.PI * R;
-  return (
-    <div className="px-1">
-      <div className="flex items-center gap-3">
-        <svg width="44" height="44" viewBox="0 0 44 44" className="shrink-0 -rotate-90" role="img" aria-label={`${summary.good} of ${summary.total} on track`}>
-          <circle cx="22" cy="22" r={R} fill="none" strokeWidth="5" className="stroke-gray-200 dark:stroke-gray-700" />
-          <circle cx="22" cy="22" r={R} fill="none" strokeWidth="5" strokeLinecap="round" strokeDasharray={`${C * pct} ${C}`} className={summary.worst ? "stroke-amber-500" : "stroke-emerald-500"} />
-          <text x="22" y="22" textAnchor="middle" dominantBaseline="central" transform="rotate(90 22 22)" className="fill-gray-900 text-[13px] font-bold dark:fill-white">{summary.good}/{summary.total}</text>
-        </svg>
-        <div className="min-w-0">
-          <p className="text-base font-bold leading-tight">{summary.headline}</p>
-          <p className="mt-0.5 text-sm text-gray-500 dark:text-gray-400">{summary.sub}</p>
-        </div>
+    <div role="group" aria-roledescription="slide" aria-label={`${index + 1} of ${total}`} data-goal={g.id} data-state={g.state} className={slide}>
+      <span className={`absolute inset-y-3 left-0 w-1 rounded-r-full ${s.dot}`} aria-hidden />
+      <div className="flex items-center justify-between gap-2">
+        <span className="flex min-w-0 items-center gap-1.5 text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400">
+          <span className="truncate">{g.label}</span>
+          {isNew && <span className="inline-flex shrink-0 items-center rounded-full bg-blue-600 px-1.5 py-px text-[10px] font-bold normal-case tracking-normal text-white" data-testid="new-dot">New</span>}
+        </span>
+        <span className={`inline-flex shrink-0 items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-semibold ${s.chip}`}>
+          {g.state === "done" ? <Check size={11} strokeWidth={3} aria-hidden /> : <span className={`h-1.5 w-1.5 rounded-full ${s.dot}`} aria-hidden />}
+          {STATE_LABEL[g.state]}
+        </span>
       </div>
-      <div className="mt-3 flex gap-1" aria-hidden>
-        {goals.map((g) => <span key={g.id} className={`h-1.5 flex-1 rounded-full ${STATE[g.state].fill}`} />)}
+      <p className="mt-1.5 text-[15px] font-semibold leading-snug">
+        <Link to={g.route} onClick={() => onOpen(g)} className="line-clamp-3 after:absolute after:inset-0 after:rounded-2xl focus-visible:outline-none focus-visible:after:ring-2 focus-visible:after:ring-blue-500">{g.sentence}</Link>
+      </p>
+      <div className="mt-3 flex min-h-[38px] flex-col justify-center"><Visual g={g} /></div>
+      <p className="mt-2 line-clamp-2 text-xs text-gray-500 dark:text-gray-400">{g.nudge}</p>
+      <div className="mt-auto flex items-center justify-between gap-2 pt-1">
+        {g.action ? (
+          <Link to={g.action.to} onClick={() => onOpen(g)} className="relative z-10 inline-flex min-h-9 min-w-0 items-center gap-1.5 rounded-full bg-blue-50 px-3 text-xs font-semibold text-blue-700 active:scale-95 dark:bg-blue-500/15 dark:text-blue-300">
+            <Scale size={14} className="shrink-0" aria-hidden /> <span className="truncate">{g.action.label}</span>
+          </Link>
+        ) : <span />}
+        <button type="button" onClick={() => onSnooze(g)} aria-label={`Not now: hide ${g.label} for ${g.state === "slipping" ? "a day" : "7 days"}`}
+          className="relative z-10 inline-flex min-h-9 shrink-0 items-center gap-1 rounded-full px-3 text-xs font-semibold text-gray-500 hover:bg-gray-100 active:scale-95 dark:text-gray-400 dark:hover:bg-gray-800">
+          <X size={14} aria-hidden /> Not now
+        </button>
       </div>
     </div>
   );
 }
 
-export function GoalTrackerView({ tracker, more = 0 }) {
-  const { shown, summary, goals } = tracker;
+/** The last slide: nothing new, when to look again, and the way to everything. */
+function CaughtUpCard({ summary, next, index, total }) {
   return (
-    <section aria-label="Goal tracker" className="space-y-3 rounded-3xl bg-gray-50 p-3 dark:bg-gray-800/70">
-      <Overview goals={goals} summary={summary} />
-      <ul className="space-y-2.5">{shown.map((g) => <GoalCard key={g.id} goal={g} />)}</ul>
-      {more > 0 && (
-        <Link to={ROUTES.nutritionGoals} className="flex min-h-11 items-center justify-center gap-1 rounded-2xl text-sm font-semibold text-blue-600 dark:text-blue-400">
-          See all {summary.total} goals <ChevronRight size={16} aria-hidden />
-        </Link>
-      )}
+    <div role="group" aria-roledescription="slide" aria-label={`${index + 1} of ${total}`} data-testid="caught-up" className={`${slide} items-center justify-center text-center`}>
+      <span className="grid h-11 w-11 place-items-center rounded-full bg-emerald-50 text-emerald-600 dark:bg-emerald-500/15 dark:text-emerald-300" aria-hidden><Check size={22} strokeWidth={3} /></span>
+      <p className="mt-3 text-base font-bold">All caught up</p>
+      <p className="mt-1 text-sm text-gray-500 dark:text-gray-400">No new goal updates. Next check {next}.</p>
+      <p className="mt-1 text-xs text-gray-500 dark:text-gray-400">{summary.headline}</p>
+      <Link to={ROUTES.nutritionGoals} className="mt-3 inline-flex min-h-11 items-center gap-1 rounded-full bg-blue-50 px-4 text-sm font-semibold text-blue-700 active:scale-95 dark:bg-blue-500/15 dark:text-blue-300">See all goals <ChevronRight size={16} aria-hidden /></Link>
+    </div>
+  );
+}
+
+const reduced = () => typeof window !== "undefined" && window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+const SEEN_AFTER_MS = 1500;
+
+/**
+ * The Home goal tracker: a header line (overall, and a badge), then ONE goal at a time in a swipeable row (scroll-snap, the next card peeks),
+ * arrows on desktop, dots, arrow keys. `goals`: the deck, in order. `newIds`: goals that are new. onSeen / onSnooze save to the device.
+ */
+export function GoalTrackerView({ goals, summary, newIds, next, onSeen, onSnooze }) {
+  const track = useRef(null);
+  const [active, setActive] = useState(0);
+  const [seen, setSeen] = useState(() => new Set());
+  const total = goals.length + 1; // + the "all caught up" slide
+  const index = Math.min(active, total - 1);
+
+  const markSeen = (g) => { setSeen((s) => new Set(s).add(g.id)); onSeen(g); };
+
+  const onScroll = () => {
+    const el = track.current; if (!el) return;
+    const first = el.firstElementChild; if (!first) return;
+    const step = first.getBoundingClientRect().width + parseFloat(getComputedStyle(el).columnGap || "0");
+    const atEnd = el.scrollLeft + el.clientWidth >= el.scrollWidth - 2;
+    setActive(atEnd ? total - 1 : Math.round(el.scrollLeft / step));
+  };
+  const goTo = (i) => {
+    const el = track.current; if (!el) return;
+    const kid = el.children[Math.max(0, Math.min(total - 1, i))];
+    el.scrollTo({ left: kid ? kid.offsetLeft - el.offsetLeft : 0, behavior: reduced() ? "auto" : "smooth" });
+  };
+
+  // A goal counts as seen once it has been the visible card for a moment.
+  const current = goals[index];
+  useEffect(() => {
+    if (!current || seen.has(current.id)) return undefined;
+    const t = setTimeout(() => markSeen(current), SEEN_AFTER_MS);
+    return () => clearTimeout(t);
+  }, [current?.id]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const unseenNew = goals.filter((g) => newIds.has(g.id) && !seen.has(g.id)).length;
+  const badge = deckBadge({ newCount: unseenNew, count: goals.length });
+
+  return (
+    <section aria-label="Goal tracker" className="rounded-3xl bg-gray-50 py-3 dark:bg-gray-800/70">
+      <div className="flex items-center justify-between gap-2 px-4">
+        <p className="min-w-0 truncate text-sm font-semibold" title={summary.sub}>{summary.good} of {summary.total} on track{summary.worst ? <span className="font-normal text-gray-500 dark:text-gray-400"> · {summary.worst.label} slipping</span> : null}</p>
+        {badge && <span className="shrink-0 rounded-full bg-blue-600 px-2.5 py-0.5 text-xs font-bold text-white" role="status">{badge}</span>}
+      </div>
+      <div className="relative mt-2.5">
+        <div ref={track} onScroll={onScroll} tabIndex={0} role="region" aria-roledescription="carousel" aria-label="Your goals, swipe for the next one"
+          onKeyDown={(e) => { if (e.key === "ArrowRight") { e.preventDefault(); goTo(index + 1); } else if (e.key === "ArrowLeft") { e.preventDefault(); goTo(index - 1); } }}
+          className="flex snap-x snap-mandatory scroll-px-3 gap-2.5 overflow-x-auto scroll-smooth px-3 pb-1 [scrollbar-width:none] motion-reduce:scroll-auto focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 [&::-webkit-scrollbar]:hidden">
+          {goals.map((g, i) => <GoalCard key={g.id} goal={g} index={i} total={total} isNew={newIds.has(g.id) && !seen.has(g.id)} onOpen={markSeen} onSnooze={onSnooze} />)}
+          <CaughtUpCard summary={summary} next={next} index={goals.length} total={total} />
+          <span className="w-1 shrink-0" aria-hidden />
+        </div>
+        {[["Previous goal", -1, "left-1"], ["Next goal", 1, "right-1"]].map(([label, dir, pos]) => (
+          <button key={label} type="button" aria-label={label} onClick={() => goTo(index + dir)} disabled={index + dir < 0 || index + dir > total - 1}
+            className={`absolute top-1/2 ${pos} z-20 hidden h-9 w-9 -translate-y-1/2 place-items-center rounded-full bg-white text-gray-700 shadow ring-1 ring-black/10 enabled:hover:bg-gray-50 disabled:opacity-0 sm:grid dark:bg-gray-800 dark:text-gray-200 dark:ring-white/10`}>
+            {dir < 0 ? <ChevronLeft size={18} aria-hidden /> : <ChevronRight size={18} aria-hidden />}
+          </button>
+        ))}
+      </div>
+      <div className="mt-1.5 flex items-center justify-center" role="tablist" aria-label="Pick a goal">
+        {Array.from({ length: total }, (_, i) => (
+          <button key={i} type="button" role="tab" aria-selected={i === index} aria-label={`Go to ${i < goals.length ? goals[i].label : "all caught up"}`} onClick={() => goTo(i)} className="grid h-6 min-w-6 place-items-center">
+            <span className={`h-1.5 rounded-full transition-all ${i === index ? "w-4 bg-gray-700 dark:bg-gray-200" : "w-1.5 bg-gray-300 dark:bg-gray-600"}`} />
+          </button>
+        ))}
+      </div>
     </section>
   );
 }
@@ -156,27 +211,21 @@ export function SetGoalsCard({ to = ROUTES.nutritionGoals }) {
   );
 }
 
-/** Same shell, paddings and row heights as the real thing, so nothing jumps when the data arrives. */
-export function GoalTrackerSkeleton({ rows = 3 }) {
+/** Same shell and card height as the real thing, so nothing jumps when the data arrives. */
+export function GoalTrackerSkeleton() {
   return (
-    <SkeletonRegion as="section" label="Loading your goals" className="space-y-3 rounded-3xl bg-gray-50 p-3 dark:bg-gray-800/70">
-      <div className="px-1">
-        <div className="flex items-center gap-3">
-          <Skeleton className="h-11 w-11 shrink-0 rounded-full" />
-          <div className="min-w-0 flex-1 space-y-1.5"><Skeleton className="h-4 w-44" /><Skeleton className="h-3.5 w-56 max-w-full" /></div>
+    <SkeletonRegion as="section" label="Loading your goals" className="rounded-3xl bg-gray-50 py-3 dark:bg-gray-800/70">
+      <div className="flex items-center justify-between px-4"><Skeleton className="h-4 w-40" /><Skeleton className="h-5 w-16 rounded-full" /></div>
+      <div className="mt-2.5 flex gap-2.5 px-3 pb-1">
+        <div className="h-[236px] shrink-0 basis-[86%] rounded-2xl bg-white p-3.5 pl-4 dark:bg-gray-900/70">
+          <div className="flex items-center justify-between"><Skeleton className="h-3 w-16" /><Skeleton className="h-4 w-20 rounded-full" /></div>
+          <Skeleton className="mt-2.5 h-4 w-11/12" /><Skeleton className="mt-1.5 h-4 w-2/3" />
+          <Skeleton className="mt-4 h-[38px] w-full" />
+          <Skeleton className="mt-3 h-3 w-40" />
         </div>
-        <div className="mt-3 flex gap-1">{Array.from({ length: rows }, (_, i) => <Skeleton key={i} className="h-1.5 flex-1 rounded-full" />)}</div>
+        <div className="h-[236px] w-8 shrink-0 rounded-2xl bg-white dark:bg-gray-900/70" />
       </div>
-      <div className="space-y-2.5">
-        {Array.from({ length: rows }, (_, i) => (
-          <div key={i} className={`${card} p-3.5 pl-4`}>
-            <div className="flex items-center justify-between"><Skeleton className="h-3 w-16" /><Skeleton className="h-4 w-20 rounded-full" /></div>
-            <Skeleton className="mt-2 h-4 w-11/12" /><Skeleton className="mt-1.5 h-4 w-2/3" />
-            <Skeleton className="mt-3 h-[34px] w-full" />
-            <Skeleton className="mt-2.5 h-3 w-40" />
-          </div>
-        ))}
-      </div>
+      <div className="mt-1.5 flex h-6 items-center justify-center gap-1.5"><Skeleton className="h-1.5 w-4 rounded-full" /><Skeleton className="h-1.5 w-1.5 rounded-full" /><Skeleton className="h-1.5 w-1.5 rounded-full" /></div>
     </SkeletonRegion>
   );
 }

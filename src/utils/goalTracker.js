@@ -17,7 +17,6 @@ import { fmtMinutes } from "./meditationMath.js";
 import { ROUTES, UPDATE_WEIGHT_PATH, GOAL_WEIGHT_PATH } from "../routes.js";
 
 export const WINDOW = 7;
-export const MAX_SHOWN = 4;
 export const ON_TRACK_RATE = 0.7; // share of finished days that must be met
 export const BAND = { low: 0.7, high: 1.1 }; // calories: on target between 70% and 110% of the goal
 export const WRONG_WAY_KG = 0.3; // weight further from the goal than this since the start counts as slipping
@@ -211,10 +210,10 @@ const hasAny = (days, field, dates) => dates.some((d) => num(days?.[d]?.[field])
  *   today, profile ({ weight, goalWeight, startWeight, weightUpdatedAt, waterGoal, meditationGoal }), intake ({ calories }) or null,
  *   history (food log entries), water: { days, goal } , mind: { days, goal }, perWeek, sessionDays (this week), healthRows,
  *   targets: { sugar, saturatedFat, omega3 } (grams), now (ms, for "days since" weigh-in).
- * -> { goals (sorted, every one), shown (capped), more, summary }.
+ * -> { goals (sorted, every one, each with its `sig`), summary }. The Home carousel decides which to show: see planDeck.
  */
 export function buildGoalTracker(input = {}) {
-  const { today = new Date(), profile = null, intake = null, history = [], water = null, mind = null, perWeek = 0, sessionDays = 0, healthRows = [], targets = null, max = MAX_SHOWN } = input;
+  const { today = new Date(), profile = null, intake = null, history = [], water = null, mind = null, perWeek = 0, sessionDays = 0, healthRows = [], targets = null } = input;
   const dates = lastDates(today, 14);
   const cards = [];
 
@@ -274,22 +273,12 @@ export function buildGoalTracker(input = {}) {
   }
 
   const goals = sortGoals(cards);
-  const shown = pickShown(goals, max);
-  return { goals, shown, more: goals.length - shown.length, summary: summarize(goals) };
+  return { goals: goals.map((g) => ({ ...g, sig: signature(g) })), summary: summarize(goals) };
 }
 
 /** Most in need of attention first: by state, then the main goals before the "minor" ones (sugar, saturated fat, omega-3), then how bad. Stable for ties. */
 export function sortGoals(goals) {
   return goals.map((g, i) => ({ g, i })).sort((a, b) => STATE_RANK[a.g.state] - STATE_RANK[b.g.state] || Boolean(a.g.minor) - Boolean(b.g.minor) || (b.g.severity || 0) - (a.g.severity || 0) || a.i - b.i).map(({ g }) => g);
-}
-
-/** The first `max` goals; the weight goal is always among them (it is the one people ask about), in its sorted place. */
-export function pickShown(goals, max = MAX_SHOWN) {
-  const top = goals.slice(0, max);
-  const weight = goals.find((g) => g.id === "weight");
-  if (!weight || top.includes(weight)) return top;
-  const keep = new Set([...top.slice(0, max - 1), weight]);
-  return goals.filter((g) => keep.has(g));
 }
 
 /** The headline and counts: "3 of 4 goals on track this week", plus the one to watch. */
@@ -304,3 +293,74 @@ export function summarize(goals) {
   const sub = worst ? `${worst.label} is the one slipping this week.` : counts.notStarted + counts.waiting === total ? "Log today and this fills in." : good === total ? "Everything is where it should be. Keep it up." : "Nothing is slipping. A few are still waiting on data.";
   return { total, counts, good, headline, sub, worst };
 }
+
+// ---- Freshness: what the Home carousel shows, so the same goals do not repeat day after day ----
+// Each goal has a signature (its state plus a coarse milestone). The device remembers, per goal, the signature the person last saw, when,
+// and until when they snoozed it. A goal is NEW when it was never seen or its signature changed (it went from on track to slipping,
+// the weight passed a quarter of the way, a new lab value, a streak milestone). A seen goal stays out of the deck for 7 days
+// (ROTATE_DAYS), or 1 day when it is slipping (ATTENTION_DAYS), unless it changes first. Order: slipping, then new, then the rest.
+export const SEEN_KEY = "nutricheck-goal-tracker-seen"; // localStorage; cleared at logout (not in KEEP_LOCAL_KEYS), see docs/device-data.md
+export const DAY_MS = 86400000;
+export const ROTATE_DAYS = 7;
+export const ATTENTION_DAYS = 1;
+export const SEEN_MAX = 40;
+
+/** A short fingerprint of where a goal stands: "slipping:", "onTrack:s7", "onTrack:q1" ... A new value means "something changed". */
+export function signature(g) {
+  const v = g.visual || {};
+  let mark = "";
+  if (v.type === "bar") mark = g.area === "weight" ? `q${Math.floor(Math.max(0, Math.min(1, v.pos || 0)) * 4)}` : `${v.now}`;
+  else if (v.type === "steps") mark = `d${v.done}`;
+  else { const s = g.streak || 0; mark = s >= 30 ? "s30" : s >= 14 ? "s14" : s >= 7 ? "s7" : ""; }
+  return `${g.state}:${mark}`;
+}
+
+/** The stored map, cleaned: { [goalId]: { sig, seenAt, snoozedUntil } }. Junk becomes {}. Keeps the newest SEEN_MAX. */
+export function cleanSeen(raw) {
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) return {};
+  const rows = Object.entries(raw)
+    .filter(([id, e]) => typeof id === "string" && e && typeof e.sig === "string")
+    .map(([id, e]) => [id, { sig: e.sig.slice(0, 40), seenAt: num(e.seenAt), snoozedUntil: num(e.snoozedUntil) }]);
+  return Object.fromEntries(rows.sort((a, b) => b[1].seenAt - a[1].seenAt).slice(0, SEEN_MAX));
+}
+
+/** Days a seen goal stays out of the deck: 1 when it is slipping, else 7. */
+export const quietDays = (g) => (g.state === "slipping" ? ATTENTION_DAYS : ROTATE_DAYS);
+
+/** Never seen, or changed since the person last saw it. */
+export const isNewGoal = (g, store) => store?.[g.id]?.sig !== signature(g);
+
+/** Until when (ms) the goal stays out of the deck; 0 when it is new (a change always shows). */
+export function hiddenUntil(g, store) {
+  const e = store?.[g.id];
+  if (!e || e.sig !== signature(g)) return 0;
+  return Math.max(e.snoozedUntil || 0, (e.seenAt || 0) + quietDays(g) * DAY_MS);
+}
+
+/** The person saw this goal (it was on screen for a moment, or they tapped it). */
+export const markSeen = (store, g, now) => {
+  const e = store?.[g.id], sig = signature(g);
+  return cleanSeen({ ...store, [g.id]: { sig, seenAt: now, snoozedUntil: e?.sig === sig ? e.snoozedUntil || 0 : 0 } });
+};
+
+/** "Not now": out of the deck for 7 days, or 1 day when it is slipping (it comes back sooner, or on change). */
+export const snoozeGoal = (store, g, now) => cleanSeen({ ...store, [g.id]: { sig: signature(g), seenAt: now, snoozedUntil: now + quietDays(g) * DAY_MS } });
+
+/**
+ * The deck for the Home carousel. goals: buildGoalTracker().goals (already sorted by need). -> { ids, newIds, attention, caughtUp, next }
+ * ids: slipping first, then new, then the rest that are due again. caughtUp: there are goals but none to show. next: "tomorrow" / "in 3 days".
+ */
+export function planDeck(goals, store = {}, now = Date.now()) {
+  const rows = (goals || []).map((g) => ({ g, fresh: isNewGoal(g, store), until: hiddenUntil(g, store) }));
+  const due = rows.filter((r) => r.until <= now);
+  const slipping = due.filter((r) => r.g.state === "slipping");
+  const fresh = due.filter((r) => r.g.state !== "slipping" && r.fresh);
+  const rest = due.filter((r) => r.g.state !== "slipping" && !r.fresh);
+  const ids = [...slipping, ...fresh, ...rest].map((r) => r.g.id);
+  const waiting = rows.filter((r) => r.until > now).map((r) => r.until);
+  const days = waiting.length ? Math.max(1, Math.ceil((Math.min(...waiting) - now) / DAY_MS)) : 1;
+  return { ids, newIds: due.filter((r) => r.fresh).map((r) => r.g.id), attention: slipping.length, caughtUp: ids.length === 0 && rows.length > 0, next: days <= 1 ? "tomorrow" : `in ${days} days` };
+}
+
+/** The small badge in the header: "2 new", else "3 to look at", else "". */
+export const deckBadge = ({ newCount = 0, count = 0 }) => (newCount > 0 ? `${newCount} new` : count > 0 ? `${count} to look at` : "");
