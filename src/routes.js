@@ -12,6 +12,7 @@ export const ROUTES = {
   mind: "/mind",
   health: "/health",
   healthGoals: "/health/goals",
+  goals: "/goals",
   history: "/history",
   profile: "/profile",
   settings: "/settings",
@@ -54,7 +55,7 @@ export function historyFilterFrom(params) {
 // Tab title per page (Home keeps the long title from index.html, which search engines read).
 export const PAGE_TITLES = {
   [ROUTES.nutrition]: "Nutrition", [ROUTES.body]: "Body", [ROUTES.hydration]: "Hydration", [ROUTES.mind]: "Mind",
-  [ROUTES.bodyGoals]: "Workout plan", [ROUTES.health]: "Health", [ROUTES.healthGoals]: "Health goals", [ROUTES.food]: "Food", [ROUTES.nutritionGoals]: "Goals", [ROUTES.history]: "History",
+  [ROUTES.bodyGoals]: "Workout plan", [ROUTES.health]: "Health", [ROUTES.healthGoals]: "Health goals", [ROUTES.food]: "Food", [ROUTES.nutritionGoals]: "Goals", [ROUTES.history]: "History", [ROUTES.goals]: "Goal tracker",
   [ROUTES.profile]: "Profile", [ROUTES.settings]: "Settings", [ROUTES.admin]: "Admin", [ROUTES.adminVideos]: "Exercise videos",
   [ROUTES.terms]: "Terms & disclaimer",
 };

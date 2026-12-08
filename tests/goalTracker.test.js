@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { isWeightStale, agoWords, signature, cleanSeen, isNewGoal, hiddenUntil, markSeen, snoozeGoal, planDeck, deckBadge, DAY_MS, dayStatus, windowDays, windowState, streakOf, weightCard, trainingCard, healthCard, sortGoals, summarize, buildGoalTracker, lastDates, ymd } from "../src/utils/goalTracker.js";
+import { groupGoalsForPage, unsnoozeGoal, nextCheck, isWeightStale, agoWords, signature, cleanSeen, isNewGoal, hiddenUntil, markSeen, snoozeGoal, planDeck, deckBadge, DAY_MS, dayStatus, windowDays, windowState, streakOf, weightCard, trainingCard, healthCard, sortGoals, summarize, buildGoalTracker, lastDates, ymd } from "../src/utils/goalTracker.js";
 
 const WED = new Date(2026, 11, 9, 12); // Wednesday 9 Dec 2026
 const MON = new Date(2026, 11, 7, 12);
@@ -294,5 +294,42 @@ describe("freshness: new, seen, snoozed", () => {
     const many = Object.fromEntries(Array.from({ length: 60 }, (_, i) => [`g${i}`, { sig: "s", seenAt: i }]));
     expect(Object.keys(cleanSeen(many))).toHaveLength(40);
     expect(cleanSeen(many).g59).toBeDefined();
+  });
+});
+
+describe("the Goal tracker page", () => {
+  const NOW = new Date(2026, 11, 9, 9).getTime();
+  const goal = (id, state) => ({ id, label: id, state, visual: { type: "dots", days: [] }, streak: 0 });
+  const all = [goal("water", "slipping"), goal("sugar", "slipping"), goal("mind", "onTrack"), goal("weight", "onTrack"), goal("health", "done"), goal("training", "notStarted"), goal("cal", "waiting")];
+  it("groups every goal by status, in order, with empty groups left out; unseen non-slipping goals are New", () => {
+    const store = [goal("mind", "onTrack"), goal("health", "done"), goal("training", "notStarted"), goal("cal", "waiting"), goal("water", "slipping")].reduce((st, g) => markSeen(st, g, NOW), {});
+    const groups = groupGoalsForPage(all, store, NOW);
+    expect(groups.map((g) => g.key)).toEqual(["attention", "new", "onTrack", "done", "waiting"]);
+    expect(Object.fromEntries(groups.map((g) => [g.key, g.rows.map((r) => r.goal.id)]))).toEqual({ attention: ["water", "sugar"], new: ["weight"], onTrack: ["mind"], done: ["health"], waiting: ["training", "cal"] });
+    expect(groupGoalsForPage([goal("a", "onTrack")], markSeen({}, goal("a", "onTrack"), NOW), NOW).map((g) => g.key)).toEqual(["onTrack"]);
+    expect(groupGoalsForPage([], {}, NOW)).toEqual([]);
+  });
+  it("lists snoozed and recently seen goals with the date they come back, others with 0", () => {
+    const mind = goal("mind", "onTrack"), water = goal("water", "slipping");
+    const store = snoozeGoal(markSeen({}, water, NOW), mind, NOW);
+    const rows = groupGoalsForPage([water, mind], store, NOW).flatMap((g) => g.rows);
+    expect(rows.find((r) => r.goal.id === "mind").snoozedUntil).toBe(NOW + 7 * DAY_MS);
+    expect(rows.find((r) => r.goal.id === "water").snoozedUntil).toBe(NOW + DAY_MS);
+    expect(groupGoalsForPage([mind], {}, NOW)[0].rows[0].snoozedUntil).toBe(0);
+  });
+  it("Show on Home again makes the goal due, and not new", () => {
+    const mind = goal("mind", "onTrack");
+    const store = unsnoozeGoal(snoozeGoal({}, mind, NOW), mind);
+    expect(planDeck([mind], store, NOW).ids).toEqual(["mind"]);
+    expect(planDeck([mind], store, NOW).newIds).toEqual([]);
+    expect(groupGoalsForPage([mind], store, NOW)[0]).toMatchObject({ key: "onTrack" });
+    expect(groupGoalsForPage([mind], store, NOW)[0].rows[0].snoozedUntil).toBe(0);
+  });
+  it("the next check is the earliest return: 1 day when a slipping goal is snoozed, else the soonest of the 7", () => {
+    const mind = goal("mind", "onTrack"), water = goal("water", "slipping");
+    expect(nextCheck([mind], snoozeGoal({}, mind, NOW), NOW)).toBe("in 7 days");
+    expect(nextCheck([mind, water], snoozeGoal(snoozeGoal({}, mind, NOW), water, NOW), NOW)).toBe("tomorrow");
+    expect(nextCheck([mind], snoozeGoal({}, mind, NOW - 3 * DAY_MS), NOW)).toBe("in 4 days");
+    expect(nextCheck([], {}, NOW)).toBe("tomorrow");
   });
 });

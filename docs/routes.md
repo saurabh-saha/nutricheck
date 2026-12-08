@@ -19,6 +19,7 @@ The single source of truth is `src/routes.js`; `tests/routes.test.js` checks the
 | `/history?filter=nutrition\|body\|hydration\|mind\|health` | History, one area at a time (no filter = nutrition) |
 | `/health` | Health: lab results, report streak (the sixth item in the bottom bar) |
 | `/health/goals` | Health goals per lab marker, plus the report reminder |
+| `/goals` | Goal tracker: every goal card in one list, grouped by status, with snooze notes (Home shows them one at a time) |
 | `/nutrition/food` | Food ideas from lab results, supplements |
 | `/profile` | Profile |
 | `/settings` | Settings |

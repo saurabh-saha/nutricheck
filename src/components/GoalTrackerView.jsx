@@ -69,16 +69,18 @@ function Steps({ v, state }) {
 
 const Visual = ({ g }) => (g.visual.type === "dots" ? <Dots days={g.visual.days} state={g.state} /> : g.visual.type === "bar" ? <Journey v={g.visual} state={g.state} /> : <Steps v={g.visual} state={g.state} />);
 
+const slideList = "relative flex flex-col rounded-2xl bg-white p-3.5 pl-4 shadow-sm ring-1 ring-black/5 dark:bg-gray-900/70 dark:ring-white/10";
 const slide = "relative flex h-[236px] shrink-0 basis-[86%] snap-start flex-col rounded-2xl bg-white p-3.5 pl-4 shadow-sm ring-1 ring-black/5 dark:bg-gray-900/70 dark:ring-white/10 sm:basis-[60%] lg:basis-[48%]";
 
 /**
  * One goal as a slide: name and state, one plain sentence, where you are, a nudge. The card is one link to the goal's page (stretched over it);
  * "Not now" and the weight action sit above it. A small "New" tag shows until the person has seen it.
  */
-export function GoalCard({ goal: g, index, total, isNew, onOpen, onSnooze }) {
+export function GoalCard({ goal: g, index, total, isNew, onOpen = () => {}, onSnooze, list = false, snoozedUntil = 0, onUnsnooze }) {
   const s = STATE[g.state];
+  const until = snoozedUntil ? new Date(snoozedUntil).toLocaleDateString(undefined, { weekday: "short", day: "numeric", month: "short" }) : "";
   return (
-    <div role="group" aria-roledescription="slide" aria-label={`${index + 1} of ${total}`} data-goal={g.id} data-state={g.state} className={slide}>
+    <div {...(list ? {} : { role: "group", "aria-roledescription": "slide", "aria-label": `${index + 1} of ${total}` })} data-goal={g.id} data-state={g.state} className={list ? slideList : slide}>
       <span className={`absolute inset-y-3 left-0 w-1 rounded-r-full ${s.dot}`} aria-hidden />
       <div className="flex items-center justify-between gap-2">
         <span className="flex min-w-0 items-center gap-1.5 text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400">
@@ -101,10 +103,17 @@ export function GoalCard({ goal: g, index, total, isNew, onOpen, onSnooze }) {
             <Scale size={14} className="shrink-0" aria-hidden /> <span className="truncate">{g.action.label}</span>
           </Link>
         ) : <span />}
-        <button type="button" onClick={() => onSnooze(g)} aria-label={`Not now: hide ${g.label} for ${g.state === "slipping" ? "a day" : "7 days"}`}
-          className="relative z-10 inline-flex min-h-9 shrink-0 items-center gap-1 rounded-full px-3 text-xs font-semibold text-gray-500 hover:bg-gray-100 active:scale-95 dark:text-gray-400 dark:hover:bg-gray-800">
-          <X size={14} aria-hidden /> Not now
-        </button>
+        {list ? (until && (
+          <span className="relative z-10 flex min-w-0 shrink-0 flex-col items-end text-right">
+            <span className="text-[11px] text-gray-500 dark:text-gray-400">Snoozed until {until}</span>
+            <button type="button" onClick={() => onUnsnooze(g)} className="inline-flex min-h-9 items-center text-xs font-semibold text-blue-600 active:scale-95 dark:text-blue-400">Show on Home again</button>
+          </span>
+        )) : (
+          <button type="button" onClick={() => onSnooze(g)} aria-label={`Not now: hide ${g.label} for ${g.state === "slipping" ? "a day" : "7 days"}`}
+            className="relative z-10 inline-flex min-h-9 shrink-0 items-center gap-1 rounded-full px-3 text-xs font-semibold text-gray-500 hover:bg-gray-100 active:scale-95 dark:text-gray-400 dark:hover:bg-gray-800">
+            <X size={14} aria-hidden /> Not now
+          </button>
+        )}
       </div>
     </div>
   );
@@ -118,7 +127,7 @@ function CaughtUpCard({ summary, next, index, total }) {
       <p className="mt-3 text-base font-bold">All caught up</p>
       <p className="mt-1 text-sm text-gray-500 dark:text-gray-400">No new goal updates. Next check {next}.</p>
       <p className="mt-1 text-xs text-gray-500 dark:text-gray-400">{summary.headline}</p>
-      <Link to={ROUTES.nutritionGoals} className="mt-3 inline-flex min-h-11 items-center gap-1 rounded-full bg-blue-50 px-4 text-sm font-semibold text-blue-700 active:scale-95 dark:bg-blue-500/15 dark:text-blue-300">See all goals <ChevronRight size={16} aria-hidden /></Link>
+      <Link to={ROUTES.goals} className="mt-3 inline-flex min-h-11 items-center gap-1 rounded-full bg-blue-50 px-4 text-sm font-semibold text-blue-700 active:scale-95 dark:bg-blue-500/15 dark:text-blue-300">See all goals <ChevronRight size={16} aria-hidden /></Link>
     </div>
   );
 }
@@ -166,8 +175,8 @@ export function GoalTrackerView({ goals, summary, newIds, next, onSeen, onSnooze
   return (
     <section aria-label="Goal tracker" className="rounded-3xl bg-gray-50 py-3 dark:bg-gray-800/70">
       <div className="flex items-center justify-between gap-2 px-4">
-        <p className="min-w-0 truncate text-sm font-semibold" title={summary.sub}>{summary.good} of {summary.total} on track{summary.worst ? <span className="font-normal text-gray-500 dark:text-gray-400"> · {summary.worst.label} slipping</span> : null}</p>
-        {badge && <span className="shrink-0 rounded-full bg-blue-600 px-2.5 py-0.5 text-xs font-bold text-white" role="status">{badge}</span>}
+        <Link to={ROUTES.goals} className="flex min-h-9 min-w-0 items-center truncate text-sm font-semibold" title="See all goals">{summary.good} of {summary.total} on track{summary.worst ? <span className="truncate font-normal text-gray-500 dark:text-gray-400">&nbsp;· {summary.worst.label} slipping</span> : null}</Link>
+        {badge && <Link to={ROUTES.goals} className="shrink-0 rounded-full bg-blue-600 px-2.5 py-1 text-xs font-bold text-white" aria-label={`${badge}: see all goals`}>{badge}</Link>}
       </div>
       <div className="relative mt-2.5">
         <div ref={track} onScroll={onScroll} tabIndex={0} role="region" aria-roledescription="carousel" aria-label="Your goals, swipe for the next one"

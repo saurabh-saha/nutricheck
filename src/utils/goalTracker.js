@@ -357,9 +357,38 @@ export function planDeck(goals, store = {}, now = Date.now()) {
   const fresh = due.filter((r) => r.g.state !== "slipping" && r.fresh);
   const rest = due.filter((r) => r.g.state !== "slipping" && !r.fresh);
   const ids = [...slipping, ...fresh, ...rest].map((r) => r.g.id);
-  const waiting = rows.filter((r) => r.until > now).map((r) => r.until);
+  return { ids, newIds: due.filter((r) => r.fresh).map((r) => r.g.id), attention: slipping.length, caughtUp: ids.length === 0 && rows.length > 0, next: nextCheck(goals, store, now) };
+}
+
+/** When the Home deck next has something: the earliest time a hidden goal is due again. "tomorrow" or "in 3 days" (1 day for a slipping goal, else up to 7). */
+export function nextCheck(goals, store = {}, now = Date.now()) {
+  const waiting = (goals || []).map((g) => hiddenUntil(g, store)).filter((t) => t > now);
   const days = waiting.length ? Math.max(1, Math.ceil((Math.min(...waiting) - now) / DAY_MS)) : 1;
-  return { ids, newIds: due.filter((r) => r.fresh).map((r) => r.g.id), attention: slipping.length, caughtUp: ids.length === 0 && rows.length > 0, next: days <= 1 ? "tomorrow" : `in ${days} days` };
+  return days <= 1 ? "tomorrow" : `in ${days} days`;
+}
+
+/** "Show on Home again": forget that the goal was seen or snoozed, so it is due (it is not marked new). */
+export const unsnoozeGoal = (store, g) => cleanSeen({ ...store, [g.id]: { sig: signature(g), seenAt: 0, snoozedUntil: 0 } });
+
+export const GROUPS = [
+  { key: "attention", label: "Needs attention" },
+  { key: "new", label: "New" },
+  { key: "onTrack", label: "On track" },
+  { key: "done", label: "Done" },
+  { key: "waiting", label: "Waiting for data" },
+];
+
+/**
+ * Every goal for the Goal tracker page, grouped by status: [{ key, label, rows: [{ goal, snoozedUntil (ms, 0 when it shows on Home) }] }].
+ * Slipping = Needs attention; a changed or unseen goal that is not slipping = New; then On track, Done, and Waiting (waiting or not started).
+ * Empty groups are left out. Inside a group the order of `goals` (most behind first) is kept.
+ */
+export function groupGoalsForPage(goals, store = {}, now = Date.now()) {
+  const keyOf = (g) => (g.state === "slipping" ? "attention" : isNewGoal(g, store) ? "new" : g.state === "onTrack" ? "onTrack" : g.state === "done" ? "done" : "waiting");
+  return GROUPS.map(({ key, label }) => ({
+    key, label,
+    rows: (goals || []).filter((g) => keyOf(g) === key).map((goal) => ({ goal, snoozedUntil: Math.max(0, hiddenUntil(goal, store)) > now ? hiddenUntil(goal, store) : 0 })),
+  })).filter((g) => g.rows.length);
 }
 
 /** The small badge in the header: "2 new", else "3 to look at", else "". */
