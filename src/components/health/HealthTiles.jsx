@@ -4,6 +4,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from "../ui/dialog";
 import { tilesFor, tileCard, tileText, contributions, sourcesToday, TILE_TITLE } from "../../utils/health/tiles";
 import { forTile, supplementLine, needsTick, takenOn, averagePerDay, NUTRIENTS, fmtAmount } from "../../utils/health/supplements";
 import { microRings, ringSummary } from "../../utils/health/micros";
+import SupplementTracker from "./SupplementTracker";
 import { getTodayDate } from "../../utils/nutritionTracker";
 import { cleanDishLabel } from "../../utils/units";
 import Suggestions from "./Suggestions";
@@ -158,17 +159,18 @@ function Ring({ r, onOpen }) {
   const size = 48, stroke = 5, rad = (size - stroke) / 2, c = 2 * Math.PI * rad;
   const none = r.state === "none" || (r.total === 0);
   return (
-    <button type="button" onClick={() => onOpen(r.id)} aria-label={`${r.label}: ${none ? (r.total === 0 ? "log food to start" : "not estimated yet") : `${r.pct}% of ${r.kind === "limit" ? "limit" : "goal"}`}. Details`}
+    <button type="button" onClick={() => onOpen(r.id)} aria-label={`${r.label}: ${none ? (r.total === 0 ? "log food to start" : "not estimated yet") : `${r.pct}% of ${r.kind === "limit" ? "limit" : "goal"}`}${r.supp > 0 ? `, plus ${r.suppPct}% from supplements` : ""}. Details`}
       className="flex min-h-[4.5rem] flex-col items-center justify-center gap-0.5 rounded-2xl p-1 active:scale-95">
       <span className="relative block">
         <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`} aria-hidden>
           <circle cx={size / 2} cy={size / 2} r={rad} fill="none" strokeWidth={stroke} className="stroke-gray-200 dark:stroke-gray-700" />
           {!none && <circle cx={size / 2} cy={size / 2} r={rad} fill="none" strokeWidth={stroke} strokeLinecap="round" className={RING[r.level]} strokeDasharray={c} strokeDashoffset={c * (1 - r.pct / 100)} transform={`rotate(-90 ${size / 2} ${size / 2})`} />}
+          {r.suppPct > 0 && <circle cx={size / 2} cy={size / 2} r={rad} fill="none" strokeWidth={stroke} strokeLinecap="butt" className="stroke-sky-300 dark:stroke-sky-400/70" strokeDasharray={`${(c * r.suppPct) / 100} ${c}`} transform={`rotate(${-90 + 3.6 * (none ? 0 : r.pct)} ${size / 2} ${size / 2})`} />}
         </svg>
         <span className="absolute inset-0 grid place-items-center text-[11px] font-bold">{r.abbr}</span>
         {r.raised && <Bot size={11} className="absolute -right-1 -top-1 rounded-full bg-white text-gray-500 dark:bg-gray-900" role="img" aria-label={TILE_TITLE}><title>{TILE_TITLE}</title></Bot>}
       </span>
-      <span className="text-[11px] tabular-nums text-gray-500 dark:text-gray-400">{none ? "—" : `${r.pct}%`}</span>
+      <span className="text-[11px] tabular-nums text-gray-500 dark:text-gray-400">{none ? (r.suppPct > 0 ? `+${r.suppPct}%` : "—") : `${r.pct}%${r.suppPct > 0 ? ` +${r.suppPct}` : ""}`}</span>
     </button>
   );
 }
@@ -202,7 +204,7 @@ export default function HealthTiles({ health, entries, calories, sup, onAddFix, 
   if (!enabled) return null;
   const date = getTodayDate();
   const tiles = tilesFor({ entries, calories, sex: health.person?.sex, markers: health.markers });
-  const rings = microRings({ entries, sex: health.person?.sex, markers: health.markers });
+  const rings = microRings({ entries, sex: health.person?.sex, markers: health.markers, supplements: sup.list, date });
   const current = open && [...tiles, ...rings].find((t) => t.id === open);
   const remove = (s) => { if (window.confirm(`Delete ${s.name}? Its taken days go too.`)) sup.remove(s.id); };
   return (
@@ -211,6 +213,7 @@ export default function HealthTiles({ health, entries, calories, sup, onAddFix, 
         {tiles.map((t) => <Tile key={t.id} t={t} supps={forTile(sup.list, t.id)} date={date} onOpen={(x) => setOpen(x.id)} />)}
       </div>
       <VitaminsCard rings={rings} entryCount={entries.length} onOpen={setOpen} />
+      {sup.loaded && !sup.failed && <SupplementTracker supps={sup.list} date={date} onTick={sup.tick} onAdd={() => setForm({})} />}
       {current && !form && (
         <TileSheet tile={current} entries={entries} supps={forTile(sup.list, current.id)} date={date} onClose={() => setOpen(null)} onAddFix={onAddFix} onEstimate={onEstimate}
           onTick={sup.tick} onAddSupp={(nutrient) => setForm({ nutrient })} onEditSupp={(supp) => setForm({ supp })} onRemoveSupp={remove} />

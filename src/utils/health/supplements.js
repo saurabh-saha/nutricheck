@@ -50,13 +50,16 @@ export const scheduleLabel = (sch) => (sch.type === "daily" ? "daily" : sch.type
 /** Is a dose scheduled on this date? */
 export const isDue = (supp, date) => supp.schedule.type === "daily" || supp.schedule.days.includes(weekdayOf(date));
 export const takenOn = (supp, date) => Boolean(supp.taken?.[date]);
+/** The time of day a dose was ticked ("08:15"), or null (older ticks have no time). */
+export const takenAt = (supp, date) => (typeof supp.taken?.[date] === "string" ? supp.taken[date] : null);
 /** Due today and not ticked yet: the gentle prompt. */
 export const needsTick = (supp, date) => isDue(supp, date) && !takenOn(supp, date);
 
 /** The taken map after ticking or unticking a date; only the last `keep` days are kept so the document stays small. */
 export function withTaken(taken, date, value, keep = 120) {
   const next = { ...(taken || {}) };
-  if (value) next[date] = true; else delete next[date];
+  if (value) next[date] = value === true ? true : /^\d{2}:\d{2}$/.test(String(value)) ? String(value) : true; // true, or the time of day it was ticked ("08:15")
+  else delete next[date];
   const dates = Object.keys(next).sort();
   for (const d of dates.slice(0, Math.max(0, dates.length - keep))) delete next[d];
   return next;
@@ -71,7 +74,7 @@ export function cleanSupplement(raw) {
   const unit = raw?.dose?.unit;
   const schedule = cleanSchedule(raw?.schedule);
   if (!info || !name || !(amount > 0) || amount > 10_000_000 || !info.units.includes(unit) || !schedule) return null;
-  return { name, nutrient, dose: { amount, unit }, schedule, taken: raw?.taken && typeof raw.taken === "object" ? Object.fromEntries(Object.entries(raw.taken).filter(([d, v]) => /^\d{4}-\d{2}-\d{2}$/.test(d) && v === true)) : {}, createdAt: Number(raw?.createdAt) || Date.now() };
+  return { name, nutrient, dose: { amount, unit }, schedule, taken: raw?.taken && typeof raw.taken === "object" ? Object.fromEntries(Object.entries(raw.taken).filter(([d, v]) => /^\d{4}-\d{2}-\d{2}$/.test(d) && (v === true || (typeof v === "string" && /^\d{2}:\d{2}$/.test(v))))) : {}, createdAt: Number(raw?.createdAt) || Date.now() };
 }
 
 /** The average per day over a week, in the supplement's own unit: secondary, muted information only, never a comparison. */

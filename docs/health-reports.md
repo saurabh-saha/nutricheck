@@ -170,3 +170,9 @@ Therefore:
 - Each row shows only the name, value and a one-line hint. The explanation, the "AI estimates" note and "not medical advice" are behind the (i) icon; one shared note sits under the heading. The tile sheet keeps its explanation inside a collapsed "About this target".
 - The report reminder interval now lives on the Goals page ("Report reminder"); the streak sheet is read-only with a link there.
 - **One row on Goals**: `GoalRow` (in `GoalParts.jsx`) is the row for Daily targets, Limits and goals, Vitamins and minerals, Hydration and Mind: label left, value right, slider, one hint line, optional (i) and "Reset to suggested". "Limits and goals · 3 items" and "Vitamins and minerals · 9 items" are `CollapsibleCard`s that always start collapsed (nothing remembered) with a dot when a value was edited. Mind's stepper became the same slider (it still saves as you change it).
+
+## Supplements tracker (Nutrition)
+
+- A "Supplements" card sits right under "Vitamins & minerals" on Nutrition (collapsed, one-line summary). Today's scheduled doses have a large "Mark taken" button that records the time of day; weekly and custom doses show "due Monday" later in the week and a gentle "missed Monday. Follow what your doctor told you." note. Seven dots per supplement (taken, not ticked, not scheduled). Add supplement reuses the same form; Manage opens the Food page.
+- Logic is in `supplementTracker.js` (pure). Ticks are stored in the same owner-only `healthSupplements` document (`taken[date]` is `true` or `"HH:MM"`; older `true` ticks still work). A tick is first written to `nutricheck-supplement-ticks` on the device and removed once saved, so today's tick works offline; logout clears it (docs/device-data.md).
+- Ticked supplements add a lighter segment to the matching vitamin/mineral ring (units converted, goals only) and the card summary says "+ supplements". Nothing here suggests a dose or how to catch up.
