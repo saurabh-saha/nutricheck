@@ -27,6 +27,16 @@ describe("LogRow", () => {
 
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
+describe("nutrition goals page rows", () => {
+  it("Hydration and Mind cards each end with the same row: Add water -> /hydration, Add meditation -> /mind, each with its History", () => {
+    const src = readFileSync(join(globalThis.process.cwd(), "src/pages/ProfileNutrition.jsx"), "utf8");
+    expect(src).toContain('<LogRow add={{ to: ROUTES.hydration, label: "Add water" }} history="hydration" />');
+    expect(src).toContain('<LogRow add={{ to: ROUTES.mind, label: "Add meditation" }} history="mind" />');
+    expect(html({ add: { to: "/hydration", label: "Add water" }, history: "hydration" })).toContain('href="/history?filter=hydration"');
+    expect(html({ add: { to: "/mind", label: "Add meditation" }, history: "mind" })).toContain('href="/history?filter=mind"');
+  });
+});
+
 describe("nutrition goals page", () => {
   it("has an Add nutrition row at the top and at the bottom of Daily targets, both going to /nutrition", () => {
     const src = readFileSync(join(globalThis.process.cwd(), "src/pages/ProfileNutrition.jsx"), "utf8");
