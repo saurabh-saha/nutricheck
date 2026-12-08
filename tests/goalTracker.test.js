@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { pickShown, dayStatus, windowDays, windowState, streakOf, weightCard, trainingCard, healthCard, sortGoals, summarize, buildGoalTracker, lastDates, ymd } from "../src/utils/goalTracker.js";
+import { isWeightStale, agoWords, pickShown, dayStatus, windowDays, windowState, streakOf, weightCard, trainingCard, healthCard, sortGoals, summarize, buildGoalTracker, lastDates, ymd } from "../src/utils/goalTracker.js";
 
 const WED = new Date(2026, 11, 9, 12); // Wednesday 9 Dec 2026
 const MON = new Date(2026, 11, 7, 12);
@@ -105,12 +105,34 @@ describe("weightCard", () => {
     expect(weightCard({ weight: 70, goalWeight: 65 })).toMatchObject({ state: "waiting", sentence: "Goal 65 kg: you are 70 kg now, 5 kg to go" });
   });
   it("a stale weigh-in nudges", () => {
-    expect(weightCard({ weight: 68, goalWeight: 65, startWeight: 70, updatedDaysAgo: 20 }).nudge).toMatch(/20 days ago/);
+    expect(weightCard({ weight: 68, goalWeight: 65, startWeight: 70, updatedDaysAgo: 20 }).action.label).toMatch(/2 weeks ago/);
   });
   it("no goal, no weight, or a goal equal to your weight with no start: no card", () => {
     expect(weightCard({ weight: 70, goalWeight: null })).toBeNull();
     expect(weightCard({ weight: null, goalWeight: 65 })).toBeNull();
     expect(weightCard({ weight: 70, goalWeight: 70 })).toBeNull();
+  });
+});
+
+describe("stale weight", () => {
+  it("is stale from 14 days, never when unknown", () => {
+    expect(isWeightStale(13)).toBe(false);
+    expect(isWeightStale(14)).toBe(true);
+    expect(isWeightStale(null)).toBe(false);
+    expect(isWeightStale(undefined)).toBe(false);
+    expect(isWeightStale(5, 3)).toBe(true);
+  });
+  it("says it in days, weeks, months", () => {
+    expect(agoWords(1)).toBe("1 day ago");
+    expect(agoWords(9)).toBe("9 days ago");
+    expect(agoWords(21)).toBe("3 weeks ago");
+    expect(agoWords(90)).toBe("3 months ago");
+    expect(agoWords("x")).toBe("0 days ago");
+  });
+  it("a stale weight card offers Update weight to the weight field; a fresh one does not", () => {
+    const stale = weightCard({ weight: 68, goalWeight: 65, startWeight: 70, updatedDaysAgo: 21 });
+    expect(stale.action).toEqual({ to: "/profile?focus=weight&from=goal", label: "Last weighed 3 weeks ago, update it" });
+    expect(weightCard({ weight: 68, goalWeight: 65, startWeight: 70, updatedDaysAgo: 3 }).action).toBeNull();
   });
 });
 

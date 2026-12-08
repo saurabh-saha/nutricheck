@@ -38,6 +38,10 @@ export const DEFAULT_HISTORY_FILTER = "nutrition";
 // The old /history?type=<x> values.
 export const LEGACY_HISTORY_TYPES = { food: "nutrition", exercise: "body", water: "hydration", meditation: "mind", health: "health" };
 
+// Where the current weight is edited (Profile, the "You" card), landing on the weight field; `from=goal` adds a way back to the goal weight card.
+export const UPDATE_WEIGHT_PATH = `${ROUTES.profile}?focus=weight&from=goal`;
+export const GOAL_WEIGHT_PATH = `${ROUTES.nutritionGoals}#weight`;
+
 export const historyPath = (area) => (area && area !== DEFAULT_HISTORY_FILTER ? `${ROUTES.history}?filter=${area}` : ROUTES.history);
 
 /** The filter a History URL asks for (the new ?filter=, else an old ?type=), always one of HISTORY_FILTERS. */

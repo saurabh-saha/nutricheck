@@ -1,5 +1,5 @@
 import { Link } from "react-router-dom";
-import { Check, ChevronRight, Sparkles } from "lucide-react";
+import { Check, ChevronRight, Scale, Sparkles } from "lucide-react";
 import { Skeleton, SkeletonRegion } from "./ui/skeleton";
 import { STATE_LABEL } from "../utils/goalTracker";
 import { ROUTES } from "../routes";
@@ -73,9 +73,10 @@ const Visual = ({ g }) => (g.visual.type === "dots" ? <Dots days={g.visual.days}
 export function GoalCard({ goal: g }) {
   const s = STATE[g.state];
   return (
-    <li>
+    <li className={`group relative ${card} p-3.5 pl-4 transition active:scale-[0.99]`}>
+      {/* The card is one link (stretched over it); a secondary action sits above it with z-10. */}
       <Link to={g.route} data-goal={g.id} data-state={g.state}
-        className={`group relative block ${card} p-3.5 pl-4 transition active:scale-[0.99] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500`}>
+        className="block after:absolute after:inset-0 after:rounded-2xl focus-visible:outline-none focus-visible:after:ring-2 focus-visible:after:ring-blue-500">
         <span className={`absolute inset-y-3 left-0 w-1 rounded-r-full ${s.dot}`} aria-hidden />
         <div className="flex items-center justify-between gap-2">
           <span className="min-w-0 truncate text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400">{g.label}</span>
@@ -91,6 +92,11 @@ export function GoalCard({ goal: g }) {
         <div className="mt-3"><Visual g={g} /></div>
         <p className="mt-2.5 text-xs text-gray-500 dark:text-gray-400">{g.nudge}</p>
       </Link>
+      {g.action && (
+        <Link to={g.action.to} className="relative z-10 mt-2 inline-flex min-h-9 items-center gap-1.5 rounded-full bg-blue-50 px-3 text-xs font-semibold text-blue-700 active:scale-95 dark:bg-blue-500/15 dark:text-blue-300">
+          <Scale size={14} aria-hidden /> {g.action.label}
+        </Link>
+      )}
     </li>
   );
 }

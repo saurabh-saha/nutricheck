@@ -1,5 +1,7 @@
 import { useState } from "react";
-import { Target, Info, ChevronDown, Armchair, Footprints, Bike, Dumbbell, Flame, Activity } from "lucide-react";
+import { Link } from "react-router-dom";
+import { UPDATE_WEIGHT_PATH } from "../routes";
+import { Target, Scale, Info, ChevronDown, Armchair, Footprints, Bike, Dumbbell, Flame, Activity } from "lucide-react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "./ui/dialog";
 import { COPY } from "../utils/health/copy";
 import { PACES } from "../utils/goals";
@@ -150,6 +152,7 @@ export function GoalWeightCard({ g }) {
         onChange={(e) => g.edit(g.setGoalWeight)(Number(e.target.value))} aria-label="Goal weight"
         className="mt-3 h-2 w-full cursor-pointer accent-blue-600" />
       <div className="flex justify-between text-xs text-gray-500"><span>{range.min} kg</span><span>now {g.profile.weight} kg</span><span>{range.max} kg</span></div>
+      <Link to={UPDATE_WEIGHT_PATH} className="mt-2 inline-flex min-h-9 items-center gap-1.5 rounded-full bg-white px-3 text-xs font-semibold text-blue-700 active:scale-95 dark:bg-gray-900 dark:text-blue-300"><Scale size={14} aria-hidden /> Update weight</Link>
 
       {plan.goal !== "maintain" && (
         <div className="mt-4 grid grid-cols-3 gap-1 rounded-xl bg-white p-1 dark:bg-gray-900" role="radiogroup" aria-label="Pace">

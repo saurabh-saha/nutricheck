@@ -14,14 +14,25 @@
 import { dayExtra } from "./nutrientExtras.js";
 import { fmtWater } from "./waterMath.js";
 import { fmtMinutes } from "./meditationMath.js";
-import { ROUTES } from "../routes.js";
+import { ROUTES, UPDATE_WEIGHT_PATH, GOAL_WEIGHT_PATH } from "../routes.js";
 
 export const WINDOW = 7;
 export const MAX_SHOWN = 4;
 export const ON_TRACK_RATE = 0.7; // share of finished days that must be met
 export const BAND = { low: 0.7, high: 1.1 }; // calories: on target between 70% and 110% of the goal
 export const WRONG_WAY_KG = 0.3; // weight further from the goal than this since the start counts as slipping
-export const STALE_WEIGH_DAYS = 14;
+export const STALE_WEIGH_DAYS = 14; // a weight not updated for this many days is "stale": Home offers an Update weight link
+
+/** Is the weight out of date? daysAgo: whole days since it was last updated, or null when unknown (never stale: nothing to say). */
+export const isWeightStale = (daysAgo, threshold = STALE_WEIGH_DAYS) => Number.isFinite(daysAgo) && daysAgo !== null && daysAgo >= threshold;
+
+/** "3 weeks ago", "20 days ago": days up to 13 stay days, then whole weeks (a month or more is still counted in weeks up to 8, then months). */
+export function agoWords(days) {
+  const d = Math.max(0, Math.floor(Number(days) || 0));
+  if (d < 14) return d === 1 ? "1 day ago" : `${d} days ago`;
+  if (d < 60) return `${Math.floor(d / 7)} weeks ago`;
+  return `${Math.floor(d / 30)} months ago`;
+}
 export const STATE_RANK = { slipping: 0, notStarted: 1, waiting: 2, onTrack: 3, done: 4 };
 export const STATE_LABEL = { done: "Done", onTrack: "On track", slipping: "Slipping", notStarted: "Not started", waiting: "Waiting for data" };
 
@@ -121,7 +132,7 @@ function dailyCard({ id, area, label, kind, target, valueOf, today, route, logTo
 }
 
 /** Weight: where the person started, where they are, where they want to be (works going down or up). */
-export function weightCard({ weight, goalWeight, startWeight, updatedDaysAgo = null, route = `${ROUTES.nutritionGoals}#weight`, logTo = `${ROUTES.profile}?focus=weight` }) {
+export function weightCard({ weight, goalWeight, startWeight, updatedDaysAgo = null, route = GOAL_WEIGHT_PATH, logTo = UPDATE_WEIGHT_PATH }) {
   const now = num(weight), goal = num(goalWeight);
   if (!(now > 0) || !(goal > 0)) return null;
   const hasStart = num(startWeight) > 0;
@@ -132,15 +143,16 @@ export function weightCard({ weight, goalWeight, startWeight, updatedDaysAgo = n
   const moved = (start - now) * toward; // kg closer (negative: further away)
   const reached = toward === 1 ? now <= goal : now >= goal;
   if (!hasStart && Math.abs(now - goal) < 0.05) return null; // a goal equal to your weight: nothing to track
-  const base = { id: "weight", area: "weight", label: "Weight", route, logTo };
+  const stale = isWeightStale(updatedDaysAgo);
+  const action = stale ? { to: UPDATE_WEIGHT_PATH, label: `Last weighed ${agoWords(updatedDaysAgo)}, update it` } : null;
+  const base = { id: "weight", area: "weight", label: "Weight", route, logTo, action };
   const pct = span > 0 ? Math.max(0, Math.min(1, moved / span)) : reached ? 1 : 0;
   const visual = { type: "bar", from: hasStart ? `${r1(start)} kg` : "", to: `${r1(goal)} kg`, now: `${r1(now)} kg`, pos: reached ? 1 : pct };
   if (reached) return { ...base, state: "done", sentence: `Goal ${r1(goal)} kg reached. You are at ${r1(now)} kg`, nudge: "Nicely done. Set a new goal when you are ready", visual, severity: 0 };
   if (!hasStart) return { ...base, state: "waiting", sentence: `Goal ${r1(goal)} kg: you are ${r1(now)} kg now, ${kg(left)} to go`, nudge: "Update your weight to see how far you have come", visual, severity: 0 };
-  const stale = updatedDaysAgo !== null && updatedDaysAgo >= STALE_WEIGH_DAYS;
   if (moved < -WRONG_WAY_KG) return { ...base, state: "slipping", sentence: `Goal ${r1(goal)} kg: you are ${kg(moved)} further away, ${kg(left)} to go`, nudge: "Weight is the one moving the wrong way", visual, severity: 1 + Math.min(1, -moved / Math.max(span, 1)), };
-  if (moved < 0.1) return { ...base, state: "notStarted", sentence: `Goal ${r1(goal)} kg: ${kg(left)} to go, you are still at your starting weight`, nudge: stale ? "Weigh in again to see where you are" : "Small steps count. Log today's food to start", visual, severity: 0.5 };
-  return { ...base, state: "onTrack", sentence: `Goal ${r1(goal)} kg: you are ${kg(moved)} closer, ${kg(left)} to go`, nudge: stale ? `Last weighed ${updatedDaysAgo} days ago. Weigh in to update` : "Keep it up", visual, severity: 0 };
+  if (moved < 0.1) return { ...base, state: "notStarted", sentence: `Goal ${r1(goal)} kg: ${kg(left)} to go, you are still at your starting weight`, nudge: stale ? "Weigh in to see where you are now" : "Small steps count. Log today's food to start", visual, severity: 0.5 };
+  return { ...base, state: "onTrack", sentence: `Goal ${r1(goal)} kg: you are ${kg(moved)} closer, ${kg(left)} to go`, nudge: stale ? "Weigh in to see where you are now" : "Keep it up", visual, severity: 0 };
 }
 
 /** Training: sessions (days with a workout) this Monday to Sunday against the plan's days a week. */
