@@ -18,6 +18,7 @@ import FoodEditSheet from "../components/FoodEditSheet";
 import WaterHistory from "../components/WaterHistory";
 import MeditationHistory from "../components/MeditationHistory";
 import HealthHistory from "../components/health/HealthHistory";
+import SupplementHistory from "../components/health/SupplementHistory";
 import { Skeleton } from "../components/ui/skeleton";
 import { HistorySkeleton } from "../components/skeletons";
 import AreaBadge from "../components/AreaBadge";
@@ -287,5 +288,6 @@ export default function History() {
   if (filter === "hydration") return <WaterHistory switcher={switcher} />;
   if (filter === "mind") return <MeditationHistory switcher={switcher} />;
   if (filter === "health") return <HealthHistory switcher={switcher} />;
+  if (filter === "supplements") return <SupplementHistory switcher={switcher} />;
   return filter === "body" ? <ExerciseHistory switcher={switcher} /> : <FoodHistory switcher={switcher} />;
 }

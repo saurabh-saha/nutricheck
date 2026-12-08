@@ -16,11 +16,11 @@ The single source of truth is `src/routes.js`; `tests/routes.test.js` checks the
 | `/body/goals` | Workout plan (the weekly plan is the Body goal) |
 | `/hydration` | Water |
 | `/mind` | Meditation |
-| `/history?filter=nutrition\|body\|hydration\|mind\|health` | History, one area at a time (no filter = nutrition) |
+| `/history?filter=nutrition\|body\|hydration\|mind\|health\|supplements` | History, one area at a time (no filter = nutrition) |
 | `/health` | Health: lab results, report streak (the sixth item in the bottom bar) |
 | `/health/goals` | Health goals per lab marker, plus the report reminder |
 | `/goals` | Goal tracker: every goal card in one list, grouped by status, with snooze notes (Home shows them one at a time) |
-| `/nutrition/food` | Food ideas from lab results, supplements |
+| `/nutrition/food` | Food ideas from lab results, supplements (`#supplements` opens and scrolls to the Supplements row) |
 | `/profile` | Profile |
 | `/settings` | Settings |
 | `/terms` | Terms |

@@ -82,9 +82,12 @@ export function cleanSupplement(raw) {
 /** The average per day over a week, in the supplement's own unit: secondary, muted information only, never a comparison. */
 export const averagePerDay = (supp) => Math.round(((supp.dose.amount * dosesPerWeek(supp.schedule)) / 7) * 100) / 100;
 
-/** "vitamin D 60,000 IU weekly on Mon, taken Mon ✓" / "…, due today". */
+/** The name as typed, trimmed, with its first letter in capitals ("vit d" shows as "Vit d"). */
+export const titleName = (name) => { const n = String(name ?? "").trim().replace(/\s+/g, " "); return n ? n[0].toUpperCase() + n.slice(1) : ""; };
+
+/** "Vit D sachet 60,000 IU weekly on Mon, taken Mon ✓" / "…, due today" (the name as the person typed it, capitalised). */
 export function supplementLine(supp, date) {
-  const base = `${NUTRIENTS[supp.nutrient].label.toLowerCase()} ${fmtAmount(supp.dose.amount)} ${supp.dose.unit} ${scheduleLabel(supp.schedule)}`;
+  const base = `${titleName(supp.name) || NUTRIENTS[supp.nutrient].label} ${fmtAmount(supp.dose.amount)} ${supp.dose.unit} ${scheduleLabel(supp.schedule)}`;
   if (takenOn(supp, date)) return `${base}, taken ${WEEKDAYS[weekdayOf(date)]} ✓`;
   return isDue(supp, date) ? `${base}, due today` : base;
 }

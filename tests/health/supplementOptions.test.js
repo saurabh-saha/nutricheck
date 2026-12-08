@@ -150,7 +150,7 @@ describe("the page side", () => {
     expect(src).toMatch(/COPY\.ideas\.add/);
     expect(src).toMatch(/AccordionRow/); // same row as the food focuses
     expect((src.match(/COPY\.ideas\.disclaimer/g) || []).length).toBe(1); // once, in SupplementNotes at the bottom of the page
-    expect(src).toMatch(/useState\(null\); \/\/ collapsed on load/);
+    expect(src).toMatch(/useState\(openOnLoad \? "mine" : null\); \/\/ collapsed on load/);
     expect(src).not.toMatch(/ideas\.often|ideas\.intro|ideas\.caution/);
     const sheet = readFileSync(`${process.cwd()}/src/components/health/SupplementOptionsSheet.jsx`, "utf8");
     expect(sheet).toMatch(/noopener noreferrer/);

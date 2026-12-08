@@ -1,7 +1,7 @@
 // The supplement tracker on the Nutrition page: what is due today, what is coming later this week, a gentle note for a missed weekly dose,
 // seven small dots per supplement, and the ticks kept on the device until they are saved (so today's tick works offline). Pure: no React,
 // no Firestore. No advice: it never says how much to take or how to catch up.
-import { WEEKDAYS, NUTRIENTS, isDue, takenOn, takenAt, fmtAmount, convertDose } from "./supplements.js";
+import { WEEKDAYS, NUTRIENTS, titleName, isDue, takenOn, takenAt, fmtAmount, convertDose } from "./supplements.js";
 
 const DAY_NAMES = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
 const pad = (n) => String(n).padStart(2, "0");
@@ -59,9 +59,9 @@ const DOT_WORD = { done: "taken", missed: "not ticked", notDue: "not scheduled",
 /** For screen readers: "Last 7 days: Mon taken, Tue not scheduled, …". */
 export const dotsLabel = (dots) => `Last 7 days: ${dots.map((d) => `${d.day} ${DOT_WORD[d.state]}`).join(", ")}`;
 
-/** The one line on the card: "2 due today · 1 taken", "Nothing due today", or "None yet · Add a supplement". */
+/** The one line on the card: "2 due today · 1 taken", "Nothing due today", or "None yet". */
 export function trackerSummary(supps, date) {
-  if (!(supps || []).length) return "None yet · Add a supplement";
+  if (!(supps || []).length) return "None yet";
   const due = dueToday(supps, date);
   if (!due.length) return "Nothing due today";
   const taken = due.filter((r) => r.taken).length;
@@ -138,6 +138,7 @@ export function supplementBreakdown(supps, nutrient, unit, date) {
   }
   return { rows, share: Math.round(rows.reduce((a, r) => a + r.share, 0) * 100) / 100 };
 }
+export { titleName };
 export const knownNutrient = (key) => Boolean(NUTRIENTS[key]);
 
 // ---- Ticks kept on the device until saved ------------------------------------------------------------------------------------------
@@ -181,8 +182,6 @@ export function applyPending(list, pending) {
 }
 
 // ---- Rows for the card: every supplement, loggable any time ------------------------------------------------------------------------
-/** The name as typed, trimmed, with its first letter in capitals ("vit d" shows as "Vit d"). */
-export const titleName = (name) => { const n = String(name ?? "").trim().replace(/\s+/g, " "); return n ? n[0].toUpperCase() + n.slice(1) : ""; };
 
 /** The next scheduled day after `date` (within a week): { date, day } or null. */
 export function nextDue(supp, date) {
@@ -228,4 +227,30 @@ export function adherence(supp, date) {
     return { counted: scheduled > 0, done: scheduled > 0 && taken === scheduled, scheduled, taken };
   });
   return { weeks, doneWeeks: weeks.filter((x) => x.done).length, countedWeeks: weeks.filter((x) => x.counted).length, scheduled: weeks.reduce((a, x) => a + x.scheduled, 0), taken: weeks.reduce((a, x) => a + x.taken, 0) };
+}
+
+// ---- History: every dose taken ------------------------------------------------------------------------------------------------------
+/**
+ * Every dose ticked, newest first: [{ id, supp, name, date, at, scheduled }]. `scheduled` is true when the supplement was due that day, false for an extra dose.
+ * `query` filters by name (case-insensitive). A supplement keeps its last 120 days of ticks.
+ */
+export function doseHistory(supps, query = "") {
+  const q = String(query || "").trim().toLowerCase();
+  const out = [];
+  for (const supp of supps || []) {
+    const name = titleName(supp.name);
+    if (q && !name.toLowerCase().includes(q)) continue;
+    for (const date of Object.keys(supp.taken || {})) {
+      if (!takenOn(supp, date)) continue;
+      out.push({ id: `${supp.id}|${date}`, supp, name, date, at: takenAt(supp, date), scheduled: isDue(supp, date) });
+    }
+  }
+  return out.sort((a, b) => b.date.localeCompare(a.date) || (b.at || "").localeCompare(a.at || "") || a.name.localeCompare(b.name));
+}
+
+/** The doses grouped by day, newest day first: [{ date, doses }]. */
+export function groupByDay(doses) {
+  const days = [];
+  for (const d of doses) { const last = days[days.length - 1]; if (last && last.date === d.date) last.doses.push(d); else days.push({ date: d.date, doses: [d] }); }
+  return days;
 }
