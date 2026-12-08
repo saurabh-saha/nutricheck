@@ -16,11 +16,13 @@ export default function SupplementSheet({ supp, nutrient: preset, presetName = "
   const [unit, setUnit] = useState(start.dose.unit);
   const [type, setType] = useState(start.schedule.type);
   const [days, setDays] = useState(start.schedule.days || []);
+  const [time, setTime] = useState(start.time || "");
+  const [email, setEmail] = useState(Boolean(start.emailReminder));
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
 
   const info = NUTRIENTS[nutrient];
-  const draft = { name, nutrient, dose: { amount: Number(amount), unit }, schedule: { type, days: type === "weekly" ? days.slice(0, 1) : days } };
+  const draft = { name, nutrient, dose: { amount: Number(amount), unit }, schedule: { type, days: type === "weekly" ? days.slice(0, 1) : days }, time, emailReminder: email, taken: supp?.taken, createdAt: supp?.createdAt };
   const valid = cleanSupplement(draft);
   const other = info.units.find((u) => u !== unit);
   const converted = nutrient === "vitaminD" && Number(amount) > 0 && other ? convertDose(Number(amount), unit, other, nutrient) : null;
@@ -70,6 +72,13 @@ export default function SupplementSheet({ supp, nutrient: preset, presetName = "
             </div>
           )}
         </div>
+        <label className="block text-sm font-medium">Time of day <span className="font-normal text-gray-500 dark:text-gray-400">(optional)</span>
+          <input type="time" value={time} onChange={(e) => setTime(e.target.value)} className={`${field} mt-1`} />
+        </label>
+        <label className="flex min-h-11 items-start gap-2 text-sm">
+          <input type="checkbox" checked={email} onChange={(e) => setEmail(e.target.checked)} className="mt-1 h-4 w-4" />
+          <span><span className="font-medium">Email me on due days</span><span className="block text-xs text-gray-600 dark:text-gray-300">Off by default. Email reminders are not switched on yet; this saves your choice for when they are.</span></span>
+        </label>
         <p className="text-xs text-gray-600 dark:text-gray-300">{NEUTRAL_NOTE} NutriCheck only keeps a record; it does not suggest or change any dose.</p>
         {error && <p role="alert" className="text-xs text-rose-700 dark:text-rose-300">{error}</p>}
         <button type="button" onClick={save} disabled={busy} aria-disabled={!valid}

@@ -2,7 +2,8 @@
 // (a day with no estimate is unknown, never 0), and the supplements taken that day as a separate segment. Pure.
 import { dayExtra, extraTargets, EXTRA_INFO } from "../nutrientExtras.js";
 import { microTargets } from "./targets.js";
-import { convertDose, NUTRIENTS } from "./supplements.js";
+import { supplementShare } from "./supplementTracker.js";
+import { NUTRIENTS } from "./supplements.js";
 
 export const MORE_GROUPS = [
   { label: "Fats and sugar", keys: ["sugar", "saturatedFat", "omega3", "epaDha"] },
@@ -28,17 +29,10 @@ export function metricInfo(key, { calories = 2000, sex = null, markers = [], nam
   return { ...base, kind: m.cap ? "limit" : "goal", target: m.target };
 }
 
-/** Supplement amount taken on a date for a chart nutrient, in the chart's unit (a supplement ticked as taken that day). */
+/** What ticked supplements give on a date for a chart nutrient, in the chart's unit: a weekly dose is shared over the days it covers. */
 export function supplementOn(supplements, key, date, unit) {
   const nutrient = SUPP[key];
-  if (!nutrient) return 0;
-  let total = 0;
-  for (const s of supplements || []) {
-    if (s.nutrient !== nutrient || !s.taken?.[date]) continue;
-    const v = convertDose(s.dose.amount, s.dose.unit, unit, nutrient);
-    if (v !== null) total += v;
-  }
-  return Math.round(total * 100) / 100;
+  return nutrient ? supplementShare(supplements, nutrient, unit, date) : 0;
 }
 
 /**

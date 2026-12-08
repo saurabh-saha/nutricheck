@@ -3,11 +3,14 @@
 import { getDb, makeSender } from '../lib/services.mjs';
 import { runReminders } from '../lib/reminders.mjs';
 import * as advice from '../lib/advice.mjs';
+import { runSupplementReminders, supplementEmailsEnabled } from '../lib/supplementReminders.mjs';
 
 export default async () => {
   try {
     const result = await runReminders({ db: getDb(), send: makeSender(), advice });
     console.log('Reminders:', JSON.stringify(result));
+    // Supplement due-day emails: only when the server switch SUPPLEMENT_EMAIL_REMINDERS is "on" (it is off by default).
+    if (supplementEmailsEnabled()) console.log('Supplement reminders:', JSON.stringify(await runSupplementReminders({ db: getDb(), send: makeSender() })));
   } catch (err) {
     console.error('Reminders failed:', err.message);
   }
