@@ -29,7 +29,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 describe("nutrition goals page", () => {
   it("has an Add nutrition row at the top and at the bottom of Daily targets, both going to /nutrition", () => {
-    const src = readFileSync(join(process.cwd(), "src/pages/ProfileNutrition.jsx"), "utf8");
+    const src = readFileSync(join(globalThis.process.cwd(), "src/pages/ProfileNutrition.jsx"), "utf8");
     const rows = src.match(/<LogRow add=\{\{ to: ROUTES\.nutrition, label: "Add nutrition" \}\} history="nutrition" \/>/g) || [];
     expect(rows).toHaveLength(2);
     expect(src.indexOf('id="targets"')).toBeLessThan(src.lastIndexOf("<LogRow"));
