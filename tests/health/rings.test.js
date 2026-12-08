@@ -58,7 +58,7 @@ describe("the vitamin and mineral rings", () => {
   it("the summary line: log food to start, not estimated yet, or a count", () => {
     expect(ringSummary(microRings({ entries: [], markers: [] }), 0)).toBe("Log food to start");
     expect(ringSummary(microRings({ entries: [e("a")], markers: [] }), 1)).toBe("Not estimated yet");
-    expect(ringSummary(microRings({ entries: [e("a", { vitaminC: 200, sodium: 500, iron: 1 })], markers: [] }), 1)).toBe("2 of 9 reached or within limit so far");
+    expect(ringSummary(microRings({ entries: [e("a", { vitaminC: 200, sodium: 500, iron: 1 })], markers: [] }), 1)).toBe("2 on track · 1 low");
   });
   it("tapping a ring opens the same sheet as the tiles, with foods that help and supplements kept apart; the card is collapsed by default", () => {
     const src = read("src/components/health/HealthTiles.jsx");
@@ -138,12 +138,14 @@ describe("the weekly chart's More menu", () => {
   it("supplements taken that day are a separate segment in the chart's unit (IU to µg), not added to food", () => {
     const vitD = cleanSupplement({ name: "D", nutrient: "vitaminD", dose: { amount: 60000, unit: "IU" }, schedule: { type: "weekly", days: [1] }, taken: { "2026-12-07": true } });
     const fish = cleanSupplement({ name: "Fish oil", nutrient: "omega3", dose: { amount: 500, unit: "mg" }, schedule: { type: "daily" }, taken: { "2026-12-07": true, "2026-12-06": true } });
-    expect(supplementOn([vitD], "vitaminD", "2026-12-07", "µg")).toBe(1500);
+    expect(supplementOn([vitD], "vitaminD", "2026-12-07", "µg")).toBe(214.29); // a weekly dose is shared over the 7 days it covers: 1,500 µg / 7
+    expect(supplementOn([vitD], "vitaminD", "2026-12-13", "µg")).toBe(214.29); // still inside the week
+    expect(supplementOn([vitD], "vitaminD", "2026-12-14", "µg")).toBe(0); // the 8th day is not covered
     expect(supplementOn([vitD], "vitaminD", "2026-12-06", "µg")).toBe(0);
     expect(supplementOn([fish], "epaDha", "2026-12-06", "mg")).toBe(500);
     expect(supplementOn([fish], "omega3", "2026-12-06", "g")).toBe(0); // capsules are EPA + DHA: not counted as plant omega-3
     const w = weekSeries("vitaminD", { history: [e("egg", { vitaminD: 1.1 }, "2026-12-07")], dates, supplements: [vitD], calories: 2000 });
-    expect(w.days[6]).toMatchObject({ value: 1.1, supplement: 1500 });
+    expect(w.days[6]).toMatchObject({ value: 1.1, supplement: 214.29 });
   });
   it("remembers the last choice for the session only, ignoring junk", () => {
     const store = (() => { const m = {}; return { getItem: (k) => m[k] ?? null, setItem: (k, v) => { m[k] = v; } }; })();

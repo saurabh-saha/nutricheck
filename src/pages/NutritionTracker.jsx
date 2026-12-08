@@ -203,7 +203,7 @@ export default function NutritionTracker() {
 
         {loaded && intakeLoaded ? <DaySummary summary={summary} intake={intake} /> : <SummarySkeleton />}
 
-        {loaded && intakeLoaded && <HealthTiles health={health} entries={dayEntries} calories={intake.calories} sup={sup} onAddFix={addFix} onEstimate={estimateDay} />}
+        {loaded && intakeLoaded && <HealthTiles health={health} entries={dayEntries} calories={intake.calories} sup={sup} onAddFix={addFix} onEstimate={estimateDay} onLogFood={() => openAdd()} />}
 
         <MissesCard history={history} loaded={loaded} intake={intake} onAddFix={addFix} healthFixes={healthFixes} />
 

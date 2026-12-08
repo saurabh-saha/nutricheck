@@ -63,6 +63,18 @@ export const COPY = {
     recordOnly: "NutriCheck only keeps a record. It does not suggest or change any dose.",
     separate: "Supplements are shown apart from food.",
   },
+  tracker: {
+    title: "Supplements",
+    mark: "Mark taken",
+    takeNow: "Take now",
+    log: "Log a dose",
+    taken: "Taken",
+    later: "Later this week",
+    missed: "Missed doses",
+    missedNote: "Follow what your doctor told you.",
+    add: "Add supplement",
+    manage: "Manage",
+  },
   targets: {
     heading: "Limits and goals",
     sharedNote: "Amounts on Nutrition are AI estimates of each food. Tap (i) on a row to learn more.",

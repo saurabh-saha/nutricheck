@@ -26,6 +26,8 @@ export default function Layout({ children }) {
         {/* Footer */}
         <footer className="border-t border-gray-200 pb-[calc(5rem+env(safe-area-inset-bottom))] pt-3 text-center text-xs text-gray-500 dark:border-gray-700 dark:text-gray-400">
           © {new Date().getFullYear()} NutriCheck · <Link to="/terms" className="underline underline-offset-2 hover:text-blue-600">Terms &amp; disclaimer</Link>
+          {/* A plain <a>, not <Link>: /calories is a separate static page, not a route of this app. Small footer link so every page links to the food pages. */}
+          {" · "}<a href="/calories" className="underline underline-offset-2 hover:text-blue-600">Calories in foods</a>
         </footer>
 
         <BottomNav />

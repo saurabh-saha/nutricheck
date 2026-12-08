@@ -16,6 +16,7 @@ import { waterGoalOf } from "../utils/waterMath";
 import { meditationGoalOf } from "../utils/meditationMath";
 import { extraTargets } from "../utils/nutrientExtras";
 import { goalRows } from "../utils/health/healthGoals";
+import { useSupplements } from "./useSupplements";
 import { buildGoalTracker, summarize, cleanSeen, SEEN_KEY } from "../utils/goalTracker";
 
 // What the person has seen or snoozed, on this device only (one small key; the logout wipe clears it with everything else).
@@ -27,7 +28,11 @@ export const writeSeen = (v) => { try { localStorage.setItem(SEEN_KEY, JSON.stri
  * builds the goal cards (src/utils/goalTracker.js) and returns { loading, tracker, profile }. Lab-result goals only appear for a signed-in
  * person who has agreed to Health and has reports; a guest or a new person never triggers a health read.
  */
+/** The Taken button on a due-today card: tick each dose it lists for today (the time of day is recorded). */
+export const takeDoses = (sup, goal) => Promise.all((goal.action?.ids || []).map((id) => { const s = sup.list.find((x) => x.id === id); return s ? sup.tick(s, getTodayDate(), true) : null; }));
+
 export function useGoalTracker() {
+  const sup = useSupplements(true);
 
   const { history, loaded: foodLoaded } = useFoodLog();
   const { recommendedIntake, intakeLoaded } = useIntake();
@@ -62,9 +67,10 @@ export function useGoalTracker() {
       sessionDays: workoutDaysInWeek(exercises, today),
       healthRows: healthOn ? goalRows(health.reports, health.markers, healthGoals.saved) : [],
       targets: t ? { sugar: t.sugar.amount, saturatedFat: t.saturatedFat.amount, omega3: t.omega3.amount } : null,
+      supplements: sup.loaded && !sup.failed ? sup.list : [],
     });
-  }, [profile, recommendedIntake, history, water, mind, exercises, health.reports, health.markers, healthGoals.saved, healthOn, goalsSet.set]);
+  }, [profile, recommendedIntake, history, water, mind, exercises, health.reports, health.markers, healthGoals.saved, healthOn, goalsSet.set, sup.list, sup.loaded, sup.failed]);
 
-  const loading = !(loaded && foodLoaded && gymLoaded && intakeLoaded && health.loaded && goalsSet.loaded);
-  return { loading, tracker, profile, unset: goalsSet.loaded && !goalsSet.set };
+  const loading = !(loaded && sup.loaded && foodLoaded && gymLoaded && intakeLoaded && health.loaded && goalsSet.loaded);
+  return { loading, tracker, profile, sup, unset: goalsSet.loaded && !goalsSet.set };
 }
