@@ -141,8 +141,9 @@ export async function logEntry({ dish, nutrition, date, meal, imageUrl = null, e
   return saved;
 }
 
-export async function updateEntry(id, { date, dish, nutrition, meal }) {
-  const changes = { date, dish, nutrition, ...(meal ? { meal } : {}) };
+// extras (optional): per100g / unitGrams / defaultUnit of a food that was renamed (null clears the old food's).
+export async function updateEntry(id, { date, dish, nutrition, meal, extras }) {
+  const changes = { ...(extras || {}), date, dish, nutrition, ...(meal ? { meal } : {}) };
   const user = auth.currentUser;
   if (user) {
     await updateDoc(doc(db, "users", user.uid, "intakeHistory", id), changes);

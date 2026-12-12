@@ -12,6 +12,7 @@ import AddFoodDialog from '../components/AddFoodDialog'
 import DateChip from '../components/DateChip'
 import AreaMeta from '../components/AreaMeta'
 import FoodEditSheet from '../components/FoodEditSheet'
+import { applyEdit } from '../utils/entryScale'
 import AreaBadge from '../components/AreaBadge'
 import MissesCard from '../components/MissesCard'
 import MealsCard from '../components/MealsCard'
@@ -126,7 +127,7 @@ export default function NutritionTracker() {
     setSavingEdit(true)
     try {
       await updateEntry(editing.id, changes)
-      setHistory((list) => list.map((e) => (e.id === editing.id ? { ...e, ...changes } : e)))
+      setHistory((list) => list.map((e) => (e.id === editing.id ? applyEdit(e, changes) : e)))
       setEditing(null)
     } catch (err) {
       console.error("Couldn't save that change:", err)

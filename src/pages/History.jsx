@@ -15,6 +15,7 @@ import AreaSwitcher from "../components/AreaSwitcher";
 import { historyFilterFrom, DEFAULT_HISTORY_FILTER } from "../routes";
 import ExerciseHistory from "../components/ExerciseHistory";
 import FoodEditSheet from "../components/FoodEditSheet";
+import { applyEdit } from "../utils/entryScale";
 import WaterHistory from "../components/WaterHistory";
 import MeditationHistory from "../components/MeditationHistory";
 import HealthHistory from "../components/health/HealthHistory";
@@ -151,7 +152,7 @@ function FoodHistory({ switcher }) {
     try {
       await updateEntry(id, changes);
       setEntries((list) =>
-        list.map((e) => (e.id === id ? { ...e, ...changes } : e)).sort(byDateThenMeal)
+        list.map((e) => (e.id === id ? applyEdit(e, changes) : e)).sort(byDateThenMeal)
       );
       setEditingId(null);
       setError("");

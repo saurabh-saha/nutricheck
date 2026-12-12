@@ -4,7 +4,9 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from "./ui/dialog";
 import { MEALS } from "../utils/nutritionTracker";
 import { unitInfo } from "../utils/units";
 import { foodIcon } from "../utils/foodIcon";
-import { parseServing, buildLabel, unitsFor, rescale, stepFor } from "../utils/entryScale";
+import { parseServing, buildLabel, unitsFor, rescale, stepFor, isRenamed, renameQuery, renamedEntry } from "../utils/entryScale";
+import { getDishSuggestionsFromGemini } from "../utils/gemini.jsx";
+import { toast } from "../hooks/use-toast";
 
 const roundBtn = "grid h-10 w-10 shrink-0 place-items-center rounded-full bg-white text-gray-800 shadow-sm active:scale-95 disabled:opacity-40 dark:bg-gray-700 dark:text-gray-100";
 const field = "w-full rounded-xl bg-white px-3 py-2.5 text-base outline-none focus:ring-2 focus:ring-blue-500 dark:bg-gray-800";
@@ -27,6 +29,7 @@ export default function FoodEditSheet({ entry, onClose, onSave, saving = false }
   const [unit, setUnit] = useState("serving");
   const [meal, setMeal] = useState("");
   const [date, setDate] = useState("");
+  const [looking, setLooking] = useState(false); // a renamed food is being looked up
 
   useEffect(() => {
     if (!entry) return;
@@ -47,9 +50,23 @@ export default function FoodEditSheet({ entry, onClose, onSave, saving = false }
     setUnit(u);
   };
 
-  const submit = (e) => {
+  const submit = async (e) => {
     e.preventDefault();
-    if (!valid) return;
+    if (!valid || looking) return;
+    // A different food: look it up, so it gets its own calories and nutrients (not the old food's, rescaled).
+    // If the lookup fails nothing is saved: the entry stays as it was.
+    if (isRenamed(name, parsed)) {
+      const q = renameQuery(name, parsed, quantity, unit);
+      setLooking(true);
+      try {
+        const found = renamedEntry(q, await getDishSuggestionsFromGemini(q.food, q.quantity, q.unit, null));
+        if (!found) { toast({ title: "Couldn't find that food", description: "Try another name. Nothing was changed.", variant: "destructive" }); return; }
+        await onSave({ ...found, meal: meal || undefined, date });
+      } catch (err) {
+        toast({ title: "Couldn't look up that food", description: err.message || "Nothing was changed.", variant: "destructive" });
+      } finally { setLooking(false); }
+      return;
+    }
     onSave({ dish: buildLabel(name.trim(), quantity, unit, parsed.ok), nutrition, meal: meal || undefined, date });
   };
 
@@ -122,8 +139,8 @@ export default function FoodEditSheet({ entry, onClose, onSave, saving = false }
             </label>
 
             <div className="grid grid-cols-2 gap-2">
-              <button type="button" onClick={onClose} disabled={saving} className="h-12 rounded-2xl bg-white font-semibold text-gray-800 active:scale-[0.98] dark:bg-gray-800 dark:text-gray-100">Cancel</button>
-              <button type="submit" disabled={!valid || saving} className="h-12 rounded-2xl bg-blue-600 font-semibold text-white active:scale-[0.98] disabled:opacity-50">{saving ? "Saving…" : "Save"}</button>
+              <button type="button" onClick={onClose} disabled={saving || looking} className="h-12 rounded-2xl bg-white font-semibold text-gray-800 active:scale-[0.98] dark:bg-gray-800 dark:text-gray-100">Cancel</button>
+              <button type="submit" disabled={!valid || saving || looking} className="h-12 rounded-2xl bg-blue-600 font-semibold text-white active:scale-[0.98] disabled:opacity-50">{looking ? "Looking up…" : saving ? "Saving…" : "Save"}</button>
             </div>
           </form>
         )}

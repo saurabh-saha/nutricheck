@@ -1,6 +1,6 @@
 // Editing how much of a logged food was eaten: the amount changes, and the calories and nutrients follow.
 // Pure (no storage), so the numbers can be tested without a screen.
-import { gramsPerUnit, nutritionFor, cleanDishLabel, unitInfo } from "./units.js";
+import { gramsPerUnit, nutritionFor, cleanDishLabel, unitInfo, parseFoodQuery, inferUnit, cleanPortionData } from "./units.js";
 
 const num = (v) => { const n = Number(v); return Number.isFinite(n) ? n : 0; };
 const tidy = (n) => (Math.round(n * 100) / 100).toString(); // 1.5, 2, 0.25 (no trailing zeros)
@@ -50,3 +50,39 @@ export function rescale(entry, parsed, quantity, unit) {
   }
   return null;
 }
+
+/** Did the person type a different food in the name box (not just a different capitalisation)? */
+export const isRenamed = (typed, parsed) => String(typed || "").trim().toLowerCase() !== String(parsed?.name || "").trim().toLowerCase();
+
+/**
+ * What to look up when a logged food is renamed: the food typed ("1 bowl dal" -> dal, 1 bowl), and the amount to price it at.
+ * A typed amount wins; otherwise the entry's own; an entry with no unit ("poha") gets the food's usual one.
+ */
+export function renameQuery(typed, parsed, quantity, unit) {
+  const p = parseFoodQuery(typed);
+  const food = p.food.trim();
+  const q = p.quantity ?? quantity;
+  const u = p.unit || (parsed.ok && unit !== "serving" ? unit : inferUnit(food) || "bowl");
+  return { food, quantity: q, unit: u };
+}
+
+/**
+ * The changes to save for a renamed food, from the AI's answer for it: the new name and amount, the new food's
+ * own nutrition, and its per-100 g data (the old food's is cleared so a later edit can't rescale with it).
+ * Null when the answer has no usable calories (a failed lookup must not half-save a rename).
+ */
+export function renamedEntry({ food, quantity, unit }, suggestions) {
+  const hit = (Array.isArray(suggestions) ? suggestions : []).find((s) => s && s.nutrition && Number.isFinite(Number(s.nutrition.calories)));
+  if (!hit) return null;
+  const item = { ...hit, baseQuantity: quantity, baseUnit: unit };
+  const nutrition = nutritionFor(item, quantity, unit) || hit.nutrition;
+  const portion = cleanPortionData(hit);
+  return {
+    dish: buildLabel(food, quantity, unit, true),
+    nutrition,
+    extras: { per100g: portion.per100g ?? null, unitGrams: portion.unitGrams ?? null, defaultUnit: portion.defaultUnit ?? null },
+  };
+}
+
+/** A logged entry with the sheet's changes applied (a renamed food's per-100 g data goes on the entry itself). */
+export const applyEdit = (entry, { extras, ...changes }) => ({ ...entry, ...(extras || {}), ...changes });
