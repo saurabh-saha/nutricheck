@@ -13,7 +13,7 @@ worktree_root: ../nutricheck-worktrees   # relative to the repo root
 # QA catalogue
 review_passes: 2               # independent QA reviewer passes over the catalogue before any run
 run_passes: 1                  # times the checker runs the selected scenarios per run
-areas: [home, nutrition, food, body, hydration, mind, health, goals, history, profile, settings, auth, pwa, admin, persona, ease, growth, science, perf, market]
+areas: [home, nutrition, food, body, hydration, mind, health, goals, history, profile, settings, auth, pwa, admin, persona, ease, growth, science, perf, market, data, a11y, sec, inp]
 
 # Which scenarios a run covers
 run_scope: all                 # all | changed (areas touched since the last run) | p0-p1
