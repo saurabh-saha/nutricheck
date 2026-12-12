@@ -54,3 +54,12 @@ describe("rescale", () => {
     expect(stepFor("piece", 2.5, 1)).toBe(0.5); // 2.5 -> 3
   });
 });
+
+describe("deleteQuestion (F-014)", () => {
+  it("names the food and the day and says it can't be undone", async () => {
+    const { deleteQuestion } = await import("../src/utils/entryScale.js");
+    const q = deleteQuestion({ dish: "2 piece of roti", date: "2026-12-12" });
+    expect(q).toContain('Delete "2 piece of roti" from');
+    expect(q).toContain("This can't be undone.");
+  });
+});

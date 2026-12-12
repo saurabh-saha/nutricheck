@@ -95,3 +95,12 @@ export function renamedEntry({ food, quantity, unit }, suggestions) {
 
 /** A logged entry with the sheet's changes applied (a renamed food's per-100 g data goes on the entry itself). */
 export const applyEdit = (entry, { extras, ...changes }) => ({ ...entry, ...(extras || {}), ...changes });
+
+const dayLabelOf = (date) => {
+  if (!date) return "No date";
+  const d = new Date(`${date}T00:00:00`);
+  return Number.isNaN(d.getTime()) ? date : d.toLocaleDateString(undefined, { weekday: "short", day: "numeric", month: "short", year: "numeric" });
+};
+
+/** The question asked before a food is deleted (History's bin and the edit sheet's Delete use the same words). */
+export const deleteQuestion = (entry) => `Delete "${entry.dish}" from ${dayLabelOf(entry.date)}? This can't be undone.`;

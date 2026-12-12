@@ -4,7 +4,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from "./ui/dialog";
 import { MEALS } from "../utils/nutritionTracker";
 import { unitInfo } from "../utils/units";
 import { foodIcon } from "../utils/foodIcon";
-import { parseServing, buildLabel, unitsFor, rescale, stepFor, isRenamed, renameQuery, renamedEntry } from "../utils/entryScale";
+import { parseServing, buildLabel, unitsFor, rescale, stepFor, isRenamed, renameQuery, renamedEntry, deleteQuestion } from "../utils/entryScale";
 import { getDishSuggestionsFromGemini } from "../utils/gemini.jsx";
 import { toast } from "../hooks/use-toast";
 
@@ -22,7 +22,7 @@ const unitLabel = (u) => (u === "serving" ? "serving" : unitInfo(u)?.label.toLow
  * Edit a logged food by how much you ate: change the amount (or its unit) and the calories, protein, carbs, fat and fiber
  * follow. The name, meal and day can be changed too. onSave({ dish, nutrition, meal, date }).
  */
-export default function FoodEditSheet({ entry, onClose, onSave, saving = false }) {
+export default function FoodEditSheet({ entry, onClose, onSave, onDelete = null, saving = false }) {
   const parsed = useMemo(() => parseServing(entry?.dish), [entry]);
   const [name, setName] = useState("");
   const [quantity, setQuantity] = useState(1);
@@ -139,6 +139,11 @@ export default function FoodEditSheet({ entry, onClose, onSave, saving = false }
               <input type="date" className={`${field} mt-1`} value={date} onChange={(e) => setDate(e.target.value)} required />
             </label>
 
+            {onDelete && (
+              <button type="button" disabled={saving || looking}
+                onClick={() => { if (window.confirm(deleteQuestion(entry))) onDelete(entry); }}
+                className="h-11 w-full rounded-2xl text-sm font-semibold text-red-600 active:scale-[0.98] disabled:opacity-50 dark:text-red-400">Delete</button>
+            )}
             <div className="grid grid-cols-2 gap-2">
               <button type="button" onClick={onClose} disabled={saving || looking} className="h-12 rounded-2xl bg-white font-semibold text-gray-800 active:scale-[0.98] dark:bg-gray-800 dark:text-gray-100">Cancel</button>
               <button type="submit" disabled={!valid || saving || looking} className="h-12 rounded-2xl bg-blue-600 font-semibold text-white active:scale-[0.98] disabled:opacity-50">{looking ? "Looking up…" : saving ? "Saving…" : "Save"}</button>

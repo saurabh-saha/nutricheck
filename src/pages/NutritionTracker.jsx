@@ -5,7 +5,7 @@ import { auth } from "../utils/firebaseConfig";
 import { onAuthStateChanged } from "firebase/auth";
 import { Plus } from 'lucide-react'
 import Layout from '../components/Layout'
-import { refreshTrackerState, updateEntry, hasGuestEntries, getTodayDate, formatDate, computeSummary, getDefaultIntake, defaultMealForNow, streakOf } from '../utils/nutritionTracker.js'
+import { refreshTrackerState, updateEntry, deleteEntry, hasGuestEntries, getTodayDate, formatDate, computeSummary, getDefaultIntake, defaultMealForNow, streakOf } from '../utils/nutritionTracker.js'
 import { toast } from "../hooks/use-toast"
 import GuestBanner from "../components/GuestBanner"
 import AddFoodDialog from '../components/AddFoodDialog'
@@ -137,6 +137,20 @@ export default function NutritionTracker() {
     setSavingEdit(false)
   }
 
+  // Delete from the edit sheet (the sheet asked first).
+  const removeEdit = async (entry) => {
+    setSavingEdit(true)
+    try {
+      await deleteEntry(entry.id)
+      setHistory((list) => list.filter((e) => e.id !== entry.id))
+      setEditing(null)
+    } catch (err) {
+      console.error("Couldn't delete that entry:", err)
+      toast({ title: "Couldn't delete that", description: "Please try again.", variant: "destructive" })
+    }
+    setSavingEdit(false)
+  }
+
   const openAdd = (meal = defaultMealForNow(), fill = null) => {
     setAddMeal(meal)
     setPrefill(fill)
@@ -221,7 +235,7 @@ export default function NutritionTracker() {
         <Plus size={20} /> Add food
       </button>
 
-      <FoodEditSheet entry={editing} saving={savingEdit} onClose={() => setEditing(null)} onSave={saveEdit} />
+      <FoodEditSheet entry={editing} saving={savingEdit} onClose={() => setEditing(null)} onSave={saveEdit} onDelete={removeEdit} />
 
       <AddFoodDialog
         open={addOpen}

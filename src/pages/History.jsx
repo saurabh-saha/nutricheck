@@ -15,7 +15,7 @@ import AreaSwitcher from "../components/AreaSwitcher";
 import { historyFilterFrom, DEFAULT_HISTORY_FILTER } from "../routes";
 import ExerciseHistory from "../components/ExerciseHistory";
 import FoodEditSheet from "../components/FoodEditSheet";
-import { applyEdit } from "../utils/entryScale";
+import { applyEdit, deleteQuestion } from "../utils/entryScale";
 import WaterHistory from "../components/WaterHistory";
 import MeditationHistory from "../components/MeditationHistory";
 import HealthHistory from "../components/health/HealthHistory";
@@ -177,7 +177,7 @@ function FoodHistory({ switcher }) {
   };
 
   const handleDelete = async (entry) => {
-    if (!window.confirm(`Delete "${entry.dish}" from ${formatDay(entry.date)}? This can't be undone.`)) return;
+    if (!window.confirm(deleteQuestion(entry))) return;
     setBusyId(entry.id);
     try {
       await deleteEntry(entry.id);
