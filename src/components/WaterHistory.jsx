@@ -71,7 +71,11 @@ function DayCard({ date, day, goal, busy, onChange }) {
       <div className="divide-y divide-gray-200 dark:divide-gray-700">
         {logs.map((log) => (
           <LogRow key={`${log.id}-${log.ml}`} log={log} busy={busy}
-            onEdit={(ml) => onChange(editLog(day, log.id, ml))}
+            onEdit={(ml) => {
+              // 0 removes the drink, so it asks like the bin does (and Cancel keeps it).
+              if (ml <= 0 && !window.confirm(`Remove ${log.ml} ml logged at ${fmtTime(log.at)}?`)) return;
+              onChange(editLog(day, log.id, ml));
+            }}
             onRemove={() => { if (window.confirm(`Remove ${log.ml} ml logged at ${fmtTime(log.at)}?`)) onChange(removeLog(day, log.id)); }} />
         ))}
       </div>

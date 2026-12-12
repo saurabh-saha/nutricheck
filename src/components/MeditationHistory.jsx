@@ -70,7 +70,10 @@ function DayCard({ date, day, goal, busy, onChange }) {
       <div className="divide-y divide-gray-200 dark:divide-gray-700">
         {[...day.logs].reverse().map((log) => (
           <LogRow key={`${log.id}-${log.minutes}`} log={log} busy={busy}
-            onEdit={(m) => onChange(editLog(day, log.id, m))}
+            onEdit={(m) => {
+              if (m <= 0 && !window.confirm(`Remove ${log.minutes} min logged at ${fmtTime(log.at)}?`)) return;
+              onChange(editLog(day, log.id, m));
+            }}
             onRemove={() => { if (window.confirm(`Remove ${log.minutes} min logged at ${fmtTime(log.at)}?`)) onChange(removeLog(day, log.id)); }} />
         ))}
       </div>
