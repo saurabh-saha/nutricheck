@@ -13,21 +13,24 @@ const FLAG_STYLE = {
 };
 const field = "min-h-10 w-full rounded-xl border border-gray-200 bg-white px-2 text-sm dark:border-gray-700 dark:bg-gray-900";
 const numText = (v) => (v == null ? "" : String(v));
+const strictNum = (t) => { const x = String(t).replace(/,/g, "").trim(); return /^[-+]?\d*\.?\d+$/.test(x) ? Number(x) : null; };
+const validValue = (r) => Number.isFinite(r.value) && r.value >= 0;
 const toNum = (t) => { const n = parseFloat(String(t).replace(/,/g, "")); return Number.isFinite(n) ? n : null; };
 
 /** Review sheet: every extracted value can be corrected, removed or added to before saving. The flag follows the numbers. */
 export default function ReportReview({ open, draft, onClose, onSave, saving }) {
   const [date, setDate] = useState(draft?.date || "");
-  const [rows, setRows] = useState(() => (draft?.markers || []).map((m, i) => ({ ...m, _id: i })));
+  const [rows, setRows] = useState(() => (draft?.markers || []).map((m, i) => ({ ...m, _id: i, vText: numText(m.value) })));
   const [confirmed, setConfirmed] = useState(false);
 
   const update = (id, patch) => setRows((rs) => rs.map((r) => (r._id === id ? withFlag({ ...r, ...patch }) : r)));
-  const add = () => setRows((rs) => [...rs, { _id: Date.now(), key: "other:new", name: "", value: 0, unit: "", low: null, high: null, flag: "unknown" }]);
+  const add = () => setRows((rs) => [...rs, { _id: Date.now(), key: "other:new", name: "", value: null, vText: "", unit: "", low: null, high: null, flag: "unknown" }]);
   const issues = consistencyIssues(rows.map((r) => ({ ...r, key: keyFor(r.name) })));
   const problems = [];
   if (!validDate(date)) problems.push("Pick the date the sample was taken.");
   if (!rows.length) problems.push("Add at least one result.");
   if (rows.some((r) => !r.name.trim())) problems.push("Every result needs a name.");
+  if (rows.some((r) => !validValue(r))) problems.push("Every value must be a number, zero or more. Fix the marked values.");
   if (!confirmed) problems.push("Tick the box to say you checked the values.");
 
   const save = () => {
@@ -58,9 +61,10 @@ export default function ReportReview({ open, draft, onClose, onSave, saving }) {
                 <span className={`shrink-0 rounded-full px-2 py-0.5 text-xs font-medium capitalize ${FLAG_STYLE[r.flag]}`}>{r.flag}</span>
                 <button type="button" aria-label={`Remove ${r.name || "this result"}`} onClick={() => setRows((rs) => rs.filter((x) => x._id !== r._id))} className="grid h-10 w-10 shrink-0 place-items-center rounded-full text-gray-500 active:bg-gray-100 dark:active:bg-gray-700"><Trash2 size={16} /></button>
               </div>
-              {issues[idx]?.length > 0 && <p className="rounded-xl bg-amber-50 p-2 text-xs text-amber-900 dark:bg-amber-900/20 dark:text-amber-100">Check this value: {issues[idx][0]}</p>}
+              {!validValue(r) && <p className="rounded-xl bg-rose-50 p-2 text-xs text-rose-900 dark:bg-rose-900/20 dark:text-rose-100" role="alert">The value must be a number, zero or more.</p>}
+              {validValue(r) && issues[idx]?.length > 0 && <p className="rounded-xl bg-amber-50 p-2 text-xs text-amber-900 dark:bg-amber-900/20 dark:text-amber-100">Check this value: {issues[idx][0]}</p>}
               <div className="grid grid-cols-4 gap-2 text-xs text-gray-500 dark:text-gray-400">
-                <label>Value<input inputMode="decimal" aria-label={`${r.name} value`} value={numText(r.value)} onChange={(e) => update(r._id, { value: toNum(e.target.value) ?? 0 })} className={field} /></label>
+                <label>Value<input inputMode="decimal" aria-label={`${r.name} value`} value={r.vText} onChange={(e) => update(r._id, { vText: e.target.value, value: strictNum(e.target.value) })} aria-invalid={!validValue(r)} className={field} /></label>
                 <label>Unit<input aria-label={`${r.name} unit`} value={r.unit} onChange={(e) => update(r._id, { unit: e.target.value })} className={field} /></label>
                 <label>Low<input inputMode="decimal" aria-label={`${r.name} range low`} value={numText(r.low)} onChange={(e) => update(r._id, { low: toNum(e.target.value) })} className={field} /></label>
                 <label>High<input inputMode="decimal" aria-label={`${r.name} range high`} value={numText(r.high)} onChange={(e) => update(r._id, { high: toNum(e.target.value) })} className={field} /></label>

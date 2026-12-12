@@ -126,3 +126,18 @@ describe("parsePaste: nothing usable", () => {
     expect(r.warnings.some((w) => /first 150/.test(w))).toBe(true);
   });
 });
+
+describe("parsePaste: lines (F-103, F-104)", () => {
+  it("keeps a digit that is part of the test name (HbA1c)", () => {
+    const r = parsePaste("HbA1c: 5.9 % (4-5.6)\nVitamin B12 450 pg/mL (200-900)");
+    expect(r.errors).toEqual([]);
+    const a = r.markers.find((m) => /hba1c/i.test(m.name));
+    expect([a.value, a.unit, a.low, a.high, a.flag]).toEqual([5.9, "%", 4, 5.6, "high"]);
+    expect(r.markers.find((m) => /b12/i.test(m.name)).value).toBe(450);
+  });
+  it("reads two results on one line", () => {
+    const r = parsePaste("Hemoglobin 11.2 g/dL (12-15)  Vitamin D 18 ng/mL (30-100)");
+    expect(r.errors).toEqual([]);
+    expect(r.markers.map((m) => [m.value, m.unit, m.low, m.high])).toEqual([[11.2, "g/dL", 12, 15], [18, "ng/mL", 30, 100]]);
+  });
+});
