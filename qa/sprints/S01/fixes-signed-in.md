@@ -18,3 +18,20 @@ Branch: `claude/fix-s01-signed-in-failures` (off 537bd90). Numbers follow the ru
 
 ## CTO must check on the QA site (F-101)
 Netlify environment variables of the QA site: `GMAIL_USER` and `GMAIL_PASS` (a Gmail app password; spaces are removed by the code), and `ADMIN_EMAILS` (or GMAIL_USER equal to the admin email). Also `FIREBASE_SERVICE_ACCOUNT` if the error text changes. Redeploy after setting them.
+
+## Blocked round 2 (F-300..F-305), same branch
+| F | Scenario | Status | Commit | Files | Tests added | How re-checked |
+|---|---|---|---|---|---|---|
+| F-300 | TC-HYD-012 / TC-PER-014 water | fixed | 42c3471 | src/utils/mergeLogDays.js (new), src/utils/water.js | tests/mergeLogDays.test.js | Unit tests: 500 + 750 = 1250 ml, both drinks listed; second run never doubles. Not live. |
+| F-301 | TC-MIND-008 meditation | fixed | 42c3471 | src/utils/meditation.js | tests/mergeLogDays.test.js | Unit test: 10 + 7 = 17 min. Not live. |
+| F-302 | TC-PER-014/015 goals | fixed (notice added; account still wins) | eef5d17 | src/utils/firstRun.js, src/components/FirstRunGate.jsx | tests/firstRun.test.js | Unit test on decideFirstRun (replaced flag). Toast not seen live. |
+| F-303 | TC-HLTH-006 five reads | app bug, fixed | 348ac39 | netlify/functions/health-parse.mjs, netlify/lib/guard.mjs (forget) | tests/health/parse.test.js | Unit test: 6th paste 429, same id again still 429; a retry of a read paste stays free. |
+| F-304 | TC-SCI-037 "<0.5" | fixed | 348ac39 | netlify/lib/healthParse.mjs, src/utils/health/paste.js (prompt rules) | tests/health/parse.test.js | Unit test with a scripted model: the "<0.5" value is moved to skipped and counted; a value also printed plainly is kept. |
+| F-305 | TC-SCI-037 "Absent" | fixed | 348ac39 | same | tests/health/parse.test.js, paste.test.js | Unit test: skipped list returned and counted in dropped (never 0); the copy-paste reader warns for each skipped item. |
+
+Notes
+- Water/meditation: a device is marked merged per account (keys nutricheck-water-merged, nutricheck-meditation-merged; wiped at logout) only after every upload succeeded. Until then each load re-unions by id (safe to repeat). After it, the account is the truth, so a drink deleted on another device is not resurrected by a stale copy. Foods, exercises and favourites already copy by entry id (setDoc), so they do not have this problem.
+- F-303: the old code remembered a paste id before checking the limit, so the refusal made the retry free. Now a refused id is forgotten. Not a scenario error.
+- F-304/F-305 depend on the model following the new "skipped" rule; the server also catches a value that appears only as "<x"/">x" in the text. A model that silently omits a qualitative line without listing it still cannot be seen (the server has no list of input lines). The on-device reader already reports unreadable lines.
+- Not checked live: needs the QA admin signed in on a fresh guest device and health-parse on the QA site. Users will notice: a toast when the account's goals replace the device's; the "N lines could not be used" note in the AI read for qualitative results and limits; guest water/meditation now adds to the account's.
+- Tests 1153 pass; lint 9 problems (same as base).
