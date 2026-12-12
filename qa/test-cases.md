@@ -1629,8 +1629,8 @@ Catalogue size: 481 scenarios (477 active, 4 retired). Priorities count active s
 - **Expected:**
   - Network: none.
   - Saved: entry dated yesterday.
-  - UI: today's summary unchanged; streak counts yesterday; week chart bar for yesterday.
-- **Source:** `src/pages/Workout.jsx`, `src/components/AddExerciseDialog.jsx`
+  - UI: today's plan may show fewer sets (sets already done earlier in the week count towards it, see `src/utils/adaptToday.js`; the day's own log is unchanged); streak counts yesterday; week chart bar for yesterday.
+- **Source:** `src/pages/Workout.jsx`, `src/components/AddExerciseDialog.jsx`, `src/utils/adaptToday.js`
 - **Status:** fail
 - **Last result:** fail (2026-12-12.md)
 

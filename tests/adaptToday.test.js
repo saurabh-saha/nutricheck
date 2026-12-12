@@ -63,6 +63,12 @@ describe("today's workout follows the week", () => {
     const planned = plan.sessions[3].exercises.filter((e) => e.part === 'chest').reduce((n, e) => n + e.sets, 0)
     expect(setsBy(t.session).chest || 0).toBeLessThanOrEqual(planned)
   })
+  it('a set logged for yesterday lowers today\'s plan, on purpose (F-021)', () => {
+    const base = adaptToday({ plan, todayIndex: 1, entries: [], today: tue, perDay: 5 })
+    const withYesterday = adaptToday({ plan, todayIndex: 1, entries: [log('2026-11-30', 'lat-pull', 'back', 4)], today: tue, perDay: 5 })
+    expect(setsBy(withYesterday.session).back || 0).toBeLessThan(setsBy(base.session).back)
+    expect(withYesterday.changes.join(' ')).toMatch(/Back: .*fewer sets/)
+  })
   it('marks each adjusted exercise with why, for the icon beside it', () => {
     const marks = session.exercises.filter((e) => e.adjust).map((e) => [e.part, e.adjust.kind])
     expect(marks).toContainEqual(['back', 'less'])
