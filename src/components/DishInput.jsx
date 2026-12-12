@@ -197,12 +197,14 @@ export default function DishInput({ onSelect, onSelectMany = null, onClose, sele
         setPicked(null);
         setNote("");
         let suggestions = [];
+        let failed = false;
         try {
             suggestions = await getDishSuggestionsFromGemini(food, q, u, photos, {
                 onAttempt: (n, max) => { if (requestId === latestRequestRef.current) setAttempt({ n, max }); },
             });
             failStreakRef.current = 0;
         } catch (err) {
+            failed = true;
             if (requestId === latestRequestRef.current) {
                 if (err.transient) {
                     // Already retried with backoff; now cool off for longer each time (5s, 10s, 20s… max 60s).
@@ -218,7 +220,11 @@ export default function DishInput({ onSelect, onSelectMany = null, onClose, sele
         if (requestId !== latestRequestRef.current) return; // a newer search superseded this one
         setIsLoading(false);
         setAttempt(null);
-        if (!Array.isArray(suggestions) || !suggestions.length) return;
+        if (!Array.isArray(suggestions) || !suggestions.length) {
+            // An answer we can't use (not a list, empty, or not JSON) is said out loud, not met with silence.
+            if (!failed) toast({ title: "No match found", description: "Try another name, or add a photo.", variant: "destructive" });
+            return;
+        }
         // Older cached answers don't say which serving they're for: it's the one we asked.
         const items = suggestions.map(s => ({ baseQuantity: q, baseUnit: u, ...s }));
         setResult(items);

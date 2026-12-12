@@ -1,6 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Camera, Plus, Sparkles, Star, X, History } from "lucide-react";
 import { fuzzyScore } from "../utils/fuzzy";
+import { toast } from "../hooks/use-toast";
+import { canReadImage } from "../utils/imageCheck";
 
 const MAX_PHOTOS = 3;
 const MAX_SUGGESTIONS = 6;
@@ -85,10 +87,14 @@ export default function DishComposer({
     }
   };
 
-  const addFiles = (e) => {
-    const picked = [...(e.target.files || [])];
-    if (picked.length) onPhotos([...photos, ...picked].slice(0, MAX_PHOTOS));
+  const addFiles = async (e) => {
+    const chosen = [...(e.target.files || [])];
     e.target.value = ""; // allow choosing the same photo again
+    // A file the browser can't open (a .heic in Chrome, a PDF renamed .jpg) is refused now, with a reason, not attached as a broken picture.
+    const readable = [];
+    for (const f of chosen) if (await canReadImage(f)) readable.push(f);
+    if (readable.length < chosen.length) toast({ title: "Couldn't read that photo", description: "Use a JPEG or PNG picture.", variant: "destructive" });
+    if (readable.length) onPhotos([...photos, ...readable].slice(0, MAX_PHOTOS));
   };
 
   return (

@@ -11,7 +11,11 @@ const MAX_IMAGE_SIDE = 1024;
 
 // Downscale and re-encode the photo so the upload stays small (function body limit is 6 MB).
 const imageToBase64Jpeg = async (file) => {
-  const bitmap = await createImageBitmap(file);
+  const bitmap = await createImageBitmap(file).catch(() => {
+    const err = new Error("We couldn't read that photo. Try a JPEG or PNG.");
+    err.status = 400;
+    throw err;
+  });
   const scale = Math.min(1, MAX_IMAGE_SIDE / Math.max(bitmap.width, bitmap.height));
   const canvas = document.createElement('canvas');
   canvas.width = Math.round(bitmap.width * scale);
