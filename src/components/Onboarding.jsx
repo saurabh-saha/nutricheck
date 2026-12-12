@@ -11,6 +11,7 @@ import { markOnboarding, otherTargets } from "../utils/firstRun";
 import { fmtWater } from "../utils/waterMath";
 import { fmtMinutes } from "../utils/meditationMath";
 import { ROUTES } from "../routes";
+import { BODY_RANGES, inBodyRange, bodyFieldError } from "../utils/bodyRanges";
 
 const GOALS = [
   { value: "lose", label: "Lose weight", Icon: TrendingDown },
@@ -110,26 +111,15 @@ export default function Onboarding({ onDone, onLogFirstMeal }) {
   const [activityLevel, setActivityLevel] = useState(1.375);
   const [intake, setIntake] = useState(null);
 
-  const RANGES = {
-    age: { min: 13, max: 100, label: "Age", unit: "years", below: "NutriCheck is for ages 13 and up" },
-    height: { min: 100, max: 250, label: "Height", unit: "cm" },
-    weight: { min: 20, max: 300, label: "Weight", unit: "kg" },
-  };
+  const RANGES = BODY_RANGES;
+  const [badInput, setBadInput] = useState({}); // a number box holding text it can't read ("abc", "e") reports an empty value
   const values = { age, height, weight };
   // Message for a field that has a value outside its range (empty fields show no error).
-  const fieldError = (key) => {
-    const v = values[key];
-    if (v === "" || v === null || v === undefined) return "";
-    const n = Number(v);
-    const { min, max, unit, below } = RANGES[key];
-    if (Number.isFinite(n) && n >= min && n <= max) return "";
-    if (Number.isFinite(n) && n < min && below) return below;
-    return `Enter ${min}–${max} ${unit}`;
-  };
+  const fieldError = (key) => bodyFieldError(key, values[key], badInput[key]);
   const [triedNext, setTriedNext] = useState(false);
   const [confirmedKey, setConfirmedKey] = useState(null);
   const heightFix = fieldError("height") ? heightSuggestion(height) : null;
-  const inRange = Object.keys(RANGES).every((k) => values[k] !== "" && !fieldError(k));
+  const inRange = Object.keys(RANGES).every((k) => inBodyRange(k, values[k]) && !fieldError(k));
   const unusual = inRange ? unusualCheck(values) : null;
   const needsConfirm = Boolean(unusual) && confirmedKey !== unusual.key;
   const bodyValid = inRange && !needsConfirm;
@@ -151,7 +141,9 @@ export default function Onboarding({ onDone, onLogFirstMeal }) {
 
   const skip = () => {
     // No profile is made up: Home keeps asking for goals and labels the defaults it shows meanwhile.
-    markOnboarding("skipped", auth.currentUser?.uid);
+    // From the target step on the goals were already saved, so that is a finished setup, not a skipped one.
+    if (step >= 3) markOnboarding("done");
+    else markOnboarding("skipped", auth.currentUser?.uid);
     track("onboarding_skipped", { step });
     onDone();
   };
@@ -211,7 +203,7 @@ export default function Onboarding({ onDone, onLogFirstMeal }) {
                         type="number" inputMode={f.mode} step="any"
                         placeholder={f.placeholder}
                         value={f.value}
-                        onChange={(e) => f.set(e.target.value)}
+                        onChange={(e) => { setBadInput((b) => ({ ...b, [f.key]: e.target.value === "" && Boolean(e.target.validity?.badInput) })); f.set(e.target.value); }}
                         aria-invalid={Boolean(err)}
                         autoFocus={i === 0}
                       />

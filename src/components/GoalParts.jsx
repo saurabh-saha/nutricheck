@@ -6,6 +6,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from "./ui/dialog";
 import { COPY } from "../utils/health/copy";
 import NutrientBadge from "./health/NutrientBadge";
 import { PACES } from "../utils/goals";
+import { bodyFieldError } from "../utils/bodyRanges";
 
 // Pieces the two goal pages (Profile and Profile > Nutrition) share.
 
@@ -23,16 +24,21 @@ export function Card({ title, Icon, right, children, id }) {
   );
 }
 
-export function NumberTile({ label, unit, value, onChange, inputRef, hint, highlight }) {
+export function NumberTile({ label, unit, value, onChange, inputRef, hint, highlight, field }) {
+  // `field` (age, height, weight): out-of-range values and text a number box can't read get a message, like onboarding.
+  const [bad, setBad] = useState(false);
+  const error = field ? bodyFieldError(field, value, bad) : "";
   return (
-    <label className={`block rounded-2xl bg-white p-3 dark:bg-gray-900 ${highlight ? "ring-2 ring-blue-500" : ""}`}>
+    <label className={`block rounded-2xl bg-white p-3 dark:bg-gray-900 ${error ? "ring-2 ring-red-500" : highlight ? "ring-2 ring-blue-500" : ""}`}>
       <span className="block text-xs text-gray-500 dark:text-gray-400">{label}</span>
       <span className="mt-0.5 flex items-baseline gap-1">
-        <input ref={inputRef} type="number" inputMode="decimal" value={value} onChange={(e) => onChange(e.target.value)}
+        <input ref={inputRef} type="number" inputMode="decimal" value={value} onChange={(e) => { setBad(e.target.value === "" && Boolean(e.target.validity?.badInput)); onChange(e.target.value); }}
+          aria-invalid={Boolean(error)}
           className="w-full min-w-0 bg-transparent text-2xl font-bold text-gray-900 focus:outline-none dark:text-white" />
         <span className="text-sm text-gray-500">{unit}</span>
       </span>
-      {hint && <span className="mt-0.5 block text-[11px] text-gray-500 dark:text-gray-400">{hint}</span>}
+      {error ? <span role="alert" className="mt-0.5 block text-[11px] text-red-600 dark:text-red-400">{error}</span>
+        : hint && <span className="mt-0.5 block text-[11px] text-gray-500 dark:text-gray-400">{hint}</span>}
     </label>
   );
 }

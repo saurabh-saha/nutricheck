@@ -50,10 +50,10 @@ export default function Profile() {
         <Card title="You" Icon={Scale}
           right={bmi && <span className="rounded-full bg-white px-2.5 py-1 text-xs font-medium text-gray-600 dark:bg-gray-900 dark:text-gray-300">BMI {bmi.toFixed(1)}</span>}>
           <div className="grid grid-cols-2 gap-2">
-            <NumberTile label="Weight" unit="kg" value={g.weight} onChange={g.edit(g.setWeight)} inputRef={weightRef}
+            <NumberTile label="Weight" unit="kg" value={g.weight} onChange={g.edit(g.setWeight)} inputRef={weightRef} field="weight"
               hint={ago(g.weightUpdatedAt)} highlight={focusWeight} />
-            <NumberTile label="Height" unit="cm" value={g.height} onChange={g.edit(g.setHeight)} />
-            <NumberTile label="Age" unit="yrs" value={g.age} onChange={g.edit(g.setAge)} />
+            <NumberTile label="Height" unit="cm" value={g.height} onChange={g.edit(g.setHeight)} field="height" />
+            <NumberTile label="Age" unit="yrs" value={g.age} onChange={g.edit(g.setAge)} field="age" />
             <div className="rounded-2xl bg-white p-3 dark:bg-gray-900">
               <span className="block text-xs text-gray-500 dark:text-gray-400">Sex</span>
               <div className="mt-1.5 grid grid-cols-2 gap-1 rounded-xl bg-gray-100 p-1 dark:bg-gray-800">

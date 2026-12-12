@@ -66,14 +66,15 @@ export function getNutritionHistory() {
     if (goal === "lose") calories -= 500;
     if (goal === "gain") calories += 500;
   
-    // Macros split: 20% protein, 30% fat, 50% carbs
+    // Macros split: 20% protein, 30% fat, the rest carbs (the same as the Goals page: from the rounded calories, carbs fill what is left)
+    calories = Math.round(calories);
     const protein = Math.round((calories * 0.2) / 4);
     const fat = Math.round((calories * 0.3) / 9);
-    const carbs = Math.round((calories * 0.5) / 4);
+    const carbs = Math.max(0, Math.round((calories - protein * 4 - fat * 9) / 4));
     const fiber = Math.round((calories / 1000) * 14);
   
     return {
-      calories: Math.round(calories),
+      calories,
       protein,
       fat,
       carbs,
