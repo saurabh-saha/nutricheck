@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Minus, Plus } from "lucide-react";
 import ListCard, { ListRow } from "./ListCard";
 import AddButton from "./AddButton";
@@ -11,8 +11,9 @@ const roundBtn = "grid h-10 w-10 shrink-0 place-items-center rounded-full bg-whi
 /** Add minutes like water: a stepper, a few presets and one button that says what it will do. */
 export function AddMinutesSheet({ open, onOpenChange, defaultMinutes, onAdd }) {
   const [len, setLen] = useState(defaultMinutes);
+  const sent = useRef(false);
   // Start from the goal each time it opens (not by re-keying: that would cut the close animation)
-  useEffect(() => { if (open) setLen(defaultMinutes); }, [open, defaultMinutes]);
+  useEffect(() => { if (open) { setLen(defaultMinutes); sent.current = false; } }, [open, defaultMinutes]);
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent onOpenAutoFocus={(e) => e.preventDefault()}
@@ -32,7 +33,7 @@ export function AddMinutesSheet({ open, onOpenChange, defaultMinutes, onAdd }) {
               className={`rounded-full px-4 py-1.5 text-sm font-medium transition ${m === len ? "bg-violet-600 text-white" : "bg-white text-gray-600 dark:bg-gray-700 dark:text-gray-200"}`}>{m}</button>
           ))}
         </div>
-        <button type="button" onClick={() => { onAdd(len); onOpenChange(false); }} className="w-full rounded-2xl bg-violet-600 py-3.5 text-base font-semibold text-white active:scale-[0.98]">Add {fmtMinutes(len)}</button>
+        <button type="button" onClick={() => { if (sent.current) return; sent.current = true; onAdd(len); onOpenChange(false); }} className="w-full rounded-2xl bg-violet-600 py-3.5 text-base font-semibold text-white active:scale-[0.98]">Add {fmtMinutes(len)}</button>
       </DialogContent>
     </Dialog>
   );

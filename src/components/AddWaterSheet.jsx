@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Minus, Plus } from "lucide-react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "./ui/dialog";
 import { WATER_UNITS, WATER_AMOUNTS, fmtWater, mlOf, stepAmount, fmtAmount } from "../utils/waterMath";
@@ -9,6 +9,8 @@ const roundBtn = "grid h-10 w-10 shrink-0 place-items-center rounded-full bg-whi
 export default function AddWaterSheet({ open, onOpenChange, onAdd }) {
   const [quantity, setQuantity] = useState(1);
   const [unit, setUnit] = useState("glass");
+  const sent = useRef(false);
+  useEffect(() => { if (open) sent.current = false; }, [open]);
   const ml = mlOf(quantity, unit);
   const info = WATER_UNITS.find((u) => u.key === unit);
 
@@ -37,7 +39,7 @@ export default function AddWaterSheet({ open, onOpenChange, onAdd }) {
         </div>
         <p className="text-center text-xs text-gray-500 dark:text-gray-400">1 {info.label.toLowerCase()} = {fmtWater(info.ml)}</p>
 
-        <button type="button" onClick={() => { onAdd(ml); onOpenChange(false); }}
+        <button type="button" onClick={() => { if (sent.current) return; sent.current = true; onAdd(ml); onOpenChange(false); }}
           className="w-full rounded-2xl bg-sky-600 py-3.5 text-base font-semibold text-white active:scale-[0.98]">
           Add {fmtWater(ml)}
         </button>

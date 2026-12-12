@@ -259,6 +259,7 @@ export default function DishInput({ onSelect, onSelectMany = null, onClose, sele
 
     // Log every food still ticked, each as its own entry.
     const handleAddBreakdown = () => {
+        if (closing) return;
         const rows = breakdown.filter((r) => !r.removed && nutritionFor(r.item, r.quantity, r.unit));
         if (!rows.length) return;
         const entries = rows.map((r) => ({
@@ -323,7 +324,8 @@ export default function DishInput({ onSelect, onSelectMany = null, onClose, sele
     };
 
     const handleAdd = () => {
-        if (!pickValid) return;
+        // A second tap while the sheet is closing must not log the food again.
+        if (!pickValid || closing) return;
         setClosing(true);
         setTimeout(() => {
             onSelect?.(picked.item.name, quantity, unit, pickedNutrition, photos, selectedDate, meal, picked.item.imageUrl || null, portionData(picked.item));
