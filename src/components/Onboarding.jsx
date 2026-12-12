@@ -113,6 +113,7 @@ export default function Onboarding({ onDone, onLogFirstMeal }) {
 
   const RANGES = BODY_RANGES;
   const [badInput, setBadInput] = useState({}); // a number box holding text it can't read ("abc", "e") reports an empty value
+  const noteBad = (key, el) => setBadInput((b) => { const bad = el.value === "" && Boolean(el.validity?.badInput); return b[key] === bad ? b : { ...b, [key]: bad }; });
   const values = { age, height, weight };
   // Message for a field that has a value outside its range (empty fields show no error).
   const fieldError = (key) => bodyFieldError(key, values[key], badInput[key]);
@@ -203,7 +204,9 @@ export default function Onboarding({ onDone, onLogFirstMeal }) {
                         type="number" inputMode={f.mode} step="any"
                         placeholder={f.placeholder}
                         value={f.value}
-                        onChange={(e) => { setBadInput((b) => ({ ...b, [f.key]: e.target.value === "" && Boolean(e.target.validity?.badInput) })); f.set(e.target.value); }}
+                        onChange={(e) => { noteBad(f.key, e.target); f.set(e.target.value); }}
+                        // A letter typed into an empty number box changes nothing the page can see, so look again on key up and blur.
+                        onKeyUp={(e) => noteBad(f.key, e.target)} onBlur={(e) => noteBad(f.key, e.target)}
                         aria-invalid={Boolean(err)}
                         autoFocus={i === 0}
                       />
