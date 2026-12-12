@@ -15,7 +15,7 @@ describe("who sees the first-run welcome", () => {
   });
   it("a returning account that already has a profile never sees it, and its profile is copied to the device", () => {
     const d = decideFirstRun({ uid: "u1", remote: { profile }, flag: null, localProfile: null });
-    expect(d).toEqual({ show: false, adopt: profile, upload: null });
+    expect(d).toEqual({ show: false, adopt: profile, upload: null, replaced: false });
   });
   it("the account's profile wins over a different one left on the device", () => {
     const d = decideFirstRun({ uid: "u1", remote: { profile }, localProfile: { ...profile, age: 50 } });
@@ -84,5 +84,17 @@ describe("pages that never show it", () => {
     expect(NO_WELCOME_PATHS).toEqual([ROUTES.terms, ROUTES.admin, ROUTES.adminVideos]);
     expect(NO_WELCOME_PATHS).not.toContain(ROUTES.home);
     expect(NO_WELCOME_PATHS).not.toContain(ROUTES.health);
+  });
+});
+
+describe("F-302: the account's goals win, and the person is told", () => {
+  const acct = { profile: { age: 35, weight: 80 } };
+  it("flags replaced when the device had different goals", () => {
+    const d = decideFirstRun({ localProfile: { age: 34, weight: 70 }, uid: "u", remote: acct });
+    expect(d).toMatchObject({ adopt: acct.profile, replaced: true });
+  });
+  it("no notice when the device had none or the same", () => {
+    expect(decideFirstRun({ localProfile: null, uid: "u", remote: acct }).replaced).toBe(false);
+    expect(decideFirstRun({ localProfile: acct.profile, uid: "u", remote: acct }).replaced).toBe(false);
   });
 });

@@ -33,7 +33,8 @@ export function markOnboarding(kind, uid, storage = globalThis.localStorage) {
  */
 export function decideFirstRun({ flag = null, localProfile = null, uid = null, remote }) {
   const remoteProfile = remote?.profile || null;
-  if (uid && remoteProfile) return { show: false, adopt: remoteProfile, upload: null };
+  // replaced: the device had its own goals and the account's were kept instead: the person is told (see GOALS_KEPT_NOTICE).
+  if (uid && remoteProfile) return { show: false, adopt: remoteProfile, upload: null, replaced: goalsAreSet(localProfile) && JSON.stringify(localProfile) !== JSON.stringify(remoteProfile) };
   if (uid && remote === undefined) return { show: false, adopt: null, upload: null }; // can't tell: never risk overwriting a real profile
   if (localProfile) return { show: false, adopt: null, upload: uid ? localProfile : null }; // set up as a guest, then signed in to a new account
   if (flag === "done" || flag === "1") return { show: false, adopt: null, upload: null };
@@ -42,6 +43,9 @@ export function decideFirstRun({ flag = null, localProfile = null, uid = null, r
   // No flag, or a guest skip followed by a login with a new account: show it once for this account.
   return { show: true, adopt: null, upload: null };
 }
+
+/** Shown once when signing in replaced goals set on this device with the account's. */
+export const GOALS_KEPT_NOTICE = { title: "Your account's goals were kept", description: "This account already had goals, so we kept them. The goals set on this device were not used. You can change them any time in Goals." };
 
 /** True while no goals were ever set on this device or account: Home then shows a nudge instead of default numbers. */
 export const goalsAreSet = (profile) => Boolean(profile && Number(profile.age) > 0 && Number(profile.weight) > 0);

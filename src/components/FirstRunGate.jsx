@@ -5,7 +5,8 @@ import { auth } from "../utils/firebaseConfig";
 import { loadProfileFromFirestore, saveProfileToFirestore } from "../utils/firebaseLogin";
 import { useIntake } from "../context/ProfileContext";
 import Onboarding from "./Onboarding";
-import { decideFirstRun, readProfile, PROFILE_KEY, ONBOARDING_DONE_KEY, OPEN_ONBOARDING_EVENT, NO_WELCOME_PATHS } from "../utils/firstRun";
+import { toast } from "../hooks/use-toast";
+import { decideFirstRun, GOALS_KEPT_NOTICE, readProfile, PROFILE_KEY, ONBOARDING_DONE_KEY, OPEN_ONBOARDING_EVENT, NO_WELCOME_PATHS } from "../utils/firstRun";
 import { ROUTES } from "../routes";
 
 const readJson = (key) => { try { return JSON.parse(localStorage.getItem(key) || "null"); } catch { return null; } };
@@ -31,6 +32,7 @@ export default function FirstRunGate({ suspended = false, onDone }) {
     if (d.adopt) {
       localStorage.setItem(PROFILE_KEY, JSON.stringify(d.adopt));
       if (remote?.recommendedIntake) setRecommendedIntake(remote.recommendedIntake);
+      if (d.replaced) toast(GOALS_KEPT_NOTICE);
     }
     if (d.upload) saveProfileToFirestore(d.upload, readJson("recommendedIntake") || undefined).catch((e) => console.error("Couldn't save profile:", e));
     setShow(d.show);
