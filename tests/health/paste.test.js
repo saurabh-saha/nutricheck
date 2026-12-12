@@ -16,7 +16,7 @@ describe("buildPrompt", () => {
   it("contains the exact schema and the rules", () => {
     expect(p).toContain(SCHEMA);
     expect(p).toMatch(/ONLY one JSON block/);
-    expect(p).toMatch(/Skip text-only results/);
+    expect(p).toMatch(/not a plain number/);
     expect(p).toMatch(/exactly as printed/);
     expect(p).toMatch(/refLow null and refHigh 5\.7/);
   });
@@ -139,5 +139,15 @@ describe("parsePaste: lines (F-103, F-104)", () => {
     const r = parsePaste("Hemoglobin 11.2 g/dL (12-15)  Vitamin D 18 ng/mL (30-100)");
     expect(r.errors).toEqual([]);
     expect(r.markers.map((m) => [m.value, m.unit, m.low, m.high])).toEqual([[11.2, "g/dL", 12, 15], [18, "ng/mL", 30, 100]]);
+  });
+});
+
+describe("parsePaste: skipped results are shown (F-305)", () => {
+  it("warns about each result the assistant listed as skipped", () => {
+    const r = parsePaste(JSON.stringify({ date: "2026-03-04", markers: [{ name: "Ferritin", value: 9, unit: "ng/mL" }], skipped: ["Urine protein: Absent"] }));
+    expect(r.warnings.join(" ")).toMatch(/Urine protein: Absent/);
+  });
+  it("a line the on-device reader cannot read as a number is an error, not silence", () => {
+    expect(parsePaste("Urine protein: Absent\nCRP: <0.5 mg/L").errors.length).toBe(2);
   });
 });

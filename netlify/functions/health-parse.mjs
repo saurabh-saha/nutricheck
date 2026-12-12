@@ -1,7 +1,7 @@
 // Pasted lab-result TEXT -> markers (for the person to review). Text only, no files. Nothing is stored here and nothing about the
 // content is logged. Needs a signed-in user. One paste is one read against the daily limit (HEALTH_DAILY_LIMIT_USER, default 5);
 // a retry of the same paste (same pasteId) is not counted twice.
-import { checkOrigin, verifyFirebaseUser, consumeQuota, consumeDaily, firstSeen } from '../lib/guard.mjs';
+import { checkOrigin, verifyFirebaseUser, consumeQuota, consumeDaily, firstSeen, forget } from '../lib/guard.mjs';
 import { generate, hasAI } from '../lib/ai.mjs';
 import { parseText, checkText } from '../lib/healthParse.mjs';
 
@@ -27,10 +27,13 @@ export default async (req, context) => {
   const bad = checkText(body?.text); // too long or empty: no model call and no read spent
   if (bad) return fail(bad.status, bad.code, bad.error);
 
-  if (await firstSeen(`health-paste/${uid}/${body.pasteId}`)) {
-    if (!(await consumeDaily(`health/${uid}`, DAILY_READS).catch(() => false))) return fail(429, 'limit', `You can read ${DAILY_READS} pastes a day. Try again tomorrow, or add results by hand.`);
+  const seenKey = `health-paste/${uid}/${body.pasteId}`;
+  if (await firstSeen(seenKey)) {
+    // A refused paste must not count as "already read": forget it, so sending it again is refused too.
+    const refuse = async (message) => { await forget(seenKey).catch(() => {}); return fail(429, 'limit', message); };
+    if (!(await consumeDaily(`health/${uid}`, DAILY_READS).catch(() => false))) return refuse(`You can read ${DAILY_READS} pastes a day. Try again tomorrow, or add results by hand.`);
     const blocked = await consumeQuota({ uid, ip: context?.ip }).catch(() => 'Busy right now. Please try again.');
-    if (blocked) return fail(429, 'limit', blocked);
+    if (blocked) return refuse(blocked);
   }
 
   const result = await parseText(body.text, { generate });

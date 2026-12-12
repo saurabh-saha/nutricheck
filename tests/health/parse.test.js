@@ -7,6 +7,7 @@ vi.mock("../../netlify/lib/guard.mjs", () => ({
   verifyFirebaseUser: async () => { if (state.uid === "bad") throw new Error("bad token"); return state.uid; },
   consumeDaily: async (_name, limit) => (state.usedReads < limit ? (state.usedReads++, true) : false),
   consumeQuota: async () => state.quotaBlocked,
+  forget: async (k) => void state.seen.delete(k),
   firstSeen: async (k) => (state.seen.has(k) ? false : (state.seen.add(k), true)),
 }));
 const generate = vi.fn();
@@ -115,4 +116,44 @@ describe("the function", () => {
     expect((await call({ text: "Iron 5" })).status).toBe(400);
     expect((await call({ pasteId: "../x", text: "Iron 5" })).status).toBe(400);
   });
+});
+
+describe("F-303: a refused paste stays refused", () => {
+  it("the 6th distinct paste is refused, and so is sending it again", async () => {
+    for (let i = 0; i < 5; i++) expect((await call({ pasteId: id(), text: "Ferritin 9 ng/mL" })).status).toBe(200);
+    const sixth = id();
+    expect((await call({ pasteId: sixth, text: "Ferritin 9 ng/mL" })).status).toBe(429);
+    expect((await call({ pasteId: sixth, text: "Ferritin 9 ng/mL" })).status).toBe(429);
+  });
+  it("a retry of a paste that was read is still free", async () => {
+    const p = id();
+    expect((await call({ pasteId: p, text: "Ferritin 9 ng/mL" })).status).toBe(200);
+    expect(state.usedReads).toBe(1);
+    expect((await call({ pasteId: p, text: "Ferritin 9 ng/mL" })).status).toBe(200);
+    expect(state.usedReads).toBe(1);
+  });
+});
+
+describe("F-304, F-305: results that are not plain numbers are never lost or invented", () => {
+  const text = "CRP: <0.5 mg/L (0-5)\nUrine protein: Absent\nHaemoglobin: 130 g/L (120-150)";
+  it("a limit like <0.5 is not kept as a measured 0.5; it is listed and counted", async () => {
+    const model = JSON.stringify({ markers: [{ name: "CRP", value: 0.5, unit: "mg/L", refLow: 0, refHigh: 5 }, { name: "Haemoglobin", value: 130, unit: "g/L", refLow: 120, refHigh: 150 }], skipped: [] });
+    const r = await parseText(text, { generate: fakeModel(model) });
+    expect(r.result.markers.map((m) => m.key)).toEqual(["hemoglobin"]);
+    expect(r.result.markers[0]).toMatchObject({ value: 130, unit: "g/L", low: 120, high: 150 });
+    expect(r.result.dropped).toBe(1);
+    expect(r.result.skipped.join(" ")).toMatch(/CRP/);
+  });
+  it("a qualitative result the model lists as skipped is counted, never dropped:0", async () => {
+    const model = JSON.stringify({ markers: [{ name: "Haemoglobin", value: 130, unit: "g/L" }], skipped: ["Urine protein: Absent"] });
+    const r = await parseText(text, { generate: fakeModel(model) });
+    expect(r.result.skipped).toEqual(["Urine protein: Absent"]);
+    expect(r.result.dropped).toBe(1);
+  });
+  it("a value that is also printed plainly is kept", async () => {
+    const model = JSON.stringify({ markers: [{ name: "CRP", value: 0.5, unit: "mg/L" }] });
+    const r = await parseText("CRP: 0.5 mg/L\nOther: <0.5", { generate: fakeModel(model) });
+    expect(r.result.markers).toHaveLength(1);
+  });
+  it("the prompt tells the model to list them in skipped", () => { expect(modelPrompt("x")).toMatch(/"skipped"/); });
 });

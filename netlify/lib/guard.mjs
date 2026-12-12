@@ -54,6 +54,7 @@ const memoryStore = {
     return v === undefined ? null : opts?.type === 'json' ? JSON.parse(v) : v;
   },
   setJSON: async (key, value) => void memory.set(key, JSON.stringify(value)),
+  delete: async (key) => void memory.delete(key),
   list: async () => ({ blobs: [...memory.keys()].map((key) => ({ key })) }),
 };
 
@@ -92,6 +93,9 @@ export const firstSeen = async (key) => {
   await usage.setJSON(k, 1);
   return true;
 };
+
+// Undo firstSeen (a refused request must not be remembered as served).
+export const forget = (key) => store('gemini-usage').delete(`${today()}/${key}`);
 
 // Counts one Gemini call. Returns null if allowed, or a reason string.
 export const consumeQuota = async ({ uid, ip }) => {

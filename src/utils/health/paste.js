@@ -5,7 +5,7 @@ import { consistencyIssues, reconcileRatios } from "./consistency.js";
 
 export const MAX_PASTE_CHARS = 100_000;
 
-export const SCHEMA = `{"date":"YYYY-MM-DD","lab":"","markers":[{"name":"","value":0,"unit":"","refLow":null,"refHigh":null,"flag":"low|normal|high|null"}]}`;
+export const SCHEMA = `{"date":"YYYY-MM-DD","lab":"","markers":[{"name":"","value":0,"unit":"","refLow":null,"refHigh":null,"flag":"low|normal|high|null"}],"skipped":[""]}`;
 
 // The rules both the copy-paste prompt and our own model prompt follow (one place, so they cannot drift apart).
 export const rulesBlock = () => {
@@ -17,7 +17,8 @@ Rules:
 - "date" is the date the sample was collected, as YYYY-MM-DD. Use "" if you cannot tell.
 - "lab" is the lab's company name only, or "".
 - One entry in "markers" per test result that has a NUMBER. "value" must be a number (5.3, not "5.3" and not "<5").
-- Skip text-only results (colour, "Absent", "Nil"), interpretation tables, notes and comments.
+- Skip interpretation tables, notes and comments.
+- A result that is not a plain number ("Absent", "Nil", "Trace", "<0.5", ">100") must NOT go in "markers" and must never be turned into a number. List each one in "skipped" as printed, for example "Urine protein: Absent" or "CRP: <0.5 mg/L". Use [] when there are none.
 - Keep "unit" exactly as printed in the report.
 - "refLow" and "refHigh" are the printed reference range limits as numbers. For "<5.7" use refLow null and refHigh 5.7. For ">13" use refLow 13 and refHigh null. Use null when there is no range.
 - "flag" is the lab's own low/high mark ("low", "normal" or "high"), or null if none is printed.
@@ -89,7 +90,8 @@ function fromJson(data, errors) {
     if (low == null && high == null && typeof r.range === "string") ({ low, high } = parseRange(r.range));
     markers.push({ name: r.name, value, unit: r.unit, low, high });
   });
-  return { markers, date: obj.date, lab: obj.lab };
+  const skipped = Array.isArray(obj.skipped) ? obj.skipped.filter((x) => typeof x === "string" && x.trim()).slice(0, 20) : [];
+  return { markers, date: obj.date, lab: obj.lab, skipped };
 }
 
 const NAME_HEADS = ["name", "test", "marker", "test name", "parameter", "investigation"];
@@ -183,6 +185,9 @@ export function parsePaste(input) {
   warnings.push(...reconciled.warnings);
   const issues = consistencyIssues(markers);
   markers.forEach((m, i) => { if (issues[i][0]) warnings.push(`Check ${m.name}: ${issues[i][0]}`); });
+
+  // Results the assistant left out because they are not plain numbers: never silent.
+  for (const sk of found.skipped || []) warnings.push(`Not added (not a plain number, add it by hand if you need it): ${sk.trim().slice(0, 60)}`);
 
   const date = validDate(found.date) ? found.date : null;
   if (markers.length && !date) warnings.push("No valid date found. Pick the date of the test in the next step.");
