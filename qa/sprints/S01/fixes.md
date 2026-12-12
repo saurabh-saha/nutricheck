@@ -9,12 +9,12 @@
 
 | Status | Count | Findings |
 |---|---|---|
-| fixed | 34 | all except those below |
-| needs CTO decision | 5 | F-005, F-013, F-014, F-017, F-021 |
+| fixed | 39 | all (F-005, F-013, F-014, F-017, F-021 after the CTO approved the recommendations) |
+| needs CTO decision | 0 | |
 | not an app bug | 0 | (one half of F-001 is, see its row) |
 | could not fix | 0 | |
 
-Of the 12 majors, 11 are fixed; F-021 is a product decision.
+All 12 majors are fixed (F-021 by keeping the behaviour and correcting the scenario).
 
 ## Table
 
@@ -24,7 +24,7 @@ Of the 12 majors, 11 are fixed; F-021 is a product decision.
 | F-002 | minor | fixed | 3843c00 | `Onboarding.jsx` | none (UI flow) | Onboarding to step 4, Skip: flag stays `done`, profile and 1,496 kept, no modal. |
 | F-003 | minor | fixed | 0c2265e, 4d38d9b | `NutritionTracker.jsx`, `DishInput.jsx` | none (UI flow) | `/?q=dal&qty=2&unit=bowl`: one gemini POST (was two); closing the sheet drops `?q=` from the URL so a reload does not search again. |
 | F-004 | minor | fixed | 0c2265e | `hooks/useToday.js`, `Home.jsx` | none (needs a browser clock) | Same hook as F-015, verified there; Home itself was not re-checked past midnight. |
-| F-005 | minor | **needs CTO decision** | – | – | – | Not changed. The 1-day snooze is by design for a *slipping* goal (`goalTracker.js` `quietDays`, the button says "for a day", test `goalTracker.test.js:257`); the Water card was in that state. "Snoozed until" on Mind is the "seen, comes back in 7 days" rule (`hiddenUntil`), shown with a snooze wording. **Recommend:** keep behaviour, change the list label for a merely seen card to "Back on Home Sat 19 Dec", and correct TC-HOME-016 to say 1 day for slipping goals. |
+| F-005 | minor | fixed | 82712d9, 0ef156d | `GoalTrackerView.jsx`, `goalTracker.js` (comment), `qa/test-cases.md` | existing `goalTracker.test.js` (behaviour unchanged) | Buttons read "Hide for a day" (slipping) / "Hide for 7 days"; list line "Hidden from Home until <date>". |
 | F-006 | major | fixed | 8622f39 | `hooks/useGoals.js` | `goalFixes.test.js` | Onboarding-style profile (lose, 1,496 saved, no `targets`): `/nutrition/goals` shows 1496, no pending Save bar. Remaining wrinkle: the hint under Calories still says "Your plan suggests 1452 kcal" because onboarding uses a flat 500 kcal cut and Goals a 0.5 kg/week pace (550). |
 | F-007 | major | fixed | c3359fb | `FoodEditSheet.jsx`, `utils/entryScale.js`, `nutritionTracker.js` (`updateEntry`), `NutritionTracker.jsx` | `renameFood.test.js` | Same code path as F-035. Rename calls the AI with the new name. |
 | F-008 | minor | fixed | 4d38d9b | `DishInput.jsx` | none (network) | Type "roti", pick "Roti": no second `foods?q=Roti` request. |
@@ -32,15 +32,15 @@ Of the 12 majors, 11 are fixed; F-021 is a product decision.
 | F-010 | minor | fixed | 6317356 | `DishInput.jsx` | none (UI flow) | Gemini stubbed to `200 {result:{name:"x"}}`: toast "No match found". Invalid-JSON body takes the same path (not run separately). |
 | F-011 | minor | fixed | 5df875a | `utils/fuzzy.js` | `fuzzy.test.js` | Same root cause as F-033: the matcher dropped every non a-z character. Adding Hindi/emoji foods already worked; History search for "दाल" now finds it. |
 | F-012 | major | fixed | b0aa93e | `DishInput.jsx` | none (UI flow) | Picked a favourite, double-clicked "Add to dinner": entries 4 -> 5 (one added). |
-| F-013 | minor | **needs CTO decision** | – | – | – | Not changed. Rescale maths is right; only the step (0.5) and the singular label differ from the scenario. **Recommend:** step 1 for count units (piece, plate, bowl), 0.5 only below 1 or on request; change TC-NUT-026 to match whichever is chosen. |
-| F-014 | minor | **needs CTO decision** | – | – | – | Not changed. The scenario's own expectation is marked assumed. Delete exists on History. **Recommend:** add a "Delete" (with the same confirm) to the edit sheet on Nutrition; it is a small change, but it adds UI, so it is your call. |
+| F-013 | minor | fixed | 6337721 | `entryScale.js` `stepFor`, `FoodEditSheet.jsx`, `PortionPicker.jsx`, `qa/test-cases.md` | `tests/entryScale.test.js` | Step 1 for counts, halves below 1 or when already fractional; checked in the browser 2 → 3. |
+| F-014 | minor | fixed | 2ae5155 | `FoodEditSheet.jsx`, `NutritionTracker.jsx`, `History.jsx`, `entryScale.js` `deleteQuestion` | `tests/entryScale.test.js` | Browser: Delete in the edit sheet asked History's question, entry removed, totals back to 0. |
 | F-015 | minor | fixed | 0c2265e | `hooks/useToday.js` (`useSelectedDay`), Nutrition/Water/Mind/Body pages, `DateChip.jsx` | none (needs a browser clock) | Nutrition open, clock moved +26 h, `visibilitychange`+`focus`: chip value 2026-12-14, label "Today" (was "Yesterday"), chip range moved on. |
 | F-016 | cosmetic | fixed | f3c7833 | `DishInput.jsx`, `DishComposer.jsx` | none | Star on a recent: a "Favourites" group appears above "Recent". |
-| F-017 | cosmetic | **needs CTO decision** | – | – | – | Not changed. "2 piece of Roti" is the stored label that `parseServing` and many entries rely on. **Recommend:** keep the stored form, pluralise only in the display (UI helper), as a separate small change. |
+| F-017 | cosmetic | fixed | 5d558df | `units.js` `displayLabel`, `MealsCard.jsx`, `FoodDetailSheet.jsx`, `History.jsx`, `AddFoodDialog.jsx` | `tests/entryScale.test.js` | Browser: row and details read "2 pieces of roti"; stored label unchanged. |
 | F-018 | major | fixed | 4d38d9b, a0ebe13 | `DishInput.jsx`, `DishComposer.jsx` | none (UI flow) | At 375 px with the catalogue list open over the sheet, "Show calories" ran one gemini lookup, the 3 result cards showed and the list closed (was: stayed over the results). A tap landing within 350 ms of the list changing is now ignored. The exact late-arrival race was not reproduced with a real finger. |
 | F-019 | minor | fixed (not run live) | 62aa36e | `netlify/functions/gemini.mjs` | none | Prompt now says a named variation is a new exercise; cache key bumped to v2 so the old "zercher squat -> Squats" is not reused. Needs a live AI run on the QA site after deploy (the function is not served by the local dev server). |
 | F-020 | major | fixed | 5ab009f | `Workout.jsx` | none (UI flow) | Body, date +3 days, tapping the "Back" row in THIS WEEK: no sheet opens, no Add exercise button. |
-| F-021 | major | **needs CTO decision** | – | – | – | Not changed. Logging yesterday's sets **is meant** to lower today's plan: `adaptToday.js` counts every set earlier in the week ("3 fewer chest sets today: you did 3 already (Fri)"). The yesterday log itself was right. The scenario's "today's summary unchanged" contradicts that feature. **Recommend:** keep the behaviour, change TC-BODY-010 to "today's plan may shrink by what the week already has", and separately clamp the "Done 8/1" display when more sets are logged than planned. |
+| F-021 | major | fixed | 52b5635 | `tests/adaptToday.test.js`, `qa/test-cases.md` TC-BODY-010 | `tests/adaptToday.test.js` | Behaviour kept; scenario now says today's plan may show fewer sets. |
 | F-022 | cosmetic | fixed | f95b6a2 | `utils/waterMath.js` | `waterMath.test.js` | Ring reads "2.25 L to go". |
 | F-023 | major | fixed | b0aa93e | `AddWaterSheet.jsx` | none (UI flow) | Two clicks on "Add 250 ml": one log of 250 ml. |
 | F-024 | minor | fixed | 5ab009f | `DateChip.jsx`, `hooks/useWater.js` | none | Programmatic 2026-12-14 on the chip: ignored, chip stays "Today". Adding for a future day is also refused in the hook. |
@@ -71,10 +71,11 @@ Of the 12 majors, 11 are fixed; F-021 is a product decision.
 7. **A page left open past midnight** moves to the new day, and Home rolls over when the tab returns (F-004, F-015).
 8. **Photos the browser cannot read** (e.g. HEIC in Chrome) are refused at attach time (F-009).
 9. **A guest now has a Profile link** in the account menu (F-038); Hydration and Mind show the guest banner (F-026).
-10. **Exercise AI** treats named variations as new exercises (F-019), a server change that needs a deploy and a live check.
+10. **Amounts step by one** for pieces, bowls, plates and cups (F-013); **labels read "2 pieces of roti"** while the stored text is unchanged (F-017); **Delete** is in the Nutrition edit sheet (F-014); the goal card button says **"Hide for a day / 7 days"** (F-005).
+11. **Exercise AI** treats named variations as new exercises (F-019), a server change that needs a deploy and a live check.
 
 ## Not done / follow-ups
 
-- The 5 "needs CTO decision" rows above, each with a recommendation.
+- The 5 CTO-decision rows were approved and are now fixed (see their rows).
 - Lint: the 7 errors present before this work (`use-toast.js` unused `actionTypes`, `tailwind.config.js` `require`, and others) were left alone.
 - Not browser-verified: F-004 on Home past midnight, F-019 against the live AI, the OK path of F-034, F-028 on the Mind page itself.
