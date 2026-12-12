@@ -394,7 +394,7 @@ export const markSeen = (store, g, now) => {
   return cleanSeen({ ...store, [g.id]: { sig, seenAt: now, snoozedUntil: e?.sig === sig ? e.snoozedUntil || 0 : 0 } });
 };
 
-/** "Not now": out of the deck for 7 days, or 1 day when it is slipping (it comes back sooner, or on change). */
+/** "Hide for a day" / "Hide for 7 days" (was "Not now"): out of the deck for 7 days, or 1 day when it is slipping (it comes back sooner, or on change). */
 export const snoozeGoal = (store, g, now) => cleanSeen({ ...store, [g.id]: { sig: signature(g), seenAt: now, snoozedUntil: now + quietDays(g) * DAY_MS } });
 
 /**

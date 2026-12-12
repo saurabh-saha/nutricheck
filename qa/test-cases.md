@@ -269,12 +269,12 @@ Catalogue size: 481 scenarios (477 active, 4 retired). Priorities count active s
 - **Status:** fail
 - **Last result:** fail (2026-12-12.md)
 
-### TC-HOME-016 · Goal tracker card: "Not now" hides a goal from Home
+### TC-HOME-016 · Goal tracker card: "Hide for 7 days" hides a goal from Home
 - **Type:** e2e
 - **Priority:** P2
 - **Preconditions:** fresh guest; 1 food and 1 water logged so the Water and Calories goal cards show
 - **Steps:**
-  1. On the Water card tap "Not now".
+  1. On the Water card tap "Hide for a day" (a slipping goal) or "Hide for 7 days".
   2. Reload.
 - **Expected:**
   - Network: none.
@@ -2835,7 +2835,7 @@ Catalogue size: 481 scenarios (477 active, 4 retired). Priorities count active s
 - **Expected:**
   - Network: none.
   - Saved: `nutricheck-goal-tracker-seen` water entry reset (seenAt 0, snoozedUntil 0).
-  - UI: groups with counts (e.g. "New · 1", "Waiting for data · 1"); "Snoozed until <date>" line; after the tap the Water card shows on Home again.
+  - UI: groups with counts (e.g. "New · 1", "Waiting for data · 1"); "Hidden from Home until <date>" line; after the tap the Water card shows on Home again.
 - **Source:** `src/pages/GoalTracker.jsx`, `src/utils/goalTracker.js:422`
 - **Status:** pass
 - **Last result:** pass (2026-12-12.md)
@@ -2961,7 +2961,7 @@ Catalogue size: 481 scenarios (477 active, 4 retired). Priorities count active s
 - **Status:** untested
 - **Last result:** —
 
-### TC-GOAL-021 · "Not now" hides a goal for the time it says, on every goal card
+### TC-GOAL-021 · "Hide for 7 days" hides a goal for the time it says, on every goal card
 - **Type:** e2e
 - **Priority:** P2
 - **Account:** guest

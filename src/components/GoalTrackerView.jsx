@@ -78,7 +78,7 @@ const slide = (solo) => `relative flex h-[236px] shrink-0 ${solo ? "basis-full" 
 
 /**
  * One goal as a slide: name and state, one plain sentence, where you are, a nudge. The card is one link to the goal's page (stretched over it);
- * "Not now" and the weight action sit above it. A small "New" tag shows until the person has seen it.
+ * The hide button and the weight action sit above it. A small "New" tag shows until the person has seen it.
  */
 export function GoalCard({ goal: g, index, total, isNew, onOpen = () => {}, onSnooze, onTake, list = false, snoozedUntil = 0, onUnsnooze }) {
   const s = STATE[g.state];
@@ -115,13 +115,13 @@ export function GoalCard({ goal: g, index, total, isNew, onOpen = () => {}, onSn
         ) : <span />}
         {list ? (until && (
           <span className="relative z-10 flex min-w-0 shrink-0 flex-col items-end text-right">
-            <span className="text-[11px] text-gray-500 dark:text-gray-400">Snoozed until {until}</span>
+            <span className="text-[11px] text-gray-500 dark:text-gray-400">Hidden from Home until {until}</span>
             <button type="button" onClick={() => onUnsnooze(g)} className="inline-flex min-h-9 items-center text-xs font-semibold text-blue-600 active:scale-95 dark:text-blue-400">Show on Home again</button>
           </span>
         )) : (
-          <button type="button" onClick={() => onSnooze(g)} aria-label={`Not now: hide ${g.label} for ${g.state === "slipping" ? "a day" : "7 days"}`}
+          <button type="button" onClick={() => onSnooze(g)} aria-label={`Hide ${g.label} for ${g.state === "slipping" ? "a day" : "7 days"}`}
             className="relative z-10 inline-flex min-h-9 shrink-0 items-center gap-1 rounded-full px-3 text-xs font-semibold text-gray-500 hover:bg-gray-100 active:scale-95 dark:text-gray-400 dark:hover:bg-gray-800">
-            <X size={14} aria-hidden /> Not now
+            <X size={14} aria-hidden /> {g.state === "slipping" ? "Hide for a day" : "Hide for 7 days"}
           </button>
         )}
       </div>
