@@ -22,6 +22,8 @@ describe("water maths", () => {
     expect(fmtWater(750)).toBe("750 ml");
     expect(fmtWater(1500)).toBe("1.5 L");
     expect(fmtWater(2000)).toBe("2 L");
+    expect(fmtWater(2250)).toBe("2.25 L"); // not rounded up to 2.3 (F-022, F-025)
+    expect(fmtWater(2750)).toBe("2.75 L");
   });
   it("gives the share of the goal, capped at 100", () => {
     expect(waterPct(500, 2000)).toBe(25);

@@ -19,7 +19,7 @@ export const waterGoalOf = (profile) => (num(profile?.waterGoal) > 0 ? clamp(sna
 export const fmtWater = (ml) => {
   const v = Math.max(0, Math.round(num(ml)));
   if (v < 1000) return `${v} ml`;
-  return `${Math.round(v / 100) / 10} L`;
+  return `${Math.round(v / 10) / 100} L`;
 };
 
 /** Share of the goal drunk, 0 to 100. */
