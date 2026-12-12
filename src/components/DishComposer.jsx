@@ -143,10 +143,10 @@ export default function DishComposer({
             className="absolute left-0 right-0 top-full z-20 mt-1 overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-xl dark:border-gray-700 dark:bg-gray-800"
           >
             {rows.map((row, i) => [
-              // Section header when the group changes ("Recent", "Known dishes").
+              // Section header when the group changes ("Favourites", "Recent", "Known dishes").
               row.type === "item" && row.item.group && row.item.group !== rows[i - 1]?.item?.group && (
                 <li key={`h-${row.item.group}`} className="flex items-center gap-1.5 px-4 pb-1 pt-2.5 text-xs font-medium uppercase tracking-wide text-gray-500 dark:text-gray-400">
-                  {row.item.group === "Recent" ? <History size={12} /> : <Sparkles size={12} />} {row.item.group}
+                  {row.item.group === "Recent" ? <History size={12} /> : row.item.group === "Favourites" ? <Star size={12} /> : <Sparkles size={12} />} {row.item.group}
                 </li>
               ),
               row.type === "ai" ? (
@@ -162,7 +162,7 @@ export default function DishComposer({
                 <button type="button" onClick={() => choose(row)} className="flex min-w-0 flex-1 items-center gap-3 px-4 py-2.5 text-left">
                   {row.item.imageUrl?.startsWith("data:") || row.item.image
                     ? <img src={row.item.imageUrl?.startsWith("data:") ? row.item.imageUrl : `/${row.item.image}`} alt="" className="h-9 w-9 shrink-0 rounded-lg bg-white object-cover" />
-                    : <span className="grid h-9 w-9 shrink-0 place-items-center rounded-lg bg-gray-100 text-gray-400 dark:bg-gray-700">{row.item.group === "Recent" ? <History size={16} /> : <Sparkles size={16} />}</span>}
+                    : <span className="grid h-9 w-9 shrink-0 place-items-center rounded-lg bg-gray-100 text-gray-400 dark:bg-gray-700">{row.item.group === "Recent" ? <History size={16} /> : row.item.group === "Favourites" ? <Star size={16} /> : <Sparkles size={16} />}</span>}
                   <span className="min-w-0 flex-1">
                     <span className="block truncate text-gray-900 dark:text-gray-100">{row.item.label}</span>
                     <span className="block text-xs text-gray-500 dark:text-gray-400">{row.item.sub ?? `${row.item.kcal} kcal`}</span>

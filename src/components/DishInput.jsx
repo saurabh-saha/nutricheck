@@ -327,7 +327,7 @@ export default function DishInput({ onSelect, onSelectMany = null, onClose, sele
     };
 
     const pickFromDropdown = (s) => {
-        if (s.group === "Recent") {
+        if (s.group !== "Known dishes") { // Favourites and Recent: your own foods
             setPhotos([]);
             setResult(null);
                 choose(s.item, s.key, { adoptAmount: true });
@@ -368,12 +368,12 @@ export default function DishInput({ onSelect, onSelectMany = null, onClose, sele
             const amount = item.baseUnit ? unitWord(item.baseQuantity, item.baseUnit) : null;
             out.push({
               key, group, item, imageUrl: item.imageUrl, image: item.image, ...extra,
-              label: group === "Recent" && amount ? `${item.name} · ${amount}` : item.name,
-              sub: group === "Recent" ? `${kcal} kcal · tap to use again` : `${kcal} kcal${amount ? ` for ${amount}` : ""} · instant, no AI needed`,
+              label: group !== "Known dishes" && amount ? `${item.name} · ${amount}` : item.name,
+              sub: group !== "Known dishes" ? `${kcal} kcal · tap to use again` : `${kcal} kcal${amount ? ` for ${amount}` : ""} · instant, no AI needed`,
             });
         };
         if (tracking && quickAdd) {
-            for (const f of quickAdd.favorites || []) add("Recent", fromEntry(f), { fav: true, source: f });
+            for (const f of quickAdd.favorites || []) add("Favourites", fromEntry(f), { fav: true, source: f });
             for (const r of quickAdd.recent || []) add("Recent", fromEntry(r), { fav: false, source: r });
         }
         const q = parseFoodQuery(dish).food.trim().toLowerCase();
