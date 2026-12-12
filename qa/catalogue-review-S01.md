@@ -4,25 +4,71 @@ Branch `claude/qa-catalogue-review-cc0910` (off `chore/qa-sprint-team`). No scen
 
 ## Totals
 
-448 scenarios: 444 active, 4 retired. 83 added, 143 reviewed. Active by priority: P0 31, P1 162, P2 174, P3 77.
+481 scenarios: 477 active, 4 retired. 116 added (83 from the review, 33 from the 2026-12-12 run), 143 reviewed. Active by priority: P0 31, P1 174, P2 191, P3 81.
+
+Branch also merges `sprint/S01` (adds `qa/runs/2026-12-12.md`, untouched). The Result and Status of the original 222 scenarios are unchanged.
 
 | Area | Active | Added |
 |---|---|---|
-| home 19, food 7, hydration 16, mind 10, health 15, goals 17, history 17, profile 9, settings 6, auth 8, pwa 9, admin 6 | unchanged | 0 |
-| nutrition | 58 | 3 (NUT-056..058) |
-| body | 32 | 4 (BODY-029..032) |
+| food 7, mind 10, health 15, settings 6, admin 6 | unchanged | 0 |
+| home | 22 | 3 (HOME-020..022, from run) |
+| nutrition | 65 | 3 (NUT-056..058) + 7 from run (NUT-059..065) |
+| body | 37 | 4 (BODY-029..032) + 5 from run (BODY-033..037) |
+| hydration | 17 | 1 from run (HYD-017) |
+| goals | 22 | 5 from run (GOAL-018..022) |
+| history | 20 | 3 from run (HIST-018..020) |
+| profile | 12 | 3 from run (PROF-010..012) |
+| auth | 10 | 2 from run (AUTH-009..010) |
+| pwa | 10 | 1 from run (PWA-010) |
 | persona | 27 | 4 (PER-024..027) |
 | ease | 18 | 3 (EASE-017..019) |
 | growth | 28 | 5 (GRO-026..030) |
 | science | 65 | 12 (SCI-055..066) |
 | perf | 17 | 4 (PERF-014..017) |
 | market | 14 | 2 (MKT-013..014) |
-| data (new) | 13 | 13 |
+| data (new) | 14 | 13 + DATA-014 from run |
 | a11y (new) | 10 | 10 |
 | sec (new) | 13 | 13 |
-| inp (new) | 10 | 10 |
+| inp (new) | 12 | 10 + INP-011..012 from run |
 
 `areas` in `qa/config.yml` now includes data, a11y, sec, inp.
+
+## Scenarios that came from the 2026-12-12 run (F-001..F-038)
+
+Each has "Origin: S01 run 2026-12-12, F-0xx" in its Source line and checks the neighbours of the failure, not only the screen that failed.
+
+| New scenario | Failure pattern | Findings |
+|---|---|---|
+| NUT-059, INP-011 | double tap logs twice, on every Add/Save button | F-012, F-023, F-027 |
+| NUT-060, NUT-061, HIST-018 | rename never looked up; failure paths; favourites and recent | F-007, F-035, F-016 |
+| NUT-062, NUT-063 | late dropdown steals the tap; 375 px, 768 px, 1024 px; FAB overlap | F-018, F-008 |
+| NUT-064 | AI failures that end in silence (photo, odd answer, 429 on multi-food) | F-009, F-010 |
+| NUT-065, HYD-017 | labels, steppers, litre rounding | F-013, F-017, F-022, F-025 |
+| PROF-010, GOAL-022 | 500 kg and other impossible body values | F-037 |
+| GOAL-019, GOAL-020 | calories and carbs differ between onboarding and Goals; saved target not shown again | F-006, F-030, F-032 |
+| PROF-011, PROF-012 | weight change silently switches the goal | F-036 |
+| BODY-033, BODY-034, DATA-014, INP-012 | future-day logging; backdated entries change today | F-020, F-021, F-024, F-028 |
+| BODY-035, BODY-036, BODY-037 | Home vs Body set counts; AI match vs create; cardio needs the AI | F-019, notes on TC-BODY-022/023, TC-HIST-012 |
+| GOAL-018, GOAL-021, HIST-020 | unsaved changes lost; snooze length; zero amount deletes | F-031, F-005, F-034 |
+| HOME-020, HOME-021, HOME-022 | Skip state; field messages; campaign link used once | F-002, F-001, F-003 |
+| HIST-019 | Hindi and typo search | F-033, F-011 |
+| AUTH-009, AUTH-010, PWA-010 | guest banners; account menu; unknown addresses | F-026, F-029, F-038, F-039 |
+
+Midnight rollover (F-004, F-015) is already covered by DATA-005; it was not duplicated.
+
+## Blocked scenarios re-checked (46)
+
+34 are blocked only for want of a test account (signed in or admin) and are correctly specified: each has an Account or a signed-in precondition (NUT-053 and AUTH-003 were missing it and were fixed). The other 12 were fixed so they can run:
+
+- NUT-008, NUT-009, NUT-017: AI quota. Now say "run first, before the 15 lookups are used"; NUT-009 gives a command to make the 12 MB file; NUT-017 was wrongly built (a text with "and" is sent as a multi-food line), so it now has two texts and a step for the multi-food case.
+- NUT-045: now says how to get a limit of 2 (`GEMINI_DAILY_LIMIT_ANON=2 npx netlify dev`) and not to use the shared site.
+- NUT-050, HLTH-007, HLTH-008: the QA site lacks `kind: "estimate"`, `health-parse` and `supplement-options`. The preconditions now say to run against `netlify dev` or a current deploy, and that a 404 means "not met", not a pass.
+- BODY-011: needs a training day today and a Sunday; now says so and how to get them.
+- BODY-014: was out of date (beginners are offered only 2-4 days, no greyed option); rewritten to check that no impossible plan can be built.
+- PWA-001, PWA-002: now give `npx vite preview --port 4174 --strictPort` (the project's `launch.json` has no preview entry; add one if the CTO wants the browser pane to start it).
+- PWA-008: marked device only.
+
+Specs that the run suggests are doubtful, not changed (they are failures, so their Result is the runner's): TC-NUT-026 expects More to reach 3 pieces (the step is 0.5), TC-NUT-030 expects delete on Nutrition (marked assumed), TC-HOME-006 expects "done" (marked assumed), TC-NUT-035 expects a separate Favourites group, TC-HIST-003 and TC-NUT-006 pass with 0.5 steps. A decision on the step size and on delete-from-Nutrition settles four of these; NUT-065 and BODY-036 are written so the answer is recorded.
 
 ## What changed
 

@@ -14,19 +14,19 @@ Conventions used below (to keep scenarios short):
 
 | Area | Active scenarios | Retired | P0 | P1 | P2 | P3 | Last run |
 |---|---|---|---|---|---|---|---|
-| home | 19 | 0 | 2 | 5 | 7 | 5 | 2026-12-12 (S01) |
-| nutrition | 58 | 0 | 4 | 17 | 31 | 6 | 2026-12-12 (S01) |
+| home | 22 | 0 | 2 | 5 | 10 | 5 | 2026-12-12 (S01) |
+| nutrition | 65 | 0 | 4 | 21 | 32 | 8 | 2026-12-12 (S01) |
 | food | 7 | 0 | 0 | 2 | 3 | 2 | 2026-12-12 (S01) |
-| body | 32 | 0 | 2 | 5 | 17 | 8 | 2026-12-12 (S01) |
-| hydration | 16 | 0 | 1 | 5 | 6 | 4 | 2026-12-12 (S01) |
+| body | 37 | 0 | 2 | 6 | 20 | 9 | 2026-12-12 (S01) |
+| hydration | 17 | 0 | 1 | 5 | 6 | 5 | 2026-12-12 (S01) |
 | mind | 10 | 0 | 1 | 3 | 3 | 3 | 2026-12-12 (S01) |
 | health | 15 | 0 | 0 | 3 | 8 | 4 | 2026-12-12 (S01) |
-| goals | 17 | 0 | 0 | 6 | 7 | 4 | 2026-12-12 (S01) |
-| history | 17 | 0 | 0 | 6 | 8 | 3 | 2026-12-12 (S01) |
-| profile | 9 | 0 | 0 | 3 | 3 | 3 | 2026-12-12 (S01) |
+| goals | 22 | 0 | 0 | 8 | 10 | 4 | 2026-12-12 (S01) |
+| history | 20 | 0 | 0 | 7 | 10 | 3 | 2026-12-12 (S01) |
+| profile | 12 | 0 | 0 | 5 | 4 | 3 | 2026-12-12 (S01) |
 | settings | 6 | 0 | 0 | 0 | 2 | 4 | 2026-12-12 (S01) |
-| auth | 8 | 0 | 1 | 2 | 4 | 1 | 2026-12-12 (S01) |
-| pwa | 9 | 0 | 0 | 1 | 2 | 6 | 2026-12-12 (S01) |
+| auth | 10 | 0 | 1 | 2 | 6 | 1 | 2026-12-12 (S01) |
+| pwa | 10 | 0 | 0 | 1 | 3 | 6 | 2026-12-12 (S01) |
 | admin | 6 | 0 | 0 | 1 | 3 | 2 | 2026-12-12 (S01) |
 | persona | 27 | 0 | 7 | 14 | 5 | 1 | untested (new in S01) |
 | ease | 18 | 1 | 2 | 7 | 7 | 2 | untested (new in S01) |
@@ -34,13 +34,13 @@ Conventions used below (to keep scenarios short):
 | science | 65 | 1 | 7 | 39 | 15 | 4 | untested (new in S01) |
 | perf | 17 | 0 | 0 | 10 | 5 | 2 | untested (new in S01) |
 | market | 14 | 0 | 0 | 7 | 6 | 1 | untested (new in S01) |
-| data | 13 | 0 | 1 | 4 | 5 | 3 | untested (new in S01) |
+| data | 14 | 0 | 1 | 5 | 5 | 3 | untested (new in S01) |
 | a11y | 10 | 0 | 0 | 0 | 6 | 4 | untested (new in S01) |
 | sec | 13 | 0 | 2 | 8 | 2 | 1 | untested (new in S01) |
-| inp | 10 | 0 | 0 | 2 | 6 | 2 | untested (new in S01) |
-| **total** | 444 | 4 | 31 | 162 | 174 | 77 | 2026-12-12 (S01) |
+| inp | 12 | 0 | 0 | 3 | 7 | 2 | untested (new in S01) |
+| **total** | 477 | 4 | 31 | 174 | 191 | 81 | 2026-12-12 (S01) |
 
-Catalogue size: 448 scenarios (444 active, 4 retired). Priorities count active scenarios only.
+Catalogue size: 481 scenarios (477 active, 4 retired). Priorities count active scenarios only.
 
 ## home
 
@@ -330,6 +330,60 @@ Catalogue size: 448 scenarios (444 active, 4 retired). Priorities count active s
 - **Status:** pass
 - **Last result:** pass (2026-12-12.md)
 
+### TC-HOME-020 · Skip on every onboarding step leaves the same, consistent state
+- **Type:** e2e
+- **Priority:** P2
+- **Account:** guest
+- **Preconditions:** fresh guest; localStorage cleared; onboarding open
+- **Steps:**
+  1. Tap Skip on step 1; reload; note `nutricheck-onboarding-done` and the Home nudge.
+  2. Repeat, finishing step 2, then skipping on step 3.
+  3. Repeat, finishing to the plan step 4, then tapping Skip there; reload.
+  4. Look for a Skip control on step 5 and on the last step of any variant.
+- **Expected:**
+  - Network: no gemini request
+  - Saved: after a skip on steps 1-3 no `userProfile` and the flag is "skipped"; after a skip on step 4 the profile and `recommendedIntake` just shown are kept and the flag has the same value the app uses for "finished" (decide once: run 2026-12-12 saw "skipped", which the scenario for TC-HOME-006 treats as a defect)
+  - UI: after a reload Home never asks again for goals that were just saved and never shows "No daily goal yet" next to saved goals; a person who skipped before saving anything still sees the nudge; every step either has Skip or has no way to leave half-done
+- **Source:** `src/components/Onboarding.jsx`, `src/components/FirstRunGate.jsx`. Origin: S01 run 2026-12-12, F-002 (neighbours of TC-HOME-006)
+- **Status:** untested
+- **Last result:** —
+
+### TC-HOME-021 · Onboarding body fields: each wrong entry gets a message that names the right range
+- **Type:** e2e
+- **Priority:** P2
+- **Account:** guest
+- **Preconditions:** fresh guest; onboarding at step 2
+- **Steps:**
+  1. Age: 0, 8, 12, 13, 120, 121, "abc", "e", empty.
+  2. Height: 17, 1.7, 5.7, 170.5, 49, 251, "abc", empty.
+  3. Weight: 0, 19, 20, 300, 301, -5, "e", empty, 70.5.
+  4. After each wrong value tap Next, read the message, then correct it and continue.
+- **Expected:**
+  - Network: none
+  - Saved: nothing until the plan step
+  - UI: each rejected value shows its own message (age: 13 or older with the reason; height: 100-250 cm, with a cm suggestion for 1-2.5 and 3-9 typed as feet; weight: 20-300 kg); the message is the same for "abc", "e" and empty (not "Required" for one and a range for another); Next is blocked until the value is valid; 13, 20, 300 and 250 are accepted
+- **Source:** `src/components/Onboarding.jsx:113`, `src/utils/units.js`. Origin: S01 run 2026-12-12, F-001
+- **Status:** untested
+- **Last result:** —
+
+### TC-HOME-022 · A campaign link searches once and is used up
+- **Type:** e2e
+- **Priority:** P2
+- **Account:** guest
+- **Preconditions:** fresh guest. AI (use a cached dish)
+- **Steps:**
+  1. Open `/?q=dal&qty=2&unit=bowl` in a production build (`vite preview`) and again in the dev server; read the gemini requests.
+  2. Close the sheet; reload.
+  3. Open the link twice in two tabs.
+- **Expected:**
+  - Network: one suggestions request per landing (the dev server may send two under React.StrictMode; the production build must send one); `nutricheck-landing-sent` in sessionStorage
+  - Saved: no entry from the link alone
+  - UI: the sheet opens with "dal", 2 bowls; after Close and a reload the address no longer carries `?q=` and the sheet stays closed; a second tab does not count a second landing against the 15-lookup limit if the dish is cached
+- **Source:** `src/pages/Home.jsx`, `src/main.jsx:45`. Origin: S01 run 2026-12-12, F-003
+- **Status:** untested
+- **Last result:** —
+
+
 ## nutrition
 
 ### TC-NUT-001 · Editing a food's name looks up the new food
@@ -443,7 +497,7 @@ Catalogue size: 448 scenarios (444 active, 4 retired). Priorities count active s
 ### TC-NUT-008 · Analyse a photo of the plate
 - **Type:** e2e
 - **Priority:** P1
-- **Preconditions:** fresh guest; add sheet open; a JPEG food photo on disk. AI
+- **Preconditions:** fresh guest; add sheet open; a JPEG food photo on disk. AI, 1 call: run the AI scenarios first in a run (or use a signed-in account), because a guest has 15 lookups a day on the QA site
 - **Steps:**
   1. Tap the camera icon, choose the JPEG.
   2. Tap "📸 Analyse my plate".
@@ -459,7 +513,7 @@ Catalogue size: 448 scenarios (444 active, 4 retired). Priorities count active s
 ### TC-NUT-009 · A very large photo is shrunk before upload
 - **Type:** e2e
 - **Priority:** P2
-- **Preconditions:** add sheet open; a 12 MB, 6000×4000 JPEG. AI
+- **Preconditions:** add sheet open; a 12 MB, 6000×4000 JPEG (any large camera photo works; to make one: `magick -size 6000x4000 plasma:fractal -quality 98 big.jpg`, then check the size is above 8 MB). AI, 1 call: run before the daily limit is used up
 - **Steps:**
   1. Attach the photo and tap "Analyse my plate".
 - **Expected:**
@@ -575,14 +629,15 @@ Catalogue size: 448 scenarios (444 active, 4 retired). Priorities count active s
 ### TC-NUT-017 · Very long food text is handled
 - **Type:** e2e
 - **Priority:** P2
-- **Preconditions:** add sheet open. AI
+- **Preconditions:** add sheet open. AI, 2 calls: run before the daily limit is used up. Build the text without the words "and" and "with" and without commas, or it is sent as a multi-food line (kind "items") instead of one dish
 - **Steps:**
-  1. Paste a 300-character dish name (one food, no commas) and search.
+  1. Paste a 300-character dish name (for example "extra " repeated, then "masala dosa") and search.
   2. Add the first result.
+  3. Paste a 300-character line that does contain "and" and search; read what the sheet says.
 - **Expected:**
   - Network: the request carries the text; the server cuts the dish to 100 characters.
   - Saved: the entry name is at most ~100 characters.
-  - UI: the box, cards and the meal row truncate the name with an ellipsis; nothing overflows the 375 px sheet.
+  - UI: the box, cards and the meal row truncate the name with an ellipsis; nothing overflows the 375 px sheet; the long multi-food line gives a result or a clear message (see TC-NUT-064), never silence.
 - **Source:** `netlify/functions/gemini.mjs:32` (clean), `src/components/MealsCard.jsx`
 - **Status:** blocked
 - **Last result:** blocked (2026-12-12.md)
@@ -991,7 +1046,7 @@ Catalogue size: 448 scenarios (444 active, 4 retired). Priorities count active s
 ### TC-NUT-045 · Guests get 15 AI lookups a day; cached answers are free
 - **Type:** integration
 - **Priority:** P1
-- **Preconditions:** a test deploy with `GEMINI_DAILY_LIMIT_ANON=2` (do not run against the shared QA quota)
+- **Preconditions:** a deploy you control with `GEMINI_DAILY_LIMIT_ANON=2` (for example `GEMINI_DAILY_LIMIT_ANON=2 npx netlify dev` with a Gemini key, or a branch deploy with that variable); never the shared QA site, whose limit is 15 and is shared by every run. The result is checked through the function, so no browser is needed
 - **Steps:**
   1. POST suggestions for "dal" twice, then for two new dishes.
 - **Expected:**
@@ -1066,7 +1121,7 @@ Catalogue size: 448 scenarios (444 active, 4 retired). Priorities count active s
 ### TC-NUT-050 · "Estimate now" on the week chart fills a guest's missing nutrient estimates
 - **Type:** e2e
 - **Priority:** P2
-- **Preconditions:** as TC-NUT-049 after step 2 (Sugar selected, 3 days without estimates). AI (1 call)
+- **Preconditions:** as TC-NUT-049 after step 2 (Sugar selected, 3 days without estimates). AI (1 call). The backend must support `kind: "estimate"`: the QA site answered 400 "Unknown kind" on 2026-12-12, so run against a deploy of the current branch (`npx netlify dev`) or wait for the QA deploy to catch up; first check with `curl -s -X POST <site>/.netlify/functions/gemini -d '{"kind":"estimate","dishes":["dal"]}'`: 200 means go
 - **Steps:**
   1. Tap "Estimate now" under the chart.
   2. Reload `/nutrition`; pick More → Sugar again.
@@ -1112,7 +1167,7 @@ Catalogue size: 448 scenarios (444 active, 4 retired). Priorities count active s
 ### TC-NUT-053 · A supplement tick made offline is not lost
 - **Type:** e2e
 - **Priority:** P1
-- **Preconditions:** as TC-NUT-052 step 1; DevTools Network "Offline"
+- **Preconditions:** signed in (test account); as TC-NUT-052 step 1; DevTools Network "Offline"
 - **Steps:**
   1. Tick the dose.
   2. Reload while still offline.
@@ -1202,6 +1257,129 @@ Catalogue size: 448 scenarios (444 active, 4 retired). Priorities count active s
 - **Source:** `src/utils/units.js:43-62`, `tests/multiFood.test.js`
 - **Status:** untested
 - **Last result:** —
+
+### TC-NUT-059 · A double tap never logs twice: split foods, recent, favourites and "Needs attention" fixes
+- **Type:** e2e
+- **Priority:** P1
+- **Account:** guest
+- **Preconditions:** fresh guest; one food logged yesterday (so Recent shows); 3 days at 20 g protein for the "Needs attention" card; a multi-food line already split
+- **Steps:**
+  1. In the split sheet, double-click "Add 2 foods to snack".
+  2. In the add sheet pick a recent food and double-click "Add to …".
+  3. Star a food, pick it, double-click Add.
+  4. On the "Needs attention" card double-click Add on a suggested fix, then double-click Add in the sheet it opens.
+  5. Count the entries in `nutricheck-guest-entries` after each step.
+- **Expected:**
+  - Network: no extra gemini request from the second tap
+  - Saved: one entry per picked food: the count rises by 2, 1, 1, 1; ids are unique
+  - UI: the sheet closes on the first tap; the toast appears once; totals rise once. Same check as TC-NUT-020, which failed (two identical rows in 27 ms)
+- **Source:** `src/components/DishComposer.jsx`, `src/components/MealsCard.jsx`. Origin: S01 run 2026-12-12, F-012; same pattern as F-023 and F-027
+- **Status:** untested
+- **Last result:** —
+
+### TC-NUT-060 · Renaming an entry when the lookup cannot run keeps the old values and says so
+- **Type:** e2e
+- **Priority:** P1
+- **Account:** guest
+- **Preconditions:** fresh guest; "1 bowl of poha" logged; AI
+- **Steps:**
+  1. Make gemini fail (fetch throws), tap the row, Edit, rename to "dal", Save.
+  2. Repeat with gemini answering 429 (daily limit) and with 502.
+  3. Repeat online, but rename to a name AI cannot match ("qqqqqq").
+  4. Read the stored entry after each.
+- **Expected:**
+  - Network: one lookup attempt per Save for the new name (none when only the amount, meal or day changed)
+  - Saved: the entry keeps the old name and old nutrition, or is saved with the new name only when its numbers came from the lookup; never the new name with the old dish's calories (run 2026-12-12 saved "1 plate of 1 bowl dal" with poha's 250 kcal)
+  - UI: a message says the new food could not be looked up, with a way to keep the old one or try again; the sheet stays open; totals do not change until the lookup answers
+- **Source:** `src/components/FoodEditSheet.jsx:51`. Origin: S01 run 2026-12-12, F-007, F-035
+- **Status:** untested
+- **Last result:** —
+
+### TC-NUT-061 · After a rename, favourites, recent and the History row follow the new food
+- **Type:** e2e
+- **Priority:** P2
+- **Account:** guest
+- **Preconditions:** fresh guest; "2 piece of roti" logged and starred; renamed to "dal" with a working lookup. AI
+- **Steps:**
+  1. Open the add sheet and read Recent and the starred food.
+  2. Open History and read the row and the day total.
+  3. Pick "dal" from Recent and add it.
+- **Expected:**
+  - Network: none after the rename lookup
+  - Saved: `nutricheck-guest-favorites` has no entry that still maps "roti" to dal's numbers; the new entry carries dal's numbers
+  - UI: Recent and favourites show the new name with the new calories; the star is on the renamed food or cleanly removed; History, Nutrition and Home show one calorie value for the entry
+- **Source:** `src/components/FoodEditSheet.jsx`, `src/components/DishInput.jsx:361`. Origin: S01 run 2026-12-12, F-007, F-016
+- **Status:** untested
+- **Last result:** —
+
+### TC-NUT-062 · The late dropdown never steals a tap, at 375 px, 768 px and 1024 px
+- **Type:** e2e
+- **Priority:** P1
+- **Account:** guest
+- **Preconditions:** fresh guest; GET `/.netlify/functions/foods` delayed 1.5 s and 0.2 s (override); viewports 375x812, 768x1024, 1024x800. AI
+- **Steps:**
+  1. Type "1 bowl dal"; tap "✨ Show calories & protein" 0.2 s before the dropdown appears; repeat with the dropdown appearing under the pointer at the moment of the tap.
+  2. Type "dal"; pick a known dish; check that exactly one GET for the new name follows.
+  3. Repeat each at the three viewport sizes.
+- **Expected:**
+  - Network: the tap searches what was typed ("1 bowl dal"): one suggestions request; picking a known dish sends no gemini request and at most the catalogue GET already sent
+  - Saved: nothing until Add
+  - UI: the typed text is searched, never a dish that appeared under the finger ("kala dal" in run 2026-12-12); results are shown; the list does not reorder under the pointer within 300 ms of a tap
+- **Source:** `src/components/DishInput.jsx`, `src/components/DishComposer.jsx`. Origin: S01 run 2026-12-12, F-018, F-008 (TC-NUT-005 passed at 1024 px only)
+- **Status:** untested
+- **Last result:** —
+
+### TC-NUT-063 · The known-dishes list closes once results show; the add button does not cover a value at 375 px
+- **Type:** e2e
+- **Priority:** P3
+- **Account:** guest
+- **Preconditions:** fresh guest; 375x812; dinner has 3 entries
+- **Steps:**
+  1. Open the add sheet, type "dal", wait for the dropdown, tap the search button, wait for results; tap the sheet header.
+  2. Close the sheet; scroll Nutrition to the top and to the end.
+- **Expected:**
+  - Network: none
+  - Saved: none
+  - UI: the dropdown is gone when results are shown; tapping the header or the results closes it; the floating Add button never hides a calorie figure or a Terms link at any scroll position; no horizontal scroll
+- **Source:** `src/components/DishInput.jsx`, `src/pages/NutritionTracker.jsx`. Origin: S01 run 2026-12-12, F-018
+- **Status:** untested
+- **Last result:** —
+
+### TC-NUT-064 · Every AI failure gives a visible message: photo, odd answer, daily limit on a multi-food line
+- **Type:** e2e
+- **Priority:** P1
+- **Account:** guest
+- **Preconditions:** fresh guest; add sheet open; a HEIC photo, a PDF renamed .jpg, a valid JPEG. AI, spread over the day's 15 lookups
+- **Steps:**
+  1. Attach the HEIC; tap "Analyse my plate".
+  2. Attach the fake JPG; tap it.
+  3. Answer suggestions with 200 {result:{name:"x"}}, then 200 "{not json" (override).
+  4. Answer the multi-food (kind items) request with 429, then 502, then a timeout.
+  5. Repeat the 429 for a photo search.
+- **Expected:**
+  - Network: at most one request per tap (three tries only for 5xx/timeouts)
+  - Saved: nothing saved
+  - UI: within 2 seconds of the failure a toast or inline message says what happened and what to do ("Log in for more", "Try another photo"); the button leaves its busy state; no silent return to the idle button. Run 2026-12-12 saw silence for all of the first four and for the 429 on a 300-character multi-food line
+- **Source:** `src/components/DishComposer.jsx`, `src/utils/gemini.jsx`. Origin: S01 run 2026-12-12, F-009, F-010; blocked part of TC-NUT-017
+- **Status:** untested
+- **Last result:** —
+
+### TC-NUT-065 · Entry labels and amount steppers read naturally in every unit
+- **Type:** e2e
+- **Priority:** P3
+- **Account:** guest
+- **Preconditions:** fresh guest; Nutrition, History and Home visible
+- **Steps:**
+  1. For each unit (piece, bowl, cup, plate, g, ml) add an amount of 1, 2 and 2.5, then edit with More and Less.
+  2. Read the label on Nutrition, History, the edit sheet, Recent and the toast.
+- **Expected:**
+  - Network: none
+  - Saved: `dish` text stored as typed
+  - UI: "1 piece of roti", "2 pieces of roti", "2.5 pieces of roti"; "1 bowl", "2 bowls"; "100 g of dal"; one step size per unit that matches the unit (0.5 for pieces and bowls or 1 for pieces, stated once and the same in the add sheet and the edit sheet); the same wording on every screen
+- **Source:** `src/utils/units.js`, `src/components/FoodEditSheet.jsx`. Origin: S01 run 2026-12-12, F-013, F-017
+- **Status:** untested
+- **Last result:** —
+
 
 ## food
 
@@ -1459,11 +1637,11 @@ Catalogue size: 448 scenarios (444 active, 4 retired). Priorities count active s
 ### TC-BODY-011 · Reschedule today's workout to tomorrow and back
 - **Type:** e2e
 - **Priority:** P2
-- **Preconditions:** fresh guest; a weekday Mon-Sat; nothing logged today
+- **Preconditions:** fresh guest with a saved plan whose schedule includes today's weekday (the default 3-day plan trains Mon/Wed/Fri: run it on one of those days, or set the clock with a `Date` override, or save a 6-day plan); nothing logged today. The "Reschedule" pill is offered only on a training day
 - **Steps:**
   1. Tap "Reschedule"; tap "Reschedule" in the popup.
   2. Tap "Schedule today"; confirm.
-  3. Repeat step 1 on a Sunday.
+  3. Set the clock to a Sunday (the week's last day) and repeat step 1.
 - **Expected:**
   - Network: none.
   - Saved: `userProfile.gym.shift` set for this week, then null.
@@ -1502,16 +1680,18 @@ Catalogue size: 448 scenarios (444 active, 4 retired). Priorities count active s
 - **Status:** pass
 - **Last result:** pass (2026-12-12.md)
 
-### TC-BODY-014 · Impossible plan answers are explained
+### TC-BODY-014 · Plan answers that cannot work are prevented or explained
 - **Type:** e2e
 - **Priority:** P3
 - **Preconditions:** `/body/goals`
 - **Steps:**
-  1. Level "New"; tap the highest days-per-week value; tap a per-day option that is greyed.
+  1. Level "Just starting": read which days-per-week values are offered and the line under them.
+  2. Pick the highest offered value; read the per-day options (4, 5, 6) and whether any is disabled or explained.
+  3. Repeat for "Some months" and "Experienced".
 - **Expected:**
   - Network: none.
   - Saved: none.
-  - UI: a note "N days can't give every muscle enough work for beginners… Try … days"; greyed per-day options are disabled.
+  - UI: no combination produces an empty or invalid week: either the choice is not offered (run 2026-12-12: "Just starting" offers 2, 3, 4 and says "Plans for beginners run 2 to 4 days, so every muscle gets enough work and enough rest.") or a note names the problem ("N days can't give every muscle enough work for beginners… Try … days") and the option is disabled. Whatever the app does, the week shown has at least one exercise on every training day and no part is missing. (Earlier wording of this scenario assumed a greyed per-day option; none exists today.)
 - **Source:** `src/pages/GymPlanner.jsx:278-300`
 - **Status:** blocked
 - **Last result:** blocked (2026-12-12.md)
@@ -1791,6 +1971,90 @@ Catalogue size: 448 scenarios (444 active, 4 retired). Priorities count active s
 - **Status:** untested
 - **Last result:** —
 
+### TC-BODY-033 · A day that has not come cannot be logged from any entry point
+- **Type:** e2e
+- **Priority:** P2
+- **Account:** guest
+- **Preconditions:** fresh guest; the plan has a session on a day later this week; clock set to a Tuesday
+- **Steps:**
+  1. In THIS WEEK tap a body part planned for Thursday.
+  2. In the day chip pick Thursday, and try 29 days ahead.
+  3. Tap a planned exercise in the future list.
+  4. Try Add exercise from the plan day sheet on a future day.
+- **Expected:**
+  - Network: none
+  - Saved: nothing dated after today in `nutricheck-guest-exercises`
+  - UI: a future part opens its plan or How-to, never "Add exercise" or "Log N sets" (run 2026-12-12 logged Lat pulldown on 2026-12-15); the chip refuses days past today
+- **Source:** `src/pages/Workout.jsx`, `src/components/AddExerciseDialog.jsx`. Origin: S01 run 2026-12-12, F-020 (TC-BODY-009 covered only the chip)
+- **Status:** untested
+- **Last result:** —
+
+### TC-BODY-034 · Logging exercise for another day changes that day only
+- **Type:** e2e
+- **Priority:** P1
+- **Account:** guest
+- **Preconditions:** fresh guest; today: 4 sets of Chest press logged (Chest 4/8, "15 sets left")
+- **Steps:**
+  1. Set the date chip to Yesterday; log Bench press 3x10.
+  2. Return to Today and read the summary, Chest progress and the Done line of Chest press.
+  3. Open Home.
+- **Expected:**
+  - Network: none
+  - Saved: entry dated yesterday; today's entries unchanged
+  - UI: today still reads "15 sets left", Chest 4/8 and "Done 4/4"; the plan for today does not change because yesterday had a session (run 2026-12-12 changed it to 18 sets and Done "8/1")
+- **Source:** `src/pages/Workout.jsx`, `src/utils/exercises.js`. Origin: S01 run 2026-12-12, F-021
+- **Status:** untested
+- **Last result:** —
+
+### TC-BODY-035 · Home and Body show the same number of sets when more sets are logged than planned
+- **Type:** e2e
+- **Priority:** P3
+- **Account:** guest
+- **Preconditions:** fresh guest; Chest press planned 4 sets; 8 logged
+- **Steps:**
+  1. Read Home "Body N of 20 sets", Body "sets left" and Chest 8/8, History.
+- **Expected:**
+  - Network: none
+  - Saved: none
+  - UI: all screens agree, or each says why (Home counts only planned sets: then Body and History must say "4 of 4 planned, 4 extra"); run 2026-12-12 showed 4 of 20 on Home and 8 sets elsewhere
+- **Source:** `src/components/HomeWidget.jsx`, `src/pages/Workout.jsx`. Origin: S01 run 2026-12-12, TC-HIST-012 note
+- **Status:** untested
+- **Last result:** —
+
+### TC-BODY-036 · An exercise name that is not in the list: match only the same movement, otherwise offer a new one
+- **Type:** e2e
+- **Priority:** P2
+- **Account:** guest
+- **Preconditions:** fresh guest; Add exercise open. AI (3 calls)
+- **Steps:**
+  1. Type "bench pressing" and wait.
+  2. Type "zercher squat" and wait.
+  3. Type "dragon flag" and wait.
+- **Expected:**
+  - Network: one exercise request per name after typing stops
+  - Saved: a custom exercise only when the user accepts a new card; none when matched
+  - UI: spellings of an existing movement match it with a toast; a different movement (Zercher squat is not the back squat) shows a "new exercise" card with Add; nothing is created without a tap; failing this decides whether TC-BODY-004 is a bug or a spec change
+- **Source:** `src/components/AddExerciseDialog.jsx`, `netlify/functions/gemini.mjs` (kind exercise). Origin: S01 run 2026-12-12, F-019
+- **Status:** untested
+- **Last result:** —
+
+### TC-BODY-037 · Cardio exercises can be found and logged without the AI
+- **Type:** e2e
+- **Priority:** P2
+- **Account:** guest
+- **Preconditions:** fresh guest, AI limit already used up for the day (or gemini failing)
+- **Steps:**
+  1. In Add exercise search "run", "walk", "cycle", "swim", "skipping".
+  2. Open the category chips.
+- **Expected:**
+  - Network: none
+  - Saved: none
+  - UI: each cardio exercise is listed or found by local search; running, walking and cycling can be logged (time, distance, steps) with no network call; today only the AI lookup reaches them and a guest without quota cannot log a walk
+- **Source:** `src/components/AddExerciseDialog.jsx:127`. Origin: S01 run 2026-12-12, TC-BODY-022 and TC-BODY-023 notes
+- **Status:** untested
+- **Last result:** —
+
+
 ## hydration
 
 ### TC-HYD-001 · Add a glass of water
@@ -2021,6 +2285,22 @@ Catalogue size: 448 scenarios (444 active, 4 retired). Priorities count active s
 - **Source:** `src/utils/waterMath.js`
 - **Status:** pass
 - **Last result:** pass (2026-12-12.md)
+
+### TC-HYD-017 · Litre amounts show exactly, on every screen
+- **Type:** unit
+- **Priority:** P3
+- **Account:** guest
+- **Preconditions:** amounts 1750, 2250, 2750 and 3250 ml as goal and as total
+- **Steps:**
+  1. Format each amount on Hydration, Home, Goals, History and the week chart.
+- **Expected:**
+  - Network: none
+  - Saved: none
+  - UI: a multiple of 250 ml shows as its own value ("2.25 L", "1.75 L", "2.75 L"), or every screen rounds the same way and the Goals slider text says so; today the ring says "2.3 L to go" for 2,250 ml and "2.8 L" for a 2,750 ml goal while the slider says 2750
+- **Source:** `src/utils/units.js`, `src/pages/Water.jsx`. Origin: S01 run 2026-12-12, F-022, F-025
+- **Status:** untested
+- **Last result:** —
+
 
 ## mind
 
@@ -2256,7 +2536,7 @@ Catalogue size: 448 scenarios (444 active, 4 retired). Priorities count active s
 ### TC-HLTH-007 · health-parse refuses signed-out callers
 - **Type:** integration
 - **Priority:** P2
-- **Preconditions:** none (no token)
+- **Preconditions:** none (no token). The function must exist on the site under test: it was not deployed on the QA site on 2026-12-12 (404 "Page not found"), so run against `npx netlify dev` or a deploy of the current branch; a 404 means the precondition is not met, not a pass
 - **Steps:**
   1. POST `/.netlify/functions/health-parse` { pasteId: "abcdefgh", text: "Hb 12" } without Authorization.
   2. GET the same URL.
@@ -2271,7 +2551,7 @@ Catalogue size: 448 scenarios (444 active, 4 retired). Priorities count active s
 ### TC-HLTH-008 · supplement-options refuses signed-out callers
 - **Type:** integration
 - **Priority:** P3
-- **Preconditions:** none
+- **Preconditions:** none (no token). The function must exist on the site under test: it was not deployed on the QA site on 2026-12-12 (404), so run against `npx netlify dev` or a deploy of the current branch; a 404 is "precondition not met", not a pass
 - **Steps:**
   1. POST `/.netlify/functions/supplement-options` { nutrient: "vitaminD", country: "IN" } without a token.
 - **Expected:**
@@ -2631,6 +2911,90 @@ Catalogue size: 448 scenarios (444 active, 4 retired). Priorities count active s
 - **Status:** pass
 - **Last result:** pass (2026-12-12.md)
 
+### TC-GOAL-018 · Leaving a screen with unsaved changes asks first: Goals, Profile, plan builder, edit sheets
+- **Type:** e2e
+- **Priority:** P2
+- **Account:** guest
+- **Preconditions:** fresh guest
+- **Steps:**
+  1. Goals: drag Protein to 120; tap another bottom-nav tab; come back.
+  2. Repeat with the header Back, a link inside the page, browser Back and a reload.
+  3. Profile: change weight to 75 and leave; plan builder: change days and leave; Nutrition edit sheet: change the amount and close.
+- **Expected:**
+  - Network: none
+  - Saved: nothing saved unless Save is tapped
+  - UI: a warning with "Stay" and "Leave without saving" appears for every route out, or the change is saved at once and says so; no silent loss (run 2026-12-12 dropped the protein change with no warning)
+- **Source:** `src/pages/ProfileNutrition.jsx`, `src/pages/Profile.jsx`, `src/pages/GymPlanner.jsx`. Origin: S01 run 2026-12-12, F-031
+- **Status:** untested
+- **Last result:** —
+
+### TC-GOAL-019 · Opening Goals never changes the numbers: onboarding, Profile, Home and Goals agree
+- **Type:** e2e
+- **Priority:** P1
+- **Account:** guest
+- **Preconditions:** fresh guest, for each: Lose weight, Stay healthy, Build muscle (female 30/170/70, then male 40/180/90)
+- **Steps:**
+  1. Finish onboarding; note the plan step, Home, the Profile Goals row and Hydration.
+  2. Open `/nutrition/goals` without touching anything; read calories, protein, fat, carbs, fibre, water and look for a Save bar.
+  3. Reload Goals and read again.
+- **Expected:**
+  - Network: none
+  - Saved: `recommendedIntake` unchanged by merely opening Goals
+  - UI: six goal and body combinations: calories, protein, fat, carbs (249 vs 248 is a difference too), fibre and water match on all five screens; no Save bar appears without a change; opening Goals after "Lose weight" does not pre-fill a different calorie target (run 2026-12-12: 1496 saved, 1452 offered with a pending Save)
+- **Source:** `src/pages/ProfileNutrition.jsx`, `src/hooks/useGoals.js`, `src/components/Onboarding.jsx`. Origin: S01 run 2026-12-12, F-006, F-032
+- **Status:** untested
+- **Last result:** —
+
+### TC-GOAL-020 · Every tuned target is still what was saved when the page is reopened
+- **Type:** e2e
+- **Priority:** P1
+- **Account:** guest
+- **Preconditions:** fresh guest
+- **Steps:**
+  1. Set calories 2200; Save; open Nutrition, Home; reopen Goals by link and by reload.
+  2. Repeat for protein, fat, carbs, fibre, water, meditation minutes and goal weight, one at a time.
+- **Expected:**
+  - Network: none
+  - Saved: `recommendedIntake` and `userProfile.targets` hold the saved value; `customTargets` true
+  - UI: each reopened slider and number shows the saved value, with "Recommended" offered to go back; run 2026-12-12 showed 1996 and 2000 again after saving 2200
+- **Source:** `src/pages/ProfileNutrition.jsx`. Origin: S01 run 2026-12-12, F-030
+- **Status:** untested
+- **Last result:** —
+
+### TC-GOAL-021 · "Not now" hides a goal for the time it says, on every goal card
+- **Type:** e2e
+- **Priority:** P2
+- **Account:** guest
+- **Preconditions:** fresh guest; one food, one water, one meditation and a workout logged so each card shows
+- **Steps:**
+  1. Tap "Not now" on Water, Calories, Mind and Workout in turn; read `nutricheck-goal-tracker-seen` and `/goals`.
+  2. Reload; move the clock 2, 8 days.
+- **Expected:**
+  - Network: none
+  - Saved: `snoozedUntil` = seenAt + 7 days for each
+  - UI: every "Not now" snoozes for 7 days (run 2026-12-12: Water 1 day); /goals states the same date as the stored value; a card whose `snoozedUntil` is 0 is not listed as snoozed (Mind was); each card returns after the date
+- **Source:** `src/hooks/useGoalTracker.js`, `src/pages/GoalTracker.jsx`. Origin: S01 run 2026-12-12, F-005
+- **Status:** untested
+- **Last result:** —
+
+### TC-GOAL-022 · Goal weight and pace stay inside safe, sensible limits
+- **Type:** e2e
+- **Priority:** P2
+- **Account:** guest
+- **Preconditions:** fresh guest (70 kg, 170 cm)
+- **Steps:**
+  1. In Goals try goal weight 20, 30, 49, 54, 95, 150 and "abc".
+  2. Try a goal weight above the current one with "Lose weight", and the current weight itself.
+  3. Choose each pace and read the weeks and calories.
+- **Expected:**
+  - Network: none
+  - Saved: only values inside the range offered
+  - UI: goal weight limited to a range around a healthy BMI (the slider showed 54-95 for 70 kg/170 cm); no calorie target below 1,200 (women) or 1,500 (men); an impossible pair says so; a target is never shown for 500 kg or 20 kg (same fault as F-037 on Profile)
+- **Source:** `src/utils/goals.js` (planFor), `src/pages/ProfileNutrition.jsx`. Origin: S01 run 2026-12-12, F-037, F-036
+- **Status:** untested
+- **Last result:** —
+
+
 ## history
 
 ### TC-HIST-001 · Nutrition history groups entries by day with day totals
@@ -2881,6 +3245,55 @@ Catalogue size: 448 scenarios (444 active, 4 retired). Priorities count active s
 - **Status:** fail
 - **Last result:** fail (2026-12-12.md)
 
+### TC-HIST-018 · Renaming in History when the lookup fails or is offline keeps the entry consistent
+- **Type:** e2e
+- **Priority:** P1
+- **Account:** guest
+- **Preconditions:** fresh guest; "2 piece of roti" logged; `/history`. AI
+- **Steps:**
+  1. Make gemini fail, rename to "dal", Save.
+  2. Repeat offline and with a 429.
+- **Expected:**
+  - Network: one lookup per rename
+  - Saved: entry unchanged or saved with numbers from the lookup
+  - UI: same rule as TC-NUT-060 on the History edit sheet; row and day total never show "2 piece of dal" with roti's 240 kcal
+- **Source:** `src/components/FoodEditSheet.jsx:51`, `src/pages/History.jsx`. Origin: S01 run 2026-12-12, F-035
+- **Status:** untested
+- **Last result:** —
+
+### TC-HIST-019 · History search finds Hindi names, typos and months
+- **Type:** e2e
+- **Priority:** P2
+- **Account:** guest
+- **Preconditions:** entries: dal, rice, "1 कटोरी दाल" (2026-11-20), poha (2026-11-05)
+- **Steps:**
+  1. Search "दाल", "कटोरी", "dl", "daal", "2026-11", "nov", "zzzz".
+- **Expected:**
+  - Network: none
+  - Saved: none
+  - UI: "दाल" and "कटोरी" find the Hindi row; a one-letter typo finds dal (or the page says no fuzzy search); "2026-11" finds both November rows; "zzzz" shows "No entries match your search."
+- **Source:** `src/pages/History.jsx`. Origin: S01 run 2026-12-12, F-033, F-011
+- **Status:** untested
+- **Last result:** —
+
+### TC-HIST-020 · Setting an amount to zero deletes only after a confirmation, in every History view
+- **Type:** e2e
+- **Priority:** P2
+- **Account:** guest
+- **Preconditions:** two 250 ml drinks today, a 10 min meditation, one food, one exercise card
+- **Steps:**
+  1. Hydration: edit the last drink to 0; Save.
+  2. Mind: edit to 0. Food: edit amount to 0. Body: set every set to 0 reps.
+  3. Cancel and confirm each.
+- **Expected:**
+  - Network: none
+  - Saved: nothing removed until confirmed
+  - UI: Save is disabled for 0 (food and body) or a "Remove?" confirmation appears (water and mind) the same way in all four; run 2026-12-12 removed the last water entry with no prompt
+- **Source:** `src/pages/History.jsx`. Origin: S01 run 2026-12-12, F-034
+- **Status:** untested
+- **Last result:** —
+
+
 ## profile
 
 ### TC-PROF-001 · Profile shows the onboarding values and BMI
@@ -3011,6 +3424,55 @@ Catalogue size: 448 scenarios (444 active, 4 retired). Priorities count active s
 - **Status:** pass
 - **Last result:** pass (2026-12-12.md)
 
+### TC-PROF-010 · Body fields on Profile refuse impossible values with a message, and never show a Save bar for them
+- **Type:** e2e
+- **Priority:** P1
+- **Account:** guest
+- **Preconditions:** fresh guest
+- **Steps:**
+  1. Weight: 0, -5, 19, 20, 300, 301, 500, "abc", empty, 70.5.
+  2. Height: 17, 99, 100, 250, 251, empty.
+  3. Age: 8, 12, 13, 120, 121, empty.
+- **Expected:**
+  - Network: none
+  - Saved: nothing saved for a rejected value
+  - UI: each rejected value shows a message with the range (weight 20-300 kg, height 100-250 cm, age 13-120) and no Save bar and no BMI; 500 kg is rejected (run 2026-12-12 accepted it: BMI 173, "Save · 7358 kcal a day"); the three screens (onboarding, Profile, Goals) use the same ranges
+- **Source:** `src/pages/Profile.jsx`. Origin: S01 run 2026-12-12, F-037
+- **Status:** untested
+- **Last result:** —
+
+### TC-PROF-011 · Changing weight, height, age, sex or activity keeps the goal and re-derives the numbers for it
+- **Type:** e2e
+- **Priority:** P1
+- **Account:** guest
+- **Preconditions:** three fresh guests, onboarded with Stay healthy, Lose weight and Build muscle
+- **Steps:**
+  1. For each: change weight 70 to 75; Save; read `userProfile.goal`, goal weight, calories, water and Goals.
+  2. Repeat for height, age, sex and activity, one at a time.
+- **Expected:**
+  - Network: none
+  - Saved: `userProfile.goal` and `goalWeight` unchanged; only the calories, water and protein targets that depend on the changed field are recomputed
+  - UI: maintain stays maintain (maintenance for 75 kg is about 2,065, not 1,515); lose stays lose with the same goal weight and recomputed weeks; no change of goal without a visible choice; toast states the new numbers; Home, Goals and Hydration agree
+- **Source:** `src/pages/Profile.jsx`, `src/utils/goals.js`. Origin: S01 run 2026-12-12, F-036, F-006
+- **Status:** untested
+- **Last result:** —
+
+### TC-PROF-012 · Weight that crosses the goal weight is handled
+- **Type:** e2e
+- **Priority:** P2
+- **Account:** guest
+- **Preconditions:** fresh guest, goal "Lose weight", goal weight 65, weight 70
+- **Steps:**
+  1. Change weight to 65, then 64, then 66.
+- **Expected:**
+  - Network: none
+  - Saved: goal and goal weight not changed silently
+  - UI: at 65 or below the app says the goal is reached and offers maintain or a new goal weight; no negative weeks or deficit; at 66 the plan shows the remaining weeks
+- **Source:** `src/utils/goals.js`, `src/pages/Profile.jsx`. Origin: S01 run 2026-12-12, F-036
+- **Status:** untested
+- **Last result:** —
+
+
 ## settings
 
 ### TC-SET-001 · Dark mode toggles and is remembered
@@ -3138,7 +3600,7 @@ Catalogue size: 448 scenarios (444 active, 4 retired). Priorities count active s
 ### TC-AUTH-003 · Favourites and exercises also move on sign-in
 - **Type:** e2e
 - **Priority:** P1
-- **Preconditions:** guest with 2 favourites and 2 exercises
+- **Preconditions:** a guest with 2 favourites and 2 exercises who then signs in (test account, empty account)
 - **Steps:**
   1. Sign in.
 - **Expected:**
@@ -3221,12 +3683,45 @@ Catalogue size: 448 scenarios (444 active, 4 retired). Priorities count active s
 - **Status:** pass
 - **Last result:** pass (2026-12-12.md)
 
+### TC-AUTH-009 · Guest banners appear on every page that keeps data and tell the truth
+- **Type:** e2e
+- **Priority:** P2
+- **Account:** guest
+- **Preconditions:** fresh guest
+- **Steps:**
+  1. Open Home, Nutrition, Body, Hydration, Mind, History, Goals, Profile, Health, Food and Settings.
+  2. Read the banner or note on each.
+- **Expected:**
+  - Network: none
+  - Saved: none
+  - UI: every page that stores data on the device says "Saved on this device only" (Hydration and Mind did not); Health says only the line that fits ("kept in your account"), not both statements (the page showed the device-only banner above a line saying data is never on the device)
+- **Source:** `src/components/GuestBanner.jsx`. Origin: S01 run 2026-12-12, F-026, F-029
+- **Status:** untested
+- **Last result:** —
+
+### TC-AUTH-010 · The account menu offers the right items for guest and signed-in users
+- **Type:** e2e
+- **Priority:** P2
+- **Account:** guest and signed in
+- **Preconditions:** a guest and a signed-in account
+- **Steps:**
+  1. Open the account menu in each state.
+  2. Tap each item.
+- **Expected:**
+  - Network: none
+  - Saved: none
+  - UI: guest: Log in, Settings (and Profile if Profile is open to guests); signed in: Profile, Settings, Log out; every item leads to its page; run 2026-12-12 showed "Not logged in", Settings and "Login with Google" with no Profile
+- **Source:** `src/components/ProfileMenu.jsx`. Origin: S01 run 2026-12-12, F-038
+- **Status:** untested
+- **Last result:** —
+
+
 ## pwa
 
 ### TC-PWA-001 · The production build installs as an app
 - **Type:** e2e
 - **Priority:** P2
-- **Preconditions:** `npm run build && npx vite preview`
+- **Preconditions:** `npm run build && npx vite preview --port 4174 --strictPort` (5174 is the dev server; the dev server has no service worker, and `.claude/launch.json` has no preview entry, so start it from a terminal)
 - **Steps:**
   1. Open the preview; DevTools → Application → Manifest and Service workers.
 - **Expected:**
@@ -3240,7 +3735,7 @@ Catalogue size: 448 scenarios (444 active, 4 retired). Priorities count active s
 ### TC-PWA-002 · The app opens offline after the first visit
 - **Type:** e2e
 - **Priority:** P1
-- **Preconditions:** production preview visited once; then offline
+- **Preconditions:** production preview on port 4174 (see TC-PWA-001) visited once, with the service worker active; then offline (DevTools → Network → Offline, or stop the preview server after the first load)
 - **Steps:**
   1. Reload `/`, open `/nutrition`, `/history`.
 - **Expected:**
@@ -3325,7 +3820,7 @@ Catalogue size: 448 scenarios (444 active, 4 retired). Priorities count active s
 ### TC-PWA-008 · Pull to refresh in the installed app
 - **Type:** e2e
 - **Priority:** P3
-- **Preconditions:** installed app on a phone (standalone)
+- **Preconditions:** the installed app on a real phone or a simulator in standalone mode; cannot run in a desktop browser tab (device only: record as blocked with that reason when no device is at hand)
 - **Steps:**
   1. Pull down at the top of Home; then pull inside an open sheet.
 - **Expected:**
@@ -3349,6 +3844,23 @@ Catalogue size: 448 scenarios (444 active, 4 retired). Priorities count active s
 - **Source:** `src/components/BottomNav.jsx`, `src/hooks/useSupplementDue.js`
 - **Status:** blocked
 - **Last result:** blocked (2026-12-12.md)
+
+### TC-PWA-010 · Unknown addresses of every shape show a page with a way home
+- **Type:** e2e
+- **Priority:** P2
+- **Account:** guest
+- **Preconditions:** dev server and production preview
+- **Steps:**
+  1. Open `/nope`, `/nutrition/nope`, `/history/abc/def`, `/calories/not-a-dish`, `/CALORIES/ROTI`, `/nutrition/` and `/index.html`.
+  2. Press Back.
+- **Expected:**
+  - Network: production: the not-found address returns the app or a real 404 page, not a blank body
+  - Saved: none
+  - UI: a header, a "Page not found" message and a button to Home; the bottom nav stays; a known page with a trailing slash or capital letters opens it; `/calories/not-a-dish` is a 404 page, not an empty screen; title is not the generic one
+- **Source:** `src/App.jsx`, `public/_redirects` or `netlify.toml`. Origin: S01 run 2026-12-12, F-039
+- **Status:** untested
+- **Last result:** —
+
 
 ## admin
 
@@ -6740,6 +7252,24 @@ Added in the S01 catalogue review. Data loss and recovery, guest and account dat
 - **Status:** untested
 - **Last result:** —
 
+### TC-DATA-014 · Backdated entries leave today's totals alone in every area
+- **Type:** e2e
+- **Priority:** P1
+- **Account:** guest
+- **Preconditions:** fresh guest; today has food, water, meditation and 4 sets logged
+- **Steps:**
+  1. In each area set the date chip to Yesterday and log one entry (food, water, meditation, exercise).
+  2. Read the Today ring and totals on Nutrition, Hydration, Mind, Body and Home.
+  3. Move the entry to today and back with the edit sheet.
+- **Expected:**
+  - Network: none
+  - Saved: entries dated yesterday; today's unchanged
+  - UI: today's totals and plans are exactly what they were; yesterday's totals include the entry; streaks count the extra day once; Body today did not change (run 2026-12-12: "15 sets left 5/20" became "16 sets left 2/18")
+- **Source:** `src/hooks/*`, `src/pages/Workout.jsx`. Origin: S01 run 2026-12-12, F-021; also covers TC-NUT-024, TC-HYD-005, TC-MIND-005
+- **Status:** untested
+- **Last result:** —
+
+
 ## a11y
 
 Added in the S01 catalogue review. Text size, contrast, labels, keyboard use, touch targets and theme. Standard: WCAG 2.1 AA unless stated (contrast 4.5:1 for normal text, 3:1 for large text). Persona P10 in `qa/personas.md` is the user.
@@ -7323,10 +7853,45 @@ Added in the S01 catalogue review. Input abuse (huge numbers, emoji, long text, 
 - **Status:** untested
 - **Last result:** —
 
+### TC-INP-011 · Every Add and Save button ignores the second tap of a double tap
+- **Type:** e2e
+- **Priority:** P1
+- **Account:** guest
+- **Preconditions:** fresh guest
+- **Steps:**
+  1. Double-click (two clicks within 30 ms) each of: Nutrition Add, split "Add N foods", recent Add, Hydration Add, Mind Add, Body Log, edit sheets Save (food, water, exercise), Goals Save, Profile Save, plan Save, onboarding Next and "See my plan", Settings reminder switch, supplement tick.
+  2. After each, count the stored items and read the toast count.
+- **Pass rule:** 0 buttons store two changes
+- **Expected:**
+  - Network: one request or none per action
+  - Saved: exactly one stored change per action
+  - UI: one entry, one toast; Body Log already passes (TC-BODY-007); food (F-012), water (F-023) and meditation (F-027) failed; a fix is to disable the button on the first tap, so this runs on every button, not three
+- **Source:** `src/components/*Sheet.jsx`, `src/components/DishComposer.jsx`. Origin: S01 run 2026-12-12, F-012, F-023, F-027
+- **Status:** untested
+- **Last result:** —
+
+### TC-INP-012 · No date field accepts a day that has not come, in any area and by any route
+- **Type:** e2e
+- **Priority:** P2
+- **Account:** guest
+- **Preconditions:** fresh guest
+- **Steps:**
+  1. In food, water, meditation, exercise and each History edit sheet set the date to tomorrow: with the picker, by typing 2026-12-13, by the arrow keys and by a link with a date parameter if one exists.
+  2. Try 1999-01-01 and 2026-13-45.
+- **Pass rule:** 0 future-dated entries
+- **Expected:**
+  - Network: none
+  - Saved: nothing dated after today saved; a date before the account or the app existed is allowed only within the limit the field states
+  - UI: the input refuses (max and validation) and the Add button is disabled for a future day; run 2026-12-12 saved water and meditation for tomorrow when typed (the picker blocked it, typing did not)
+- **Source:** `src/components/DateChip.jsx`, `src/hooks/useWater.js`. Origin: S01 run 2026-12-12, F-024, F-028, F-020
+- **Status:** untested
+- **Last result:** —
+
+
 ## Review log
 
 | Pass | Date | Reviewer | Added | Changed | Retired | Notes |
 |---|---|---|---|---|---|---|
 | 1 | 2026-12-12 | qa-reviewer | 16 | 3 | 0 | Added week-chart More/Estimate (guest AI path), timed/distance/steps exercise logging and burn maths, plan-day edits, supplement ticks (incl. offline) and dose maths, supplement options, reminder job rules; NUT-001/GOAL-007 expectations now require re-derived values; NUT-032 split from the More menu. |
 | 2 | 2026-12-12 | qa-reviewer | 6 | 1 | 0 | Added onboarding "Lose weight" deficit and teen/low-BMI no-cut safety, History rename re-lookup (same bug path as NUT-001) and move-day, Body "This week" part tap, old /profile/nutrition redirect; HIST-003 split to one behaviour with re-derived kcal. |
-| 3 | 2026-12-12 | S01 catalogue review | 83 | 143 reviewed (all PER and EASE rewritten, most SCI/GRO/PERF/MKT patched) | 4 | Verified formulas by running the code, widened est. ranges, added measured build baseline, new areas data/a11y/sec/inp. Details: `qa/catalogue-review-S01.md`. |
+| 3 | 2026-12-12 | S01 catalogue review | 116 | 143 reviewed (all PER and EASE rewritten, most SCI/GRO/PERF/MKT patched) | 4 | Verified formulas by running the code, widened est. ranges, added measured build baseline, new areas data/a11y/sec/inp. 33 of the added come from the 2026-12-12 run (F-001..F-038); blocked scenarios' preconditions made runnable. Details: `qa/catalogue-review-S01.md`. |
