@@ -5,10 +5,12 @@ import { getFirestore, collection, getDocs, doc, setDoc } from "firebase/firesto
 import { getAuth } from "firebase/auth";
 import { normalizeDay } from "./waterMath";
 import { shareInflight } from "./inflight.js";
+import { mergeLogDays } from "./mergeLogDays.js";
 
 const db = getFirestore();
 const auth = getAuth();
 const KEY = "nutricheck-water";
+const MERGED_KEY = "nutricheck-water-merged"; // uid whose account this device's days were last merged into (cleared by logout with everything else)
 
 const readLocal = () => {
   try {
@@ -21,7 +23,7 @@ const readLocal = () => {
 };
 const writeLocal = (map) => { try { localStorage.setItem(KEY, JSON.stringify(map)); } catch { /* private mode */ } };
 
-/** { "2026-12-02": { ml, logs }, ... }: this device's days merged with the account's (the account wins). Never throws. */
+/** { "2026-12-02": { ml, logs }, ... }: this device's days merged with the account's (drinks are merged by id). Never throws. */
 async function getWaterDaysRaw() {
   const local = readLocal();
   const user = auth.currentUser;
@@ -29,12 +31,15 @@ async function getWaterDaysRaw() {
   try {
     const snap = await getDocs(collection(db, "users", user.uid, "water"));
     const remote = Object.fromEntries(snap.docs.map((d) => [d.id, normalizeDay(d.data())]));
-    // Days only on this device (logged as a guest or offline) go up to the account.
-    for (const [date, day] of Object.entries(local)) {
-      if (!(date in remote) && day.ml > 0) setDoc(doc(db, "users", user.uid, "water", date), day).catch(() => {});
-    }
-    const merged = { ...local, ...remote };
+    // Guest or offline days go up to the account and are merged by drink id with any day the account already has.
+    const first = localStorage.getItem(MERGED_KEY) !== user.uid;
+    const { merged, changed } = mergeLogDays(local, remote, normalizeDay, { unionLocal: first });
     writeLocal(merged);
+    // Only when every upload went through is the device marked as merged; until then the next load repeats the (idempotent) union.
+    Promise.all(changed.map((date) => setDoc(doc(db, "users", user.uid, "water", date), merged[date])))
+      .then(() => { try { localStorage.setItem(MERGED_KEY, user.uid); } catch { /* private mode */ } })
+      .catch(() => {});
+    if (!changed.length && first) { try { localStorage.setItem(MERGED_KEY, user.uid); } catch { /* private mode */ } }
     return merged;
   } catch (err) {
     console.error("Couldn't load water from your account:", err);
