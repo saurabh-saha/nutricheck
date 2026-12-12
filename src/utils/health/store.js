@@ -2,6 +2,7 @@
 //   users/{uid}/healthMeta/consent
 //   users/{uid}/healthPeople/me                      (the account owner; the path keeps room for more people later)
 //   users/{uid}/healthPeople/me/reports/{reportId}
+import { withTimeout } from "../withTimeout.js";
 import { collection, doc, getDoc, getDocs, setDoc, deleteDoc, writeBatch } from "firebase/firestore";
 import { db, auth } from "../firebaseConfig";
 import { deleteAllSupplements } from "./supplementStore.js";
@@ -24,7 +25,7 @@ export async function hasConsent() {
   const snap = await getDoc(doc(db, "users", uid(), "healthMeta", "consent"));
   return snap.exists() && snap.data().version >= CONSENT_VERSION;
 }
-export const giveConsent = () => setDoc(doc(db, "users", uid(), "healthMeta", "consent"), { version: CONSENT_VERSION, at: Date.now() });
+export const giveConsent = () => withTimeout(setDoc(doc(db, "users", uid(), "healthMeta", "consent"), { version: CONSENT_VERSION, at: Date.now() }));
 
 export async function listReports() {
   const snap = await getDocs(reportsCol());
@@ -33,7 +34,7 @@ export async function listReports() {
 export async function saveReport(report) {
   const id = report.id || crypto.randomUUID();
   const data = { date: report.date, lab: report.lab || null, markers: report.markers, createdAt: report.createdAt || Date.now() };
-  await setDoc(doc(reportsCol(), id), data);
+  await withTimeout(setDoc(doc(reportsCol(), id), data));
   return { id, ...data };
 }
 export const deleteReport = (id) => deleteDoc(doc(reportsCol(), id));

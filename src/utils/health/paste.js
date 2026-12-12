@@ -124,7 +124,7 @@ function fromTable(lines, errors) {
 // "Ferritin: 12 ng/mL (30 - 400)", "HbA1c - 5.3 % (<5.7)", "Hemoglobin 14.3 g/dL 13 - 17".
 const LINE = /^[-*•\d.)\s]*([A-Za-z][A-Za-z0-9 ()/%.,'-]*?)(?:\s*[:=–—-]\s*|\s+)(-?\d+(?:[.,]\d+)?)\s*([^\s\d(<>[][^\s(<>[]*)?\s*(?:[([]\s*([^)\]]*?)\s*[)\]]|\s+([<>≤≥]?\s*-?\d[^A-Za-z]*))?\s*$/;
 // Several results on one line ("Hemoglobin 11.2 g/dL (12-15)  Vitamin D 18 ng/mL (30-100)") are split after a closing range, or at ";".
-const splitLine = (line) => line.split(/(?<=[)\]])\s+(?=[A-Za-z][^()\[\]]*\d)|\s*;\s*/).filter((t) => t.trim());
+const splitLine = (line) => line.split(/(?<=[)\]])\s+(?=[A-Za-z][^()[\]]*\d)|\s*;\s*/).filter((t) => t.trim());
 function fromLines(lines, errors) {
   const markers = [];
   lines.flatMap((raw, idx) => splitLine(raw).map((t) => [t, idx])).forEach(([raw, idx]) => {

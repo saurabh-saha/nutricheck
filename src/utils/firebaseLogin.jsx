@@ -3,6 +3,7 @@ import {
   signInWithPopup,
   signOut
 } from "firebase/auth";
+import { withTimeout } from "./withTimeout";
 import { auth, db } from "./firebaseConfig";
 import { doc, setDoc, getDoc, serverTimestamp, waitForPendingWrites } from "firebase/firestore";
 import { checkBeforeLogout, wipeDeviceData } from "./deviceData";
@@ -80,7 +81,7 @@ export async function sendTestReminder() {
 
 export async function setEmailReminders(enabled) {
   if (!auth.currentUser) return;
-  await setDoc(doc(db, "users", auth.currentUser.uid), { reminders: { email: enabled } }, { merge: true });
+  await withTimeout(setDoc(doc(db, "users", auth.currentUser.uid), { reminders: { email: enabled } }, { merge: true }));
 }
 
 /**
