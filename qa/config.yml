@@ -1,0 +1,33 @@
+# QA + dev sprint settings. Every agent reads this file first; change values here, not in the agent files.
+
+# Branches
+base_branch: qa                # sprint branch is cut from origin/<base_branch>; the sprint PR targets it
+sprint_branch_prefix: sprint/  # e.g. sprint/S01, the integration branch for one sprint
+fix_branch_prefix: fix/        # e.g. fix/S01-T03-food-edit-lookup, one per task
+production_branch: main        # only the CTO promotes qa -> main, never an agent
+
+# Worktrees (devs work in parallel, so each task gets its own checkout)
+use_worktrees: true            # false: devs work one after another in the sprint checkout instead
+worktree_root: ../nutricheck-worktrees   # relative to the repo root
+
+# QA catalogue
+review_passes: 2               # independent QA reviewer passes over the catalogue before any run
+run_passes: 1                  # times the checker runs the selected scenarios per run
+areas: [home, nutrition, food, body, hydration, mind, health, goals, history, profile, settings, auth, pwa, admin]
+
+# Which scenarios a run covers
+run_scope: all                 # all | changed (areas touched since the last run) | p0-p1
+reverify_scope: fixed+p0       # after fixes: the fixed scenarios plus every P0 as a smoke test
+
+# Team and sprint size
+dev_count: 2                   # dev-1 .. dev-N
+max_tasks_per_sprint: 8        # cap so one sprint fits a single 5-hour Claude usage window
+max_tasks_per_dev: 4
+min_priority_to_fix: P2        # P3 failures stay on the board as backlog
+
+# App under test
+app_url: http://localhost:5173 # `npm run dev` (see .claude/launch.json); AI calls proxy to the QA site, no key needed
+test_account: none             # guest (device storage) only; signed-in scenarios are marked blocked until the CTO adds a test account
+
+# PR
+open_pr: true                  # lead opens one PR sprint/<id> -> base_branch at the end
