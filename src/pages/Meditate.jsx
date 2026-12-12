@@ -1,4 +1,5 @@
-import { useMemo, useState } from "react";
+import { useMemo } from "react";
+import { useSelectedDay } from "../hooks/useToday";
 import { Link } from "react-router-dom";
 import DateChip from "../components/DateChip";
 import AreaMeta from "../components/AreaMeta";
@@ -15,7 +16,7 @@ import { fmtMinutes, meditationPct } from "../utils/meditationMath";
 import { ROUTES, historyPath } from "../routes";
 
 export default function Meditate() {
-  const [date, setDate] = useState(getTodayDate());
+  const [date, setDate] = useSelectedDay();
   const { minutes, logs, goal, met, streak, add, days, loaded } = useMeditation(date);
   const isToday = date === getTodayDate();
   const series = useMemo(() => daySeries(days, "minutes", new Date()), [days]);

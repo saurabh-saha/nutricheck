@@ -1,4 +1,3 @@
-import { useMemo } from "react"
 import { CalendarDays, ChevronDown } from "lucide-react"
 import { getTodayDate, formatDate, CHART_DAYS } from "../utils/nutritionTracker"
 
@@ -15,12 +14,11 @@ const dayLabel = (iso) => {
 // Compact date chip (Add food sheet and home page): shows "Today"; tapping opens the native calendar.
 // `ahead`: how many days after today can be picked (0 for logging; the Workout page looks ahead to plan).
 export default function DateChip({ value, onChange, ahead = 0 }) {
-  const { min, max } = useMemo(() => {
-    const t = new Date()
-    const m = new Date(t); m.setDate(t.getDate() - (CHART_DAYS - 1))
-    const x = new Date(t); x.setDate(t.getDate() + ahead)
-    return { min: formatDate(m), max: formatDate(x) }
-  }, [ahead])
+  // Worked out each render (cheap): after midnight the range moves on with the calendar.
+  const t = new Date()
+  const m = new Date(t); m.setDate(t.getDate() - (CHART_DAYS - 1))
+  const x = new Date(t); x.setDate(t.getDate() + ahead)
+  const min = formatDate(m), max = formatDate(x)
   return (
     // A div (not a label) with overflow hidden: the invisible date input can only be
     // tapped inside the chip, even where Safari draws date inputs larger.

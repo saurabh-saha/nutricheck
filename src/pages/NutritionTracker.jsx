@@ -13,6 +13,7 @@ import DateChip from '../components/DateChip'
 import AreaMeta from '../components/AreaMeta'
 import FoodEditSheet from '../components/FoodEditSheet'
 import { applyEdit } from '../utils/entryScale'
+import { useSelectedDay } from '../hooks/useToday'
 import AreaBadge from '../components/AreaBadge'
 import MissesCard from '../components/MissesCard'
 import MealsCard from '../components/MealsCard'
@@ -78,7 +79,7 @@ export default function NutritionTracker() {
   const [user, authLoading] = useAuthState(auth);
   const [history, setHistory] = useState([])
   const [loaded, setLoaded] = useState(false)
-  const [selectedDate, setSelectedDate] = useState(getTodayDate())
+  const [selectedDate, setSelectedDate] = useSelectedDay()
   const [addOpen, setAddOpen] = useState(false)
   const [addMeal, setAddMeal] = useState(defaultMealForNow)
   const [prefill, setPrefill] = useState(null)
@@ -224,7 +225,14 @@ export default function NutritionTracker() {
 
       <AddFoodDialog
         open={addOpen}
-        onOpenChange={(o) => { setAddOpen(o); if (!o) { setPrefill(null); setLandingUsed(true) } }}
+        onOpenChange={(o) => {
+          setAddOpen(o)
+          if (!o) {
+            setPrefill(null); setLandingUsed(true)
+            // The campaign link has done its job: drop ?q= so a reload doesn't search and open the sheet again.
+            if (landing) navigate(location.pathname, { replace: true })
+          }
+        }}
         showTrigger={false}
         date={selectedDate}
         meal={addMeal}

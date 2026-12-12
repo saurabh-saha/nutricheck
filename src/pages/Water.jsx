@@ -1,4 +1,5 @@
-import { useMemo, useState } from "react";
+import { useMemo } from "react";
+import { useSelectedDay } from "../hooks/useToday";
 import { Link } from "react-router-dom";
 import Layout from "../components/Layout";
 import DateChip from "../components/DateChip";
@@ -16,7 +17,7 @@ import { ROUTES, historyPath } from "../routes";
 
 // Water: like Track. The day's ring on top, the add card, the week as bars below, and that day's drinks.
 export default function Water() {
-  const [date, setDate] = useState(getTodayDate());
+  const [date, setDate] = useSelectedDay();
   const water = useWater(date);
   const { ml, goal, loaded, days } = water;
   const series = useMemo(() => daySeries(days, "ml", new Date()), [days]);

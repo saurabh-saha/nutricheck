@@ -7,6 +7,7 @@ import { auth } from "../utils/firebaseConfig";
 import { landingSearchFrom } from "../utils/landingSearch";
 import { HOME_SECTIONS } from "../widgets/registry";
 import { useGoalsSet } from "../hooks/useGoalsSet";
+import { useToday } from "../hooks/useToday";
 import { requestOnboarding } from "../utils/firstRun";
 import { Target } from "lucide-react";
 import { ROUTES } from "../routes";
@@ -23,6 +24,7 @@ export default function Home() {
   const { search } = useLocation();
   const [user, authLoading] = useAuthState(auth);
   const goals = useGoalsSet();
+  const today = useToday(); // the date line and the tiles roll over to the new day when the page is open at midnight
 
   // Campaign links (/?q=paneer%20tikka&qty=2) used to search here; the search now lives on Nutrition.
   if (landingSearchFrom(search)) return <Navigate to={`${ROUTES.nutrition}${search}`} replace />;
@@ -31,8 +33,8 @@ export default function Home() {
   return (
     <Layout>
       <div className="-mb-2 flex flex-wrap items-baseline justify-between gap-x-3">
-        <h1 className="text-xl font-bold">{greeting(first)}</h1>
-        <p className="text-sm text-gray-500 dark:text-gray-400">{new Date().toLocaleDateString(undefined, { weekday: "short", day: "numeric", month: "short" })}</p>
+        <h1 className="text-xl font-bold" data-day={today}>{greeting(first)}</h1>
+        <p className="text-sm text-gray-500 dark:text-gray-400">{new Date(`${today}T12:00:00`).toLocaleDateString(undefined, { weekday: "short", day: "numeric", month: "short" })}</p>
       </div>
 
       {!authLoading && !user && <GuestBanner />}
@@ -47,7 +49,7 @@ export default function Home() {
       )}
 
       {HOME_SECTIONS.map((section) => (
-        <section key={section.id} aria-labelledby={`home-${section.id}`} className="-mb-2 space-y-2 last:mb-0">
+        <section key={`${section.id}-${today}`} aria-labelledby={`home-${section.id}`} className="-mb-2 space-y-2 last:mb-0">
           <div className="flex items-baseline justify-between gap-2">
             <h2 id={`home-${section.id}`} className="text-xs font-semibold uppercase tracking-wider text-gray-500 dark:text-gray-400">{section.title}</h2>
             {section.hint && <span className="text-xs text-gray-500 dark:text-gray-400">{section.hint()}</span>}

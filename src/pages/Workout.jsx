@@ -17,6 +17,7 @@ import { Skeleton } from "../components/ui/skeleton"
 import { SummarySkeleton, ExerciseListSkeleton, WeekChartSkeleton } from "../components/skeletons"
 import { auth } from "../utils/firebaseConfig"
 import { getTodayDate } from "../utils/nutritionTracker"
+import { useSelectedDay } from "../hooks/useToday"
 import { useExerciseDay } from "../utils/useExerciseDay"
 import { remainingSets, daySummary, plannedCardKeys } from "../utils/planDisplay"
 import { currentPlan, plannerAnswers } from "../utils/currentPlan"
@@ -33,7 +34,7 @@ import { ROUTES, historyPath } from "../routes";
 // Workout: like Track, for the gym. The day's numbers, the week by muscle, then the exercises done.
 export default function Workout() {
   const [user, authLoading] = useAuthState(auth)
-  const [date, setDate] = useState(getTodayDate())
+  const [date, setDate] = useSelectedDay()
   const [open, setOpen] = useState(false)
   const [prefill, setPrefill] = useState(null)
   const [group, setGroup] = useState(null)
