@@ -9,7 +9,7 @@ import GuestBanner from "../components/GuestBanner";
 import { cleanDishLabel } from "../utils/units";
 import { getFavorites, addFavorite, removeFavorite, favoriteKey } from "../utils/favorites";
 import { getAllEntries, updateEntry, deleteEntry, MEALS, mealOrder } from "../utils/nutritionTracker";
-import { fuzzyScore } from "../utils/fuzzy";
+import { fuzzyScore, looseMatch } from "../utils/fuzzy";
 import DayChip from "../components/DayChip";
 import AreaSwitcher from "../components/AreaSwitcher";
 import { historyFilterFrom, DEFAULT_HISTORY_FILTER } from "../routes";
@@ -134,7 +134,7 @@ function FoodHistory({ switcher }) {
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
     return entries.filter((e) => (!day || e.date === day)
-      && (!q || (e.date || "").includes(q) || fuzzyScore(q, cleanDishLabel(e.dish)) !== null));
+      && (!q || (e.date || "").includes(q) || fuzzyScore(q, cleanDishLabel(e.dish)) !== null || looseMatch(q, cleanDishLabel(e.dish))));
   }, [entries, query, day]);
 
   // Group the visible rows by day, keeping newest-first order.

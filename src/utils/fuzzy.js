@@ -3,11 +3,13 @@
 // ("pan" -> paneer) and word order. Pure JS, no dependencies.
 
 // Lowercase, strip accents/punctuation, collapse doubled letters ("paneer" -> "paner").
+// Letters of any script stay (Devanagari "दाल" is a name too); only Latin accents are removed.
 export const canon = (s) =>
   String(s || "")
     .toLowerCase()
     .normalize("NFKD")
-    .replace(/[^a-z0-9 ]+/g, " ")
+    .replace(/[\u0300-\u036f]/g, "")
+    .replace(/[^\p{L}\p{N}\p{M} ]+/gu, " ")
     .replace(/(.)\1+/g, "$1")
     .replace(/\s+/g, " ")
     .trim();
@@ -70,3 +72,18 @@ export const fuzzyFilter = (query, items, getName = (x) => x) =>
     .filter((x) => x.score !== null)
     .sort((a, b) => a.score - b.score)
     .map((x) => x.item);
+
+/**
+ * A very short or half-remembered word ("dl" for dal): the typed letters appear in order inside one word of the name,
+ * starting with the same letter. For searching your own log, where a looser match is welcome; not used for the food list.
+ */
+export function looseMatch(query, name) {
+  const q = canon(query).replace(/ /g, "");
+  if (q.length < 2) return false;
+  return canon(name).split(" ").some((t) => {
+    if (t[0] !== q[0]) return false;
+    let i = 0;
+    for (const ch of t) if (ch === q[i]) i += 1;
+    return i === q.length;
+  });
+}
