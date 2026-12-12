@@ -63,3 +63,16 @@ describe("deleteQuestion (F-014)", () => {
     expect(q).toContain("This can't be undone.");
   });
 });
+
+describe("displayLabel (F-017)", () => {
+  it("pluralises the unit for display only", async () => {
+    const { displayLabel } = await import("../src/utils/units.js");
+    expect(displayLabel("2 piece of roti")).toBe("2 pieces of roti");
+    expect(displayLabel("2.5 piece of Roti")).toBe("2.5 pieces of Roti");
+    expect(displayLabel("2 bowl of dal")).toBe("2 bowls of dal");
+    expect(displayLabel("1 piece of roti")).toBe("1 piece of roti");
+    expect(displayLabel("100 g of dal")).toBe("100 g of dal");
+    expect(displayLabel("poha")).toBe("poha");
+    expect(displayLabel("4 piece of 4 piece of idli")).toBe("4 pieces of idli");
+  });
+});

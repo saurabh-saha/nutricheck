@@ -4,7 +4,7 @@ import FoodDetailSheet from "./FoodDetailSheet"
 import ListCard, { ListRow } from "./ListCard"
 import AddButton from "./AddButton"
 import { MEALS } from "../utils/nutritionTracker"
-import { cleanDishLabel } from "../utils/units"
+import { displayLabel } from "../utils/units"
 import { foodIcon } from "../utils/foodIcon"
 import { tagsOfEntry, TAGS } from "../utils/health/foodTags"
 import { flagsForTags } from "../utils/health/rules"
@@ -54,11 +54,11 @@ export default function MealsCard({ entries, onAdd, intake, onEdit, guidance }) 
               <ul className="mt-2 space-y-1.5">
                 {items.map((e) => (
                   <li key={e.id}>
-                    <button type="button" onClick={() => setOpen(e)} aria-label={`Details of ${cleanDishLabel(e.dish)}`}
+                    <button type="button" onClick={() => setOpen(e)} aria-label={`Details of ${displayLabel(e.dish)}`}
                       className="flex w-full items-center gap-3 rounded-2xl bg-white/60 p-1.5 text-left active:bg-white dark:bg-gray-900/40 dark:active:bg-gray-900/70">
                     <Thumb entry={e} />
                     <span className="min-w-0 flex-1">
-                      <span className="block truncate text-sm">{cleanDishLabel(e.dish)}</span>
+                      <span className="block truncate text-sm">{displayLabel(e.dish)}</span>
                       <span className="block text-xs text-gray-500 dark:text-gray-400">
                         P {Math.round(e.nutrition?.protein || 0)}g · C {Math.round(e.nutrition?.carbs || 0)}g · F {Math.round(e.nutrition?.fat || 0)}g
                       </span>

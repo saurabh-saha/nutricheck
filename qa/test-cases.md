@@ -827,7 +827,7 @@ Catalogue size: 481 scenarios (477 active, 4 retired). Priorities count active s
 - **Expected:**
   - Network: none.
   - Saved: entry removed from `nutricheck-guest-entries`.
-  - UI: a delete control with a confirm (assumed: today it is only in History, which is a long way round for a wrong log); totals drop.
+  - UI: a Delete button in the edit sheet with the same confirm as History's bin ("Delete \"…\" from <day>? This can't be undone."); totals drop.
 - **Source:** `src/components/FoodDetailSheet.jsx`, `src/components/FoodEditSheet.jsx`, `src/utils/nutritionTracker.js:154`
 - **Status:** fail
 - **Last result:** fail (2026-12-12.md)
@@ -1374,7 +1374,7 @@ Catalogue size: 481 scenarios (477 active, 4 retired). Priorities count active s
   2. Read the label on Nutrition, History, the edit sheet, Recent and the toast.
 - **Expected:**
   - Network: none
-  - Saved: `dish` text stored as typed
+  - Saved: `dish` text stored with the singular unit ("2 piece of roti"); only the display is pluralised
   - UI: "1 piece of roti", "2 pieces of roti", "2.5 pieces of roti"; "1 bowl", "2 bowls"; "100 g of dal"; one step size per unit that matches the unit (one at a time for pieces, bowls, plates and cups (halves only below 1 or when the amount is already fractional; 10 for g and ml), the same in the add sheet and the edit sheet); the same wording on every screen
 - **Source:** `src/utils/units.js`, `src/components/FoodEditSheet.jsx`. Origin: S01 run 2026-12-12, F-013, F-017
 - **Status:** untested

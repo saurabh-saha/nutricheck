@@ -27,6 +27,15 @@ export const cleanDishLabel = (label) => {
   return s;
 };
 
+/**
+ * The label as people read it: "2 piece of roti" -> "2 pieces of roti". Display only: the stored label keeps the singular unit
+ * (parseServing and older entries rely on that). g and ml, and an amount of exactly 1, are left as they are.
+ */
+export const displayLabel = (label) => {
+  const s = cleanDishLabel(label);
+  return s.replace(/^(\d+(?:\.\d+)?)\s+(piece|bowl|plate|cup)\s+of\s+/i, (m, q, unit) => (Number(q) === 1 ? m : m.replace(new RegExp(`\\s${unit}\\s`, "i"), (u) => `${u.slice(0, -1)}s `)));
+};
+
 export const isMeasure = (unit) => unit === "g" || unit === "ml";
 
 // ---- Understanding what people type -------------------------------------

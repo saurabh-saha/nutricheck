@@ -6,7 +6,7 @@ import { Pencil, Trash2, Search, Star, Utensils } from "lucide-react";
 import Layout from "../components/Layout";
 import { auth } from "../utils/firebaseConfig";
 import GuestBanner from "../components/GuestBanner";
-import { cleanDishLabel } from "../utils/units";
+import { cleanDishLabel, displayLabel } from "../utils/units";
 import { getFavorites, addFavorite, removeFavorite, favoriteKey } from "../utils/favorites";
 import { getAllEntries, updateEntry, deleteEntry, MEALS, mealOrder } from "../utils/nutritionTracker";
 import { fuzzyScore, looseMatch } from "../utils/fuzzy";
@@ -64,7 +64,7 @@ function EntryRow({ entry, onEdit, onDelete, onToggleFavorite, isFavorite, busy 
         </div>
       )}
       <div className="flex-1 min-w-0">
-        <div className="font-medium leading-snug line-clamp-2 break-words">{cleanDishLabel(entry.dish)}</div>
+        <div className="font-medium leading-snug line-clamp-2 break-words">{displayLabel(entry.dish)}</div>
         <div className="mt-0.5 flex flex-wrap items-center gap-x-1.5 text-xs text-gray-500 dark:text-gray-400">
           {mealLabel(entry.meal) && (
             <span className="text-[10px] uppercase tracking-wide px-1.5 py-0.5 rounded bg-blue-100 text-blue-700 dark:bg-blue-900/40 dark:text-blue-300">

@@ -1,5 +1,5 @@
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "./ui/dialog";
-import { cleanDishLabel } from "../utils/units";
+import { displayLabel } from "../utils/units";
 import { foodIcon } from "../utils/foodIcon";
 import { MEALS } from "../utils/nutritionTracker";
 import { EXTRA_KEYS, EXTRA_INFO, extraOf } from "../utils/nutrientExtras";
@@ -33,7 +33,7 @@ export default function FoodDetailSheet({ entry, intake, onClose, onEdit }) {
           <>
             <DialogHeader>
               <div className="mx-auto mb-1 h-1.5 w-10 rounded-full bg-gray-300 dark:bg-gray-700 sm:hidden" aria-hidden />
-              <DialogTitle className="sr-only">{cleanDishLabel(entry.dish)}</DialogTitle>
+              <DialogTitle className="sr-only">{displayLabel(entry.dish)}</DialogTitle>
             </DialogHeader>
 
             <div className="flex items-center gap-3 pr-8">
@@ -41,7 +41,7 @@ export default function FoodDetailSheet({ entry, intake, onClose, onEdit }) {
                 ? <img src={photo} alt="" className="h-16 w-16 shrink-0 rounded-2xl object-cover" />
                 : <span className="grid h-16 w-16 shrink-0 place-items-center rounded-2xl bg-white text-4xl dark:bg-gray-800" aria-hidden>{foodIcon(entry.dish, n)}</span>}
               <div className="min-w-0">
-                <p className="text-lg font-semibold leading-snug">{cleanDishLabel(entry.dish)}</p>
+                <p className="text-lg font-semibold leading-snug">{displayLabel(entry.dish)}</p>
                 <p className="text-xs text-gray-500 dark:text-gray-400">{when(entry)}</p>
               </div>
             </div>

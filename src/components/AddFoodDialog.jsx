@@ -13,7 +13,7 @@ import DishInput from "./DishInput"
 import DateChip from "./DateChip"
 import { handleAddEntry, getRecentDishes, getTodayDate } from "../utils/nutritionTracker"
 import { getFavorites, addFavorite, removeFavorite } from "../utils/favorites"
-import { cleanDishLabel } from "../utils/units"
+import { cleanDishLabel, displayLabel } from "../utils/units"
 
 export default function AddFoodDialog({ history = [], setHistory, setTodayData, open, onOpenChange, date = null, meal = null, onMealChange, prefill = null, initial = null, showTrigger = true }) {
   const [selectedDate, setSelectedDate] = useState(getTodayDate())
@@ -80,7 +80,7 @@ export default function AddFoodDialog({ history = [], setHistory, setTodayData, 
                   selectedDate: date,
                   setHistory,
                   setTodayData,
-                  onSuccess: () => toast({ title: "✅ Added", description: cleanDishLabel(`${quantity} ${unit} of ${dish}`) }),
+                  onSuccess: () => toast({ title: "✅ Added", description: displayLabel(`${quantity} ${unit} of ${dish}`) }),
                   onError: () => toast({ title: "Couldn't save that entry", variant: "destructive" }),
                 });
             }}
