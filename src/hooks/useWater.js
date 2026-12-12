@@ -5,6 +5,7 @@ import { loadProfile } from "../utils/profile";
 import { getWaterDays, saveWaterDay } from "../utils/water";
 import { addLog, waterGoalOf } from "../utils/waterMath";
 import { track } from "../utils/track";
+import { getTodayDate } from "../utils/nutritionTracker";
 
 /** One day's water and the goal: { ml, goal, add(ml), loaded }. Adding logs the drink with the time, updating the screen at once. */
 export function useWater(date) {
@@ -20,7 +21,7 @@ export function useWater(date) {
 
   const ml = days[date]?.ml || 0;
   const add = useCallback((amount) => {
-    if (!(amount > 0)) return Promise.resolve();
+    if (!(amount > 0) || date > getTodayDate()) return Promise.resolve(); // no water for a day that hasn't happened
     const next = addLog(days[date], amount);
     setDays((d) => ({ ...d, [date]: next }));
     track("water_added", { ml: amount });

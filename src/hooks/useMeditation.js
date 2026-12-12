@@ -19,7 +19,7 @@ export function useMeditation(date = getTodayDate()) {
   }), []);
 
   const add = useCallback((minutes) => {
-    if (!(minutes > 0)) return Promise.resolve();
+    if (!(minutes > 0) || date > getTodayDate()) return Promise.resolve();
     const next = addLog(days[date], minutes);
     setDays((d) => ({ ...d, [date]: next }));
     track("meditation_added", { minutes });

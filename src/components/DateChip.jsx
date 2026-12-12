@@ -33,7 +33,8 @@ export default function DateChip({ value, onChange, ahead = 0 }) {
         value={value}
         min={min}
         max={max}
-        onChange={(e) => e.target.value && onChange(e.target.value)}
+        // A typed date outside the range (tomorrow when logging) is ignored, not just greyed out in the picker.
+        onChange={(e) => { const v = e.target.value; if (v && v >= min && v <= max) onChange(v) }}
         onClick={(e) => e.currentTarget.showPicker?.()}
         aria-label="Date"
         tabIndex={-1}

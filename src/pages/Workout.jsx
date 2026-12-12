@@ -99,6 +99,7 @@ export default function Workout() {
   const volumes = useMemo(() => (plan ? plannedVolume(plan) : {}), [plan])
 
   const openSheet = (category = null, p = null) => {
+    if (isFuture) return // a day ahead is for planning: nothing can be logged on it (the Back/Chest rows would otherwise open the sheet)
     setGroup(category)
     setPrefill(p ? { ...p, nonce: Date.now() } : null)
     setOpen(true)
