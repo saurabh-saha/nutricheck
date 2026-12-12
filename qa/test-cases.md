@@ -2967,12 +2967,12 @@ Catalogue size: 481 scenarios (477 active, 4 retired). Priorities count active s
 - **Account:** guest
 - **Preconditions:** fresh guest; one food, one water, one meditation and a workout logged so each card shows
 - **Steps:**
-  1. Tap "Not now" on Water, Calories, Mind and Workout in turn; read `nutricheck-goal-tracker-seen` and `/goals`.
+  1. Tap the hide button ("Hide for 7 days", or "Hide for a day" when slipping) on Water, Calories, Mind and Workout in turn; read `nutricheck-goal-tracker-seen` and `/goals`.
   2. Reload; move the clock 2, 8 days.
 - **Expected:**
   - Network: none
   - Saved: `snoozedUntil` = seenAt + 7 days for each
-  - UI: every "Not now" snoozes for 7 days (run 2026-12-12: Water 1 day); /goals states the same date as the stored value; a card whose `snoozedUntil` is 0 is not listed as snoozed (Mind was); each card returns after the date
+  - UI: every hide button hides for the time it says (7 days; 1 day for a slipping goal such as Water); /goals states the same date as the stored value; a card whose `snoozedUntil` is 0 is not listed as snoozed (Mind was); each card returns after the date
 - **Source:** `src/hooks/useGoalTracker.js`, `src/pages/GoalTracker.jsx`. Origin: S01 run 2026-12-12, F-005
 - **Status:** untested
 - **Last result:** —
