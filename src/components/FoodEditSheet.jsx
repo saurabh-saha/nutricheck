@@ -39,7 +39,8 @@ export default function FoodEditSheet({ entry, onClose, onSave, saving = false }
   const units = entry ? unitsFor(entry, parsed) : [];
   const nutrition = entry ? rescale(entry, parsed, quantity, unit) : null;
   const valid = Boolean(entry) && name.trim() && date && nutrition;
-  const step = stepFor(unit);
+  const stepUp = stepFor(unit, quantity, 1);
+  const stepDown = stepFor(unit, quantity, -1);
   const setQ = (q) => setQuantity(Math.min(5000, Math.max(0, Math.round(q * 100) / 100)));
 
   const changeUnit = (u) => {
@@ -92,10 +93,10 @@ export default function FoodEditSheet({ entry, onClose, onSave, saving = false }
             <div>
               <p className="text-xs font-medium text-gray-500 dark:text-gray-400">How much</p>
               <div className="mt-1 flex items-center justify-center gap-4">
-                <button type="button" onClick={() => setQ(quantity - step)} disabled={quantity - step <= 0} aria-label="Less" className={roundBtn}><Minus size={16} /></button>
+                <button type="button" onClick={() => setQ(quantity - stepDown)} disabled={quantity - stepDown <= 0} aria-label="Less" className={roundBtn}><Minus size={16} /></button>
                 <input type="number" inputMode="decimal" min="0" step="any" value={quantity} onChange={(e) => setQ(Number(e.target.value))} aria-label="Amount"
                   className="w-24 rounded-xl bg-white py-2 text-center text-3xl font-semibold tabular-nums outline-none focus:ring-2 focus:ring-blue-500 dark:bg-gray-800" />
-                <button type="button" onClick={() => setQ(quantity + step)} aria-label="More" className={roundBtn}><Plus size={16} /></button>
+                <button type="button" onClick={() => setQ(quantity + stepUp)} aria-label="More" className={roundBtn}><Plus size={16} /></button>
               </div>
               {units.length > 1 ? (
                 <div className="mt-2 flex flex-wrap justify-center gap-1.5" role="radiogroup" aria-label="Unit">

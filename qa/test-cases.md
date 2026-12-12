@@ -764,10 +764,10 @@ Catalogue size: 481 scenarios (477 active, 4 retired). Priorities count active s
 - **Preconditions:** fresh guest; "2 piece of roti" logged
 - **Steps:**
   1. Tap the row → "Edit amount, meal or day".
-  2. Tap More once (3 pieces); press Save.
+  2. Tap More once (3 pieces: the step is one for counts); press Save.
 - **Expected:**
   - Network: none.
-  - Saved: the same entry id now has dish "3 piece of roti" (or "3 pieces of roti") and nutrition × 1.5.
+  - Saved: the same entry id now has dish "3 piece of roti" (the stored label keeps the singular unit) and nutrition × 1.5.
   - UI: the sheet's kcal preview updates while tapping; after Save the row, meal total, ring, macros, week chart and Home tile show the new numbers.
 - **Source:** `src/components/FoodEditSheet.jsx` (rescale), `src/pages/NutritionTracker.jsx:125`
 - **Status:** fail
@@ -1375,7 +1375,7 @@ Catalogue size: 481 scenarios (477 active, 4 retired). Priorities count active s
 - **Expected:**
   - Network: none
   - Saved: `dish` text stored as typed
-  - UI: "1 piece of roti", "2 pieces of roti", "2.5 pieces of roti"; "1 bowl", "2 bowls"; "100 g of dal"; one step size per unit that matches the unit (0.5 for pieces and bowls or 1 for pieces, stated once and the same in the add sheet and the edit sheet); the same wording on every screen
+  - UI: "1 piece of roti", "2 pieces of roti", "2.5 pieces of roti"; "1 bowl", "2 bowls"; "100 g of dal"; one step size per unit that matches the unit (one at a time for pieces, bowls, plates and cups (halves only below 1 or when the amount is already fractional; 10 for g and ml), the same in the add sheet and the edit sheet); the same wording on every screen
 - **Source:** `src/utils/units.js`, `src/components/FoodEditSheet.jsx`. Origin: S01 run 2026-12-12, F-013, F-017
 - **Status:** untested
 - **Last result:** —

@@ -25,8 +25,17 @@ export function unitsFor(entry, parsed) {
   return [...new Set([own, ...known, "g"])];
 }
 
-/** Step for the +/- buttons: whole grams in tens, otherwise halves. */
-export const stepFor = (unit) => (unit === "g" || unit === "ml" ? 10 : 0.5);
+/**
+ * Step for the +/- buttons (dir 1 = More, -1 = Less): tens for grams and ml; for counts (piece, bowl, plate, cup) one at a time,
+ * with halves only below 1 or when the amount is already fractional (so 0.5 -> 1 and 2.5 -> 3, but 2 -> 3).
+ */
+export const stepFor = (unit, quantity = 1, dir = 1) => {
+  if (unit === "g" || unit === "ml") return 10;
+  const q = Number(quantity);
+  const fractional = !Number.isInteger(q);
+  if (dir < 0) return q <= 1 || fractional ? 0.5 : 1;
+  return q < 1 || fractional ? 0.5 : 1;
+};
 
 /**
  * The nutrition for a new amount, or null when it can't be worked out.

@@ -44,8 +44,13 @@ describe("rescale", () => {
     expect(rescale(e, p, 2, "piece")).toMatchObject({ calories: 196 });
     expect(unitsFor(e, p)).toEqual(["piece", "g"]);
   });
-  it("steps in tens for grams and halves otherwise", () => {
+  it("steps in tens for grams and ml, by one for counts, halves only below 1 or when already fractional (F-013)", () => {
     expect(stepFor("g")).toBe(10);
-    expect(stepFor("piece")).toBe(0.5);
+    expect(stepFor("ml", 250, -1)).toBe(10);
+    expect(stepFor("piece", 2, 1)).toBe(1); // 2 -> 3
+    expect(stepFor("piece", 2, -1)).toBe(1);
+    expect(stepFor("bowl", 1, -1)).toBe(0.5); // 1 -> 0.5
+    expect(stepFor("bowl", 0.5, 1)).toBe(0.5); // 0.5 -> 1
+    expect(stepFor("piece", 2.5, 1)).toBe(0.5); // 2.5 -> 3
   });
 });
