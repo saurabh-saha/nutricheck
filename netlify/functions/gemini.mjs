@@ -90,7 +90,7 @@ A gym app user typed an exercise name: "${text}".
 Exercises the app already has (id: name):
 ${known.map((k) => `${k.id}: ${k.name}`).join('\n')}
 
-1. If the typed name is the SAME exercise as one in the list (a synonym, a different wording, or a spelling mistake), answer with that id.
+1. If the typed name is the SAME exercise as one in the list (a synonym, a different wording, or a spelling mistake), answer with that id. A variation with its own name (a different grip, stance, equipment or position, such as a zercher squat next to squats) is NOT the same exercise: that is a new one.
 2. Otherwise it is a new exercise: give a clean name and classify it.
    - category: one of chest, back, shoulders, arms, legs, glutes, other (other = cardio, sports, core, stretching, anything that is not one of the first six)
    - kind: "reps" for lifting or bodyweight moves counted in sets and reps, "time" for anything counted in minutes
@@ -228,7 +228,7 @@ export default async (req, context) => {
     if (text.length < 2) return json(400, { error: 'Provide an exercise name' });
     const known = (Array.isArray(body?.known) ? body.known : []).slice(0, 200)
       .map((k) => ({ id: clean(k?.id, 40), name: clean(k?.name, 60) })).filter((k) => k.id && k.name);
-    const key = ['v1', 'exercise', text.toLowerCase()];
+    const key = ['v2', 'exercise', text.toLowerCase()]; // v2: variations are new exercises, not matched to the base move (older cached matches are not reused)
     const ids = known.map((k) => k.id);
     try {
       const cached = await readCache(key);
