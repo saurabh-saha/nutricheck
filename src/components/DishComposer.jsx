@@ -42,7 +42,7 @@ function Thumb({ file, onRemove, label }) {
  */
 export default function DishComposer({
   value, onChange, photos, onPhotos, inputRef, onSubmit,
-  suggestions = [], onPickSuggestion, onToggleFavorite, onFocusInput, placeholder = "What did you eat?",
+  suggestions = [], closeSignal = 0, onPickSuggestion, onToggleFavorite, onFocusInput, placeholder = "What did you eat?",
 }) {
   const fileRef = useRef(null);
   const [open, setOpen] = useState(false);
@@ -61,6 +61,7 @@ export default function DishComposer({
   const showList = open && rows.length > 0;
 
   useEffect(() => setActive(-1), [query]);
+  useEffect(() => { if (closeSignal) setOpen(false); }, [closeSignal]); // a search started: the list steps aside
 
   // Known dishes arrive a moment after typing and can appear under a finger that is already on its way to another button
   // (on a phone the list then sits over "Show calories"): a tap that lands just after the list changed is ignored.

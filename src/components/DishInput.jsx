@@ -91,6 +91,7 @@ export default function DishInput({ onSelect, onSelectMany = null, onClose, sele
     const textInputRef = inputRefProp ?? ownInputRef;
     const latestRequestRef = useRef(0);
     const pickedNameRef = useRef("");
+    const [searchCount, setSearchCount] = useState(0);
 
     useEffect(() => {
       // Desktop only, and not when we arrive with a ready example/search. Not on the home page (compact) either:
@@ -179,7 +180,8 @@ export default function DishInput({ onSelect, onSelectMany = null, onClose, sele
 
     const handleSearch = async () => {
         if (!canSearch || cooldownLeft > 0) return;
-        textInputRef.current?.blur(); // closes the suggestion list so it can't cover the results
+        textInputRef.current?.blur();
+        setSearchCount((n) => n + 1); // closes the suggestion list so it can't cover the results
         if (!photos.length && mayBeMultiFood(dish)) return handleBreakdownSearch();
         setBreakdown(null);
         // Use the amount typed into the box ("2 eggs"), and search for the food alone.
@@ -397,6 +399,7 @@ export default function DishInput({ onSelect, onSelectMany = null, onClose, sele
                     onPhotos={setPhotos}
                     onSubmit={handleSearch}
                     suggestions={suggestions}
+                    closeSignal={searchCount}
                     onPickSuggestion={pickFromDropdown}
                     placeholder={compact ? `${MEALS.find(m => m.key === meal)?.label ?? "Food"}: try “2 rotis”` : undefined}
                     onToggleFavorite={tracking && quickAdd ? (s) => quickAdd.onToggleFavorite(s.source, s.fav) : undefined}
