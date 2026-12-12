@@ -90,6 +90,7 @@ export default function DishInput({ onSelect, onSelectMany = null, onClose, sele
     const ownInputRef = useRef(null);
     const textInputRef = inputRefProp ?? ownInputRef;
     const latestRequestRef = useRef(0);
+    const pickedNameRef = useRef("");
 
     useEffect(() => {
       // Desktop only, and not when we arrive with a ready example/search. Not on the home page (compact) either:
@@ -112,6 +113,8 @@ export default function DishInput({ onSelect, onSelectMany = null, onClose, sele
     useEffect(() => {
       const q = parseFoodQuery(dish).food.trim();
       if (q.length < MIN_QUERY || isMultiFood(dish)) { setCatalog([]); return; }
+      // Picking a known dish puts its name in the box: no second lookup for the name we just chose.
+      if (pickedNameRef.current && pickedNameRef.current === dish) return;
       const ctrl = new AbortController();
       const t = setTimeout(() => {
         fetch(`/.netlify/functions/foods?q=${encodeURIComponent(q)}`, { signal: ctrl.signal })
@@ -176,6 +179,7 @@ export default function DishInput({ onSelect, onSelectMany = null, onClose, sele
 
     const handleSearch = async () => {
         if (!canSearch || cooldownLeft > 0) return;
+        textInputRef.current?.blur(); // closes the suggestion list so it can't cover the results
         if (!photos.length && mayBeMultiFood(dish)) return handleBreakdownSearch();
         setBreakdown(null);
         // Use the amount typed into the box ("2 eggs"), and search for the food alone.
@@ -293,8 +297,10 @@ export default function DishInput({ onSelect, onSelectMany = null, onClose, sele
     }, [prefill?.nonce]); // eslint-disable-line react-hooks/exhaustive-deps
 
     // A dish from a marketing link (?q=...) is searched straight away.
+    // (Once: React.StrictMode runs effects twice in development, which sent the same lookup twice.)
+    const autoSearched = useRef(false);
     useEffect(() => {
-      if (initial?.autoSearch) handleSearch();
+      if (initial?.autoSearch && !autoSearched.current) { autoSearched.current = true; handleSearch(); }
     }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
     // Choose an item (search result, recent or known dish).
@@ -307,6 +313,7 @@ export default function DishInput({ onSelect, onSelectMany = null, onClose, sele
             onSelect?.(item.name, q, u, nutritionFor(item, q, u) || item.nutrition, photos, null, null, item.imageUrl || null, portionData(item));
             return;
         }
+        pickedNameRef.current = item.name;
         setDish(item.name);
         setQuantity(q);
         setUnit(u);

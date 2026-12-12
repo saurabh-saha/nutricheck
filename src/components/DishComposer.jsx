@@ -60,7 +60,14 @@ export default function DishComposer({
 
   useEffect(() => setActive(-1), [query]);
 
+  // Known dishes arrive a moment after typing and can appear under a finger that is already on its way to another button
+  // (on a phone the list then sits over "Show calories"): a tap that lands just after the list changed is ignored.
+  const listChangedAt = useRef(0);
+  const listKey = rows.map((r) => r.item?.item?.name ?? r.type).join("|");
+  useEffect(() => { listChangedAt.current = Date.now(); }, [listKey]);
+
   const choose = (row) => {
+    if (row.type === "item" && Date.now() - listChangedAt.current < 350) return;
     setOpen(false);
     inputRef?.current?.blur();
     if (row.type === "ai") onSubmit?.();
