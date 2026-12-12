@@ -20,6 +20,7 @@ import GoalTracker from "./pages/GoalTracker";
 import { legacyTarget as legacyHealthTarget } from "./utils/health/routes";
 import Terms from "./pages/Terms";
 import Admin from "./pages/Admin";
+import NotFound from "./pages/NotFound";
 import WelcomeModal from "./components/WelcomeModal";
 import FirstRunGate from "./components/FirstRunGate";
 import { Toaster } from "./components/ui/toaster";
@@ -79,6 +80,7 @@ export default function App() {
           <Route path={ROUTES.goals} element={<GoalTracker />} />
           {/* Old URLs (bookmarks, the installed app, Google): same page at its new address, query and #hash kept. */}
           {LEGACY_REDIRECTS.map(({ from, to }) => <Route key={from} path={from} element={from === "/profile/health" ? <LegacyHealth /> : <LegacyRedirect to={to} />} />)}
+          <Route path="*" element={<NotFound />} />
         </Routes>
         </Fragment>
 
