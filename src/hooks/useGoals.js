@@ -8,8 +8,10 @@ import { safetyFlags } from "../utils/nutritionHistory";
 import { cleanNutrients, setTargetOverrides } from "../utils/health/targetOverrides";
 import { planFor, goalWeightRange, recommendedTargets, withCarbs, toIntake, bmiOf } from "../utils/goals";
 import { waterGoalOf, suggestWater } from "../utils/waterMath";
+import { inBodyRange } from "../utils/bodyRanges";
 import { toast } from "./use-toast";
 import { track } from "../utils/track";
+import { useUnsavedWarning } from "./useUnsavedWarning";
 
 /**
  * Everything the goal pages share: the person's details, the plan they lead to, the daily targets and the
@@ -17,7 +19,7 @@ import { track } from "../utils/track";
  * page shows the targets and water. Both use this, so a save from either keeps the other's values.
  */
 export function useGoals() {
-  const { recommendedIntake, setRecommendedIntake } = useIntake();
+  const { recommendedIntake, setRecommendedIntake, intakeLoaded } = useIntake();
 
   const [loaded, setLoaded] = useState(false);
   const [age, setAge] = useState("");
@@ -36,6 +38,8 @@ export function useGoals() {
   const [nutrients, setNutrients] = useState({}); // the person's own sugar / saturated fat / omega-3 / vitamin and mineral targets (only the edited ones)
   const [waterGoal, setWaterGoal] = useState(null); // ml; null = follow the weight
   const [dirty, setDirty] = useState(false);
+  const touched = useRef(false); // the person changed something that feeds the plan (until then the saved targets stand)
+  const followWeight = useRef(true); // no goal weight of their own (maintaining): the goal weight is the weight, wherever it goes
   const [saving, setSaving] = useState(false);
 
   useEffect(() => {
@@ -49,6 +53,7 @@ export function useGoals() {
         setGym({ ...plannerAnswers(p), has: Boolean(p.gym?.plan?.sessions?.length), set: Number.isInteger(p.workoutsPerWeek) });
         const gw = p.goalWeight ?? (p.goal === "lose" ? Number(p.weight) - 5 : p.goal === "gain" ? Number(p.weight) + 3 : p.weight);
         setGoalWeight(gw ?? "");
+        followWeight.current = p.goal === "maintain" || !(Number(p.goalWeight) > 0);
         setPace(p.pace || "steady");
         if (p.targets) { setTargets(withCarbs(p.targets)); setCustom(Boolean(p.customTargets)); }
         setWaterGoal(Number(p.waterGoal) > 0 ? Number(p.waterGoal) : null);
@@ -60,7 +65,7 @@ export function useGoals() {
   }, []);
 
   const profile = { age: Number(age), sex, height: Number(height), weight: Number(weight), activityLevel };
-  const complete = profile.age >= 13 && profile.height >= 100 && profile.weight >= 20;
+  const complete = inBodyRange("age", age) && inBodyRange("height", height) && inBodyRange("weight", weight);
   const range = complete ? goalWeightRange(profile) : null;
   const gw = range ? Math.min(range.max, Math.max(range.min, Number(goalWeight) || profile.weight)) : null;
   const plan = useMemo(() => (complete ? planFor(profile, gw, pace) : null), [complete, age, sex, height, weight, activityLevel, gw, pace]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -69,18 +74,32 @@ export function useGoals() {
   const water = waterGoalOf({ waterGoal, weight: profile.weight });
   const waterSuggested = suggestWater(profile.weight);
 
-  // Targets follow the plan unless the user tuned them; tuned targets still follow its calories.
+  // Targets follow the plan unless the user tuned them; tuned targets still follow its calories. But only once the person
+  // changes something that feeds the plan: the saved targets (from this page or from onboarding) are shown as they were saved.
   useEffect(() => {
-    if (!plan) return;
-    setTargets((t) => (!t || !custom ? recommendedTargets(plan.calories) : withCarbs({ ...t, calories: plan.calories })));
-  }, [plan?.calories]); // eslint-disable-line react-hooks/exhaustive-deps
+    if (!loaded || !intakeLoaded || !plan) return;
+    setTargets((t) => {
+      if (!touched.current) {
+        if (t) return t;
+        const saved = recommendedIntake;
+        if (saved?.calories > 0) return withCarbs({ calories: saved.calories, protein: saved.protein, fat: saved.fat, fiber: saved.fiber });
+        return recommendedTargets(plan.calories);
+      }
+      return !t || !custom ? recommendedTargets(plan.calories) : withCarbs({ ...t, calories: plan.calories });
+    });
+  }, [loaded, intakeLoaded, plan?.calories]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // The page shows a plan that differs from the saved goal (e.g. an older profile): offer to save it.
   useEffect(() => {
     if (loaded && targets && recommendedIntake && targets.calories !== recommendedIntake.calories) setDirty(true);
   }, [loaded, targets?.calories]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const edit = (fn) => (v) => { fn(v); setDirty(true); };
+  useUnsavedWarning(dirty && complete && !saving);
+
+  const edit = (fn) => (v) => { touched.current = true; fn(v); setDirty(true); };
+  // Without a goal weight of their own, the goal weight moves with the weight (else a new weight reads as a goal to lose or gain).
+  const changeWeight = (v) => { setWeight(v); if (followWeight.current) setGoalWeight(v); };
+  const changeGoalWeight = (v) => { followWeight.current = false; setGoalWeight(v); };
   const tune = (key) => (v) => { setTargets((t) => withCarbs({ ...t, [key]: v })); setCustom(true); setDirty(true); };
   const resetTargets = () => { if (plan) { setTargets(recommendedTargets(plan.calories)); setCustom(false); setDirty(true); } };
   const setWater = (ml) => { setWaterGoal(ml); setDirty(true); };
@@ -120,8 +139,8 @@ export function useGoals() {
 
   return {
     loaded, dirty, saving, complete, save, edit, tune,
-    age, setAge, sex, setSex, height, setHeight, weight, setWeight, weightUpdatedAt, activityLevel, setActivityLevel,
-    gym, goalWeight, setGoalWeight, pace, setPace, range, gw, plan, flags, bmi,
+    age, setAge, sex, setSex, height, setHeight, weight, setWeight: changeWeight, weightUpdatedAt, activityLevel, setActivityLevel,
+    gym, goalWeight, setGoalWeight: changeGoalWeight, pace, setPace, range, gw, plan, flags, bmi,
     targets, custom, resetTargets, profile,
     nutrients, tuneNutrient, resetNutrient,
     water, waterSuggested, waterCustom: waterGoal !== null, setWater, resetWater,
