@@ -76,3 +76,9 @@ qa/
 - Never type real passwords or personal data. Guest mode only unless `test_account` is set.
 - AI calls go to the QA site through the Vite proxy: don't run them in loops (daily limits).
 - A status in a file is a claim; the next role checks it, and the manager only reports what the files say.
+
+## Personas
+
+`qa/product-review.md` covers growth, ease of use, market gaps and scientific validity (food and exercise).
+
+`qa/personas.md` lists the user personas for the adoption pass (new user, returner, power user, gym-goer, thali eater, guest who signs in, patchy network, and more). A persona run follows one path, records friction rated Quit / Hurts / Minor, and puts the findings on the sprint board labelled `adoption`.

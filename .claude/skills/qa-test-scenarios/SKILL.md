@@ -24,7 +24,7 @@ The catalogue lives in `qa/test-cases.md` (template: `qa/templates/test-cases.md
 - **Last result:** run file name, or —
 ```
 
-Area codes: HOME, NUT (nutrition), FOOD, BODY, HYD (hydration), MIND, HLTH (health), GOAL, HIST (history), PROF (profile), SET (settings), AUTH, PWA, ADM (admin). Numbers start at 001 per area and are never reused.
+Area codes: HOME, NUT (nutrition), FOOD, BODY, HYD (hydration), MIND, HLTH (health), GOAL, HIST (history), PROF (profile), SET (settings), AUTH, PWA, ADM (admin), PER (persona journeys), EASE (effort limits), GRO (growth), SCI (science), PERF (performance), MKT (market review). The new areas add an `- **Account:** guest | signed in` line, `review` as a fourth Type, and journey scenarios add `Persona`, `Look for` and `Pass rule` lines. Numbers start at 001 per area and are never reused.
 
 Write Expected as **what the user needs**, not what the code happens to do. If you're unsure what is right, write the most reasonable expectation and add `(assumed)`.
 
