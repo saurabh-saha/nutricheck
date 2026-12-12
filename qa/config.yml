@@ -26,7 +26,7 @@ max_tasks_per_dev: 4
 min_priority_to_fix: P2        # P3 failures stay on the board as backlog
 
 # App under test
-app_url: http://localhost:5173 # `npm run dev` (see .claude/launch.json); AI calls proxy to the QA site, no key needed
+app_url: http://localhost:5174 # `npm run dev` (see .claude/launch.json); AI calls proxy to the QA site, no key needed
 test_account: none             # guest (device storage) only; signed-in scenarios are marked blocked until the CTO adds a test account
 
 # PR
