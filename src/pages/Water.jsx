@@ -2,6 +2,9 @@ import { useMemo } from "react";
 import { useSelectedDay } from "../hooks/useToday";
 import { Link } from "react-router-dom";
 import Layout from "../components/Layout";
+import GuestBanner from "../components/GuestBanner";
+import { useAuthState } from "react-firebase-hooks/auth";
+import { auth } from "../utils/firebaseConfig";
 import DateChip from "../components/DateChip";
 import AreaMeta from "../components/AreaMeta";
 import AreaBadge from "../components/AreaBadge";
@@ -17,6 +20,7 @@ import { ROUTES, historyPath } from "../routes";
 
 // Water: like Track. The day's ring on top, the add card, the week as bars below, and that day's drinks.
 export default function Water() {
+  const [user, authLoading] = useAuthState(auth);
   const [date, setDate] = useSelectedDay();
   const water = useWater(date);
   const { ml, goal, loaded, days } = water;
@@ -29,6 +33,8 @@ export default function Water() {
   return (
     <Layout>
       <div className="space-y-4 pb-8">
+        {!authLoading && !user && <GuestBanner />}
+
         <div className="flex items-center justify-between gap-3">
           <div className="flex min-w-0 items-center gap-2"><AreaBadge area="hydration" /><h1 className="text-2xl font-bold">Hydration</h1></div>
           <DateChip value={date} onChange={setDate} />

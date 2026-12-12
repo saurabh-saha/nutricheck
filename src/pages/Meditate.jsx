@@ -6,6 +6,9 @@ import AreaMeta from "../components/AreaMeta";
 import AreaBadge from "../components/AreaBadge";
 import { getTodayDate } from "../utils/nutritionTracker";
 import Layout from "../components/Layout";
+import GuestBanner from "../components/GuestBanner";
+import { useAuthState } from "react-firebase-hooks/auth";
+import { auth } from "../utils/firebaseConfig";
 import DayBars from "../components/DayBars";
 import RingSummary from "../components/RingSummary";
 import { daySeries } from "../utils/homeSummary";
@@ -16,6 +19,7 @@ import { fmtMinutes, meditationPct } from "../utils/meditationMath";
 import { ROUTES, historyPath } from "../routes";
 
 export default function Meditate() {
+  const [user, authLoading] = useAuthState(auth);
   const [date, setDate] = useSelectedDay();
   const { minutes, logs, goal, met, streak, add, days, loaded } = useMeditation(date);
   const isToday = date === getTodayDate();
@@ -26,6 +30,8 @@ export default function Meditate() {
   return (
     <Layout>
       <div className="space-y-4 pb-8">
+        {!authLoading && !user && <GuestBanner />}
+
         <div className="flex items-center justify-between gap-3">
           <div className="flex min-w-0 items-center gap-2"><AreaBadge area="mind" /><h1 className="text-2xl font-bold">Mind</h1></div>
           <DateChip value={date} onChange={setDate} />

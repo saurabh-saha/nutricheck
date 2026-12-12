@@ -75,7 +75,7 @@ export default function Health() {
 
   let body, ready = false;
   if (!loaded) body = <SkeletonRegion as="section" label="Loading health" className={`${sheetCard} space-y-3`}><Skeleton className="h-5 w-40" /><Skeleton className="h-24 w-full rounded-2xl" /></SkeletonRegion>;
-  else if (!signedIn) body = <><GuestBanner /><p className="text-sm text-gray-600 dark:text-gray-300">Health reports are kept in your account, never on this device, so sign in to use them.</p></>;
+  else if (!signedIn) body = <GuestBanner message="Health reports are kept in your account, never on this device. Log in to use them." />;
   else if (failed) body = <p className={sheetCard}>Couldn't load your health data. Check your connection and refresh.</p>;
   else if (!consented) body = <ConsentCard onAgree={async () => { await guard(giveConsent, "Couldn't save your choice"); await health.reload(); }} />;
   else if (reports.length === 0) body = <EmptyHealth onAdd={() => setPasting(true)} />;
