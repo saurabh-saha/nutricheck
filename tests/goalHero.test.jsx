@@ -7,6 +7,9 @@ import { act } from "react";
 import widgetSrc from "../src/widgets/GoalTrackerWidget.jsx?raw";
 import viewSrc from "../src/components/GoalTrackerView.jsx?raw";
 import GoalHero from "../src/components/GoalHero.jsx";
+import { Head } from "../src/widgets/GoalTrackerWidget.jsx";
+import { useLocation } from "react-router-dom";
+const Where = () => <span data-testid="where">{useLocation().pathname}</span>;
 import { heroLabel, heroSentence, chipMini, summarize, goalScore, scoreText, scoreOutOf10, outOf10Text, scoreBreakdown, needCount, windowState, buildGoalTracker, trainingCard, weightCard, supplementCard } from "../src/utils/goalTracker.js";
 
 globalThis.IS_REACT_ACT_ENVIRONMENT = true;
@@ -77,7 +80,7 @@ describe("F-734 chip values", () => {
 describe("F-738 the hero on Home is one link", () => {
   const s = summarize([G("w", "Water", "slipping"), G("a", "A", "almost"), G("b", "B", "onTrack"), G("c", "C", "onTrack")]);
   const home = renderToStaticMarkup(<MemoryRouter><GoalHero summary={s} goals={[]} to="/goals" /></MemoryRouter>);
-  it("the card is ONE link to /goals (a stretched link, F-744) with the counts in its label, a chevron, 44 px; the info button is a sibling, never inside the link", () => {
+  it("the card is ONE link to /goals (a stretched link, F-744) with the counts in its label, a chevron, 44 px; the info button is not in the card at all (it sits beside the Home heading, F-748)", () => {
     expect(home).toMatch(/^<div /);
     expect((home.match(/<a [^>]*>[^]*?<\/a>/g) || [])[0]).toMatch(/^<a [^>]*><\/a>$/); // the link holds nothing: no nested interactive element
     expect(home).toContain('href="/goals"');
@@ -85,7 +88,7 @@ describe("F-738 the hero on Home is one link", () => {
     expect(home).toContain('data-testid="hero-chevron"');
     expect(home).toContain("min-h-11"); expect(home).toContain("focus-visible:ring-2"); expect(home).toContain("active:scale-[0.99]");
     expect((home.match(/<a /g) || []).length).toBe(1);
-    expect((home.match(/<button/g) || []).length).toBe(1); expect(home).toContain('aria-label="How this score is worked out"'); expect(home).not.toMatch(/tabindex/);
+    expect(home).not.toMatch(/<button|tabindex|score-info|score-history-link/); // F-748: the card holds only the ring, the text, the legend and the chevron; its link is its only control
     expect(home).not.toContain('role="img"'); // the ring is hidden: the link's label carries it
     expect(home).toContain("motion-reduce:transition-none");
   });
@@ -168,12 +171,10 @@ describe("F-744 the info button and the sheet", () => {
     await act(async () => { document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true })); });
     expect(document.querySelector('[role="dialog"]')).toBeNull();
   });
-  it("Home: the same button works beside, not inside, the card link", async () => {
-    await open("/goals");
-    const link = host.querySelector('[data-testid="goal-hero-link"]');
-    expect(link.contains(host.querySelector('[data-testid="score-info"]'))).toBe(false);
-    expect(link.children.length).toBe(0);
-    expect(document.querySelector('[role="dialog"]').textContent).toContain("Your score: 6.7 out of 10");
+  it("Goals keeps the button in the card; the card has no Home link there", async () => {
+    await open();
+    expect(host.querySelector('[data-testid="goal-hero-link"]')).toBeNull();
+    expect(host.querySelector('[data-testid="goal-hero"] [data-testid="score-info"]')).toBeTruthy();
   });
 });
 
@@ -217,5 +218,30 @@ describe("F-747 uniform rows with the evidence line", () => {
     expect(b.rows.length).toBe(goals.length);
     for (const r of b.rows) expect(r.reason, r.id).toBe(goals.find((g) => g.id === r.id).evidence);
     expect(b.rows.every((r) => r.reason)).toBe(true);
+  });
+});
+
+describe("F-748 the Home heading row holds the info button", () => {
+  let host, root;
+  const goals = [{ id: "water", label: "Water", area: "water", state: "slipping", evidence: "Reached on 1 of 6 days · on track needs 5 of 6" }, { id: "cal", label: "Calories", area: "nutrition", state: "onTrack", evidence: "x" }];
+  beforeEach(() => { host = document.createElement("div"); document.body.append(host); root = createRoot(host); });
+  afterEach(() => { act(() => root.unmount()); host.remove(); });
+  it("source: the Home Head is a plain row, the heading is not a link, the info button follows the text, and the widget has the card link after it", () => {
+    expect(widgetSrc).toMatch(/<h2 id="home-goals"[^>]*>Goal tracker<\/h2>\s*\{goals\?\.length > 0 && \(\s*<button type="button"[\s\S]*?aria-label="How this score is worked out"/);
+    expect(widgetSrc).not.toMatch(/<Link[^>]*>Goal tracker/);
+    expect(widgetSrc).toMatch(/<Head goals=\{tracker\.goals\} \/><GoalHero/);
+    expect(widgetSrc).toMatch(/h-11 w-11/);
+  });
+  it("the button opens the dialog from Home without navigating; the card link is a separate later stop", async () => {
+    const Page = () => (<><Head goals={goals} /><GoalHero summary={summarize(goals)} goals={goals} to="/goals" /><Where /></>);
+    await act(async () => root.render(<MemoryRouter initialEntries={["/"]}><Page /></MemoryRouter>));
+    const info = host.querySelector('[data-testid="score-info"]'), link = host.querySelector('[data-testid="goal-hero-link"]');
+    expect(info.getAttribute("aria-label")).toBe("How this score is worked out");
+    expect(info.compareDocumentPosition(link) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy(); // Tab order: the info button, then the card link
+    expect(host.querySelector("h2").compareDocumentPosition(info) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(link.contains(info)).toBe(false);
+    await act(async () => info.click());
+    expect(document.querySelector('[role="dialog"]').textContent).toContain("Your score:");
+    expect(host.querySelector('[data-testid="where"]').textContent).toBe("/");
   });
 });

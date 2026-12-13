@@ -57,10 +57,12 @@ export default function GoalHero({ summary, to = "", goals = [] }) {
         <div className="min-w-0 flex-1">
           <div className="flex items-center justify-between gap-2">
             {to ? <p className="text-xs font-semibold uppercase tracking-wider text-gray-500 dark:text-gray-400">This week</p> : <h2 className="text-xs font-semibold uppercase tracking-wider text-gray-500 dark:text-gray-400">This week</h2>}
-            <span className="pointer-events-auto relative z-10 -mr-2 flex shrink-0 items-center">
-              <button type="button" onClick={() => setWhy(true)} aria-label="How this score is worked out" title="How this score is worked out" data-testid="score-info" className="grid h-11 w-11 shrink-0 place-items-center rounded-full text-blue-600 active:scale-90 motion-reduce:active:scale-100 dark:text-blue-300"><Info size={20} aria-hidden /></button>
-              {!to && <Link to={historyPath("goals")} aria-label="Goal score history" title="Goal score history" data-testid="score-history-link" className="grid h-11 w-11 shrink-0 place-items-center rounded-full text-blue-600 active:scale-90 dark:text-blue-400"><History size={18} aria-hidden /></Link>}
-            </span>
+            {!to && (
+              <span className="-mr-2 flex shrink-0 items-center">
+                <button type="button" onClick={() => setWhy(true)} aria-label="How this score is worked out" title="How this score is worked out" data-testid="score-info" className="grid h-11 w-11 shrink-0 place-items-center rounded-full text-blue-600 active:scale-90 motion-reduce:active:scale-100 dark:text-blue-300"><Info size={20} aria-hidden /></button>
+                <Link to={historyPath("goals")} aria-label="Goal score history" title="Goal score history" data-testid="score-history-link" className="grid h-11 w-11 shrink-0 place-items-center rounded-full text-blue-600 active:scale-90 dark:text-blue-400"><History size={18} aria-hidden /></Link>
+              </span>
+            )}
           </div>
           <p className="text-lg font-bold leading-snug" data-testid="hero-sentence">{heroSentence(summary)}</p>
           <p className="mt-1 flex flex-wrap gap-x-3 gap-y-0.5 text-xs text-gray-600 dark:text-gray-300" aria-hidden>
