@@ -15,8 +15,8 @@
 //       finished days with data (plus today while it is still open once a full week is finished). On track = ceil(0.7 win) days (5 of 7), almost = ceil(0.5 win)
 //       (4 of 7), slipping below (3 or fewer of 7). With less data the same shares scale ("at least 3 of your first 4 days").
 //   Target goals (water, omega-3, minutes: "reach X"): days reached, by the rule above.
-//   Limit goals (calories, saturated fat, sugar: "under X"): days under the limit by the rule above, AND the average at or under the limit for on track; slipping
-//       also when the average is over by more than 10%. Judged on finished days only (today is judged tomorrow).
+//   Limit goals (calories, saturated fat, sugar: "under X"): the same day count (F-764, CTO: "5 of 7 days fine = on track, no average"; this REPLACES the F-722/F-723
+//       average condition and the 10%-over rule). A day is fine at or under the limit; today counts as fine once something is logged and it is still at or under the limit.
 //   Weekly count (training, F-761): judged on the ROLLING last 7 days (today and the 6 before) against T sessions a week: on track >= ceil(0.7 T)
 //       (4 a week: 3 or more), almost >= ceil(0.5 T) (4 a week: 2), slipping below. Never Not started once any session was logged; with none ever, a
 //       plan under 7 days old is Not started, an older one Slipping. No nudge. The card and its 7 circles judge the same days.
@@ -121,31 +121,25 @@ export const tally = (days) => {
 /** How many of `judged` days the on-track rule needs (F-747): ceil(judged x rate), e.g. 70% of 6 days = 5. Shown as "on track needs 5 of 6". */
 export const needCount = (judged, rate) => Math.ceil(judged * rate - 1e-9);
 
-export function windowState(days, active = days.some((d) => num(d.value) > 0), kind = "goal", target = 0) {
+export function windowState(days, active = days.some((d) => num(d.value) > 0), kind = "goal") { // no target any more: the rule is the day count only, no average (F-764)
   const t = tally(days);
-  // F-763: every daily goal is judged on the rolling last 7 days (today and the 6 before). `win` is the days that count: the finished days with data, plus today when a full week
-  // of days is already finished (today can still be met). On track needs ceil(0.7 win) days (5 of 7), almost ceil(0.5 win) (4 of 7), fewer is slipping; with less data the same shares scale.
-  const fin = kind === "limit" ? days.filter((d) => !d.today && (d.status === "met" || d.status === "missed")) : days.filter((d) => d.status === "met" || d.status === "missed");
-  const win = fin.length + (fin.length >= 6 && days.at(-1)?.status === "pending" ? 1 : 0);
+  // F-763/F-764 (CTO: "5 of 7 days fine = on track, no average"): ONE rule for target and limit goals, purely the count of fine days in the rolling last 7 days (today and the 6 before).
+  // A fine day is a goal reached / a limit kept (at or under it). Today counts as fine for a limit once something is logged and it is still at or under the limit (it turns not fine
+  // the moment it goes over); a target goal's today counts only once reached; an empty or unknown day is neither fine nor over. `win` = the days that count, plus today (still open) once
+  // six days are finished. On track needs ceil(0.7 win) fine days (5 of 7), almost ceil(0.5 win) (4 of 7), fewer is slipping; with less data the same shares scale.
+  const eff = days.map((d) => (kind === "limit" && d.today && d.status === "pending" && num(d.value) > 0 ? { ...d, status: "met" } : d));
+  const fin = eff.filter((d) => d.status === "met" || d.status === "missed");
+  const todayCounted = fin.some((d) => d.today);
+  const win = fin.length + (fin.length >= 6 && !todayCounted && days.at(-1)?.today ? 1 : 0);
   const needed = needCount(win, RULES.target.onTrack), neededAlmost = needCount(win, RULES.target.almost);
-  if (kind === "limit") {
-    const under = fin.filter((d) => d.status === "met").length;
-    const avgVal = fin.length ? fin.reduce((s, d) => s + num(d.value), 0) / fin.length : 0;
-    const ext = { ...t, judged: fin.length, win, under, avgVal, needed, neededAlmost };
-    if (!active) return { state: "notStarted", ...ext };
-    if (fin.length < 1) return { state: "waiting", ...ext };
-    const { overMargin } = RULES.limit;
-    let state = "almost";
-    if (avgVal > target * (1 + overMargin) || under < neededAlmost) state = "slipping";
-    else if (avgVal <= target && under >= needed) state = "onTrack";
-    if (fin.length === 1 && state === "slipping") state = "almost";
-    return { state, ...ext };
-  }
-  const ext = { ...t, judged: t.considered, win, needed, neededAlmost };
+  const good = fin.filter((d) => d.status === "met").length;
+  const pastFin = fin.filter((d) => !d.today);
+  const avgVal = pastFin.length ? pastFin.reduce((sum, d) => sum + num(d.value), 0) / pastFin.length : 0;
+  const ext = { ...t, judged: fin.length, win, needed, neededAlmost, ...(kind === "limit" ? { under: good, avgVal } : { met: good, judged: t.considered }) };
   if (!active) return { state: "notStarted", ...ext };
-  if (t.considered < 1) return { state: "waiting", ...ext };
-  const state = t.met >= needed ? "onTrack" : t.met >= neededAlmost ? "almost" : "slipping";
-  return { state: t.considered === 1 && state === "slipping" ? "almost" : state, ...ext };
+  if (fin.length < 1) return { state: "waiting", ...ext };
+  const state = good >= needed ? "onTrack" : good >= neededAlmost ? "almost" : "slipping";
+  return { state: fin.length === 1 && state === "slipping" ? "almost" : state, ...ext };
 }
 
 /** "twice", "once", "3 times" for the training sentence. */
@@ -154,7 +148,7 @@ export const timesWord = (n) => (n === 1 ? "once" : n === 2 ? "twice" : `${n} ti
 export function dailyEvidence(kind, t, state) {
   if (state === "notStarted" || state === "waiting" || t.judged < 1) return "Start logging to get a score for this goal.";
   const span = "the last 7 days"; // always 7: days with no data are simply not counted (F-763)
-  if (kind === "limit") return `You stayed under the limit on ${t.under} of ${span}. To be on track, at least ${t.needed}.${state !== "onTrack" && t.under >= t.needed ? " Your average is over the limit." : ""}`;
+  if (kind === "limit") return `You stayed under the limit on ${t.under} of ${span}. To be on track, at least ${t.needed}.`;
   return `You did this on ${t.met} of ${span}. To be on track, do it on at least ${t.needed}.`;
 }
 
@@ -227,8 +221,7 @@ function dailyCard({ id, area, label, kind, target, valueOf, today, route, logTo
   const a = fmtAvg ? averageOf(days) : null;
   let reason = "";
   if (t.state === "almost" || t.state === "slipping") {
-    if (kind === "limit") reason = `Average ${fmtAvg ? fmtAvg(t.avgVal) : Math.round(t.avgVal)}, ${t.avgVal <= target ? "under" : "over"} your limit; over it on ${t.judged - t.under} of ${t.judged} days`;
-    else reason = dailyEvidence(kind, t, t.state);
+    reason = dailyEvidence(kind, t, t.state);
   }
   const avgText = a ? fmtAvg(a.value) : "";
   const avg = a ? { text: avgText, n: a.n, detail: `Average ${avgText}, ${pctOf(a.value, target)} of your ${fmtAvg(target)} ${kind === "limit" ? "limit" : "goal"}` } : null;

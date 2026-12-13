@@ -71,8 +71,11 @@ describe("windows and states", () => {
     expect(one("limit", 90, 40).state).toBe("almost"); // far over, but one day is not an alarm
     expect(one("goal", 2000, 2000).state).toBe("onTrack");
     expect(one("goal", 100, 2000).state).toBe("almost");
-    const none = windowDays({ today: WED, kind: "limit", target: 40, valueOf: (d) => (d === ymd(WED) ? 10 : null) }); // only today: nothing finished
+    const none = windowDays({ today: WED, kind: "limit", target: 40, valueOf: () => null }); // nothing logged at all
     expect(windowState(none, true, "limit", 40).state).toBe("waiting");
+    const onlyToday = windowDays({ today: WED, kind: "limit", target: 40, valueOf: (d) => (d === ymd(WED) ? 10 : null) }); // F-764: today under the limit counts as a fine day
+    expect(windowState(onlyToday, true, "limit", 40).state).toBe("onTrack");
+    expect(windowState(windowDays({ today: WED, kind: "limit", target: 40, valueOf: (d) => (d === ymd(WED) ? 90 : null) }), true, "limit", 40).state).toBe("almost"); // today over: not fine, but one day is not an alarm
   });
 });
 
@@ -350,7 +353,7 @@ describe("F-714 calories as a limit (F-729: judged from the first finished day)"
     const five = cal([1500, 1500, 1500, 1500, 1500, 1900, 1900], { today: WED });
     expect(five.state).toBe("onTrack"); // 5 of 6 under, average under the limit
     const four = cal([1500, 1500, 1500, 1500, 2500, 2500, 2500]);
-    expect(four.state).toBe("slipping"); // 4 of 6 under, but the average is 14% over the limit (F-723)
+    expect(four.state).toBe("almost"); // 4 fine days of 7: almost, whatever the average (F-764)
   });
 });
 
@@ -470,23 +473,23 @@ describe("F-722/F-723 states: on track, almost, slipping", () => {
   it("limit goals: average over by up to 10% is almost (needs a third of days under), by more is slipping", () => {
     expect(limit([500, 600, 1500, 1800]).state).toBe("almost"); // exactly 10% over, 2 of 4 under
     expect(limit([500, 700, 1300, 1800]).state).toBe("almost"); // 6% over, 2 of 4 under
-    expect(limit([800, 900, 1600, 1500]).state).toBe("slipping"); // 20% over
+    expect(limit([800, 1600, 1600, 1600]).state).toBe("slipping"); // 1 of 4 under
   });
   it("limit goals: one huge day among good ones makes the average over: slipping", () => {
-    expect(limit([900, 900, 900, 900, 900, 900, 5000]).state).toBe("slipping");
+    expect(limit([900, 900, 900, 900, 900, 900, 5000]).state).toBe("onTrack"); // F-764: one huge day does not matter, 6 of 7 are fine (no average rule)
   });
   it("limit goals: unknown days and today are left out; one finished day is judged (F-729)", () => {
     const days = mkDays([["met", 900], ["unknown", null], ["met", 800], ["met", 700]]);
     expect(windowState(days, true, "limit", 1000).state).toBe("onTrack");
     expect(windowState([...days, { date: dd(0), today: true, status: "missed", value: 5000 }], true, "limit", 1000).state).toBe("onTrack");
-    expect(windowState(mkDays([["met", 900], ["unknown", null], ["missed", 2000]]), true, "limit", 1000).state).toBe("slipping"); // two finished days, avg 1450
+    expect(windowState(mkDays([["met", 900], ["unknown", null], ["missed", 2000]]), true, "limit", 1000).state).toBe("almost"); // two finished days, 1 fine
     expect(windowState(mkDays([["unknown", null], ["missed", 2000]]), true, "limit", 1000).state).toBe("almost"); // one finished day
   });
   it("the reason says why the chip is not green", () => {
     const h = [1, 2, 3, 4, 5, 6].map((n) => ({ date: dd(n), nutrition: { calories: n <= 3 ? 1500 : 1800 } }));
     const c = buildGoalTracker({ today: WED, profile: {}, intake: { calories: 1606 }, history: h, water: null, mind: null }).goals.find((x) => x.id === "calories");
-    expect(c).toMatchObject({ state: "almost" }); // 3 of 6 days under: almost needs ceil(0.5 x 6) = 3 (F-763)
-    expect(c.reason).toBe("Average 1,650 kcal, over your limit; over it on 3 of 6 days");
+    expect(c).toMatchObject({ state: "slipping" }); // 3 fine days of 7: slipping at 3 or fewer (F-764)
+    expect(c.reason).toBe("You stayed under the limit on 3 of the last 7 days. To be on track, at least 5.");
     const ok = buildGoalTracker({ today: WED, profile: {}, intake: { calories: 1606 }, history: h.map((x) => ({ ...x, nutrition: { calories: 1000 } })), water: null, mind: null }).goals.find((x) => x.id === "calories");
     expect(ok).toMatchObject({ state: "onTrack", reason: "" });
   });
@@ -536,3 +539,37 @@ describe("F-724 goal group headings have no counts", () => {
   });
 });
 
+
+describe("F-764 limit goals: purely the count of fine days in the last 7 (CTO: 5 of 7 = on track, no average)", () => {
+  const TODAY = new Date(2026, 11, 14, 12); // Monday
+  const day = (n) => ymd(new Date(2026, 11, 14 - n, 12));
+  // vals: [today, d1, d2, ...] kcal or null (nothing logged)
+  const state = (vals, limitV = 1000) => windowState(windowDays({ today: TODAY, kind: "limit", target: limitV, valueOf: (d) => { const i = [0, 1, 2, 3, 4, 5, 6].find((n) => day(n) === d); return vals[i] ?? null; } }), true, "limit", limitV);
+  it("the CTO's saturated fat week: 5 fine, 1 over (a huge day), today not tracked = on track", () => {
+    const r = state([null, 10, 10, 90, 10, 10, 10], 18);
+    expect(r).toMatchObject({ state: "onTrack", under: 5 });
+  });
+  it("calories: 4 finished fine days + today under = 5 = on track; today over = 4 = almost", () => {
+    expect(state([900, 900, 900, 900, 900, 2000, null]).state).toBe("onTrack");
+    expect(state([1500, 900, 900, 900, 900, 2000, null]).state).toBe("almost");
+    expect(state([900, 900, 900, 900, 900, 2000, null])).toMatchObject({ under: 5 });
+  });
+  it("sugar 6 of 7 is on track; 4 of 7 almost; 3 of 7 slipping", () => {
+    expect(state([900, 900, 900, 900, 900, 900, 2000]).state).toBe("onTrack");
+    expect(state([900, 900, 900, 900, 2000, 2000, 2000]).state).toBe("almost");
+    expect(state([900, 900, 900, 2000, 2000, 2000, 2000]).state).toBe("slipping");
+  });
+  it("one huge over-day with 5 fine days is still on track", () => {
+    expect(state([null, 900, 900, 900, 900, 900, 99999]).state).toBe("onTrack");
+  });
+  it("a person with 2 days of data: thresholds scale (both fine = on track, 1 of 2 = almost); today empty is not counted", () => {
+    expect(state([null, 900, 900, null, null, null, null]).state).toBe("onTrack");
+    expect(state([null, 900, 2000, null, null, null, null]).state).toBe("almost");
+  });
+  it("today logged but over is not fine; today empty is not counted either way; the x/7 count includes today when it counts", () => {
+    const over = state([2000, 900, 900, 900, 900, 900, null]);
+    expect(over.under).toBe(5); expect(over.state).toBe("onTrack"); // 5 fine of 6 counted (+ today open is not needed)
+    const withToday = state([900, 900, 900, 900, 900, null, null]);
+    expect(withToday.under).toBe(5);
+  });
+});
