@@ -18,6 +18,7 @@ import FoodEditSheet from "../components/FoodEditSheet";
 import { applyEdit, deleteQuestion } from "../utils/entryScale";
 import WaterHistory from "../components/WaterHistory";
 import WeightHistory from "../components/WeightHistory";
+import GoalHistory from "../components/GoalHistory";
 import MeditationHistory from "../components/MeditationHistory";
 import HealthHistory from "../components/health/HealthHistory";
 import SupplementHistory from "../components/health/SupplementHistory";
@@ -261,5 +262,6 @@ export default function History() {
   if (filter === "health") return <HealthHistory switcher={switcher} />;
   if (filter === "supplements") return <SupplementHistory switcher={switcher} />;
   if (filter === "weight") return <WeightHistory switcher={switcher} />;
+  if (filter === "goals") return <GoalHistory switcher={switcher} />;
   return filter === "body" ? <ExerciseHistory switcher={switcher} /> : <FoodHistory switcher={switcher} />;
 }

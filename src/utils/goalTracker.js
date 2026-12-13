@@ -467,6 +467,25 @@ export function sortGoals(goals) {
   return goals.map((g, i) => ({ g, i })).sort((a, b) => STATE_RANK[a.g.state] - STATE_RANK[b.g.state] || Boolean(a.g.minor) - Boolean(b.g.minor) || (b.g.severity || 0) - (a.g.severity || 0) || a.i - b.i).map(({ g }) => g);
 }
 
+/**
+ * The goal score (F-740, CTO: "on track 1, on the way half, and 0 for not done"): every On track and Done goal counts 1, every Almost goal 0.5, and
+ * Slipping, Waiting for data and Not started count 0. EVERY goal shown on the Goals page is in the total, so Waiting and Not started DO count as 0:
+ * 5 on track + 2 almost + 2 slipping = 6 out of 9. -> { score, total, onTrack, almost, slipping, other } (other = waiting + not started)
+ */
+export function goalScore(goals) {
+  const list = goals || [];
+  const c = { onTrack: 0, almost: 0, slipping: 0, other: 0 };
+  list.forEach((g) => {
+    if (g.state === "onTrack" || g.state === "done") c.onTrack += 1;
+    else if (g.state === "almost") c.almost += 1;
+    else if (g.state === "slipping") c.slipping += 1;
+    else c.other += 1;
+  });
+  return { score: c.onTrack + c.almost * 0.5, total: list.length, ...c };
+}
+/** "6", "5.5": whole numbers, one decimal only when needed. */
+export const scoreText = (n) => (Number.isInteger(n) ? String(n) : (Math.round(n * 10) / 10).toFixed(1));
+
 /** The headline and counts: "3 of 4 goals on track this week", plus the one to watch. */
 export function summarize(goals) {
   const total = goals.length;
@@ -477,7 +496,7 @@ export function summarize(goals) {
   if (!total) return { total, counts, good, headline: "", sub: "", worst: null };
   const headline = counts.notStarted + counts.waiting === total ? (total === 1 ? "1 goal to get going" : `${total} goals to get going`) : `${good} of ${total} ${total === 1 ? "goal" : "goals"} on track this week`;
   const sub = worst ? `${worst.label} is the one slipping this week.` : counts.notStarted + counts.waiting === total ? "Log today and this fills in." : good === total ? "Everything is where it should be. Keep it up." : counts.almost ? `Nothing is slipping. ${counts.almost === 1 ? "One is" : `${counts.almost} are`} almost there.` : "Nothing is slipping. A few are still waiting on data.";
-  return { total, counts, good, headline, sub, worst, almostNames: goals.filter((g) => g.state === "almost").map((g) => g.label) };
+  return { total, counts, good, score: goalScore(goals).score, headline, sub, worst, almostNames: goals.filter((g) => g.state === "almost").map((g) => g.label) };
 }
 
 /** The tiny value on a goal chip (F-734): "1/7" from "1 of 7 days", "0/4" from "0 of 4 done"; the weight shows its kg; otherwise nothing. */
@@ -488,11 +507,12 @@ export function chipMini(g) {
   return "";
 }
 
-/** The text a screen reader gets for the Goals hero: "5 of 9 goals on track, 2 almost, 1 slipping". */
+/** The text a screen reader gets for the hero: "Goal score 6 of 9: 5 on track, 2 almost, 2 slipping". */
 export function heroLabel(summary) {
   const c = summary?.counts || {};
-  const bits = [`${summary?.good ?? 0} of ${summary?.total ?? 0} goals on track`, c.almost ? `${c.almost} almost` : "", c.slipping ? `${c.slipping} slipping` : ""].filter(Boolean);
-  return bits.join(", ");
+  const good = (c.onTrack || 0) + (c.done || 0);
+  const bits = [`${good} on track`, c.almost ? `${c.almost} almost` : "", c.slipping ? `${c.slipping} slipping` : ""].filter(Boolean);
+  return `Goal score ${scoreText(summary?.score ?? 0)} of ${summary?.total ?? 0}: ${bits.join(", ")}`;
 }
 
 /** One friendly sentence for the hero (F-738), naming the worst slipping goal, else the almost ones. */

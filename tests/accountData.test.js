@@ -20,6 +20,7 @@ const docs = () => ({
   "users/u1": { profile: { age: 30 }, favorites: { a: 1 } },
   "users/u1/water/2026-12-13": { ml: 500, logs: [] },
   "users/u1/weight/2026-12-13": { date: "2026-12-13", kg: 69.5, createdAt: 1 },
+  "users/u1/goalScores/2026-12-13": { date: "2026-12-13", score: 6, total: 9, perGoal: {}, updatedAt: 1 },
   "users/u1/meditation/2026-12-13": { minutes: 10, logs: [] },
   "users/u1/intakeHistory/f1": { dish: "roti" },
   "users/u1/exercises/e1": { name: "Squat" },
@@ -64,7 +65,7 @@ describe("F-427: delete my account and data", () => {
     const remove = f.remove; f.remove = async (p) => { order.push(p.join("/")); return remove(p); };
     const s = storageOf({ "nutricheck-water": "{}", userProfile: "{}", "nutricheck-theme": "dark" });
     const { removed } = await eraseData({ fs: f, uid: "u1", storage: s });
-    expect(removed).toBe(12); // user doc + 5 logs (food, exercise, water, weight, meditation) + consent + 2 reports + supplement + 2 server logs; no healthPeople/me document exists
+    expect(removed).toBe(13); // user doc + 6 logs (food, exercise, water, weight, goal score, meditation) + consent + 2 reports + supplement + 2 server logs; no healthPeople/me document exists
     expect([...f.store.keys()]).toEqual(["users/u2/water/2026-12-13"]);
     expect(order[order.length - 1]).toBe("users/u1");
     expect(Object.keys(s)).toEqual(["nutricheck-theme"]);
@@ -100,6 +101,7 @@ describe("F-600: every path is exported and erased", () => {
     ["users/u1/exercises/e1", (a) => a.exercises.map((d) => d.id), "exercises"],
     ["users/u1/water/2026-12-13", (a) => a.water.map((d) => d.id), "water"],
     ["users/u1/weight/2026-12-13", (a) => a.weight.map((d) => d.id), "weight check-ins (F-726)"],
+    ["users/u1/goalScores/2026-12-13", (a) => a.goalScores.map((d) => d.id), "daily goal score history (F-740)"],
     ["users/u1/meditation/2026-12-13", (a) => a.meditation.map((d) => d.id), "meditation"],
     ["users/u1/healthSupplements/s1", (a) => a.healthSupplements.map((d) => d.id), "supplements"],
     ["users/u1/healthMeta/consent", (a) => a.healthMeta.map((d) => d.id), "health consent"],

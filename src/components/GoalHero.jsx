@@ -1,7 +1,8 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
-import { ChevronRight } from "lucide-react";
-import { heroLabel, heroSentence } from "../utils/goalTracker";
+import { ChevronRight, History } from "lucide-react";
+import { historyPath } from "../routes";
+import { heroLabel, heroSentence, scoreText } from "../utils/goalTracker";
 
 const R = 40;
 const C = 2 * Math.PI * R;
@@ -23,7 +24,7 @@ export default function GoalHero({ summary, to = "" }) {
   const Root = to ? Link : "section";
   const base = "block rounded-3xl bg-gray-50 p-4 dark:bg-gray-800/70";
   const rootProps = to
-    ? { to, "aria-label": `Goal tracker: ${label}. Open goals`, "data-testid": "goal-hero", className: `${base} min-h-11 transition active:scale-[0.99] active:bg-gray-100 hover:bg-gray-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 motion-reduce:transition-none dark:hover:bg-gray-800 dark:active:bg-gray-700` }
+    ? { to, "aria-label": `${label}. Open goals`, "data-testid": "goal-hero", className: `${base} min-h-11 transition active:scale-[0.99] active:bg-gray-100 hover:bg-gray-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 motion-reduce:transition-none dark:hover:bg-gray-800 dark:active:bg-gray-700` }
     : { "aria-label": "Goal summary", "data-testid": "goal-hero", className: base };
   return (
     <Root {...rootProps}>
@@ -42,13 +43,14 @@ export default function GoalHero({ summary, to = "" }) {
             })}
           </svg>
           <div className="absolute inset-0 grid place-content-center text-center" aria-hidden>
-            <span className="text-2xl font-extrabold leading-none tabular-nums" data-testid="hero-number">{good}/{summary.total}</span>
-            <span className="mt-0.5 text-[10px] font-medium text-gray-500 dark:text-gray-400">on track</span>
+            <span className="text-2xl font-extrabold leading-none tabular-nums" data-testid="hero-number">{scoreText(summary.score ?? good)}/{summary.total}</span>
+            <span className="mt-0.5 text-[10px] font-medium text-gray-500 dark:text-gray-400">goal score</span>
           </div>
         </div>
         <div className="min-w-0 flex-1">
           <div className="flex items-center justify-between gap-2">
             {to ? <p className="text-xs font-semibold uppercase tracking-wider text-gray-500 dark:text-gray-400">This week</p> : <h2 className="text-xs font-semibold uppercase tracking-wider text-gray-500 dark:text-gray-400">This week</h2>}
+            {!to && <Link to={historyPath("goals")} aria-label="Goal score history" title="Goal score history" data-testid="score-history-link" className="-mr-2 grid h-11 w-11 shrink-0 place-items-center rounded-full text-blue-600 active:scale-90 dark:text-blue-400"><History size={18} aria-hidden /></Link>}
           </div>
           <p className="text-lg font-bold leading-snug" data-testid="hero-sentence">{heroSentence(summary)}</p>
           <p className="mt-1 flex flex-wrap gap-x-3 gap-y-0.5 text-xs text-gray-600 dark:text-gray-300" aria-hidden>

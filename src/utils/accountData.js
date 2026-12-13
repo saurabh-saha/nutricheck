@@ -5,7 +5,7 @@
 // What lives under users/{uid}: the user document (profile, goals, favourites, reminder choice) and these subcollections.
 import { KEEP_LOCAL_KEYS, clearStorage } from "./deviceData.js";
 
-export const COLLECTIONS = ["intakeHistory", "exercises", "water", "meditation", "healthSupplements", "healthMeta", "weight"];
+export const COLLECTIONS = ["intakeHistory", "exercises", "water", "meditation", "healthSupplements", "healthMeta", "weight", "goalScores"];
 // Written by the server (reminder emails) under users/{uid}. The browser may not be allowed to read or delete them, so they are
 // handled best-effort: a refusal skips that collection and never stops the export or the erase.
 export const SERVER_COLLECTIONS = ["reminderLog", "supplementReminderLog"];

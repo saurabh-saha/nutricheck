@@ -22,7 +22,7 @@ Conventions used below (to keep scenarios short):
 | mind | 10 | 0 | 1 | 3 | 3 | 3 | 2026-12-12 (S01) |
 | health | 15 | 0 | 0 | 3 | 8 | 4 | 2026-12-12 (S01) |
 | goals | 25 | 1 | 0 | 9 | 12 | 4 | 2026-12-12 (S01) |
-| history | 20 | 2 | 0 | 5 | 12 | 3 | 2026-12-12 (S01) |
+| history | 21 | 2 | 0 | 5 | 13 | 3 | 2026-12-12 (S01) |
 | profile | 12 | 1 | 0 | 6 | 4 | 2 | 2026-12-12 (S01) |
 | settings | 6 | 0 | 0 | 0 | 2 | 4 | 2026-12-12 (S01) |
 | auth | 10 | 0 | 1 | 2 | 6 | 1 | 2026-12-12 (S01) |
@@ -38,9 +38,9 @@ Conventions used below (to keep scenarios short):
 | a11y | 10 | 0 | 0 | 0 | 6 | 4 | untested (new in S01) |
 | sec | 13 | 0 | 2 | 8 | 2 | 1 | untested (new in S01) |
 | inp | 12 | 0 | 0 | 3 | 7 | 2 | untested (new in S01) |
-| **total** | 478 | 14 | 31 | 171 | 196 | 79 | 2026-12-12 (S01) |
+| **total** | 479 | 14 | 31 | 171 | 197 | 79 | 2026-12-12 (S01) |
 
-Catalogue size: 492 scenarios (478 active, 14 retired). Priorities count active scenarios only.
+Catalogue size: 493 scenarios (479 active, 14 retired). Priorities count active scenarios only.
 
 ## home
 
@@ -425,7 +425,7 @@ Catalogue size: 492 scenarios (478 active, 14 retired). Priorities count active 
   2. Repeat with only on-track goals, only almost goals, and a new account with nothing logged; at 320, 375 px and desktop, light and dark, with reduced motion.
 - **Expected:**
   - Network: none
-  - UI: a "Goal tracker" heading and ONE card: the ring with "5/9 on track", "THIS WEEK", one line ("Water needs you today"; "Almost there: Training"; "All goals on track. Nice."; "Log today to start your goals"), a legend with a dot and count per state (a zero count is hidden), a chevron at the right; the whole card is a single focusable link (44 px or more, focus ring, pressed feedback) labelled "Goal tracker: 5 of 9 goals on track, 2 almost, 2 slipping. Open goals" that opens /goals; no cards, arrows, dots, "N new" badge, All caught up card or See all goals button on Home; the ring draws in once, not with reduced motion; the Goals page keeps its own hero (not a link) and every goal card
+  - UI: a "Goal tracker" heading and ONE card: the ring with the goal score "6/9" and "goal score" under it, "THIS WEEK", one line ("Water needs you today"; "Almost there: Training"; "All goals on track. Nice."; "Log today to start your goals"), a legend with a dot and count per state (a zero count is hidden), a chevron at the right; the whole card is a single focusable link (44 px or more, focus ring, pressed feedback) labelled "Goal tracker: 5 of 9 goals on track, 2 almost, 2 slipping. Open goals" that opens /goals; no cards, arrows, dots, "N new" badge, All caught up card or See all goals button on Home; the ring draws in once, not with reduced motion; the Goals page keeps its own hero (not a link) and every goal card
 - **Source:** `src/widgets/GoalTrackerWidget.jsx`, `src/components/GoalHero.jsx`
 - **Status:** not run
 - **Last result:** not run (added 2026-12-13, CTO decision after release, F-738: Home shows the summary ring only)
@@ -3467,6 +3467,23 @@ Catalogue size: 492 scenarios (478 active, 14 retired). Priorities count active 
 - **Source:** `src/components/GoalTrackerView.jsx` (`GoalCard`), `src/components/GoalCircles.jsx`, `src/utils/goalCircles.js`
 - **Status:** not run
 - **Last result:** not run (added 2026-12-13, CTO redesign after release, F-735)
+
+### TC-HIST-023 · The daily goal score is stored and shown in History > Goals
+- **Type:** e2e
+- **Priority:** P2
+- **Account:** guest, then signed in
+- **Preconditions:** goals set with 5 on track, 2 almost and 2 slipping, and logs for the last two weeks
+- **Steps:**
+  1. Open Goals: the ring reads 6/9 "goal score". Wait a second, open History > Goals (the clock button on the ring, or the area switcher).
+  2. Read the chart and the cards; tap a day to open every goal; search "Water"; filter one day; Clear goal history and confirm.
+  3. Sign in as a guest who has scores; open Download my data; delete the account (test account only).
+- **Expected:**
+  - Network: signed in: `users/{uid}/goalScores/{date}` written (a refusal is only logged); none as a guest.
+  - Saved: `nutricheck-goal-scores`, one snapshot per local day (score, total, counts, per-goal states), today's overwritten on reload, never a future day; the first visit estimates the previous 13 days (`backfilled`, shown "estimated"); the score is on track + done as 1, almost 0.5, the rest 0, over ALL goals ("5.5/9" only when needed).
+  - UI: a Goals tab with the shared toolbar (switcher, "N days", date pill, search), a 30-day chart with a text summary and the latest value labelled, then newest-first day cards (date, score, the slipping or changed goals, a 44 px toggle for every goal with its chip, closed by default), Show more, the empty text "Your daily goal scores appear here" with a link to Goals, a Clear goal history action with a confirm; no edit or delete per day; guest days merge into the account on sign-in (newest updatedAt wins); the data download contains the goalScores collection and account deletion removes it
+- **Source:** `src/components/GoalHistory.jsx`, `src/utils/goalScoreStore.js`, `src/utils/goalScoreLog.js`, `src/utils/goalTracker.js` (`goalScore`)
+- **Status:** not run
+- **Last result:** not run (added 2026-12-13, CTO request after release, F-740)
 
 ## profile
 
