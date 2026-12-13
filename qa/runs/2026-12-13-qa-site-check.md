@@ -31,7 +31,7 @@ Newest qa deploy 6b1e225417f9d8174c190193, state ready, commit a887a757, 2026-12
 
 AI lookups used on the QA site as guest: 6 (3 exercises, 3 foods) of 15.
 
-## Part 2 results (signed in as saurabh.saha91@gmail.com; the pane was already signed in on the QA host)
+## Part 2 results (signed in as the QA admin account; the pane was already signed in on the QA host)
 
 | Item | Result | Evidence |
 |---|---|---|
@@ -56,7 +56,7 @@ Cleanup: the two QA lab reports I saved were deleted from History (the pane cann
 
 ### F-600 · F-427 · FIXED (rechecked on deploy 338f90c, see below) · Lab reports are missing from "Download my data" and are not erased by "Delete my account and data"
 - **Severity:** major (health data is the most sensitive data the app holds; the dialog promises it is erased)
-- **Seen:** Signed in as saurabh.saha91@gmail.com on the QA site, I saved two lab reports (visible on Health and History). "Download my data" then returned `account.healthPeople = []`, with no report in the file (31 KB, `Hemoglobin` and `Haemoglobin` appear nowhere). Delete was not run, but `eraseData` uses the same list, so it would skip them too and the user document delete would leave the `reports` subcollection behind in Firestore.
+- **Seen:** Signed in as the QA admin account on the QA site, I saved two lab reports (visible on Health and History). "Download my data" then returned `account.healthPeople = []`, with no report in the file (31 KB, `Hemoglobin` and `Haemoglobin` appear nowhere). Delete was not run, but `eraseData` uses the same list, so it would skip them too and the user document delete would leave the `reports` subcollection behind in Firestore.
 - **Expected:** every saved lab report is in the download, and is deleted with the account.
 - **Cause:** `src/utils/accountData.js` lines 29-31 and 41-47 list `users/{uid}/healthPeople` and walk the documents it returns. The app never writes a `healthPeople/me` document, only `healthPeople/me/reports/{id}` (`src/utils/health/store.js:20-22`, the owner doc is only ever deleted at line 59). A Firestore collection listing does not return a parent that has no document, so the list is empty. `tests/accountData.test.js` lines 25-26 pass because the fixture invents a `users/u1/healthPeople/me` document that real data does not have.
 - **Repro:** sign in, Health, add one report, Settings, Download my data, open the JSON: `account.healthPeople` is `[]`.
@@ -91,7 +91,7 @@ Cleanup: the two QA lab reports I saved were deleted from History (the pane cann
 
 ## Recheck of F-600 (deploy 338f90c9, bundle index-DPOB1EDT, ready 2026-12-13 05:01 UTC)
 
-**F-600: fixed.** Signed in as saurabh.saha91@gmail.com (the pane's session; I cleared only the service worker and cache to load the new bundle, not storage or login). Saved two invented reports by hand, "QA Ferritin 45 ng/mL" and "QA Zinc 70 ug/dL". Settings, Download my data (`nutricheck-data-2026-12-13.json`, 32 KB, signedIn true, no secret-like text): `account.healthPeople` = one person `me` with both reports under `reports`, each with its marker, name and value as entered. The rest of the account is in the same file: profile section (goals `recommendedIntake`, `profile`, favourites, reminders, authInfo), intakeHistory 7 (foods), exercises 4, water 2, healthMeta 2, meditation 0 and healthSupplements 0 (none in this account), new `reminderLog` and `supplementReminderLog` sections (0), and 10 device keys.
+**F-600: fixed.** Signed in as the QA admin account (the pane's session; I cleared only the service worker and cache to load the new bundle, not storage or login). Saved two invented reports by hand, "QA Ferritin 45 ng/mL" and "QA Zinc 70 ug/dL". Settings, Download my data (`nutricheck-data-2026-12-13.json`, 32 KB, signedIn true, no secret-like text): `account.healthPeople` = one person `me` with both reports under `reports`, each with its marker, name and value as entered. The rest of the account is in the same file: profile section (goals `recommendedIntake`, `profile`, favourites, reminders, authInfo), intakeHistory 7 (foods), exercises 4, water 2, healthMeta 2, meditation 0 and healthSupplements 0 (none in this account), new `reminderLog` and `supplementReminderLog` sections (0), and 10 device keys.
 Delete dialog (opened, not run): "This erases your profile and goals, every food, exercise, water, meditation and lab-report entry, your favourites and settings, and your NutriCheck login. It also clears this device…". "Keep my data" closed it, still signed in, nothing changed.
 Cleanup: both QA reports deleted with the app's own Delete in History (History shows "No saved reports yet").
 Not rerun: the erase itself (never run signed in); the unit tests for the fix are the evidence there.

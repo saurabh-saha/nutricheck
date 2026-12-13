@@ -51,3 +51,4 @@ Settings: `qa/config.yml`. Overview for people: `qa/README.md`. A sprint has an 
 - Guest mode only unless `test_account` is set; never type real credentials or personal data.
 - AI requests go to the QA site through the Vite proxy and count against its daily limits: no loops.
 - Opening the PR is the only outward action; merging and deploying are the CTO's.
+- Never write email addresses, passwords, tokens or API keys in any file under `qa/` (run files, reports, backlogs, board). Name accounts by role ("the QA admin account", "the throwaway Google account"). Netlify fails the production build when a secret env var value (for example the Gmail sender address) appears in the repo, and anything committed stays in git history.

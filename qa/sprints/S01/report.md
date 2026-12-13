@@ -71,7 +71,7 @@ Plain words:
 | Smaller | F-001..F-003, F-005, F-008..F-011, F-013, F-014, F-016, F-017, F-019, F-022, F-025, F-026, F-029, F-033, F-034, F-038, F-039, F-405, F-406, F-419, F-421..F-424, F-451, F-500, F-505, F-507 | Wording, labels, banners, accessibility, 404 page, offline message, 320 px chips |
 
 ## 4. QA-site live status
-- **Deployed:** Netlify builds `qa` automatically (Activate builds was switched on by the CTO). Firebase project: nutricheck-qa. Checked signed in as the QA admin saurabh.saha91@gmail.com.
+- **Deployed:** Netlify builds `qa` automatically (Activate builds was switched on by the CTO). Firebase project: nutricheck-qa. Checked signed in as the QA admin the QA admin account.
 - **Verified live (pass):** F-019 exercise AI, AI food numbers, security headers and the Report-Only rules, install card, guest download and delete, Terms section, theme, cardio search, future-day preview, onboarding, reload, invalid unsubscribe link answers a polite 400 page. Signed in: lab "<0.5" / "Absent", paste and save, 5 reads then refusal, manual entry, reminder switch (online), download including lab reports (F-600 re-verified on deploy 338f90c).
 - **F-450:** verified live on deploy c5acbc2 (250 g paneer keeps grams and about 725 kcal; other gram, ml and bowl amounts unchanged; absurd amounts refused).
 - **Not verified live:** TC-HLTH-003 consent (this account has already agreed), the free retry of a read paste (unit test only), F-100 offline write, guest-to-account merge on the live site. Waiting on settings: real test reminder, admin pages, valid unsubscribe link end to end.
@@ -89,7 +89,7 @@ Plain words:
 | 7 | F-504, F-415, F-401, F-420, F-417, F-418, F-408, F-412, F-407 | Deferred or needs a data change | Dev |
 | 8 | Re-run run 2's 60 blocked and 36 skipped scenarios on the final build | Never re-run on fixed code | Tester |
 | 9 | Second QA user (DATA-011, SEC-007), ADM-006 upload, PER-016/017 on a throttled browser | Needs a second account or a real device | CTO provides, tester runs |
-| 10 | Housekeeping: outdated memory note (QA account is now saurabh.saha91@gmail.com); F-602 Analytics ID mismatch | Admin | CTO / lead |
+| 10 | Housekeeping: outdated memory note (QA account is now the QA admin account); F-602 Analytics ID mismatch | Admin | CTO / lead |
 
 ## 6. Known risks to accept before promoting qa to main
 1. Account delete has never been run on real Firebase data; security rules could refuse some deletes; the two reminder-log collections are best effort and may stay behind.

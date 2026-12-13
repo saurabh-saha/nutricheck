@@ -5,7 +5,7 @@
 - **App:** http://localhost:5180 and http://localhost:5181 (own dev servers from this worktree, Firebase project nutricheck-qa; functions proxied to the QA site, not used here); backend scenarios on http://localhost:8888 (CTO's netlify dev, restarted against nutricheck-qa; real Gemini)
 - **Scope:** 15 scenarios blocked in 2026-12-13-signed-in.md: guest-to-account merge (10), backend (3), heavy user (2) · passes: 1
 - **Checker:** qa-runner (one tester, one pass). Failures numbered F-300 onward.
-- **Account:** saurabh.saha91@gmail.com (QA admin). The CTO clicked Google sign-in 3 times and the app's Logout once; the runner never clicked either. Method: fresh guest = clean localStorage on a localhost origin of this worktree's build (5180, 5181); guest state seeded with the app's own guest-write functions; account state read with the Firestore SDK from the page (read-only checks).
+- **Account:** the QA admin account (QA admin). The CTO clicked Google sign-in 3 times and the app's Logout once; the runner never clicked either. Method: fresh guest = clean localStorage on a localhost origin of this worktree's build (5180, 5181); guest state seeded with the app's own guest-write functions; account state read with the Firestore SDK from the page (read-only checks).
 
 ## Totals
 
@@ -98,7 +98,7 @@ Results: `pass`, `fail`, `blocked` (can't run: say why), `skipped` (out of scope
 
 Run on http://localhost:8888 after the CTO signed in as the QA admin (project nutricheck-qa confirmed in the page). AI use: 6 short invented lab texts for HLTH-006 (plus 2 retries), 1 for SCI-037, 3 supplement-options calls (UI, plus one direct) and the two doubled ones: about 14 Gemini calls. No real health data.
 
-## Seeded data and clean-up (QA project nutricheck-qa, account saurabh.saha91@gmail.com)
+## Seeded data and clean-up (QA project nutricheck-qa, account the QA admin account)
 
 Deleted at the end of the run through the app's own functions (`deleteEntry`, `deleteExercise`, `removeFavorite`) and, for whole day documents the app has no delete for, the Firestore SDK from the page: 388 foods (QA-merge, QA-p2, QA-heavy, QA-offline-food), 63 exercises, 2 favourites, 80 water days (today's day reset to the account's original 0 ml), 25 meditation days. Account now has the same 7 foods, 4 exercises, water 2026-12-02 (500 ml) and 2026-12-13 (0 ml) as before the run.
 

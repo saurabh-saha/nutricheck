@@ -17,7 +17,7 @@
 | 7 | F-504 (sugar line for guests), F-415, F-401, F-420, F-417, F-418, F-408, F-412 (reminder time zones), F-407 (copy yesterday) | Deferred or needs a data change | Dev | S02 task 8; F-504 is item 9; F-407 and F-412 are tasks 5 and 7 |
 | 8 | Re-run run 2's 60 blocked and 36 skipped scenarios on the final build | Never re-run on fixed code | Tester | First tester pass of S02 |
 | 9 | Second QA user (DATA-011, SEC-007), ADM-006 upload, PER-016/017 on a throttled browser | Needs a second account or a real device | CTO provides, tester runs | S02 QA plan |
-| 10 | Housekeeping: outdated memory note (QA account is now saurabh.saha91@gmail.com); F-602 Analytics ID mismatch on the QA site; catalogue statuses and "Last run" date are stale | Admin | CTO / lead | Before S02 starts |
+| 10 | Housekeeping: outdated memory note (QA account is now the QA admin account); F-602 Analytics ID mismatch on the QA site; catalogue statuses and "Last run" date are stale | Admin | CTO / lead | Before S02 starts |
 
 ## 0. Before S02 starts (S01 loose ends, not S02 work)
 
