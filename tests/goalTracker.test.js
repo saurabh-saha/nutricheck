@@ -83,35 +83,50 @@ describe("streakOf", () => {
 });
 
 describe("weightCard", () => {
-  it("losing: closer and to go", () => {
-    const c = weightCard({ weight: 68.2, goalWeight: 65, startWeight: 70 });
-    expect(c).toMatchObject({ state: "onTrack", sentence: "Goal 65 kg: you are 1.8 kg closer, 3.2 kg to go" });
+  it("fresh check-in moving toward the goal: on track, with the weekly check-in nudge", () => {
+    const c = weightCard({ weight: 68.2, goalWeight: 65, startWeight: 70, updatedDaysAgo: 2, lastDate: "2026-11-29" });
+    expect(c).toMatchObject({ state: "onTrack", title: "Goal 65 kg", result: "68.2 kg on 29 Nov, 3.2 kg to go", nudge: "Weekly check-in: weigh in once a week", action: null });
     expect(c.visual.pos).toBeCloseTo(0.36, 2);
   });
   it("gaining works the same way", () => {
     const c = weightCard({ weight: 61, goalWeight: 65, startWeight: 60 });
-    expect(c).toMatchObject({ state: "onTrack", sentence: "Goal 65 kg: you are 1 kg closer, 4 kg to go" });
+    expect(c).toMatchObject({ state: "onTrack", result: "61 kg now, 4 kg to go" });
     expect(c.visual.pos).toBeCloseTo(0.2, 2);
   });
-  it("moving away beyond a small wobble is slipping; a wobble is not started", () => {
-    expect(weightCard({ weight: 71, goalWeight: 65, startWeight: 70 })).toMatchObject({ state: "slipping", sentence: "Goal 65 kg: you are 1 kg further away, 6 kg to go" });
-    expect(weightCard({ weight: 70.1, goalWeight: 65, startWeight: 70 }).state).toBe("notStarted");
-    expect(weightCard({ weight: 70, goalWeight: 65, startWeight: 70 }).state).toBe("notStarted");
+  it("stable (no start moved) with a fresh check-in is on track; no starting weight is on track too; a wrong way beyond 0.3 kg is slipping", () => {
+    expect(weightCard({ weight: 70, goalWeight: 65, startWeight: 70 }).state).toBe("onTrack");
+    expect(weightCard({ weight: 70.3, goalWeight: 65, startWeight: 70 }).state).toBe("onTrack"); // exactly 0.3 kg is a wobble
+    expect(weightCard({ weight: 70, goalWeight: 65 }).state).toBe("onTrack");
+    expect(weightCard({ weight: 71, goalWeight: 65, startWeight: 70 })).toMatchObject({ state: "slipping", reason: "1 kg further from the goal than when you started" });
   });
   it("reached in either direction is done", () => {
     expect(weightCard({ weight: 64.5, goalWeight: 65, startWeight: 70 }).state).toBe("done");
     expect(weightCard({ weight: 66, goalWeight: 65, startWeight: 60 }).state).toBe("done");
   });
-  it("no starting weight is waiting, still says how far", () => {
-    expect(weightCard({ weight: 70, goalWeight: 65 })).toMatchObject({ state: "waiting", sentence: "Goal 65 kg: you are 70 kg now, 5 kg to go" });
+  it("the check-in boundaries: 7 days is still fine, 8 is due (almost), 14 is still due, 15 is overdue (slipping); never waiting", () => {
+    const at = (d) => weightCard({ weight: 68, goalWeight: 65, startWeight: 70, updatedDaysAgo: d });
+    expect(at(0).state).toBe("onTrack");
+    expect(at(7).state).toBe("onTrack");
+    expect(at(8)).toMatchObject({ state: "almost", reason: "Weekly check-in is due" });
+    expect(at(14).state).toBe("almost");
+    expect(at(15)).toMatchObject({ state: "slipping", reason: "Check-in overdue: weigh in to see where you are" });
+    expect(at(60).state).toBe("slipping");
+    for (const d of [0, 7, 8, 15, 60]) expect(at(d).state).not.toBe("waiting");
   });
-  it("a stale weigh-in nudges", () => {
-    expect(weightCard({ weight: 68, goalWeight: 65, startWeight: 70, updatedDaysAgo: 20 }).action.label).toMatch(/2 weeks ago/);
+  it("the due pill says so and opens the weight field; overdue says overdue", () => {
+    expect(weightCard({ weight: 68, goalWeight: 65, startWeight: 70, updatedDaysAgo: 14 }).action).toEqual({ to: "/profile?focus=weight&from=goal", label: "Check-in due: last weighed 2 weeks ago" });
+    expect(weightCard({ weight: 68, goalWeight: 65, startWeight: 70, updatedDaysAgo: 21 }).action.label).toBe("Check-in overdue: last weighed 3 weeks ago");
+    expect(weightCard({ weight: 68, goalWeight: 65, startWeight: 70, updatedDaysAgo: 3 }).action).toBeNull();
   });
-  it("no goal, no weight, or a goal equal to your weight with no start: no card", () => {
+  it("a goal but no weigh-in at all: not started; no goal, or a goal equal to your weight with no start: no card", () => {
+    expect(weightCard({ weight: null, goalWeight: 65 })).toMatchObject({ state: "notStarted", result: "No weigh-in yet", action: { label: "Add your first weigh-in" } });
     expect(weightCard({ weight: 70, goalWeight: null })).toBeNull();
-    expect(weightCard({ weight: null, goalWeight: 65 })).toBeNull();
     expect(weightCard({ weight: 70, goalWeight: 70 })).toBeNull();
+  });
+  it("carries the check-ins for the chart: points, the goal and the start", () => {
+    const c = weightCard({ weight: 69.5, goalWeight: 65, startWeight: 72, log: [{ date: "2026-11-01", kg: 72 }, { date: "2026-11-29", kg: 69.5 }] });
+    expect(c.chart).toEqual({ points: [{ date: "2026-11-01", kg: 72 }, { date: "2026-11-29", kg: 69.5 }], goal: 65, start: 72 });
+    expect(weightCard({ weight: 69.5, goalWeight: 65, startWeight: 72 }).chart).toBeNull();
   });
 });
 
@@ -129,11 +144,6 @@ describe("stale weight", () => {
     expect(agoWords(21)).toBe("3 weeks ago");
     expect(agoWords(90)).toBe("3 months ago");
     expect(agoWords("x")).toBe("0 days ago");
-  });
-  it("a stale weight card offers Update weight to the weight field; a fresh one does not", () => {
-    const stale = weightCard({ weight: 68, goalWeight: 65, startWeight: 70, updatedDaysAgo: 21 });
-    expect(stale.action).toEqual({ to: "/profile?focus=weight&from=goal", label: "Last weighed 3 weeks ago, update it" });
-    expect(weightCard({ weight: 68, goalWeight: 65, startWeight: 70, updatedDaysAgo: 3 }).action).toBeNull();
   });
 });
 
@@ -424,7 +434,7 @@ describe("F-715 short card text", () => {
     const r = buildGoalTracker({ ...base, water, mind, perWeek: 4, sessionDays: 2 });
     expect(r.goals.find((g) => g.id === "water")).toMatchObject({ title: "2.5 L a day", result: "1 of 7 days · today 750 ml", nudge: "" });
     expect(r.goals.find((g) => g.id === "mind")).toMatchObject({ title: "10 min a day", result: "6 of 7 days · 6-day streak", nudge: "" });
-    expect(r.goals.find((g) => g.id === "weight")).toMatchObject({ title: "Goal 65 kg", result: "1.8 kg closer, 3.2 kg to go", nudge: "" });
+    expect(r.goals.find((g) => g.id === "weight")).toMatchObject({ title: "Goal 65 kg", result: "68.2 kg now, 3.2 kg to go" });
     expect(r.goals.find((g) => g.id === "training")).toMatchObject({ title: "4 sessions a week", result: "2 of 4 done" });
     for (const g of r.goals) { expect(`${g.title} ${g.result}`).not.toMatch(none); }
   });

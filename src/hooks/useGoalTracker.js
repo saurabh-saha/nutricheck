@@ -1,3 +1,4 @@
+import { getWeightLog } from "../utils/weightStore";
 import { useEffect, useMemo, useState } from "react";
 import { onAuthStateChanged } from "firebase/auth";
 import { auth } from "../utils/firebaseConfig";
@@ -44,11 +45,13 @@ export function useGoalTracker() {
   const healthGoals = useHealthGoals(healthOn);
   const [water, setWater] = useState({ days: {} });
   const [mind, setMind] = useState({ days: {}, goal: null });
+  const [weightLog, setWeightLog] = useState({});
   const [loaded, setLoaded] = useState(false);
   useEffect(() => onAuthStateChanged(auth, () => {
     Promise.allSettled([
       getWaterDays().then((days) => setWater({ days })),
       getMeditationDays().then((days) => setMind((m) => ({ ...m, days }))),
+      getWeightLog().then(setWeightLog),
       getMeditationGoal().then((g) => setMind((m) => ({ ...m, goal: meditationGoalOf(g) }))),
     ]).then(() => setLoaded(true));
   }), []);
@@ -68,9 +71,10 @@ export function useGoalTracker() {
       sessionDays: workoutDaysInWeek(exercises, today),
       healthRows: healthOn ? goalRows(health.reports, health.markers, healthGoals.saved) : [],
       targets: t ? { sugar: t.sugar.amount, saturatedFat: t.saturatedFat.amount, omega3: t.omega3.amount } : null,
+      weightLog,
       supplements: sup.loaded && !sup.failed ? sup.list : [],
     });
-  }, [profile, recommendedIntake, history, water, mind, exercises, health.reports, health.markers, healthGoals.saved, healthOn, goalsSet.set, sup.list, sup.loaded, sup.failed]);
+  }, [profile, recommendedIntake, history, water, mind, weightLog, exercises, health.reports, health.markers, healthGoals.saved, healthOn, goalsSet.set, sup.list, sup.loaded, sup.failed]);
 
   const loading = !(loaded && sup.loaded && foodLoaded && gymLoaded && intakeLoaded && health.loaded && goalsSet.loaded);
   return { loading, tracker, profile, sup, unset: goalsSet.loaded && !goalsSet.set };

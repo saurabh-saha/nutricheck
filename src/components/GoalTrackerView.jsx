@@ -6,6 +6,7 @@ import { STATE_LABEL, deckBadge } from "../utils/goalTracker";
 import { ROUTES } from "../routes";
 import { SupplementBadge } from "./AreaBadge";
 import NutrientBadge from "./health/NutrientBadge";
+import WeightChart from "./WeightChart";
 
 // The Home goal tracker: a headline, a one-glance bar (one segment per goal), then one card per goal. Pure view: the data comes from
 // buildGoalTracker (src/utils/goalTracker.js). Colour carries the STATE here (green on track, amber slipping, grey not started, blue
@@ -115,6 +116,7 @@ export function GoalCard({ goal: g, index, total, isNew, onOpen = () => {}, onSn
         {list && g.avg && <span className="block text-xs text-gray-500 dark:text-gray-400" data-testid="goal-avg-detail">{g.avg.detail}</span>}
       </Link>
       <div className="mt-3 flex min-h-[38px] flex-col justify-center"><Visual g={g} /></div>
+      {list && g.chart && <WeightChart chart={g.chart} />}
       {(g.reason || g.nudge) && <p className="mt-2 line-clamp-2 text-xs text-gray-500 dark:text-gray-400" data-testid="goal-reason">{g.reason || g.nudge}</p>}
       <div className="mt-auto flex items-center justify-between gap-2 pt-1">
         {g.action?.kind === "take" ? (

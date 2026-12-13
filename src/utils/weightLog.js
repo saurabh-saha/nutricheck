@@ -66,3 +66,11 @@ export function backfillFromProfile(profile, today) {
   const date = at && !Number.isNaN(at.getTime()) ? dayKey(at) : today;
   return { [date > today ? today : date]: { kg: r1(kg), createdAt: at && !Number.isNaN(at.getTime()) ? at.getTime() : 0 } };
 }
+
+const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+/** "29 Nov" */
+export const dayMonth = (d) => `${Number(d.slice(8, 10))} ${MONTHS[Number(d.slice(5, 7)) - 1]}`;
+/** The summary a screen reader hears for the chart. */
+export const chartSummary = (points, goal) => points.length === 1
+  ? `Weight check-in: ${points[0].kg} kg on ${dayMonth(points[0].date)}, goal ${goal} kg`
+  : `Weight check-ins: ${points[0].kg} kg on ${dayMonth(points[0].date)} to ${points.at(-1).kg} kg on ${dayMonth(points.at(-1).date)}, goal ${goal} kg`;
