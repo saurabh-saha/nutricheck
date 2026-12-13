@@ -3,6 +3,7 @@
 // Guest: stored in localStorage and merged into the account on login.
 import { doc, getDoc, setDoc, updateDoc, deleteField } from "firebase/firestore";
 import { auth, db } from "./firebaseConfig";
+import { safeSetItem } from "./safeStorage.js";
 
 const GUEST_KEY = "nutricheck-guest-favorites";
 
@@ -17,7 +18,7 @@ const readGuest = () => {
     return {};
   }
 };
-const writeGuest = (map) => localStorage.setItem(GUEST_KEY, JSON.stringify(map));
+const writeGuest = (map) => safeSetItem(GUEST_KEY, JSON.stringify(map));
 
 const toList = (map) => Object.values(map || {}).sort((a, b) => (b.addedAt || 0) - (a.addedAt || 0));
 

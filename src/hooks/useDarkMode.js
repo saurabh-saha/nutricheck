@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
+import { safeSetItem } from "../utils/safeStorage.js";
 
 const KEY = "nutricheck-theme";
 
@@ -10,7 +11,7 @@ export default function useDarkMode() {
 
   useEffect(() => {
     document.documentElement.classList.toggle("dark", isDark);
-    try { localStorage.setItem(KEY, isDark ? "dark" : "light"); } catch { /* private mode */ }
+    try { safeSetItem(KEY, isDark ? "dark" : "light"); } catch { /* private mode */ }
   }, [isDark]);
 
   const toggle = useCallback(() => setIsDark((d) => !d), []);

@@ -8,6 +8,7 @@ import Onboarding from "./Onboarding";
 import { toast } from "../hooks/use-toast";
 import { decideFirstRun, GOALS_KEPT_NOTICE, readProfile, PROFILE_KEY, ONBOARDING_DONE_KEY, OPEN_ONBOARDING_EVENT, NO_WELCOME_PATHS } from "../utils/firstRun";
 import { ROUTES } from "../routes";
+import { safeSetItem } from "../utils/safeStorage.js";
 
 const readJson = (key) => { try { return JSON.parse(localStorage.getItem(key) || "null"); } catch { return null; } };
 
@@ -30,7 +31,7 @@ export default function FirstRunGate({ suspended = false, onDone }) {
     if (id !== run.current) return; // a newer sign-in / sign-out superseded this one
     const d = decideFirstRun({ flag: localStorage.getItem(ONBOARDING_DONE_KEY), localProfile: readProfile(), uid: user?.uid ?? null, remote });
     if (d.adopt) {
-      localStorage.setItem(PROFILE_KEY, JSON.stringify(d.adopt));
+      safeSetItem(PROFILE_KEY, JSON.stringify(d.adopt));
       if (remote?.recommendedIntake) setRecommendedIntake(remote.recommendedIntake);
       if (d.replaced) toast(GOALS_KEPT_NOTICE);
     }

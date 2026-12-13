@@ -2,6 +2,7 @@
 import { auth } from "./firebaseConfig";
 import { saveProfileToFirestore, loadProfileFromFirestore } from "./firebaseLogin";
 import { shareInflight } from "./inflight.js";
+import { safeSetItem } from "./safeStorage.js";
 
 const KEY = "userProfile";
 
@@ -13,7 +14,7 @@ async function loadProfileRaw() {
   if (auth.currentUser) {
     const data = await loadProfileFromFirestore().catch(() => null);
     if (data?.profile) {
-      localStorage.setItem(KEY, JSON.stringify(data.profile));
+      safeSetItem(KEY, JSON.stringify(data.profile));
       return data.profile;
     }
   }
@@ -21,7 +22,7 @@ async function loadProfileRaw() {
 }
 
 export async function saveProfile(profile, intake) {
-  localStorage.setItem(KEY, JSON.stringify(profile));
+  safeSetItem(KEY, JSON.stringify(profile));
   if (auth.currentUser) await saveProfileToFirestore(profile, intake);
 }
 

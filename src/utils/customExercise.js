@@ -2,6 +2,7 @@
 // or a new one, and which body part it works; the numbers are cleaned here so a wrong
 // guess can't produce nonsense calories. Shared by the server and the app.
 import { CATEGORIES, registerExercise } from "./exercises.js";
+import { safeSetItem } from "./safeStorage.js";
 
 const GROUPS = CATEGORIES.map((c) => c.key); // chest, back, shoulders, arms, legs, glutes, other
 const clamp = (n, lo, hi, fallback) => (Number.isFinite(Number(n)) ? Math.min(hi, Math.max(lo, Number(n))) : fallback);
@@ -47,7 +48,7 @@ const read = () => { try { return JSON.parse(localStorage.getItem(KEY) || "[]");
 export function saveCustomExercise(exercise) {
   registerExercise(exercise);
   try {
-    localStorage.setItem(KEY, JSON.stringify([...read().filter((e) => e.id !== exercise.id), exercise]));
+    safeSetItem(KEY, JSON.stringify([...read().filter((e) => e.id !== exercise.id), exercise]));
   } catch { /* private mode: it still works for this visit */ }
 }
 

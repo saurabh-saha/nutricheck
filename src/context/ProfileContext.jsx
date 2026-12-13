@@ -2,6 +2,7 @@ import { createContext, useContext, useState, useEffect } from "react";
 import { auth, db } from "../utils/firebaseConfig";
 import { doc, getDoc, setDoc } from "firebase/firestore";
 import { setTargetOverrides } from "../utils/health/targetOverrides";
+import { safeSetItem } from "../utils/safeStorage.js";
 
 const IntakeContext = createContext();
 
@@ -17,7 +18,7 @@ export function IntakeProvider({ children }) {
         const snap = await getDoc(doc(db, "users", auth.currentUser.uid));
         if (snap.exists() && snap.data().recommendedIntake) {
           setRecommendedIntake(snap.data().recommendedIntake);
-          localStorage.setItem("recommendedIntake", JSON.stringify(snap.data().recommendedIntake));
+          safeSetItem("recommendedIntake", JSON.stringify(snap.data().recommendedIntake));
           return;
         }
       }
@@ -35,7 +36,7 @@ export function IntakeProvider({ children }) {
     if (!recommendedIntake) return;
 
     // Always save to localStorage
-    localStorage.setItem("recommendedIntake", JSON.stringify(recommendedIntake));
+    safeSetItem("recommendedIntake", JSON.stringify(recommendedIntake));
 
     // If logged in, also save to Firestore
     if (auth.currentUser) {

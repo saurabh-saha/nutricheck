@@ -14,6 +14,7 @@ import Suggestions from "./Suggestions";
 import Disclaimer from "./Disclaimer";
 import { COPY } from "../../utils/health/copy";
 import NutrientBadge from "./NutrientBadge";
+import { safeSetItem } from "../../utils/safeStorage.js";
 
 const BAR = { ok: "bg-emerald-500", near: "bg-amber-400", over: "bg-rose-500", under: "bg-lime-500", met: "bg-emerald-500" };
 const fmt = (n) => (Math.round(n * 10) / 10).toLocaleString();
@@ -231,7 +232,7 @@ const readOpen = () => { try { return localStorage.getItem(OPEN_KEY) === "1"; } 
 export function VitaminsCard({ rings, entryCount, hideVitaminD, onOpen, onLogFood }) {
   const [open, setOpen] = useState(readOpen);
   const [all, setAll] = useState(false);
-  const toggle = () => setOpen((o) => { try { localStorage.setItem(OPEN_KEY, o ? "0" : "1"); } catch { /* private mode */ } return !o; });
+  const toggle = () => setOpen((o) => { try { safeSetItem(OPEN_KEY, o ? "0" : "1"); } catch { /* private mode */ } return !o; });
   const { shown, rest, empty } = vitaminTiles(rings, { entryCount, hideVitaminD });
   return (
     <section className="rounded-2xl bg-gray-50 dark:bg-gray-800/70" aria-label="Vitamins and minerals">

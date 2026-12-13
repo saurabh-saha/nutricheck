@@ -6,6 +6,7 @@ import { getAuth } from "firebase/auth";
 import { normalizeDay } from "./waterMath";
 import { shareInflight } from "./inflight.js";
 import { mergeLogDays } from "./mergeLogDays.js";
+import { safeSetItem } from "./safeStorage.js";
 
 const db = getFirestore();
 const auth = getAuth();
@@ -21,7 +22,7 @@ const readLocal = () => {
     return {};
   }
 };
-const writeLocal = (map) => { try { localStorage.setItem(KEY, JSON.stringify(map)); } catch { /* private mode */ } };
+const writeLocal = (map) => { try { safeSetItem(KEY, JSON.stringify(map)); } catch { /* private mode */ } };
 
 /** { "2026-12-02": { ml, logs }, ... }: this device's days merged with the account's (drinks are merged by id). Never throws. */
 async function getWaterDaysRaw() {
@@ -37,9 +38,9 @@ async function getWaterDaysRaw() {
     writeLocal(merged);
     // Only when every upload went through is the device marked as merged; until then the next load repeats the (idempotent) union.
     Promise.all(changed.map((date) => setDoc(doc(db, "users", user.uid, "water", date), merged[date])))
-      .then(() => { try { localStorage.setItem(MERGED_KEY, user.uid); } catch { /* private mode */ } })
+      .then(() => { try { safeSetItem(MERGED_KEY, user.uid); } catch { /* private mode */ } })
       .catch(() => {});
-    if (!changed.length && first) { try { localStorage.setItem(MERGED_KEY, user.uid); } catch { /* private mode */ } }
+    if (!changed.length && first) { try { safeSetItem(MERGED_KEY, user.uid); } catch { /* private mode */ } }
     return merged;
   } catch (err) {
     console.error("Couldn't load water from your account:", err);

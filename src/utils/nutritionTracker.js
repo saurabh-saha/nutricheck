@@ -4,6 +4,7 @@ import { cleanDishLabel } from "./units"
 import { mealForHour } from "./mealPlan"
 import { makeThumbnail } from "./thumbnail"
 import { trackFoodAdded } from "./track";
+import { safeSetItem } from "./safeStorage.js";
 
 const db = getFirestore();
 const auth = getAuth();
@@ -62,7 +63,7 @@ const readGuestEntries = () => {
     return [];
   }
 };
-const writeGuestEntries = (list) => localStorage.setItem(GUEST_KEY, JSON.stringify(list));
+const writeGuestEntries = (list) => safeSetItem(GUEST_KEY, JSON.stringify(list));
 
 export const hasGuestEntries = () => readGuestEntries().length > 0;
 

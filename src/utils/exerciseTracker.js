@@ -8,6 +8,7 @@ import { getAuth } from "firebase/auth";
 import { getTodayDate } from "./nutritionTracker";
 import { track } from "./track";
 import { shareInflight } from "./inflight.js";
+import { safeSetItem } from "./safeStorage.js";
 
 const db = getFirestore();
 const auth = getAuth();
@@ -21,7 +22,7 @@ const readGuest = () => {
     return [];
   }
 };
-const writeGuest = (list) => localStorage.setItem(GUEST_KEY, JSON.stringify(list));
+const writeGuest = (list) => safeSetItem(GUEST_KEY, JSON.stringify(list));
 
 let migration = null;
 function migrateGuestExercises(uid) {

@@ -43,26 +43,26 @@ describe('amounts from the query', () => {
 
 describe('parseFoodQuery: other ways of writing an amount (F-400, F-430, F-431, F-414)', () => {
   const p = parseFoodQuery
-  it('2x roti', () => expect(p('2x roti')).toEqual({ quantity: 2, unit: null, food: 'roti' }))
-  it('1.5L milk', () => expect(p('1.5L milk')).toEqual({ quantity: 1500, unit: 'ml', food: 'milk' }))
-  it('1.5 L milk', () => expect(p('1.5 L milk')).toEqual({ quantity: 1500, unit: 'ml', food: 'milk' }))
-  it('4 oz paneer', () => expect(p('4 oz paneer')).toEqual({ quantity: 113.4, unit: 'g', food: 'paneer' }))
-  it('8 fl oz milk', () => expect(p('8 fl oz milk')).toEqual({ quantity: 236.56, unit: 'ml', food: 'milk' }))
-  it('1/2 bowl dal', () => expect(p('1/2 bowl dal')).toEqual({ quantity: 0.5, unit: 'bowl', food: 'dal' }))
-  it('1,5 bowl dal', () => expect(p('1,5 bowl dal')).toEqual({ quantity: 1.5, unit: 'bowl', food: 'dal' }))
-  it('count words after the food are the unit', () => {
+  test('2x roti', () => expect(p('2x roti')).toEqual({ quantity: 2, unit: null, food: 'roti' }))
+  test('1.5L milk', () => expect(p('1.5L milk')).toEqual({ quantity: 1500, unit: 'ml', food: 'milk' }))
+  test('1.5 L milk', () => expect(p('1.5 L milk')).toEqual({ quantity: 1500, unit: 'ml', food: 'milk' }))
+  test('4 oz paneer', () => expect(p('4 oz paneer')).toEqual({ quantity: 113.4, unit: 'g', food: 'paneer' }))
+  test('8 fl oz milk', () => expect(p('8 fl oz milk')).toEqual({ quantity: 236.56, unit: 'ml', food: 'milk' }))
+  test('1/2 bowl dal', () => expect(p('1/2 bowl dal')).toEqual({ quantity: 0.5, unit: 'bowl', food: 'dal' }))
+  test('1,5 bowl dal', () => expect(p('1,5 bowl dal')).toEqual({ quantity: 1.5, unit: 'bowl', food: 'dal' }))
+  test('count words after the food are the unit', () => {
     expect(p('2 dhokla pieces')).toEqual({ quantity: 2, unit: 'piece', food: 'dhokla' })
     expect(p('3 roti pcs')).toEqual({ quantity: 3, unit: 'piece', food: 'roti' })
     expect(p('4 bread slices')).toEqual({ quantity: 4, unit: 'piece', food: 'bread' })
     expect(p('5 samosa nos')).toEqual({ quantity: 5, unit: 'piece', food: 'samosa' })
     expect(p('3 slices of bread')).toEqual({ quantity: 3, unit: 'piece', food: 'bread' })
   })
-  it('rejects zero, negative, huge and tiny amounts with a message', () => {
+  test('rejects zero, negative, huge and tiny amounts with a message', () => {
     for (const t of ['0 roti', '-2 roti', '999999999 roti', '0.0000001 roti', '9999 g rice', '60 bowl dal']) {
       const r = p(t)
       expect(r.quantity, t).toBeNull()
       expect(r.error, t).toBeTruthy()
     }
   })
-  it('sane amounts have no error', () => { expect(p('100 eggs').error).toBeUndefined(); expect(p('5000g rice').quantity).toBe(5000) })
+  test('sane amounts have no error', () => { expect(p('100 eggs').error).toBeUndefined(); expect(p('5000g rice').quantity).toBe(5000) })
 })

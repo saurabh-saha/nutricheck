@@ -7,11 +7,12 @@ const KEY = "nutricheck-videos-seen"; // { [id]: { has: bool, at: ms } }
 const RECHECK_MS = 6 * 60 * 60 * 1000; // ask the bucket again after 6 hours (a new clip shows up the same day)
 
 import { auth } from "./firebaseConfig";
+import { safeSetItem } from "./safeStorage.js";
 
 export const videoUrl = (id) => `${VIDEO_BASE}/${id}.mp4`;
 
 const read = () => { try { return JSON.parse(localStorage.getItem(KEY) || "{}") || {}; } catch { return {}; } };
-const write = (v) => { try { localStorage.setItem(KEY, JSON.stringify(v)); } catch { /* storage full or blocked */ } };
+const write = (v) => { try { safeSetItem(KEY, JSON.stringify(v)); } catch { /* storage full or blocked */ } };
 
 /** The exercises we last saw a clip for. -> Set of ids */
 export const knownVideos = () => new Set(Object.entries(read()).filter(([, v]) => v.has).map(([id]) => id));

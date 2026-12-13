@@ -2,6 +2,7 @@ import { useState } from "react"
 import { Link } from "react-router-dom"
 import { Scale, X } from "lucide-react"
 import { daysSince } from "../utils/goals"
+import { safeSetItem } from "../utils/safeStorage.js";
 
 const SNOOZE_KEY = "weightNudgeSnoozedAt"
 const EVERY_DAYS = 5
@@ -18,7 +19,7 @@ export default function WeightNudge({ profile }) {
 
   const snooze = () => {
     const now = new Date().toISOString()
-    try { localStorage.setItem(SNOOZE_KEY, now) } catch { /* private mode */ }
+    try { safeSetItem(SNOOZE_KEY, now) } catch { /* private mode */ }
     setSnoozedAt(now)
   }
 

@@ -4,6 +4,7 @@ import { getMealIdeas } from "../utils/gemini.jsx"
 import { MEALS, getTodayDate } from "../utils/nutritionTracker"
 import { unitInfo, isMeasure } from "../utils/units"
 import { ideasInput } from "../utils/mealPlan"
+import { safeSetItem } from "../utils/safeStorage.js";
 
 const CACHE_KEY = "mealIdeas"
 const amount = (q, unit) => (isMeasure(unit) ? `${q} ${unit}` : `${q} ${(unitInfo(unit)?.label ?? unit).toLowerCase()}${q > 1 ? "s" : ""}`)
@@ -33,7 +34,7 @@ export default function MealIdeas({ history, loaded, intake, onPick }) {
     setState({ key, ideas: [], loading: true })
     getMealIdeas(input).then((ideas) => {
       if (cancelled) return
-      if (ideas.length) { try { localStorage.setItem(CACHE_KEY, JSON.stringify({ key, ideas })) } catch { /* private mode */ } }
+      if (ideas.length) { try { safeSetItem(CACHE_KEY, JSON.stringify({ key, ideas })) } catch { /* private mode */ } }
       setState({ key, ideas, loading: false })
     })
     return () => { cancelled = true }

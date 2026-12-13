@@ -5,6 +5,7 @@ import { getMissFixes } from "../utils/gemini.jsx"
 import { MEALS } from "../utils/nutritionTracker"
 import { unitInfo, isMeasure } from "../utils/units"
 import { usualDishes } from "../utils/mealPlan"
+import { safeSetItem } from "../utils/safeStorage.js";
 
 const CACHE_KEY = "missFixes"
 const REFRESH_DAYS = 2
@@ -41,7 +42,7 @@ export default function MissesCard({ history, loaded, intake, onAddFix, healthFi
       setLoading(false)
       if (!list.length) return
       setFixes(list)
-      try { localStorage.setItem(CACHE_KEY, JSON.stringify({ signature, at: Date.now(), fixes: list })) } catch { /* private mode */ }
+      try { safeSetItem(CACHE_KEY, JSON.stringify({ signature, at: Date.now(), fixes: list })) } catch { /* private mode */ }
     })
     return () => { cancelled = true }
   }, [loaded, signature]) // eslint-disable-line react-hooks/exhaustive-deps

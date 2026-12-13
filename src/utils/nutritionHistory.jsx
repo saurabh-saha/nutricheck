@@ -1,3 +1,4 @@
+import { safeSetItem } from "./safeStorage.js";
 export function getNutritionHistory() {
     const saved = localStorage.getItem('nutritionHistory')
     return saved ? JSON.parse(saved) : []
@@ -14,7 +15,7 @@ export function getNutritionHistory() {
     // Add updated entry to the top and keep only 20
     const updated = [{ dish: dishName, nutrition }, ...filtered].slice(0, 20);
   
-    localStorage.setItem('nutritionHistory', JSON.stringify(updated));
+    safeSetItem('nutritionHistory', JSON.stringify(updated));
     return updated.map((e) => e.dish);
   }
   

@@ -12,6 +12,7 @@ import { fmtWater } from "../utils/waterMath";
 import { fmtMinutes } from "../utils/meditationMath";
 import { ROUTES } from "../routes";
 import { BODY_RANGES, inBodyRange, bodyFieldError } from "../utils/bodyRanges";
+import { safeSetItem } from "../utils/safeStorage.js";
 
 const GOALS = [
   { value: "lose", label: "Lose weight", Icon: TrendingDown },
@@ -129,7 +130,7 @@ export default function Onboarding({ onDone, onLogFirstMeal }) {
   const finish = async () => {
     const profile = { age: Number(age), sex, height: Number(height), weight: Number(weight), activityLevel, goal, startWeight: Number(weight), weightUpdatedAt: new Date().toISOString() };
     const result = calculatePersonalizedIntake(profile);
-    localStorage.setItem("userProfile", JSON.stringify(profile));
+    safeSetItem("userProfile", JSON.stringify(profile));
     markOnboarding("done");
     if (result) setRecommendedIntake(result);
     track("goal_set", { from: "onboarding", goal });

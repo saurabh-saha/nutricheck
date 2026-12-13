@@ -18,10 +18,11 @@ import { extraTargets } from "../utils/nutrientExtras";
 import { goalRows } from "../utils/health/healthGoals";
 import { useSupplements } from "./useSupplements";
 import { buildGoalTracker, summarize, cleanSeen, SEEN_KEY } from "../utils/goalTracker";
+import { safeSetItem } from "../utils/safeStorage.js";
 
 // What the person has seen or snoozed, on this device only (one small key; the logout wipe clears it with everything else).
 export const readSeen = () => { try { return cleanSeen(JSON.parse(localStorage.getItem(SEEN_KEY) || "{}")); } catch { return {}; } };
-export const writeSeen = (v) => { try { localStorage.setItem(SEEN_KEY, JSON.stringify(v)); } catch { /* private mode */ } };
+export const writeSeen = (v) => { try { safeSetItem(SEEN_KEY, JSON.stringify(v)); } catch { /* private mode */ } };
 
 /**
  * The goal tracker's data, shared by the Home carousel and the Goal tracker page: gathers what the other pages read (shared requests),
