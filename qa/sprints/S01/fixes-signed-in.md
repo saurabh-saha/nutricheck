@@ -161,3 +161,17 @@ A busy day made the Nutrition page very long.
 - The chevron turns with `motion-reduce:transition-none`; the list itself has no animation.
 - Totals, History, Home and the Add flow are unchanged. The same list does not exist elsewhere as the same component (`DayCard` on Home and the History day view render their own markup), so nothing else got a toggle.
 - Code: `src/components/MealsCard.jsx`, `src/utils/mealCollapse.js`. Tests: `tests/mealsCardCollapse.test.jsx` (5).
+
+## F-702: CTO request after S01 close: a failed lookup no longer leaves the person stuck
+
+**Edit food sheet** (`FoodEditSheet.jsx`): after renaming a food, a failed lookup (network error, offline, 429/503, timeout, "no match") left the old numbers on screen with no explanation and no retry.
+
+- The sheet stays open and shows `role="alert"` under the Food field: `Couldn't look up "paneer tikka". The numbers below are still for the old food.` plus the reason (for example the busy or offline message).
+- **Try again** (a button, 44 px high) re-runs the lookup for the current name; it shows a spinner and disables itself while running. It only looks up: when it works the numbers panel shows the new food's numbers and Save becomes available. The lookup is the same `getDishSuggestionsFromGemini` call as before, which already retries with backoff.
+- While the lookup for the current name + amount has failed, Save is disabled and the reason is on screen and linked with `aria-describedby`: "Look up the new name first, or put the old name back." Putting the old name back (or changing the name or amount, which is a new lookup) clears the notice and re-enables Save. Without a rename, Save is never blocked by this.
+- Nothing is ever saved with the old numbers under a new name.
+- Before a first lookup, Save on a renamed food still looks up and saves in one tap (as before).
+
+**Add food sheet** (`DishInput.jsx`): a failed search only showed a toast, and the main button went back to "Show calories" or counted down. Now an inline `role="alert"` says "Couldn't get nutrition for "X". <reason> Nothing was added." and the button reads "Try again" (after the cooldown that follows a 429/503: "Try again in Ns"). Offline and non-transient errors have no cooldown. The notice goes when the text changes or a search starts. The "Search again" button after a result already existed.
+
+Tests: `tests/lookupRetry.test.jsx` (5): failing then succeeding lookup, Save state before and after, spinner and disabled Try again, restoring the old name, and the Add food sheet after a 503 and after an offline error.

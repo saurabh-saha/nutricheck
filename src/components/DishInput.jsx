@@ -77,6 +77,7 @@ export default function DishInput({ onSelect, onSelectMany = null, onClose, sele
     const [result, setResult] = useState(initial?.results ?? null);
     const [attempt, setAttempt] = useState(null);        // { n, max } while retrying
     const [cooldownUntil, setCooldownUntil] = useState(0); // after repeated failures
+    const [searchError, setSearchError] = useState(null); // why the last search failed, shown by the Search button until it works or the text changes
     const [, setTick] = useState(0);
     const failStreakRef = useRef(0);
     const [loadingLine, setLoadingLine] = useState(0);
@@ -179,6 +180,7 @@ export default function DishInput({ onSelect, onSelectMany = null, onClose, sele
         return () => clearInterval(t);
     }, [cooldownLeft > 0]); // eslint-disable-line react-hooks/exhaustive-deps
 
+    const retryNotice = searchError && searchError.food === dish.trim() ? searchError : null;
     const amountProblem = parseFoodQuery(dish).error;
     const handleSearch = async () => {
         if (!canSearch || cooldownLeft > 0) return;
@@ -200,6 +202,7 @@ export default function DishInput({ onSelect, onSelectMany = null, onClose, sele
 
         const requestId = ++latestRequestRef.current;
         setIsLoading(true);
+        setSearchError(null);
         setPicked(null);
         setNote("");
         let suggestions = [];
@@ -212,6 +215,7 @@ export default function DishInput({ onSelect, onSelectMany = null, onClose, sele
         } catch (err) {
             failed = true;
             if (requestId === latestRequestRef.current) {
+                setSearchError({ food: food.trim(), message: err.message || "Please try again." });
                 if (err.transient) {
                     // Already retried with backoff; now cool off for longer each time (5s, 10s, 20s… max 60s).
                     failStreakRef.current += 1;
@@ -245,6 +249,7 @@ export default function DishInput({ onSelect, onSelectMany = null, onClose, sele
         const text = dish.trim();
         const requestId = ++latestRequestRef.current;
         setIsLoading(true);
+        setSearchError(null);
         setPicked(null);
         setResult(null);
         setNote("");
@@ -256,6 +261,7 @@ export default function DishInput({ onSelect, onSelectMany = null, onClose, sele
             failStreakRef.current = 0;
         } catch (err) {
             if (requestId === latestRequestRef.current) {
+                setSearchError({ food: text, message: err.message || "Please try again." });
                 if (err.transient) {
                     failStreakRef.current += 1;
                     setCooldownUntil(Date.now() + Math.min(60, 5 * 2 ** (failStreakRef.current - 1)) * 1000);
@@ -547,6 +553,11 @@ export default function DishInput({ onSelect, onSelectMany = null, onClose, sele
                             {pickedNutrition ? "You changed the details." : `We don't have ${portion} for this yet.`} Search to update the nutrition.
                           </p>
                         )}
+                        {retryNotice && !isLoading && (
+                          <p role="alert" className="text-sm text-rose-600 dark:text-rose-400">
+                            Couldn't get nutrition for "{retryNotice.food}". {retryNotice.message} Nothing was added.
+                          </p>
+                        )}
                         {resultsFresh && !isLoading && !picked ? (
                           <button type="button" disabled
                             className="w-full cursor-default rounded-2xl bg-gray-200 px-4 py-3.5 text-base font-semibold text-gray-500 dark:bg-gray-800 dark:text-gray-400">
@@ -561,6 +572,7 @@ export default function DishInput({ onSelect, onSelectMany = null, onClose, sele
                         >
                           {isLoading ? (attempt?.n > 1 ? `Still working… (try ${attempt.n} of ${attempt.max})` : LOADING_LINES[loadingLine])
                             : cooldownLeft > 0 ? `Try again in ${cooldownLeft}s`
+                            : canSearch && retryNotice ? "Try again"
                             : canSearch ? (
                               <span className="flex flex-col items-center leading-tight">
                                 <span>{dishLower ? (isMultiFood(dish) ? `✨ Split into ${splitFoodQuery(dish).length} foods` : "✨ Show calories & protein") : "📸 Analyse my plate"}</span>

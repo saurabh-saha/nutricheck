@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { Minus, Plus } from "lucide-react";
+import { Minus, Plus, RotateCcw, Loader2 } from "lucide-react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "./ui/dialog";
 import { MEALS, getTodayDate } from "../utils/nutritionTracker";
 import { unitInfo, amountLooksWrong, AMOUNT_LOOKS_WRONG } from "../utils/units";
@@ -30,17 +30,25 @@ export default function FoodEditSheet({ entry, onClose, onSave, onDelete = null,
   const [meal, setMeal] = useState("");
   const [date, setDate] = useState("");
   const [looking, setLooking] = useState(false); // a renamed food is being looked up
+  const [failed, setFailed] = useState(null); // { key, message }: the last lookup for this name + amount failed
+  const [found, setFound] = useState(null); // { key, entry }: a lookup that worked, waiting for Save
 
   useEffect(() => {
     if (!entry) return;
     setName(parsed.name); setQuantity(parsed.quantity); setUnit(parsed.unit); setMeal(entry.meal || ""); setDate(entry.date || "");
+    setFailed(null); setFound(null);
   }, [entry, parsed]);
 
   const units = entry ? unitsFor(entry, parsed) : [];
-  const nutrition = entry ? rescale(entry, parsed, quantity, unit) : null;
+  const renamed = Boolean(entry) && isRenamed(name, parsed);
+  const key = `${name.trim()}|${quantity}|${unit}`;
+  const lookedUp = renamed && found?.key === key ? found.entry : null; // numbers for the NEW food, once looked up
+  const lookupFailed = renamed && failed?.key === key ? failed : null;
+  const nutrition = entry ? (lookedUp ? lookedUp.nutrition : rescale(entry, parsed, quantity, unit)) : null;
   const tooMuch = Boolean(nutrition) && amountLooksWrong(entry, quantity, unit, nutrition);
   const today = getTodayDate();
   const valid = Boolean(entry) && name.trim() && date && date <= today && nutrition && !tooMuch; // a day after today is never saved
+  const needsLookup = Boolean(lookupFailed); // a renamed food whose lookup failed can't be saved until it works (or the old name is back)
   const stepUp = stepFor(unit, quantity, 1);
   const stepDown = stepFor(unit, quantity, -1);
   const setQ = (q) => setQuantity(Math.min(5000, Math.max(0, Math.round(q * 100) / 100)));
@@ -53,21 +61,36 @@ export default function FoodEditSheet({ entry, onClose, onSave, onDelete = null,
     setUnit(u);
   };
 
+  // Looks the new name up. Returns the entry, or null (and says why, inline and in a toast) when it fails.
+  const lookup = async () => {
+    const k = key;
+    const q = renameQuery(name, parsed, quantity, unit);
+    setLooking(true);
+    try {
+      const entryFound = renamedEntry(q, await getDishSuggestionsFromGemini(q.food, q.quantity, q.unit, null));
+      if (!entryFound) {
+        const message = "Try another name. Nothing was changed.";
+        setFailed({ key: k, message }); setFound(null);
+        toast({ title: "Couldn't find that food", description: message, variant: "destructive" });
+        return null;
+      }
+      setFailed(null); setFound({ key: k, entry: entryFound });
+      return entryFound;
+    } catch (err) {
+      setFailed({ key: k, message: err.message || "Nothing was changed." }); setFound(null);
+      toast({ title: "Couldn't look up that food", description: err.message || "Nothing was changed.", variant: "destructive" });
+      return null;
+    } finally { setLooking(false); }
+  };
+
   const submit = async (e) => {
     e.preventDefault();
-    if (!valid || looking) return;
-    // A different food: look it up, so it gets its own calories and nutrients (not the old food's, rescaled).
-    // If the lookup fails nothing is saved: the entry stays as it was.
-    if (isRenamed(name, parsed)) {
-      const q = renameQuery(name, parsed, quantity, unit);
-      setLooking(true);
-      try {
-        const found = renamedEntry(q, await getDishSuggestionsFromGemini(q.food, q.quantity, q.unit, null));
-        if (!found) { toast({ title: "Couldn't find that food", description: "Try another name. Nothing was changed.", variant: "destructive" }); return; }
-        await onSave({ ...found, meal: meal || undefined, date });
-      } catch (err) {
-        toast({ title: "Couldn't look up that food", description: err.message || "Nothing was changed.", variant: "destructive" });
-      } finally { setLooking(false); }
+    if (!valid || looking || needsLookup) return;
+    // A different food gets its own calories and nutrients (not the old food's, rescaled). If the lookup fails nothing is
+    // saved: the entry stays as it was, and the sheet says so and offers Try again.
+    if (renamed) {
+      const entryFound = lookedUp || await lookup();
+      if (entryFound) await onSave({ ...entryFound, meal: meal || undefined, date });
       return;
     }
     onSave({ dish: buildLabel(name.trim(), quantity, unit, parsed.ok), nutrition, meal: meal || undefined, date });
@@ -91,6 +114,16 @@ export default function FoodEditSheet({ entry, onClose, onSave, onDelete = null,
                 <input className={field} value={name} onChange={(e) => setName(e.target.value)} required />
               </span>
             </label>
+            {lookupFailed && (
+              <div role="alert" aria-live="assertive" className="rounded-2xl bg-amber-50 p-3 text-sm text-amber-900 dark:bg-amber-900/20 dark:text-amber-200">
+                <p>Couldn't look up "{name.trim()}". The numbers below are still for the old food.</p>
+                <p className="mt-0.5 text-xs">{lookupFailed.message}</p>
+                <button type="button" onClick={lookup} disabled={looking}
+                  className="mt-2 inline-flex min-h-11 items-center gap-1.5 rounded-full bg-white px-4 text-sm font-semibold text-blue-700 active:scale-95 disabled:opacity-60 dark:bg-gray-800 dark:text-blue-300">
+                  {looking ? <Loader2 size={16} className="animate-spin" aria-hidden /> : <RotateCcw size={16} aria-hidden />} {looking ? "Looking up…" : "Try again"}
+                </button>
+              </div>
+            )}
 
             <div>
               <p className="text-xs font-medium text-gray-500 dark:text-gray-400">How much</p>
@@ -150,8 +183,9 @@ export default function FoodEditSheet({ entry, onClose, onSave, onDelete = null,
             )}
             <div className="grid grid-cols-2 gap-2">
               <button type="button" onClick={onClose} disabled={saving || looking} className="h-12 rounded-2xl bg-white font-semibold text-gray-800 active:scale-[0.98] dark:bg-gray-800 dark:text-gray-100">Cancel</button>
-              <button type="submit" disabled={!valid || saving || looking} className="h-12 rounded-2xl bg-blue-600 font-semibold text-white active:scale-[0.98] disabled:opacity-50">{looking ? "Looking up…" : saving ? "Saving…" : "Save"}</button>
+              <button type="submit" disabled={!valid || saving || looking || needsLookup} aria-describedby={needsLookup ? "save-reason" : undefined} className="h-12 rounded-2xl bg-blue-600 font-semibold text-white active:scale-[0.98] disabled:opacity-50">{looking ? "Looking up…" : saving ? "Saving…" : "Save"}</button>
             </div>
+            {needsLookup && <p id="save-reason" className="-mt-2 text-center text-xs text-gray-600 dark:text-gray-300">Look up the new name first, or put the old name back.</p>}
           </form>
         )}
       </DialogContent>
