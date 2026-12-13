@@ -268,11 +268,16 @@ export default function AddExerciseDialog({ open, onOpenChange, date = null, wei
                     <div>
                       <p className="mb-1 text-xs text-gray-500">Works</p>
                       <div className="flex flex-wrap gap-1.5" role="radiogroup" aria-label="Muscle group">
-                        {CATEGORIES.map((c) => (
-                          <button key={c.key} type="button" role="radio" aria-checked={ai.exercise.category === c.key}
-                            onClick={() => editAi({ category: c.key })}
-                            className={`rounded-full px-3 py-1.5 text-sm font-medium ${ai.exercise.category === c.key ? "bg-blue-600 text-white" : "bg-gray-100 text-gray-700 dark:bg-gray-700 dark:text-gray-200"}`}>{c.key === "other" ? "Other" : c.label}</button>
-                        ))}
+                        {[...CATEGORIES.filter((c) => c.key !== "other"), { key: "core", label: "Core" }, { key: "other", label: "Cardio & other" }].map((c) => {
+                          const on = c.key === "core" ? ai.exercise.category === "other" && ai.exercise.kind === "reps" : c.key === "other" ? ai.exercise.category === "other" && ai.exercise.kind !== "reps" : ai.exercise.category === c.key
+                          const pick = c.key === "core" ? { category: "other", kind: "reps", met: 3.8, secPerRep: 2.5 } : c.key === "other" ? { category: "other", kind: "time", met: [3, 4.5, 6] } : { category: c.key, ...(ai.exercise.kind === "time" && ai.exercise.category === "other" ? { kind: "reps", met: 4, secPerRep: 3 } : {}) }
+
+                          return (
+                            <button key={c.key} type="button" role="radio" aria-checked={on}
+                              onClick={() => editAi(pick)}
+                              className={`rounded-full px-3 py-1.5 text-sm font-medium ${on ? "bg-blue-600 text-white" : "bg-gray-100 text-gray-700 dark:bg-gray-700 dark:text-gray-200"}`}>{c.label}</button>
+                          )
+                        })}
                       </div>
                     </div>
                     <div className="flex gap-2">

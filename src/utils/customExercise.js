@@ -19,8 +19,13 @@ export function sanitizeAiExercise(parsed, knownIds = []) {
   if (typeof p.match === "string" && knownIds.includes(p.match)) return { match: p.match };
   const name = titleCase(tidy(p.name, 60));
   if (name.length < 2) return null;
-  const category = GROUPS.includes(p.category) ? p.category : "other";
-  const kind = p.kind === "time" || category === "other" ? "time" : "reps";
+  // Core work (woodchoppers, crunches) is filed under "other" but is still counted in sets and reps.
+  const core = p.category === "core";
+  const category = core ? "other" : GROUPS.includes(p.category) ? p.category : "other";
+  // The AI's kind decides how it is counted; only a missing or unclear kind falls back to the category
+  // (cardio and sport are timed, a body part is lifted).
+  const known = core || GROUPS.includes(p.category); // an unrecognised group can't be trusted to be lifting: timed
+  const kind = !known || p.kind === "time" ? "time" : p.kind === "reps" ? "reps" : category === "other" ? "time" : "reps";
   if (kind === "reps") {
     return { match: null, exercise: { name, category, kind, met: clamp(p.met, 2.5, 8, 4), secPerRep: clamp(p.secPerRep, 1.5, 5, 3) } };
   }
@@ -32,7 +37,7 @@ export function sanitizeAiExercise(parsed, knownIds = []) {
 /** A usable exercise object (same shape as the built-in ones) from a cleaned AI exercise. */
 export function makeCustomExercise({ name, category, kind, met, secPerRep }) {
   const slug = name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 40) || "exercise";
-  const timed = category === "other" || kind === "time"; // "other" is always counted in minutes
+  const timed = kind === "time"; // cardio and sport are minutes; a rep exercise (even core) stays sets x reps x kg
   const base = { id: `custom-${slug}`, name, category, kind: timed ? "time" : "reps", custom: true };
   if (timed) {
     const m = Array.isArray(met) ? met : [Math.max(1.8, Number(met) - 1 || 3), Number(met) || 4, (Number(met) || 4) + 1.5];

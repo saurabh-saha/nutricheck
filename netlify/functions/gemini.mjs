@@ -92,7 +92,7 @@ ${known.map((k) => `${k.id}: ${k.name}`).join('\n')}
 
 1. If the typed name is the SAME exercise as one in the list (a synonym, a different wording, or a spelling mistake), answer with that id. A variation with its own name (a different grip, stance, equipment or position, such as a zercher squat next to squats) is NOT the same exercise: that is a new one.
 2. Otherwise it is a new exercise: give a clean name and classify it.
-   - category: one of chest, back, shoulders, arms, legs, glutes, other (other = cardio, sports, core, stretching, anything that is not one of the first six)
+   - category: one of chest, back, shoulders, arms, legs, glutes, core, other (core = abdominals, obliques and trunk moves such as woodchoppers; other = cardio, sports, stretching, anything that is not one of the first seven)
    - kind: "reps" for lifting or bodyweight moves counted in sets and reps, "time" for anything counted in minutes
    - for "reps": met = a number 2.5-8 (effort of the move), secPerRep = seconds per repetition, 1.5-5
    - for "time": met = [light, moderate, hard], three increasing numbers

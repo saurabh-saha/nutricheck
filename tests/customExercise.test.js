@@ -34,3 +34,18 @@ describe('custom exercises from the AI', () => {
     expect(caloriesBurned(ex, { sets: [{ reps: 12, kg: 10 }] })).toBeGreaterThan(0)
   })
 })
+
+describe("F-503: a core exercise from the AI is counted in sets, reps and kg", () => {
+  test("cable woodchopper, category core, is a rep exercise", () => {
+    const r = sanitizeAiExercise({ match: null, name: "cable woodchopper", category: "core", kind: "reps", met: 3.5, secPerRep: 3 }, []);
+    expect(r.exercise.kind).toBe("reps");
+    const ex = makeCustomExercise(r.exercise);
+    expect(ex.kind).toBe("reps");
+    expect(ex.defaults).toEqual({ sets: 3, reps: 12 });
+  });
+  test("a rep exercise the AI files under other stays reps; cardio and timed stay timed", () => {
+    expect(makeCustomExercise(sanitizeAiExercise({ name: "Woodchopper", category: "other", kind: "reps", met: 3.5 }, []).exercise).kind).toBe("reps");
+    expect(makeCustomExercise(sanitizeAiExercise({ name: "Rowing sprint", category: "other", kind: "time", met: [5, 7, 9] }, []).exercise).kind).toBe("time");
+    expect(makeCustomExercise(sanitizeAiExercise({ name: "Zumba", category: "other", met: [4, 5, 6] }, []).exercise).kind).toBe("time");
+  });
+});
