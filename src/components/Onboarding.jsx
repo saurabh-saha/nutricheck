@@ -12,6 +12,7 @@ import { fmtWater } from "../utils/waterMath";
 import { fmtMinutes } from "../utils/meditationMath";
 import { ROUTES } from "../routes";
 import { BODY_RANGES, inBodyRange, bodyFieldError } from "../utils/bodyRanges";
+import { useDebouncedError } from "../hooks/useDebouncedError";
 import { safeSetItem } from "../utils/safeStorage.js";
 import { readProfile } from "../utils/firstRun";
 import { defaultPlanFields, planRowText } from "../utils/defaultPlan.js";
@@ -120,15 +121,22 @@ export default function Onboarding({ onDone, onLogFirstMeal }) {
   const noteBad = (key, el) => setBadInput((b) => { const bad = el.value === "" && Boolean(el.validity?.badInput); return b[key] === bad ? b : { ...b, [key]: bad }; });
   const values = { age, height, weight };
   // Message for a field that has a value outside its range (empty fields show no error).
-  const fieldError = (key) => bodyFieldError(key, values[key], badInput[key]);
+  const rawError = (key) => bodyFieldError(key, values[key], badInput[key]);
+  // F-757: the messages wait for a pause in typing (or blur, or Next); they leave at once when the value is fine.
+  const dAge = useDebouncedError(rawError("age"), `${age}|${badInput.age}`);
+  const dHeight = useDebouncedError(rawError("height"), `${height}|${badInput.height}`);
+  const dWeight = useDebouncedError(rawError("weight"), `${weight}|${badInput.weight}`);
+  const debounced = { age: dAge, height: dHeight, weight: dWeight };
+  const fieldError = (key) => debounced[key].error;
+  const flushAll = () => { dAge.flush(); dHeight.flush(); dWeight.flush(); };
   const [triedNext, setTriedNext] = useState(false);
   const [confirmedKey, setConfirmedKey] = useState(null);
   const heightFix = fieldError("height") ? heightSuggestion(height) : null;
-  const inRange = Object.keys(RANGES).every((k) => inBodyRange(k, values[k]) && !fieldError(k));
+  const inRange = Object.keys(RANGES).every((k) => inBodyRange(k, values[k]) && !rawError(k));
   const unusual = inRange ? unusualCheck(values) : null;
   const needsConfirm = Boolean(unusual) && confirmedKey !== unusual.key;
   const bodyValid = inRange && !needsConfirm;
-  const under13 = age !== "" && Number(age) < 13;
+  const under13 = Boolean(fieldError("age")) && age !== "" && Number(age) < 13; // judged after the pause, like the message
 
   const finish = async () => {
     const profile = { age: Number(age), sex, height: Number(height), weight: Number(weight), activityLevel, goal, startWeight: Number(weight), weightUpdatedAt: new Date().toISOString() };
@@ -193,7 +201,7 @@ export default function Onboarding({ onDone, onLogFirstMeal }) {
         )}
 
         {step === 1 && (
-          <form noValidate onSubmit={(e) => { e.preventDefault(); setTriedNext(true); if (bodyValid) setStep(2); }} className="space-y-3">
+          <form noValidate onSubmit={(e) => { e.preventDefault(); setTriedNext(true); flushAll(); if (bodyValid) setStep(2); }} className="space-y-3">
             <h2 className="text-xl font-semibold">A bit about you</h2>
             <p className="text-sm text-gray-500 dark:text-gray-400">Used only to estimate your daily needs.</p>
             <div className="flex gap-2">
@@ -222,22 +230,23 @@ export default function Onboarding({ onDone, onLogFirstMeal }) {
                         value={f.value}
                         onChange={(e) => { noteBad(f.key, e.target); f.set(e.target.value); }}
                         // A letter typed into an empty number box changes nothing the page can see, so look again on key up and blur.
-                        onKeyUp={(e) => noteBad(f.key, e.target)} onBlur={(e) => noteBad(f.key, e.target)}
+                        onKeyUp={(e) => noteBad(f.key, e.target)} onBlur={(e) => { noteBad(f.key, e.target); debounced[f.key].flush(); }}
                         aria-invalid={Boolean(err)}
                         aria-describedby={err ? `onboarding-err-${f.key}` : undefined}
                         autoFocus={i === 0}
                       />
                     </span>
-                    {err && (
-                      <span id={`onboarding-err-${f.key}`} role="alert" className="mt-1 flex items-start gap-1 text-xs text-red-500">
-                        <CircleAlert size={12} className="mt-0.5 shrink-0" />{err}
-                      </span>
-                    )}
+                    {/* The message line is always there (reserved space, polite live region), so the card does not jump and nothing is announced for a half-typed value. */}
+                    <span id={`onboarding-err-${f.key}`} aria-live="polite" className="mt-1 flex min-h-4 items-start gap-1 text-xs text-red-500">
+                      {err && <><CircleAlert size={12} className="mt-0.5 shrink-0" />{err}</>}
+                    </span>
                   </label>
                 );
               })}
             </div>
-            {under13 && <WhyThirteen />}
+            <div className={`grid transition-[grid-template-rows] duration-200 motion-reduce:transition-none ${under13 ? "grid-rows-[1fr]" : "grid-rows-[0fr]"}`} data-testid="why13-wrap">
+              <div className="overflow-hidden">{under13 && <WhyThirteen />}</div>
+            </div>
 
             {heightFix && (
               <div className="flex items-center gap-2 rounded-lg border border-blue-300 bg-blue-50 p-3 text-sm text-blue-900 dark:border-blue-800 dark:bg-blue-900/20 dark:text-blue-100">

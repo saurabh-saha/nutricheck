@@ -7,6 +7,7 @@ import { COPY } from "../utils/health/copy";
 import NutrientBadge from "./health/NutrientBadge";
 import { PACES } from "../utils/goals";
 import { bodyFieldError } from "../utils/bodyRanges";
+import { useDebouncedError } from "../hooks/useDebouncedError";
 import { useWeightLock } from "../hooks/useWeightLock";
 import { lockReason } from "../utils/weightLog";
 
@@ -33,20 +34,20 @@ export function NumberTile({ label, unit, value, onChange, onCommit, inputRef, h
   const shown = onCommit ? draft : value;
   // `field` (age, height, weight): out-of-range values and text a number box can't read get a message, like onboarding.
   const [bad, setBad] = useState(false);
-  const error = field ? bodyFieldError(field, shown, bad) : "";
+  const { error, flush } = useDebouncedError(field ? bodyFieldError(field, shown, bad) : "", `${shown}|${bad}`); // F-757: after a pause in typing, or on blur
   const noteBad = (el) => setBad(el.value === "" && Boolean(el.validity?.badInput)); // "abc" or "e" in a number box reads as empty
   return (
     <label className={`block rounded-2xl bg-white p-3 dark:bg-gray-900 ${disabled ? "opacity-70" : ""} ${error ? "ring-2 ring-red-500" : changed ? "ring-2 ring-amber-400" : highlight ? "ring-2 ring-blue-500" : ""}`}>
       <span className="block text-xs text-gray-500 dark:text-gray-400">{label}</span>
       <span className="mt-0.5 flex items-baseline gap-1">
         <input ref={inputRef} type="number" inputMode="decimal" value={shown} onChange={(e) => { noteBad(e.target); if (onCommit) setDraft(e.target.value); else onChange(e.target.value); }}
-          onKeyUp={(e) => noteBad(e.target)} onBlur={(e) => { noteBad(e.target); if (onCommit) onCommit(e.target.value); }}
+          onKeyUp={(e) => noteBad(e.target)} onBlur={(e) => { noteBad(e.target); flush(); if (onCommit) onCommit(e.target.value); }}
           onKeyDown={(e) => { if (e.key === "Enter" && (onCommit || onEnter)) { e.preventDefault(); if (onCommit) onCommit(e.currentTarget.value); else onEnter(); } }}
           aria-invalid={Boolean(error)} disabled={disabled}
           className="w-full min-w-0 bg-transparent text-2xl font-bold text-gray-900 focus:outline-none dark:text-white" />
         <span className="text-sm text-gray-500">{unit}</span>
       </span>
-      {error ? <span role="alert" className="mt-0.5 block text-[11px] text-red-600 dark:text-red-400">{error}</span>
+      {error ? <span aria-live="polite" className="mt-0.5 block text-[11px] text-red-600 dark:text-red-400">{error}</span>
         : hint && <span className="mt-0.5 block text-[11px] text-gray-500 dark:text-gray-400">{hint}</span>}
       {footer}
     </label>

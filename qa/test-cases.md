@@ -364,7 +364,7 @@ Catalogue size: 497 scenarios (483 active, 14 retired). Priorities count active 
   - UI: each rejected value shows its own message (age: 13 or older with the reason; height: 100-250 cm, with a cm suggestion for 1-2.5 and 3-9 typed as feet; weight: 20-300 kg); the message is the same for "abc", "e" and empty (not "Required" for one and a range for another); Next is blocked until the value is valid; 13, 20, 300 and 250 are accepted
 - **Source:** `src/components/Onboarding.jsx:113`, `src/utils/units.js`. Origin: S01 run 2026-12-12, F-001
 - **Status:** untested
-- **Last result:** —
+- **Last result:** — Updated 2026-12-14 (CTO change after release, F-757): the messages, red border and "Why 13+?" appear only after about 1.2 s without typing, on leaving the box, or on Next; typing 3 on the way to 34 shows nothing; a fixed value clears the message at once.
 
 ### TC-HOME-022 · A campaign link searches once and is used up
 - **Type:** e2e
