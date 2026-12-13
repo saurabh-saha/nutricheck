@@ -109,3 +109,7 @@ Source: `qa/runs/2026-12-13-persona-run.md`.
 ### Risks (persona batch)
 - The unsubscribe link acts on GET (as asked), so a mail scanner that prefetches links could unsubscribe someone. The one-click POST header is the safer path for mail apps; if scanners turn out to be a problem, switch the page to a "Confirm" button for GET.
 - F-503 trusts the AI's `kind`; if it files a cardio move as `other` + `reps`, it is counted in sets. The Core / Cardio & other chips let the user correct it before adding.
+
+### F-501 follow-up (found on the QA deploy)
+`GET/POST /.netlify/functions/unsubscribe?u=fakeuid&t=bad` returned 502 "FIREBASE_SERVICE_ACCOUNT is not set": the default export called `getDb()` before the link was checked. Fixed in 5db99bb: the database is created lazily, only after the signature is valid. Invalid link: always the 400 "This link is not valid" page. Valid link with no service account: the friendly 500 page. Tests in `tests/unsubscribe.test.js` (+3). Checked the other functions: `test-reminder` calls `getDb()` only after the login and admin checks and inside a try; `daily-reminders` calls it inside a try and has no user input; `health-parse`, `supplement-options`, `gemini`, `foods`, `videos` never open Firestore. No change needed there.
+
