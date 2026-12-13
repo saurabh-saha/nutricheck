@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Link } from "react-router-dom";
 import Layout from "../components/Layout";
 import { GoalCard, SetGoalsCard } from "../components/GoalTrackerView";
+import GoalStatesSheet from "../components/GoalStatesSheet";
 import { Skeleton, SkeletonRegion } from "../components/ui/skeleton";
 import { useGoalTracker, readSeen, writeSeen, takeDoses } from "../hooks/useGoalTracker";
 import { groupGoalsForPage, unsnoozeGoal } from "../utils/goalTracker";
@@ -21,7 +22,8 @@ export default function GoalTracker() {
       <div className="space-y-4 pb-24">
         <div>
           <h1 className="text-2xl font-bold">Goal tracker</h1>
-          {!loading && goals.length > 0 && <p className="mt-1 text-sm text-gray-500 dark:text-gray-400">{summary.headline}. {summary.sub}</p>}
+          {!loading && goals.length > 0 && <p className="mt-1 text-sm text-gray-500 dark:text-gray-400">{summary.headline}{summary.counts.almost ? `, ${summary.counts.almost} almost` : ""}. {summary.sub}</p>}
+          {!loading && goals.length > 0 && <GoalStatesSheet />}
         </div>
         {loading ? (
           <SkeletonRegion label="Loading your goals" className="space-y-3">

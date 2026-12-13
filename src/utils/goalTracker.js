@@ -3,10 +3,23 @@
 //
 // STATES (one per goal):
 //   done        the goal itself is reached (goal weight, a lab result in range, this week's sessions all done)
-//   onTrack     a daily goal kept on at least 70% of the days that have finished, or ahead of schedule
-//   slipping    below that, or moving the wrong way: this is what needs attention
+//   onTrack     doing what was set out to do (see RULES below)
+//   almost      close and still easy to recover ("Almost there"); never a red alert, never on the Home deck (F-723)
+//   slipping    clearly behind or moving the wrong way: this is what needs attention
 //   notStarted  a goal the person has, with nothing logged yet (or none this week)
 //   waiting     too little data to say (fewer than 2 finished days, a single lab report, no starting weight)
+//
+// RULES (F-722 + F-723, CTO decision after S01 close; F-723 wins where they differ). One table, used by the maths, the card reasons and the
+// "What do these mean?" sheet, so the words can never drift from the numbers:
+//   Target goals (water, omega-3, minutes: "reach X"):  on track >= 70% of logged days reached, almost 50-69%, slipping < 50%.
+//   Limit goals (calories, saturated fat, sugar: "under X"): on track = average at or under the limit AND at least half the days under;
+//       almost = average at or under but fewer than half the days under, OR average over by up to 10%; slipping = average over by more than
+//       10%, OR under the limit on fewer than a third of the days. Judged on finished days only (today is judged tomorrow).
+//   Weekly count (training): on track = done is at least the pace for today; almost = exactly one behind and the rest still fit in the days
+//       left (today included); slipping = two or more behind, or the rest cannot fit before Sunday.
+//   Supplements: the target bands on ticked scheduled doses (worst supplement wins; waiting until 2 finished doses).
+//   Weight and lab results: unchanged (weight more than 0.3 kg the wrong way = slipping; a lab trend better / worse).
+//   Every daily goal needs MIN_TRACKED_DAYS finished days with a number before it is judged.
 // Today never counts against a daily goal: it is not over yet. It only counts once it is met (or a limit is broken).
 //
 // GOAL KINDS for a daily number: "goal" (reach it: water, minutes, omega-3) and "limit" (stay at or under it: calories, sugar, saturated fat).
@@ -25,6 +38,10 @@ import { isDue, takenOn } from "./health/supplements.js";
 
 export const WINDOW = 7;
 export const ON_TRACK_RATE = 0.7; // share of finished days that must be met
+export const RULES = {
+  target: { onTrack: 0.7, almost: 0.5 }, // share of logged days reached
+  limit: { underOnTrack: 0.5, overMargin: 0.1, underSlipping: 1 / 3 }, // share of days under; how far over the limit the average may be and still be "almost"
+};
 export const MIN_TRACKED_DAYS = 3; // finished days with a number before a daily goal can be on track or slipping
 export const WRONG_WAY_KG = 0.3; // weight further from the goal than this since the start counts as slipping
 export const STALE_WEIGH_DAYS = 14; // a weight not updated for this many days is "stale": Home offers an Update weight link
@@ -39,8 +56,8 @@ export function agoWords(days) {
   if (d < 60) return `${Math.floor(d / 7)} weeks ago`;
   return `${Math.floor(d / 30)} months ago`;
 }
-export const STATE_RANK = { slipping: 0, notStarted: 1, waiting: 2, onTrack: 3, done: 4 };
-export const STATE_LABEL = { done: "Done", onTrack: "On track", slipping: "Slipping", notStarted: "Not started", waiting: "Waiting for data" };
+export const STATE_RANK = { slipping: 0, almost: 1, notStarted: 2, waiting: 3, onTrack: 4, done: 5 };
+export const STATE_LABEL = { done: "Done", onTrack: "On track", almost: "Almost", slipping: "Slipping", notStarted: "Not started", waiting: "Waiting for data" };
 
 const pad = (n) => String(n).padStart(2, "0");
 export const ymd = (d) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
@@ -92,11 +109,27 @@ export const tally = (days) => {
  * The state of a daily goal from its seven days. `active` = anything at all was logged in the window.
  * Fewer than MIN_TRACKED_DAYS finished days: waiting (or not started when nothing was logged). Otherwise met / finished against 70%.
  */
-export function windowState(days, active = days.some((d) => num(d.value) > 0)) {
+export function windowState(days, active = days.some((d) => num(d.value) > 0), kind = "goal", target = 0) {
   const t = tally(days);
-  if (!active) return { state: "notStarted", ...t };
-  if (t.considered < MIN_TRACKED_DAYS) return { state: "waiting", ...t };
-  return { state: t.met / t.considered >= ON_TRACK_RATE ? "onTrack" : "slipping", ...t };
+  if (kind === "limit") {
+    const fin = days.filter((d) => !d.today && (d.status === "met" || d.status === "missed"));
+    const under = fin.filter((d) => d.status === "met").length;
+    const avgVal = fin.length ? fin.reduce((s, d) => s + num(d.value), 0) / fin.length : 0;
+    const ext = { ...t, judged: fin.length, under, avgVal };
+    if (!active) return { state: "notStarted", ...ext };
+    if (fin.length < MIN_TRACKED_DAYS) return { state: "waiting", ...ext };
+    const { overMargin } = RULES.limit;
+    const avgOk = avgVal <= target;
+    let state = "almost";
+    if (avgVal > target * (1 + overMargin) || under * 3 < fin.length) state = "slipping";
+    else if (avgOk && under * 2 >= fin.length) state = "onTrack";
+    return { state, ...ext };
+  }
+  const ext = { ...t, judged: t.considered };
+  if (!active) return { state: "notStarted", ...ext };
+  if (t.considered < MIN_TRACKED_DAYS) return { state: "waiting", ...ext };
+  const pct = t.met * 100;
+  return { state: pct >= t.considered * RULES.target.onTrack * 100 ? "onTrack" : pct >= t.considered * RULES.target.almost * 100 ? "almost" : "slipping", ...ext };
 }
 
 /** Days in a row met, counting back from today (today not met yet does not break it). valueOf(date) as in windowDays. */
@@ -157,18 +190,23 @@ const pctOf = (v, target) => `${Math.round((v / target) * 100)}%`;
 
 function dailyCard({ id, area, label, kind, target, valueOf, today, route, logTo, words, active, title, result, fmtAvg, dayTo, dayQuery }) {
   const days = windowDays({ today, kind, target, valueOf });
-  const t = windowState(days, active);
+  const t = windowState(days, active, kind, target);
   const streak = kind === "goal" ? streakOf({ today, kind, target, valueOf }) : 0;
   const todayDay = days.at(-1);
   const sentence = words({ days, t, today: todayDay, streak });
   let nudge = "";
   if (t.state === "notStarted") nudge = "Nothing logged this week. Log today to start";
-  else if (t.state === "waiting") { const more = Math.max(1, MIN_TRACKED_DAYS - t.considered); nudge = `Log ${more} more ${more === 1 ? "day" : "days"} to see how you are doing`; }
-  // slipping and on track say nothing more: the title, the result and the dots already show it
+  else if (t.state === "waiting") { const more = Math.max(1, MIN_TRACKED_DAYS - t.judged); nudge = `Log ${more} more ${more === 1 ? "day" : "days"} to see how you are doing`; }
+  // slipping, almost and on track have no nudge: the title, the result and the dots show it; the one-line REASON says why the chip is not green
   const a = fmtAvg ? averageOf(days) : null;
+  let reason = "";
+  if (t.state === "almost" || t.state === "slipping") {
+    if (kind === "limit") reason = `Average ${fmtAvg ? fmtAvg(t.avgVal) : Math.round(t.avgVal)}, ${t.avgVal <= target ? "under" : "over"} your limit; over it on ${t.judged - t.under} of ${t.judged} days`;
+    else reason = `Reached on ${t.met} of ${t.considered} days; on track needs ${Math.ceil(t.considered * RULES.target.onTrack)}`;
+  }
   const avgText = a ? fmtAvg(a.value) : "";
   const avg = a ? { text: avgText, n: a.n, detail: `Average ${avgText}, ${pctOf(a.value, target)} of your ${fmtAvg(target)} ${kind === "limit" ? "limit" : "goal"}` } : null;
-  return { id, area, label, state: t.state, avg, resultAvg: avg ? (result?.({ days, t, today: todayDay, streak, avg: avgText }) || "") : "", avgAria: avg ? `, average ${avgText} over ${a.n} ${a.n === 1 ? "day" : "days"} with data` : "", sentence, title: title?.({ days, t, today: todayDay, streak }) || sentence, result: result?.({ days, t, today: todayDay, streak }) || "", nudge, visual: dotsVisual(days, dayTo && fmtAvg ? { to: dayTo, query: dayQuery, fmt: fmtAvg, kind } : null), route, logTo, severity: missShare(t), streak };
+  return { id, area, label, state: t.state, reason, avg, resultAvg: avg ? (result?.({ days, t, today: todayDay, streak, avg: avgText }) || "") : "", avgAria: avg ? `, average ${avgText} over ${a.n} ${a.n === 1 ? "day" : "days"} with data` : "", sentence, title: title?.({ days, t, today: todayDay, streak }) || sentence, result: result?.({ days, t, today: todayDay, streak }) || "", nudge, visual: dotsVisual(days, dayTo && fmtAvg ? { to: dayTo, query: dayQuery, fmt: fmtAvg, kind } : null), route, logTo, severity: missShare(t), streak };
 }
 
 /** Weight: where the person started, where they are, where they want to be (works going down or up). */
@@ -204,12 +242,16 @@ export function trainingCard({ perWeek, doneDays, today, route = ROUTES.bodyGoal
   const elapsed = ((today.getDay() + 6) % 7) + 1; // Monday = 1 ... Sunday = 7
   const expected = Math.floor((n * elapsed) / 7);
   const left = Math.max(0, n - done);
+  const daysLeft = 8 - elapsed; // today included
   let state = "onTrack";
   if (done >= n) state = "done";
   else if (done === 0 && elapsed <= 2) state = "notStarted";
-  else if (done < expected || done === 0) state = "slipping";
-  const nudge = state === "slipping" ? `${plural(left, "session")} to fit in before Sunday` : state === "onTrack" ? `${plural(left, "session")} to go this week` : "";
-  return { id: "training", area: "body", label: "Training", state, title: `${plural(n, "session")} a week`, result: `${done} of ${n} done`, sentence: `${done} of ${plural(n, "session")} done this week`, nudge, visual: { type: "steps", total: n, done: Math.min(done, n), expected }, route, logTo, severity: state === "slipping" ? (expected - done) / n + 0.01 : 0 };
+  else if (done < expected) state = expected - done === 1 && left <= daysLeft ? "almost" : "slipping";
+  else if (left > daysLeft) state = "slipping";
+  const nudge = state === "almost" ? `Almost there: ${plural(left, "session")} to fit in ${daysLeft === 1 ? "today" : "before Sunday"}`
+    : state === "slipping" ? (left > daysLeft ? `${plural(left, "session")} left, only ${plural(daysLeft, "day")} to go` : `${plural(left, "session")} to fit in before Sunday`)
+    : state === "onTrack" ? `${plural(left, "session")} to go this week` : "";
+  return { id: "training", area: "body", label: "Training", state, title: `${plural(n, "session")} a week`, result: `${done} of ${n} done`, sentence: `${done} of ${plural(n, "session")} done this week`, nudge, visual: { type: "steps", total: n, done: Math.min(done, n), expected }, route, logTo, severity: state === "slipping" ? (expected - done) / n + 0.01 : state === "almost" ? 0.005 : 0 };
 }
 
 /** One lab result goal (the furthest from its goal), from goalRows(); null with no goals. rows: [{ key, marker, goal, progress, gap }]. */
@@ -242,15 +284,18 @@ export function supplementCard(supps, today, { route = ROUTES.nutrition, logTo =
   const date = ymd(today);
   const rows = list.map((sp) => { const a = adherence(sp, date); return { sp, a, rate: a.scheduled ? a.taken / a.scheduled : null, waiting: a.scheduled < 2 }; });
   const judged = rows.filter((r) => !r.waiting);
-  const slip = judged.filter((r) => r.rate < ON_TRACK_RATE).sort((x, y) => x.rate - y.rate);
-  const state = !judged.length ? "waiting" : slip.length ? "slipping" : "onTrack";
-  const pick = slip[0] || judged.sort((x, y) => y.rate - x.rate)[0] || rows[0];
+  const band = (r) => (r.rate * 100 >= RULES.target.onTrack * 100 ? "onTrack" : r.rate * 100 >= RULES.target.almost * 100 ? "almost" : "slipping");
+  const slip = judged.filter((r) => band(r) === "slipping").sort((x, y) => x.rate - y.rate);
+  const near = judged.filter((r) => band(r) === "almost").sort((x, y) => x.rate - y.rate);
+  const state = !judged.length ? "waiting" : slip.length ? "slipping" : near.length ? "almost" : "onTrack";
+  const pick = slip[0] || near[0] || judged.sort((x, y) => y.rate - x.rate)[0] || rows[0];
   const name = titleName(pick.sp.name);
   const more = rows.length > 1 ? `${rows.length - 1} more supplement${rows.length > 2 ? "s" : ""}` : "";
   const sentence = pick.a.countedWeeks ? `${name}: taken on time ${pick.a.doneWeeks} of ${pick.a.countedWeeks} ${pick.a.countedWeeks === 1 ? "week" : "weeks"}` : `${name}: no scheduled dose finished yet`;
   const nudge = state === "waiting" ? `A couple of weeks of ticks fills this in${more ? ` · ${more}` : ""}` : more;
   return { id: "supplements", area: "supplements", label: "Supplements", state, sentence, title: name, result: pick.a.countedWeeks ? `On time ${pick.a.doneWeeks} of ${pick.a.countedWeeks} ${pick.a.countedWeeks === 1 ? "week" : "weeks"}` : "No dose finished yet", nudge,
-    visual: { type: "steps", total: 4, done: pick.a.doneWeeks, expected: pick.a.countedWeeks }, route, logTo, severity: state === "slipping" ? 1 - (pick.rate ?? 0) : 0 };
+    visual: { type: "steps", total: 4, done: pick.a.doneWeeks, expected: pick.a.countedWeeks }, route, logTo, severity: state === "slipping" ? 1 - (pick.rate ?? 0) : 0,
+    reason: state === "almost" || state === "slipping" ? `${name}: ${pick.a.taken} of ${pick.a.scheduled} scheduled doses ticked` : "" };
 }
 
 /**
@@ -384,16 +429,33 @@ export function sortGoals(goals) {
   return goals.map((g, i) => ({ g, i })).sort((a, b) => STATE_RANK[a.g.state] - STATE_RANK[b.g.state] || Boolean(a.g.minor) - Boolean(b.g.minor) || (b.g.severity || 0) - (a.g.severity || 0) || a.i - b.i).map(({ g }) => g);
 }
 
+const pctText = (n) => `${Math.round(n * 100)}%`;
+
+/** The lines of the sheet, built from the same RULES the maths uses (F-723), so the words and the numbers cannot drift apart. */
+export const STATE_LINES = (() => {
+  const t = RULES.target, l = RULES.limit;
+  return [
+  ["On track", "You are doing what you set out to do."],
+  ["Almost", "Close, and still easy to catch up."],
+  ["Slipping", "Clearly behind. This is the one to act on."],
+  ["Goals to reach (water, omega-3, minutes, supplements)", `On track on ${pctText(t.onTrack)} or more of your logged days, almost on ${pctText(t.almost)} to ${pctText(t.onTrack - 0.01)}, slipping below ${pctText(t.almost)}.`],
+  ["Limits (calories, saturated fat, sugar)", `On track when your average is at or under the limit and at least half your days are under it. Almost when the average is over by up to ${pctText(l.overMargin)}, or fewer than half your days are under. Slipping when the average is over by more than ${pctText(l.overMargin)}, or you are under on fewer than a third of your days.`],
+  ["Training", "On track when you are at this day's pace. Almost when you are one session behind and the rest still fit before Sunday. Slipping when you are two behind or the rest no longer fit."],
+  ["First days", `A daily goal needs ${MIN_TRACKED_DAYS} logged days before it is judged. Today counts tomorrow.`],
+  ];
+})();
+
+
 /** The headline and counts: "3 of 4 goals on track this week", plus the one to watch. */
 export function summarize(goals) {
   const total = goals.length;
-  const counts = { done: 0, onTrack: 0, slipping: 0, notStarted: 0, waiting: 0 };
+  const counts = { done: 0, onTrack: 0, almost: 0, slipping: 0, notStarted: 0, waiting: 0 };
   goals.forEach((g) => { counts[g.state] += 1; });
   const good = counts.done + counts.onTrack;
   const worst = goals.find((g) => g.state === "slipping") || null;
   if (!total) return { total, counts, good, headline: "", sub: "", worst: null };
   const headline = counts.notStarted + counts.waiting === total ? (total === 1 ? "1 goal to get going" : `${total} goals to get going`) : `${good} of ${total} ${total === 1 ? "goal" : "goals"} on track this week`;
-  const sub = worst ? `${worst.label} is the one slipping this week.` : counts.notStarted + counts.waiting === total ? "Log today and this fills in." : good === total ? "Everything is where it should be. Keep it up." : "Nothing is slipping. A few are still waiting on data.";
+  const sub = worst ? `${worst.label} is the one slipping this week.` : counts.notStarted + counts.waiting === total ? "Log today and this fills in." : good === total ? "Everything is where it should be. Keep it up." : counts.almost ? `Nothing is slipping. ${counts.almost === 1 ? "One is" : `${counts.almost} are`} almost there.` : "Nothing is slipping. A few are still waiting on data.";
   return { total, counts, good, headline, sub, worst };
 }
 
@@ -480,6 +542,7 @@ export const unsnoozeGoal = (store, g) => cleanSeen({ ...store, [g.id]: { sig: s
 
 export const GROUPS = [
   { key: "attention", label: "Needs attention" },
+  { key: "almost", label: "Almost there" },
   { key: "new", label: "New" },
   { key: "onTrack", label: "On track" },
   { key: "done", label: "Done" },
@@ -492,7 +555,7 @@ export const GROUPS = [
  * Empty groups are left out. Inside a group the order of `goals` (most behind first) is kept.
  */
 export function groupGoalsForPage(goals, store = {}, now = Date.now()) {
-  const keyOf = (g) => (g.state === "slipping" ? "attention" : isNewGoal(g, store) ? "new" : g.state === "onTrack" ? "onTrack" : g.state === "done" ? "done" : "waiting");
+  const keyOf = (g) => (g.state === "slipping" ? "attention" : g.state === "almost" ? "almost" : isNewGoal(g, store) ? "new" : g.state === "onTrack" ? "onTrack" : g.state === "done" ? "done" : "waiting");
   return GROUPS.map(({ key, label }) => ({
     key, label,
     rows: (goals || []).filter((g) => keyOf(g) === key).map((goal) => ({ goal, snoozedUntil: Math.max(0, hiddenUntil(goal, store)) > now ? hiddenUntil(goal, store) : 0 })),

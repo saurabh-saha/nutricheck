@@ -21,7 +21,7 @@ Conventions used below (to keep scenarios short):
 | hydration | 17 | 0 | 1 | 5 | 6 | 5 | 2026-12-12 (S01) |
 | mind | 10 | 0 | 1 | 3 | 3 | 3 | 2026-12-12 (S01) |
 | health | 15 | 0 | 0 | 3 | 8 | 4 | 2026-12-12 (S01) |
-| goals | 23 | 0 | 0 | 8 | 11 | 4 | 2026-12-12 (S01) |
+| goals | 24 | 0 | 0 | 8 | 12 | 4 | 2026-12-12 (S01) |
 | history | 19 | 2 | 0 | 5 | 11 | 3 | 2026-12-12 (S01) |
 | profile | 11 | 1 | 0 | 5 | 4 | 2 | 2026-12-12 (S01) |
 | settings | 6 | 0 | 0 | 0 | 2 | 4 | 2026-12-12 (S01) |
@@ -38,9 +38,9 @@ Conventions used below (to keep scenarios short):
 | a11y | 10 | 0 | 0 | 0 | 6 | 4 | untested (new in S01) |
 | sec | 13 | 0 | 2 | 8 | 2 | 1 | untested (new in S01) |
 | inp | 12 | 0 | 0 | 3 | 7 | 2 | untested (new in S01) |
-| **total** | 474 | 12 | 31 | 169 | 194 | 79 | 2026-12-12 (S01) |
+| **total** | 475 | 12 | 31 | 169 | 195 | 79 | 2026-12-12 (S01) |
 
-Catalogue size: 486 scenarios (474 active, 12 retired). Priorities count active scenarios only.
+Catalogue size: 487 scenarios (475 active, 12 retired). Priorities count active scenarios only.
 
 ## home
 
@@ -3050,10 +3050,26 @@ Catalogue size: 486 scenarios (474 active, 12 retired). Priorities count active 
 - **Expected:**
   - Network: none
   - Saved: nothing new
-  - UI: with 2 logged days the card says "Waiting for data" and "Log 1 more day to see how you are doing"; with 3 or more it is judged; the card shows the title "Under 1,606 kcal a day" and the result "N of M days" (screen readers hear the full sentence "Calories: under 1,606 kcal a day, you kept under it N of M logged days"; wording since F-715, 2026-12-13); the 1,900 day is red, the 1,100 and 300 days are green checks (a low day is met, never missed); days with no log stay empty; Slipping shows only when fewer than 70% of the logged days are at or under the goal, with no second line repeating the numbers. Saturated fat and the other limits follow the same rules. (Rule change 2026-12-13, CTO question after S01 close: it used to count days under 70% of the goal as missed.)
+  - UI: with 2 logged days the card says "Waiting for data" and "Log 1 more day to see how you are doing"; with 3 or more it is judged; the card shows the title "Under 1,606 kcal a day" and the result "N of M days" (screen readers hear the full sentence "Calories: under 1,606 kcal a day, you kept under it N of M logged days"; wording since F-715, 2026-12-13); the 1,900 day is red, the 1,100 and 300 days are green checks (a low day is met, never missed); days with no log stay empty; the state follows the F-722/F-723 rule (2026-12-13, CTO decision after S01 close): On track when the average of the finished logged days is at or under 1,606 and at least half the days are under; Almost when the average is over by up to 10% or fewer than half the days are under; Slipping when the average is over by more than 10% or fewer than a third of the days are under (the 1,100, 1,500 and 1,900 case: average 1,500, 2 of 3 under = On track); a muted line says why when it is not green (for example "Average 1,650 kcal, over your limit; over it on 3 of 6 days"). Saturated fat and the other limits follow the same rules. (Rule change 2026-12-13, CTO question after S01 close: it used to count days under 70% of the goal as missed.)
 - **Source:** `src/utils/goalTracker.js` (`dayStatus`, `windowState`, `MIN_TRACKED_DAYS`)
 - **Status:** untested
 - **Last result:** —
+
+### TC-GOAL-021 · Goal states: On track, Almost and Slipping, and "What do these mean?"
+- **Type:** e2e
+- **Priority:** P2
+- **Account:** guest
+- **Preconditions:** a plan of 4 workouts a week with 3 done by Sunday; water logged on 1 of the last 7 days; mind minutes reached on 3 of 6 days
+- **Steps:**
+  1. Open Goals and read the chip and the muted reason line on the Training, Water and Mind cards.
+  2. Tap "What do these mean?" under the summary.
+  3. Open Home.
+- **Expected:**
+  - Network: none
+  - UI: Training reads Almost with "Almost there: 1 session to fit in today"; Water reads Slipping; Mind reads Almost (50 to 69% of days); each non-green card has a one-line reason; the summary reads "N of M goals on track this week, K almost"; the sheet lists the three states and the thresholds (70% or more / 50 to 69% / below 50% for goals to reach; the limit rule; the training rule); Almost goals are under "Almost there" after "Needs attention" on Goals; Home shows only Slipping and new cards, never an Almost one, and its header says "N of M on track · K almost · X slipping". Decision date 2026-12-13, CTO decision after S01 close (F-722, F-723).
+- **Source:** `src/utils/goalTracker.js` (`RULES`, `windowState`, `trainingCard`), `src/components/GoalStatesSheet.jsx`
+- **Status:** not run
+- **Last result:** not run (added 2026-12-13)
 
 ## history
 

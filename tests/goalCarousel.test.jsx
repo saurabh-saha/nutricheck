@@ -99,3 +99,14 @@ describe("F-719 the average shows on the Goals page card, not on the Home card",
     expect(out).toContain("average 0.9 L over 4 days with data");
   });
 });
+
+describe("F-723 the almost chip and the reason line", () => {
+  const g = { id: "calories", area: "nutrition", label: "Calories", state: "almost", sentence: "s", title: "Under 1,606 kcal a day", result: "4 of 7 days", reason: "Average 1,650 kcal, over your limit; over it on 3 of 6 days", nudge: "", route: "/x", visual: { type: "dots", days: [] } };
+  it("shows the chip text Almost and the reason, and the header counts almost", () => {
+    const out = renderToStaticMarkup(<MemoryRouter><GoalTrackerView goals={[g]} summary={{ good: 1, total: 9, counts: { almost: 2 }, headline: "", sub: "", worst: { label: "Water" } }} newIds={new Set()} next="tomorrow" onSeen={() => {}} onSnooze={() => {}} /></MemoryRouter>);
+    expect(out).toContain("Almost");
+    expect(out).toContain("Average 1,650 kcal, over your limit; over it on 3 of 6 days");
+    expect(out).toMatch(/1 of 9 on track · 2 almost/);
+    expect(out).toContain("Water slipping");
+  });
+});

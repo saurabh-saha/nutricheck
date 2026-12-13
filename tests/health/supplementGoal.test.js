@@ -146,8 +146,11 @@ describe("adherence maths and the Supplements goal", () => {
     expect(supplementCard([good], TODAY)).toMatchObject({ state: "onTrack", sentence: "Vit d: taken on time 4 of 4 weeks".replace("Vit d", "Vitamin d") });
     const half = daily(ticks(every(addDays(WED, -27), addDays(WED, -1)).filter((_, i) => i % 2 === 0)));
     const c = supplementCard([half], TODAY);
-    expect(c.state).toBe("slipping");
+    expect(c.state).toBe("almost"); // about half: 50-69% is "almost" (F-723)
+    expect(c.reason).toMatch(/scheduled doses ticked/);
     expect(c.visual).toMatchObject({ type: "steps", total: 4 });
+    const third = daily(ticks(every(addDays(WED, -27), addDays(WED, -1)).filter((_, i) => i % 3 === 0)));
+    expect(supplementCard([third], TODAY).state).toBe("slipping");
     expect(supplementCard([], TODAY)).toBeNull();
   });
   it("with several supplements the card names the one furthest behind and counts the others", () => {

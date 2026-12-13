@@ -13,6 +13,7 @@ import NutrientBadge from "./health/NutrientBadge";
 const STATE = {
   onTrack: { dot: "bg-emerald-500", fill: "bg-emerald-500", chip: "bg-emerald-50 text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-300" },
   done: { dot: "bg-teal-500", fill: "bg-teal-500", chip: "bg-teal-50 text-teal-700 dark:bg-teal-500/15 dark:text-teal-300" },
+  almost: { dot: "bg-yellow-400", fill: "bg-yellow-400", chip: "bg-yellow-50 text-yellow-800 ring-1 ring-inset ring-yellow-300 dark:bg-yellow-500/10 dark:text-yellow-200 dark:ring-yellow-500/40" },
   slipping: { dot: "bg-amber-500", fill: "bg-amber-500", chip: "bg-amber-50 text-amber-800 dark:bg-amber-500/15 dark:text-amber-300" },
   notStarted: { dot: "bg-gray-400 dark:bg-gray-500", fill: "bg-gray-400 dark:bg-gray-500", chip: "bg-gray-100 text-gray-600 dark:bg-gray-700/60 dark:text-gray-300" },
   waiting: { dot: "bg-indigo-400", fill: "bg-indigo-400", chip: "bg-indigo-50 text-indigo-700 dark:bg-indigo-500/15 dark:text-indigo-300" },
@@ -102,7 +103,7 @@ export function GoalCard({ goal: g, index, total, isNew, onOpen = () => {}, onSn
           {isNew && <span className="inline-flex shrink-0 items-center rounded-full bg-blue-600 px-1.5 py-px text-[10px] font-bold normal-case tracking-normal text-white" data-testid="new-dot">New</span>}
         </span>
         <span className={`inline-flex shrink-0 items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-semibold ${s.chip}`}>
-          {g.state === "done" ? <Check size={11} strokeWidth={3} aria-hidden /> : <span className={`h-1.5 w-1.5 rounded-full ${s.dot}`} aria-hidden />}
+          {g.state === "done" ? <Check size={11} strokeWidth={3} aria-hidden /> : g.state === "almost" ? <span className="h-1.5 w-1.5 rounded-full ring-2 ring-inset ring-yellow-500" aria-hidden /> : <span className={`h-1.5 w-1.5 rounded-full ${s.dot}`} aria-hidden />}
           {g.chip || STATE_LABEL[g.state]}
         </span>
       </div>
@@ -114,7 +115,7 @@ export function GoalCard({ goal: g, index, total, isNew, onOpen = () => {}, onSn
         {list && g.avg && <span className="block text-xs text-gray-500 dark:text-gray-400" data-testid="goal-avg-detail">{g.avg.detail}</span>}
       </Link>
       <div className="mt-3 flex min-h-[38px] flex-col justify-center"><Visual g={g} /></div>
-      {g.nudge && <p className="mt-2 line-clamp-2 text-xs text-gray-500 dark:text-gray-400">{g.nudge}</p>}
+      {(g.reason || g.nudge) && <p className="mt-2 line-clamp-2 text-xs text-gray-500 dark:text-gray-400" data-testid="goal-reason">{g.reason || g.nudge}</p>}
       <div className="mt-auto flex items-center justify-between gap-2 pt-1">
         {g.action?.kind === "take" ? (
           <button type="button" onClick={() => onTake?.(g)} className="relative z-10 inline-flex min-h-10 min-w-0 items-center gap-1.5 rounded-full bg-emerald-600 px-4 text-xs font-semibold text-white active:scale-95">
@@ -218,7 +219,7 @@ export function GoalTrackerView({ goals, summary, newIds, next, onSeen, onSnooze
       {/* The summary and the badge are plain text; the one link to everything is the "See all goals" pill. It sits at the far right next to the badge on wide
           screens and on its own row under the summary on a phone, so nothing collides or scrolls sideways. */}
       <div className="flex flex-wrap items-center justify-between gap-x-2 px-4" data-testid="goal-header">
-        <p className="flex min-h-11 min-w-0 flex-1 items-center truncate text-sm font-semibold">{summary.good} of {summary.total} on track{summary.worst ? <span className="truncate font-normal text-gray-500 dark:text-gray-400">&nbsp;· {summary.worst.label} slipping</span> : null}</p>
+        <p className="flex min-h-11 min-w-0 flex-1 items-center truncate text-sm font-semibold">{summary.good} of {summary.total} on track{summary.counts?.almost ? ` · ${summary.counts.almost} almost` : ""}{summary.worst ? <span className="truncate font-normal text-gray-500 dark:text-gray-400">&nbsp;· {summary.worst.label} slipping</span> : null}</p>
         {badge && <span className="inline-flex min-h-6 shrink-0 items-center rounded-full bg-blue-600 px-2.5 text-xs font-bold text-white" data-testid="goal-badge">{badge}</span>}
         <div className="flex w-full sm:w-auto">
           <Link to={ROUTES.goals} aria-label={`See all goals, ${summary.good} of ${summary.total} on track`} data-testid="see-all-goals"
