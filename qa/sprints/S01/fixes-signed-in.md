@@ -61,3 +61,28 @@ Source: `qa/runs/2026-12-13-run2-recheck.md`. All checked by unit tests and `npx
 F-427 account delete and data export; F-409/F-410 install prompt and iPhone install guidance; F-429 security headers; F-412 reminder time zones; F-428 Terms analytics wording; F-411 calorie-food page meta lengths; F-413 MET table; F-425 44 px touch targets; F-426 default theme; F-407 copy yesterday; F-401 gym block restart; F-420 reload-on-update guard; F-417 Safari warning copy; F-418 two tabs; F-408. Also F-402 (above).
 
 F-451 (WeekChart.jsx day letters, dark mode): fixed, text-gray-400 in dark mode like DayBars.jsx (F-421).
+
+## Decisions batch
+The CTO's calls on the "decide" list. Tests 1207 pass, lint 9 problems (same as base), `npx vite build` succeeds.
+
+| F | Item | Status | Commit | Files | Tests | User-visible change |
+|---|---|---|---|---|---|---|
+| F-427 | Download my data, delete my account and data | built | b444ea6 | src/utils/accountData.js, accountDataFirebase.js (new), pages/Settings.jsx | tests/accountData.test.js (fake Firestore + storage) | Settings has a "Your data" section. Download gives one JSON file (profile, goals, foods, exercises, water, meditation, supplements, health reports, favourites; guests: the device copy). Delete asks first, erases the account's documents (user document last), then the Firebase login, then this device. If the last login is older than 5 minutes nothing is deleted and the person is told to log in again |
+| F-409, F-410 | Install app | built | b771807 | utils/install.js, hooks/useInstall.js, components/InstallCard.jsx, Home.jsx, Settings.jsx, main.jsx, deviceData.js | tests/install.test.js | "Install app" button in Settings; a dismissible card on Home from the second visit day (never again once dismissed; the dismissal survives logout); iPhone Safari gets "tap Share, then Add to Home Screen"; nothing when installed |
+| F-429 | Security headers | built | 587cac1 | netlify.toml | tests/headers.test.js | none visible. nosniff, X-Frame-Options DENY, Referrer-Policy strict-origin-when-cross-origin, Permissions-Policy camera/microphone/geolocation off; CSP only as Report-Only |
+| F-428 | Terms: Analytics and AI | built, NEEDS CTO/LEGAL READ | 40eb8d6 | pages/Terms.jsx | none | New section written from the code: Firebase Analytics events (pages, counts such as ml / minutes / exercise and category, signed-in flag, campaign link, and the food in a search link), Gemini for food text/photos, lab text read on the device first and sent only on "Send to our AI", guest data on device, and the new download/delete |
+| F-413 | MET rowing and circuit | built | d314673 | utils/exercises.js | tests/cardioSearch.test.js | Rowing moderate 4.8 (2011 Compendium 02071; 2024 lists 5.0), circuit moderate 4.3 (2011 02035; 2024 lists 5.0). Light values (3.5) are not published figures, only floors below the moderate ones. Calories shown for rowing go down (7.0 to 4.8) and circuit (6.0 to 4.3) |
+| F-425 | 44 px touch targets | built | 22a7928 | ~25 components (Header, Layout footer, HomeWidget, GoalTrackerView/GoalParts, AreaMeta, AreaSwitcher, DayChip/DateChip, SelectPill, AddButton, WeekChart, PortionPicker, steppers...) | measured in the browser at 375 px (below) | Controls grow to 44 px high/wide. Measured on Home: 0 controls under 44 px (was 27 of 34); History, Nutrition, Body, Hydration, Mind and Health: none left except the inline "Change your daily ... goal" text links, the segmented metric chips on Nutrition (24 px, now min-h-11 in WeekChart) and the date chip's invisible input (the visible chip is 44). No horizontal overflow at 375 px |
+| F-426 | Default theme | built | 1e5dc57 | utils/theme.js, hooks/useDarkMode.js | tests/theme.test.js | First visit follows the phone/computer light or dark setting (dark when it does not say). Only a choice made in Settings is saved, so the default keeps following the device |
+| F-402 | Keep current behaviour | decided: no code change | fc67689 | qa/test-cases.md | none | Scenario TC-BODY-034 corrected (see commit). The earlier code change (today never shrinks below sets already logged) stays |
+
+### Deferred to next sprint
+F-412 reminder time zones (needs a per-user timezone), F-407 copy yesterday, F-401 gym block restart, F-420 reload-on-update guard, F-417 Safari warning copy, F-418 two tabs, F-415 rescale rounding drift, F-408, F-411 calorie-food page meta lengths.
+
+### How the CTO tests account delete (do not use the QA admin account)
+Sign in with a throwaway Google account on the QA site or a local build, add a few entries (food, water, a goal), open Settings, Download my data and check the file, then Delete my account and data. Expected: you land on Home signed out with an empty device; signing in again with the same Google account gives a brand-new empty account. To see the recent-login message, sign in, wait over 5 minutes, then delete.
+
+### Risks
+- F-427 deletes real data and the Firebase login. Unit tests use fakes only; it has not been run against Firebase. Data written by other server functions outside the listed collections (none found in the code) would stay. The Firestore security rules must allow the owner to delete these documents (the app already deletes health reports and supplements the same way).
+- F-429: the Report-Only CSP blocks nothing. After deploy, open the QA site with the console open (sign in with Google, add food, log water, open Health) and look for "[Report Only]" messages, add the missing hosts, then change the header name to Content-Security-Policy. X-Frame-Options DENY means the site cannot be shown in an iframe.
+- F-425 changes the height of many controls; look at the QA site on a phone once.
