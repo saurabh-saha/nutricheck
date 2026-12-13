@@ -6793,8 +6793,8 @@ Feature-gap review tasks, not pass/fail clicks. For each, a reviewer compares Nu
   - Saved: none
   - UI: Competitors: HealthifyMe, MyFitnessPal, FatSecret, Lifesum. Features to check: typed search, multi-food line, photo recognition, barcode scan, voice entry, recent and favourite foods, saved meals / meal templates, copy yesterday, restaurant dishes, Indian regional dishes and units (katori, roti count). Output: a ranked list with evidence (screen or tap count), impact on P1, P2, P5 (Quit / Hurts / Minor) and effort S / M / L
 - **Source:** `src/pages/NutritionTracker.jsx`, `src/utils/favorites.js`, `src/utils/multiFood.js`
-- **Status:** untested
-- **Last result:** —
+- **Status:** researched
+- **Last result:** researched 2026-12-13, desk research (no app run): see `qa/market/2026-12-market-comparison.md`
 
 ### TC-MKT-002 · Compare the Indian food database depth and accuracy
 - **Type:** review
@@ -6810,8 +6810,8 @@ Feature-gap review tasks, not pass/fail clicks. For each, a reviewer compares Nu
   - Saved: none
   - UI: Competitors: HealthifyMe, MyFitnessPal, FatSecret India, IFCT-based apps. Features to check: number of Indian dishes, regional coverage (south, east, Gujarati, Bengali), thali and combo handling, homemade vs restaurant variants, user-editable foods, source shown. Output: a ranked list with evidence (screen or tap count), impact on P5 (Quit / Hurts / Minor) and effort S / M / L
 - **Source:** `src/data/calorieFoods.js`, `src/data/referenceFoods.json`, `netlify/functions/foods.mjs`
-- **Status:** untested
-- **Last result:** —
+- **Status:** researched
+- **Last result:** researched 2026-12-13, desk research (no app run): see `qa/market/2026-12-market-comparison.md`
 
 ### TC-MKT-003 · Compare voice entry and other hands-free logging
 - **Type:** review
@@ -6827,8 +6827,8 @@ Feature-gap review tasks, not pass/fail clicks. For each, a reviewer compares Nu
   - Saved: none
   - UI: Competitors: HealthifyMe, MyFitnessPal, Google Assistant / Siri shortcuts. Features to check: voice log of food and water, home-screen shortcut or widget for water and quick-add, notification actions ("+1 glass" from the notification). Output: a ranked list with evidence (screen or tap count), impact on P1, P2, P9 (Quit / Hurts / Minor) and effort S / M / L
 - **Source:** not found in the code (search for SpeechRecognition returns nothing)
-- **Status:** untested
-- **Last result:** —
+- **Status:** researched
+- **Last result:** researched 2026-12-13, desk research (no app run): see `qa/market/2026-12-market-comparison.md`
 
 ### TC-MKT-004 · Compare health-platform and wearable sync
 - **Type:** review
@@ -6844,8 +6844,8 @@ Feature-gap review tasks, not pass/fail clicks. For each, a reviewer compares Nu
   - Saved: none
   - UI: Competitors: Google Fit, Apple Health, Samsung Health, Fitbit, HealthifyMe, Strava. Features to check: steps and workouts import, Health Connect (Android), Apple Health (iPhone, needs a native app), weight import from a smart scale, export of the user's data (CSV). Output: a ranked list with evidence (screen or tap count), impact on P3, P4 (Quit / Hurts / Minor) and effort S / M / L
 - **Source:** not found in the code; PWA limits (no HealthKit): note what a PWA can and cannot do
-- **Status:** untested
-- **Last result:** —
+- **Status:** researched
+- **Last result:** researched 2026-12-13, desk research (no app run): see `qa/market/2026-12-market-comparison.md`
 
 ### TC-MKT-005 · Compare workout planning and logging against gym apps
 - **Type:** review
@@ -6861,8 +6861,8 @@ Feature-gap review tasks, not pass/fail clicks. For each, a reviewer compares Nu
   - Saved: none
   - UI: Competitors: Cult.fit, Fittr, Strong, Hevy, JEFIT, Strava. Features to check: plan generator by level and equipment, exercise videos or demos, previous-set autofill, rest timer, supersets, personal records, plate calculator, progress charts per lift, share a workout. Output: a ranked list with evidence (screen or tap count), impact on P4 (Quit / Hurts / Minor) and effort S / M / L
 - **Source:** `src/pages/GymPlanner.jsx`, `src/pages/Workout.jsx`, `src/utils/gymPlan.js`, `netlify/functions/videos.mjs`
-- **Status:** untested
-- **Last result:** —
+- **Status:** researched
+- **Last result:** researched 2026-12-13, desk research (no app run): see `qa/market/2026-12-market-comparison.md`
 
 ### TC-MKT-006 · Compare hydration and habit trackers (water, meditation, supplements)
 - **Type:** review
@@ -6878,8 +6878,8 @@ Feature-gap review tasks, not pass/fail clicks. For each, a reviewer compares Nu
   - Saved: none
   - UI: Competitors: Plant Nags, WaterMinder, Streaks, Habitica, Headspace, Calm. Features to check: reminders and notification schedule, bottle sizes, streaks and badges, charts, guided meditation vs a timer, widgets, supplements with dose reminders. Output: a ranked list with evidence (screen or tap count), impact on P2, P8 (Quit / Hurts / Minor) and effort S / M / L
 - **Source:** `src/pages/Water.jsx`, `src/pages/Meditate.jsx`, `src/utils/health/supplementTracker.js`
-- **Status:** untested
-- **Last result:** —
+- **Status:** researched
+- **Last result:** researched 2026-12-13, desk research (no app run): see `qa/market/2026-12-market-comparison.md`
 
 ### TC-MKT-007 · Compare goals, progress and retention features
 - **Type:** review
@@ -6895,8 +6895,8 @@ Feature-gap review tasks, not pass/fail clicks. For each, a reviewer compares Nu
   - Saved: none
   - UI: Competitors: HealthifyMe, MyFitnessPal, Lifesum, Cronometer. Features to check: weight tracking and chart, weekly summary, streaks, badges, challenges, coach or community, goal projection date, macro and micro targets per day, adaptive calorie goal. Output: a ranked list with evidence (screen or tap count), impact on P2, P3 (Quit / Hurts / Minor) and effort S / M / L
 - **Source:** `src/pages/GoalTracker.jsx`, `src/pages/History.jsx`, `src/utils/goalTracker.js`
-- **Status:** untested
-- **Last result:** —
+- **Status:** researched
+- **Last result:** researched 2026-12-13, desk research (no app run): see `qa/market/2026-12-market-comparison.md`
 
 ### TC-MKT-008 · Compare micronutrients and health-condition support
 - **Type:** review
@@ -6912,8 +6912,8 @@ Feature-gap review tasks, not pass/fail clicks. For each, a reviewer compares Nu
   - Saved: none
   - UI: Competitors: Cronometer, HealthifyMe, MyFitnessPal Premium, Lifesum. Features to check: vitamins and minerals per food, targets for diabetes or blood pressure, lab-result reading, doctor-question lists, sodium and sugar alerts, glycaemic index. Output: a ranked list with evidence (screen or tap count), impact on P8 (Quit / Hurts / Minor) and effort S / M / L
 - **Source:** `src/utils/health/`, `src/data/extraNutrients.js`, `src/utils/nutrientExtras.js`
-- **Status:** untested
-- **Last result:** —
+- **Status:** researched
+- **Last result:** researched 2026-12-13, desk research (no app run): see `qa/market/2026-12-market-comparison.md`
 
 ### TC-MKT-009 · Compare onboarding, pricing and trust signals
 - **Type:** review
@@ -6929,8 +6929,8 @@ Feature-gap review tasks, not pass/fail clicks. For each, a reviewer compares Nu
   - Saved: none
   - UI: Competitors: HealthifyMe, MyFitnessPal, FatSecret, Cult.fit. Features to check: time to first value, number of onboarding steps, forced sign-up or paywalls, privacy and data-use wording, data export and account deletion, offline use, ads. Output: a ranked list with evidence (screen or tap count), impact on P1, P6 (Quit / Hurts / Minor) and effort S / M / L. Code search in the S01 review found no account-deletion action and no CSV export of the user's data (only single health reports can be deleted): record both as findings, see TC-SEC-008. Check wording against India's DPDP Act 2023 (children under 18 need verifiable parental consent; the app's minimum age is 13)
 - **Source:** `src/components/Onboarding.jsx`, `src/pages/Terms.jsx`
-- **Status:** untested
-- **Last result:** —
+- **Status:** researched
+- **Last result:** researched 2026-12-13, desk research (no app run): see `qa/market/2026-12-market-comparison.md`
 
 ### TC-MKT-010 · Compare discovery: public calorie pages and search presence
 - **Type:** review
@@ -6946,8 +6946,8 @@ Feature-gap review tasks, not pass/fail clicks. For each, a reviewer compares Nu
   - Saved: none
   - UI: Competitors: HealthifyMe, FatSecret, Calorie King, Nutritionix, Tarladalal. Features to check: public calorie pages per food, search snippet quality, number of dishes with pages, structured data, page speed, link from page to logging. Output: a ranked list with evidence (screen or tap count), impact on P1, P5 (Quit / Hurts / Minor) and effort S / M / L
 - **Source:** `scripts/calorie-pages.mjs`, `src/data/calorieFoods.js`
-- **Status:** untested
-- **Last result:** —
+- **Status:** researched
+- **Last result:** researched 2026-12-13, desk research (no app run): see `qa/market/2026-12-market-comparison.md`
 
 ### TC-MKT-011 · Compare sharing, social and coaching features
 - **Type:** review
@@ -6963,8 +6963,8 @@ Feature-gap review tasks, not pass/fail clicks. For each, a reviewer compares Nu
   - Saved: none
   - UI: Competitors: Strava, HealthifyMe, Fittr, MyFitnessPal. Features to check: share progress or a meal, friends and challenges, coach chat, dietitian plan, family accounts. Output: a ranked list with evidence (screen or tap count), impact on P2, P3 (Quit / Hurts / Minor) and effort S / M / L
 - **Source:** not found in the code
-- **Status:** untested
-- **Last result:** —
+- **Status:** researched
+- **Last result:** researched 2026-12-13, desk research (no app run): see `qa/market/2026-12-market-comparison.md`
 
 ### TC-MKT-012 · Rank the gaps found by persona impact and effort
 - **Type:** review
@@ -6980,8 +6980,8 @@ Feature-gap review tasks, not pass/fail clicks. For each, a reviewer compares Nu
   - Saved: none
   - UI: Competitors: all competitors above. Features to check: a single ranked list of gaps from TC-MKT-001..011 with persona impact and S / M / L effort; top 5 marked for the next sprint. Output: a ranked list with evidence (screen or tap count), impact on P1..P10 (Quit / Hurts / Minor) and effort S / M / L
 - **Source:** `qa/product-review.md` section 3
-- **Status:** untested
-- **Last result:** —
+- **Status:** researched
+- **Last result:** researched 2026-12-13, desk research (no app run): see `qa/market/2026-12-market-comparison.md`
 
 ### TC-MKT-013 · Compare Indian-language support and voice in food entry
 - **Type:** review
@@ -6998,8 +6998,8 @@ Feature-gap review tasks, not pass/fail clicks. For each, a reviewer compares Nu
   - Saved: none
   - UI: a ranked list: whether Hindi and Hinglish names resolve, whether the interface has any Hindi, whether voice entry exists (`SpeechRecognition` is not in the code); impact on P5 and P1 (Quit / Hurts / Minor), effort S / M / L; link to TC-NUT-056
 - **Source:** `src/utils/units.js` (`NUMBER_WORDS`), `index.html` (`lang`)
-- **Status:** untested
-- **Last result:** —
+- **Status:** researched
+- **Last result:** researched 2026-12-13, desk research (no app run): see `qa/market/2026-12-market-comparison.md`
 
 ### TC-MKT-014 · Compare privacy, data export and account deletion against competitors
 - **Type:** review
@@ -7015,8 +7015,8 @@ Feature-gap review tasks, not pass/fail clicks. For each, a reviewer compares Nu
   - Saved: none
   - UI: a table with "has / lacks" per item; NutriCheck lacks account deletion and data export (S01 code search); rate each by trust impact for P6 and P8 and by effort; link to TC-SEC-008
 - **Source:** `src/components/ProfileMenu.jsx`, `src/pages/Terms.jsx`
-- **Status:** untested
-- **Last result:** —
+- **Status:** researched
+- **Last result:** researched 2026-12-13, desk research (no app run): see `qa/market/2026-12-market-comparison.md`
 
 ## data
 
