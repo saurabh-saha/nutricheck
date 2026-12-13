@@ -75,7 +75,7 @@ export default function GoalTracker() {
     const id = requestAnimationFrame(() => {
       const card = document.querySelector(`[data-goal="${target}"]`);
       card?.scrollIntoView({ block: "center" });
-      if (jump) card?.querySelector('[data-testid="goal-text"]')?.focus({ preventScroll: true }); // a chip tap also puts focus on that goal
+      if (jump) card?.querySelector('[data-testid="goal-line-link"]')?.focus({ preventScroll: true }); // a chip tap also puts focus on that goal
     });
     return () => cancelAnimationFrame(id);
   }, [loading, forced, target, jump]);

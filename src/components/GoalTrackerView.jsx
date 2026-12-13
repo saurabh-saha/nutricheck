@@ -22,13 +22,14 @@ const STATE = {
   waiting: { dot: "bg-indigo-400", fill: "bg-indigo-400", chip: "bg-indigo-50 text-indigo-700 dark:bg-indigo-500/15 dark:text-indigo-300" },
 };
 // Inside a group card (F-736): no accent bar, no ring, no shadow; a background-only surface one step darker than the group, with spacing instead of lines.
+const LIMIT = /^Under /;
 const slideList = "relative flex flex-col rounded-2xl bg-gray-100/80 p-3.5 dark:bg-gray-900/60";
 const slide = () => "relative flex flex-col rounded-2xl bg-white p-3.5 pl-4 shadow-sm ring-1 ring-black/5 dark:bg-gray-900/70 dark:ring-white/10";
 
 /**
  * The one goal card (F-735, CTO redesign), the same on Home and the Goals page for every goal.
- *   Row 1: the goal's icon in a tinted circle, its name (the link to the goal); the state chip in the right corner.
- *   Row 2: the goal in the fewest words ("2.5 L per day"); for weight, the small update icon beside it.
+ *   Row 1: the goal's icon in a tinted circle, its name (plain text, the card is not clickable: F-746); the state chip in the right corner.
+ *   Row 2: ONE link, [target][arrow for limits] and the goal in the fewest words ("2.5 L per day"), to the goal's page; for weight, the update icon button at the far end.
  *   Row 3: seven circles (days, or weeks for weight) that fill with progress and tick when done.
  * Everything the visible text no longer says is in the aria-labels. The hide / take controls sit under the card's rows when they apply.
  */
@@ -40,23 +41,29 @@ export function GoalCard({ goal: g, index, total, onOpen = () => {}, onTake, lis
   const chip = g.chip || STATE_LABEL[g.state];
   const goalLine = g.goalLine || g.title || "";
   return (
-    <div {...(list ? {} : { role: "group", "aria-roledescription": "slide", "aria-label": `${index + 1} of ${total}` })} data-goal={g.id} data-state={g.state} className={list ? slideList : slide()}>
+    <div role="group" {...(list ? {} : { "aria-roledescription": "slide" })} aria-label={`${list ? "" : `${index + 1} of ${total}: `}${g.sentence}${g.avgAria || ""}. ${chip}`} data-goal={g.id} data-state={g.state} className={list ? slideList : slide()}>
       {!list && <span className={`absolute inset-y-3 left-0 w-1 rounded-r-full ${s.dot}`} aria-hidden data-testid="card-accent" />}
       <div className="flex items-center justify-between gap-2">
         <span className="flex min-w-0 items-center gap-2">
           {g.area === "supplements" && <SupplementBadge size={28} glyph={16} />}
           {g.area === "nutrition" && <NutrientBadge k={g.id} size={28} glyph={16} />}
           {g.area !== "supplements" && g.area !== "nutrition" && <span className={`grid h-7 w-7 shrink-0 place-items-center rounded-full ${look.tint}`} aria-hidden data-testid="goal-icon"><Icon size={15} className={look.tone} /></span>}
-          <Link to={g.route} onClick={() => onOpen(g)} aria-label={`${g.sentence}${g.avgAria || ""}. ${chip}`} data-testid="goal-text" className="min-w-0 truncate text-[15px] font-bold after:absolute after:inset-0 after:rounded-2xl focus-visible:outline-none focus-visible:after:ring-2 focus-visible:after:ring-blue-500">{g.label}</Link>
+          <span className="min-w-0 truncate text-[15px] font-bold" data-testid="goal-name">{g.label}</span>
         </span>
         <span className={`inline-flex shrink-0 items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-semibold ${s.chip}`} data-testid="goal-state">
           {g.state === "done" ? <Check size={11} strokeWidth={3} aria-hidden /> : g.state === "almost" ? <span className="h-1.5 w-1.5 rounded-full ring-2 ring-inset ring-yellow-500" aria-hidden /> : <span className={`h-1.5 w-1.5 rounded-full ${s.dot}`} aria-hidden />}
           {chip}
         </span>
       </div>
-      <div className="flex min-h-6 items-center gap-1.5" data-testid="goal-line-row">
-        {goalLine && (/^Under /.test(goalLine) ? <ArrowDownToLine size={15} className="shrink-0 text-blue-500 dark:text-blue-300" aria-hidden data-testid="goal-line-icon" /> : <Target size={15} className="shrink-0 text-blue-500 dark:text-blue-300" aria-hidden data-testid="goal-line-icon" />)}
-        <p className="min-w-0 truncate text-sm text-gray-600 dark:text-gray-300" data-testid="goal-line" aria-label={goalLine} title={goalLine}>{goalLine}</p>
+      <div className="flex min-h-6 items-center justify-between gap-1" data-testid="goal-line-row">
+        {goalLine && (
+          <Link to={g.route} onClick={() => onOpen(g)} data-testid="goal-line-link" aria-label={`Goal: ${goalLine.replace(/^Goal /, "").replace(/^./, (c) => c.toLowerCase())}. Open goal details`} title={goalLine}
+            className="-my-2.5 flex min-h-11 min-w-0 items-center gap-1.5 rounded-full px-2 -ml-2 cursor-pointer hover:bg-blue-50 active:bg-blue-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 motion-reduce:transition-none dark:hover:bg-blue-500/10 dark:active:bg-blue-500/20">
+            <Target size={16} className="shrink-0 text-blue-500 dark:text-blue-300" aria-hidden data-testid="goal-line-icon" />
+            {LIMIT.test(goalLine) && <ArrowDownToLine size={16} className="shrink-0 text-blue-500 dark:text-blue-300" aria-hidden data-testid="goal-limit-icon" />}
+            <span className="min-w-0 truncate text-sm text-gray-600 dark:text-gray-300" data-testid="goal-line">{goalLine}</span>
+          </Link>
+        )}
         {g.cta && (
           <button type="button" disabled={g.cta.disabled} onClick={() => setSheet(true)} data-testid="weight-update"
             aria-label={g.cta.disabled ? g.cta.reason : "Update weight"} title={g.cta.disabled ? g.cta.reason : "Update weight"}

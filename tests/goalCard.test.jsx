@@ -1,5 +1,7 @@
 // F-735: the one goal card (CTO redesign after release). Row 1 icon + name + state chip, row 2 the goal in few words, row 3 seven fill circles.
 import { describe, it, expect } from "vitest";
+import { createRoot } from "react-dom/client";
+import { act } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { MemoryRouter } from "react-router-dom";
 import viewSrc from "../src/components/GoalTrackerView.jsx?raw";
@@ -9,10 +11,11 @@ import { fillOf, circleLabel, trainingCircles, supplementWeekCircles, weekCircle
 import { buildGoalTracker, windowDays } from "../src/utils/goalTracker.js";
 import { trainingDayRows } from "../src/utils/trainingDays.js";
 
+globalThis.IS_REACT_ACT_ENVIRONMENT = true;
 const WED = new Date(2026, 11, 9, 12);
 const back = (n) => { const d = new Date(2026, 11, 9 - n, 12); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`; };
 const build = (extra = {}) => buildGoalTracker({ today: WED, profile: { weight: 68, startWeight: 70, goalWeight: 65 }, intake: { calories: 1606 }, history: [], water: null, mind: null, ...extra });
-const card = (g, props = {}) => renderToStaticMarkup(<MemoryRouter><GoalCard list goal={g} index={0} total={1} isNew={false} onUnsnooze={() => {}} {...props} /></MemoryRouter>);
+const card = (g, props = {}) => renderToStaticMarkup(<MemoryRouter><GoalCard list goal={g} index={0} total={1} {...props} /></MemoryRouter>);
 const textOf = (html) => html.replace(/<[^>]*>/g, " ").replace(/\s+/g, " ").trim();
 const water = () => build({ water: { goal: 2500, days: { [back(4)]: { ml: 2600 }, [back(2)]: { ml: 900 }, [back(0)]: { ml: 1500 } } } }).goals.find((g) => g.id === "water");
 
@@ -297,18 +300,52 @@ describe("F-739 one colour for every circle, no snooze text", () => {
   });
 });
 
-describe("F-745 the goal icon before the goal line", () => {
-  it("every goal type has a small aria-hidden icon right before its goal line: arrow-to-line for limits, target for the rest; the text keeps its full label", () => {
-    const lines = ["2.5 L per day", "Under 40 g a day", "Under 1,606 kcal a day", "4 sessions a week", "Goal 65 kg", "Take as scheduled", "10 min a day"];
-    const r = { goals: lines.map((goalLine, i) => ({ ...water(), id: `g${i}`, goalLine })) };
-    for (const g of r.goals) {
+describe("F-746 the goal line is the only card-level control", () => {
+  const lines = ["2.5 L per day", "Under 40 g a day", "Under 1,606 kcal a day", "4 sessions a week", "Goal 65 kg", "Take as scheduled", "10 min a day"];
+  const goals = lines.map((goalLine, i) => ({ ...water(), id: `g${i}`, goalLine }));
+  it("the card has no link or button of its own: the name, chip and empty space are plain; no stretched link, tabindex, pointer or pressed styles on the card", () => {
+    const html = card(water());
+    const root = html.match(/^<div[^>]*>/)[0];
+    expect(root).not.toMatch(/tabindex|onclick|cursor-pointer|hover:|active:/);
+    expect(html).toMatch(/<span[^>]*data-testid="goal-name"[^>]*>Water<\/span>/);
+    expect(html).not.toMatch(/after:absolute|after:inset-0/);
+    expect(html.match(/data-testid="goal-state"/g)).toHaveLength(1);
+    expect(html.replace(/<a [^>]*data-testid="goal-line-link".*?<\/a>/s, "")).not.toMatch(/<a [^>]*>\s*Water/);
+    expect(viewSrc).not.toMatch(/after:inset-0/);
+  });
+  it("the goal line is ONE 44 px link, [target] then [arrow] for limits then the text, hover/pressed/focus only on it, with the goal-line aria-label", () => {
+    for (const g of goals) {
       const html = card(g);
-      const row = html.match(/data-testid="goal-line-row".*?data-testid="goal-line"[^>]*>/s)?.[0] || "";
-      expect(row, g.id).toMatch(/<svg[^>]*aria-hidden="true"[^>]*data-testid="goal-line-icon"|<svg[^>]*data-testid="goal-line-icon"[^>]*aria-hidden="true"/);
-      expect(row.indexOf("goal-line-icon")).toBeLessThan(row.indexOf('data-testid="goal-line"'));
-      expect(html).toContain(`aria-label="${g.goalLine}"`);
-      expect(html).toMatch(/min-w-0 truncate text-sm/);
-      if (/^Under /.test(g.goalLine)) expect(row).toContain("lucide-arrow-down-to-line"); else expect(row).toContain("lucide-target");
+      const link = html.match(/<a [^>]*data-testid="goal-line-link".*?<\/a>/s)[0];
+      expect(link, g.goalLine).toContain("min-h-11"); expect(link).toContain("hover:bg-blue-50"); expect(link).toContain("focus-visible:ring-2"); expect(link).toContain("cursor-pointer");
+      expect(link).toContain('href="/hydration"'); // the same destination the card used (the goal's page)
+      const icons = [...link.matchAll(/<svg[^>]*class="[^"]*lucide-([a-z-]+)[^"]*"[^>]*aria-hidden="true"/g)].map((m) => m[1]);
+      expect(icons, g.goalLine).toEqual(/^Under /.test(g.goalLine) ? ["target", "arrow-down-to-line"] : ["target"]);
+      expect(link.indexOf("<svg")).toBeLessThan(link.indexOf(`data-testid="goal-line">`));
+      expect(link.match(/<span[^>]*truncate[^>]*data-testid="goal-line">/)).toBeTruthy();
     }
+    expect(card(goals[1])).toContain('aria-label="Goal: under 40 g a day. Open goal details"');
+    expect(card(goals[4])).toContain('aria-label="Goal: 65 kg. Open goal details"');
+    expect(card(goals[0])).toContain('aria-label="Goal: 2.5 L per day. Open goal details"');
+  });
+  it("clicking the card body, the name or the chip does nothing; clicking the goal line goes to the goal's page; circles still go to their day", async () => {
+    const host = document.createElement("div"); document.body.append(host);
+    const root = createRoot(host);
+    const seen = [];
+    await act(async () => root.render(<MemoryRouter><GoalCard list goal={water()} index={0} total={1} onOpen={(g) => seen.push(g.id)} /></MemoryRouter>));
+    for (const sel of ['[data-goal]', '[data-testid="goal-name"]', '[data-testid="goal-state"]']) await act(async () => host.querySelector(sel).click());
+    expect(seen).toEqual([]);
+    await act(async () => host.querySelector('[data-testid="goal-line-link"]').click());
+    expect(seen).toEqual(["water"]);
+    expect(host.querySelector('a[data-testid="goal-day"]').getAttribute("href")).toMatch(/^\/hydration\?day=/);
+    act(() => root.unmount()); host.remove();
+  });
+  it("weight: the update button is a separate sibling of the goal-line link; the Tab order is the goal line, then the update icon, then the circles", () => {
+    const w = { ...water(), id: "weight", area: "weight", goalLine: "Goal 65 kg", cta: { label: "Update weight", disabled: false, reason: "" }, circles: { type: "weeks", items: [{ key: "a", letter: "W1", sub: "26 Oct", mode: "empty", frac: 0, href: "/history?filter=weight" }] } };
+    const html = card(w);
+    const link = html.match(/<a [^>]*data-testid="goal-line-link".*?<\/a>/s)[0];
+    expect(link).not.toContain("weight-update");
+    expect(html.indexOf("goal-line-link")).toBeLessThan(html.indexOf("weight-update"));
+    expect(html.indexOf("weight-update")).toBeLessThan(html.indexOf("goal-circles"));
   });
 });
