@@ -31,9 +31,11 @@ export function cleanSnapshot(date, v) {
   if (Object.keys(perGoal).length) { const r = scoreFromStates(perGoal); out.score = r.score; out.total = r.total; }
   return out;
 }
+/** Only days the app really recorded (F-759b): an old estimated day (`backfilled`) is ignored by every reader; the flag is read only here and in the purge. */
+export const isRecorded = (v) => Boolean(v) && v.backfilled !== true;
 export function normalizeScores(raw) {
   const out = {};
-  Object.entries(raw && typeof raw === "object" ? raw : {}).forEach(([d, v]) => { const c = cleanSnapshot(d, v); if (c) out[d] = c; });
+  Object.entries(raw && typeof raw === "object" ? raw : {}).forEach(([d, v]) => { const c = cleanSnapshot(d, v); if (c && isRecorded(c)) out[d] = c; });
   return out;
 }
 
@@ -58,11 +60,8 @@ export function mergeScoreLogs(local, remote) {
   return out;
 }
 
-/** The days before `today` that a first run estimates: the previous `n` days, oldest first. */
-export const backfillDates = (today, n = 13) => Array.from({ length: n }, (_, i) => dayKey(new Date(today.getFullYear(), today.getMonth(), today.getDate() - (n - i))));
-
 /** Newest first. */
-export const scoreRows = (map) => Object.values(map).sort((a, b) => b.date.localeCompare(a.date));
+export const scoreRows = (map) => Object.values(map).filter(isRecorded).sort((a, b) => b.date.localeCompare(a.date));
 
 /** The last `n` days with a snapshot, oldest first, for the chart: [{ date, score, total, frac }]. */
 export function scoreSeries(map, n = 30, today = dayKey(new Date())) {
@@ -93,14 +92,14 @@ export function lastWeekRange(date) {
 export const MIN_WEEK_DAYS = 3;
 /**
  * Last week's score: the average of the daily snapshots from last Monday to Sunday (each judged by today's rule, see cleanSnapshot). Days with no snapshot are skipped.
- * -> { out10, days, estimated, enough, range }; `enough` is false (and out10 null) with fewer than MIN_WEEK_DAYS days; `estimated` when any day was backfilled.
+ * -> { out10, days, estimated, enough, range }; `enough` is false (and out10 null) with fewer than MIN_WEEK_DAYS days; `estimated` is always false now (only recorded days are used).
  */
 export function lastWeekScore(map, today = new Date()) {
   const range = lastWeekRange(today);
-  const snaps = Object.values(map || {}).filter((r) => r.date >= range.start && r.date <= range.end && r.total > 0);
+  const snaps = Object.values(map || {}).filter((r) => isRecorded(r) && r.date >= range.start && r.date <= range.end && r.total > 0);
   if (snaps.length < MIN_WEEK_DAYS) return { out10: null, days: snaps.length, estimated: false, enough: false, range };
   const avg = snaps.reduce((t, r) => t + scoreOutOf10(r.score, r.total) * 1, 0) / snaps.length;
-  return { out10: Math.floor(avg * 10 + 0.5 + 1e-9) / 10, days: snaps.length, estimated: snaps.some((r) => r.backfilled), enough: true, range };
+  return { out10: Math.floor(avg * 10 + 0.5 + 1e-9) / 10, days: snaps.length, estimated: false, enough: true, range };
 }
 /** This week against last week: { tenths, text, dir } with text "+1.5", "-0.8" or "no change" (one decimal, compared on the shown numbers). null without last week. */
 export function weekDelta(now, last) {

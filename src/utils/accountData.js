@@ -33,9 +33,16 @@ const personIds = async (fs, uid) => {
 };
 
 /** -> { app, exportedAt, signedIn, device, account? }. Guests: the device only. Signed in: the account (and the device copy). */
+/** Estimated days an earlier version wrote are not part of an export (F-759b). */
+const recordedOnly = (data) => {
+  const dev = data.device?.["nutricheck-goal-scores"];
+  if (dev && typeof dev === "object" && !Array.isArray(dev)) data.device["nutricheck-goal-scores"] = Object.fromEntries(Object.entries(dev).filter(([, v]) => !(v && v.backfilled === true)));
+  if (Array.isArray(data.account?.goalScores)) data.account.goalScores = data.account.goalScores.filter((d) => !(d?.data && d.data.backfilled === true));
+  return data;
+};
 export async function exportData({ fs, uid = null, storage = globalThis.localStorage, now = new Date() } = {}) {
   const data = { app: "NutriCheck", exportedAt: now.toISOString(), signedIn: Boolean(uid), device: deviceSnapshot(storage) };
-  if (!uid) return data;
+  if (!uid) return recordedOnly(data);
   const account = { profile: await fs.get(["users", uid]) };
   for (const name of COLLECTIONS) account[name] = await fs.list(["users", uid, name]);
   for (const name of SERVER_COLLECTIONS) account[name] = await fs.list(["users", uid, name]).catch(() => []);
@@ -44,7 +51,7 @@ export async function exportData({ fs, uid = null, storage = globalThis.localSto
     account.healthPeople.push({ id, data: await fs.get(["users", uid, HEALTH_PEOPLE, id]), reports: await fs.list(["users", uid, HEALTH_PEOPLE, id, "reports"]) });
   }
   data.account = account;
-  return data;
+  return recordedOnly(data);
 }
 
 /** "nutricheck-2026-12-13.json" */

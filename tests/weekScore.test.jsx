@@ -46,11 +46,12 @@ describe("F-758 weeks", () => {
     expect(r.out10).toBe(Math.floor(((6.7 + 1.1 + 10) / 3) * 10 + 0.5) / 10); // 5.9
     expect(m["2026-12-08"]).toMatchObject({ score: 1, total: 9 });
   });
-  it("fewer than 3 days: no number; days without a snapshot are skipped; backfilled days count and mark the figure estimated", () => {
+  it("fewer than 3 real days: no number; days without a snapshot are skipped; an estimated (backfilled) day never counts (F-759b)", () => {
     const two = clean({ "2026-12-07": snap("2026-12-07", states(9)), "2026-12-09": snap("2026-12-09", states(9)) });
     expect(log.lastWeekScore(two, new Date(2026, 11, 14))).toMatchObject({ enough: false, out10: null, days: 2 });
     const est = clean({ "2026-12-07": snap("2026-12-07", states(9)), "2026-12-10": snap("2026-12-10", states(9), { backfilled: true }), "2026-12-13": snap("2026-12-13", states(9)) });
-    expect(log.lastWeekScore(est, new Date(2026, 11, 14))).toMatchObject({ enough: true, out10: 10, estimated: true, days: 3 });
+    expect(log.lastWeekScore(est, new Date(2026, 11, 14))).toMatchObject({ enough: false, days: 2 }); // the backfilled day is ignored
+    expect(log.lastWeekScore({ a: { date: "2026-12-08", total: 9, score: 9, backfilled: true }, b: { date: "2026-12-09", total: 9, score: 9 }, c: { date: "2026-12-10", total: 9, score: 9 }, d: { date: "2026-12-11", total: 9, score: 9 } }, new Date(2026, 11, 14)).days).toBe(3); // even if one reaches the maths unfiltered
     expect(log.lastWeekScore({}, new Date(2026, 11, 14)).enough).toBe(false);
   });
   it("the change: one decimal, compared on the shown numbers: +1.5, -0.8, no change", () => {

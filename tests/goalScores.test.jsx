@@ -24,7 +24,7 @@ describe("F-740 snapshots", () => {
     const s = log.makeSnapshot({ goals: NINE, date: "2026-12-13", now: 5 });
     expect(s).toMatchObject({ date: "2026-12-13", score: 6, total: 9, counts: { onTrack: 5, almost: 2, slipping: 2, other: 0 }, createdAt: 5, updatedAt: 5 });
     expect(s.perGoal.water).toBe("slipping"); expect(s.labels.water).toBe("Water"); expect(s.backfilled).toBeUndefined();
-    expect(log.makeSnapshot({ goals: NINE, date: "2026-12-12", backfilled: true }).backfilled).toBe(true);
+    
   });
   it("the same day is overwritten (createdAt kept), a future day is never written, an estimate never replaces a real snapshot", () => {
     let m = log.upsertSnapshot({}, log.makeSnapshot({ goals: NINE, date: TODAY, now: 1 }), TODAY);
@@ -34,9 +34,37 @@ describe("F-740 snapshots", () => {
     expect(log.upsertSnapshot(m, log.makeSnapshot({ goals: NINE, date: day(-1) }), TODAY)).toBe(m);
     expect(log.upsertSnapshot(m, log.makeSnapshot({ goals: NINE, date: TODAY, backfilled: true }), TODAY)).toBe(m);
   });
-  it("backfillDates gives the previous 13 days, oldest first, not today", () => {
-    const d = log.backfillDates(new Date(2026, 11, 13, 12));
-    expect(d).toHaveLength(13); expect(d[0]).toBe("2026-11-30"); expect(d.at(-1)).toBe("2026-12-12"); expect(d).not.toContain("2026-12-13");
+  it("estimated days are gone (F-759b): there is no backfill, and every reader ignores a snapshot flagged backfilled", () => {
+    expect(log.backfillDates).toBeUndefined();
+    const real = log.makeSnapshot({ goals: NINE, date: day(1), now: 1 }), est = log.makeSnapshot({ goals: NINE, date: day(2), now: 1, backfilled: true });
+    const m = log.normalizeScores({ [day(1)]: real, [day(2)]: est });
+    expect(Object.keys(m)).toEqual([day(1)]);
+    expect(log.scoreRows({ [day(1)]: real, [day(2)]: est })).toHaveLength(1);
+    expect(log.scoreSeries({ [day(1)]: real, [day(2)]: est }, 30, TODAY)).toHaveLength(1);
+    expect(Object.keys(log.mergeScoreLogs({ [day(2)]: est }, { [day(1)]: real }))).toEqual([day(1)]);
+  });
+  it("the purge removes only backfilled entries from the device, once, and leaves real days alone; it is idempotent", async () => {
+    const real = log.makeSnapshot({ goals: NINE, date: day(1), now: 1 }), est = log.makeSnapshot({ goals: NINE, date: day(2), now: 1, backfilled: true });
+    localStorage.setItem("nutricheck-goal-scores", JSON.stringify({ [day(1)]: real, [day(2)]: est }));
+    store.purgeLocalBackfill();
+    expect(Object.keys(JSON.parse(localStorage.getItem("nutricheck-goal-scores")))).toEqual([day(1)]);
+    expect(JSON.parse(localStorage.getItem("goalScoresBackfillPurged"))).toContain("device");
+    const before = localStorage.getItem("nutricheck-goal-scores");
+    store.purgeLocalBackfill(); expect(localStorage.getItem("nutricheck-goal-scores")).toBe(before);
+  });
+  it("the purge deletes only backfilled documents in the account, marks the account done, and a failure is not fatal and is retried", async () => {
+    fsState.user = { uid: "u9" };
+    fsState.docs = { [day(1)]: log.makeSnapshot({ goals: NINE, date: day(1), now: 1 }), [day(2)]: log.makeSnapshot({ goals: NINE, date: day(2), now: 1, backfilled: true }) };
+    fsState.del.mockClear(); fsState.del.mockRejectedValueOnce(new Error("denied"));
+    const err = vi.spyOn(console, "error").mockImplementation(() => {});
+    let m = await store.getGoalScores();
+    expect(Object.keys(m)).toEqual([day(1)]); // ignored even though the delete failed
+    expect(fsState.del).toHaveBeenCalledTimes(1); expect(fsState.del.mock.calls[0][0]).toContain(day(2));
+    expect(JSON.parse(localStorage.getItem("goalScoresBackfillPurged"))).not.toContain("u9"); // retried next load
+    m = await store.getGoalScores();
+    expect(fsState.del).toHaveBeenCalledTimes(2); expect(JSON.parse(localStorage.getItem("goalScoresBackfillPurged"))).toContain("u9");
+    await store.getGoalScores(); expect(fsState.del).toHaveBeenCalledTimes(2); // done: idempotent
+    err.mockRestore();
   });
   it("merge: the newest updatedAt of a day wins and each snapshot keeps its own total; junk is dropped", () => {
     const a = { "2026-12-01": log.makeSnapshot({ goals: NINE, date: "2026-12-01", now: 1 }) };
@@ -108,19 +136,26 @@ describe("F-740 History Goals tab", () => {
     expect(host.textContent).toContain("Your daily goal scores appear here");
     expect(host.querySelector('a[href="/goals"]')).toBeTruthy();
   });
-  it("newest first: date and score 6/9, the count of days, the chart with a text summary, no estimated label on backfilled days (F-759)", async () => {
-    seed([[day(0), NINE], [day(1), NINE.slice(0, 4), true], [day(2), NINE]]);
+  it("newest first: date and score 6/9, the count of days, the chart with a text summary, a stored estimated day is not shown (F-759b)", async () => {
+    seed([[day(0), NINE], [day(1), NINE.slice(0, 4), true], [day(2), NINE.slice(0, 4)]]);
     await render();
     const cards = [...host.querySelectorAll('[data-testid="history-day"]')];
-    expect(cards).toHaveLength(3);
+    expect(cards).toHaveLength(2); // the estimated day (yesterday) is not there
     expect(cards[0].textContent).toContain("6.7/10");
     expect(cards[1].textContent).toContain("1.1/10"); // 1 point of nine (F-758)
-    expect(cards[1].querySelector('[data-testid="estimated"]')).toBeNull(); expect(host.textContent.toLowerCase()).not.toContain("estimated");
+    expect(host.textContent.toLowerCase()).not.toContain("estimated");
     expect(cards[0].querySelector('[data-testid="estimated"]')).toBeNull();
-    expect(host.textContent).toContain("3 days");
-    expect(host.querySelector('[data-testid="goal-score-chart"] svg').getAttribute("aria-label")).toMatch(/^Goal score over 3 days.*out of 10/);
-    expect(host.querySelectorAll('[data-testid="score-dot"]')).toHaveLength(3);
+    expect(host.textContent).toContain("2 days");
+    expect(host.querySelector('[data-testid="goal-score-chart"] svg').getAttribute("aria-label")).toMatch(/^Goal score over 2 days.*out of 10/);
+    expect(host.querySelectorAll('[data-testid="score-dot"]')).toHaveLength(2);
     expect(host.querySelector("[data-testid=score-dot]").closest("svg").textContent).toContain("6.7/10"); // the latest value is labelled
+  });
+  it("only today recorded: one day card, one point and the line 'Your score will build up day by day'", async () => {
+    seed([[day(0), NINE]]);
+    await render();
+    expect(host.querySelectorAll('[data-testid="history-day"]')).toHaveLength(1); expect(host.querySelectorAll('[data-testid="score-dot"]')).toHaveLength(1);
+    expect(host.querySelector('[data-testid="chart-build-up"]').textContent).toBe("Your score will build up day by day.");
+    expect(host.querySelector("polyline")).toBeNull();
   });
   it("a day is collapsed by default (slipping goals listed); tapping opens every goal with its state, tapping again closes", async () => {
     seed([[day(0), NINE]]);
@@ -149,5 +184,13 @@ describe("F-740 History Goals tab", () => {
     await act(async () => clear.click()); await flush();
     expect(localStorage.getItem("nutricheck-goal-scores")).toBeNull();
     expect(host.textContent).toContain("Your daily goal scores appear here");
+  });
+});
+
+describe("F-759b no first-run estimate", () => {
+  it("the goal tracker hook writes only today's snapshot: no backfill code path is left", async () => {
+    const src = (await import("../src/hooks/useGoalTracker.js?raw")).default;
+    expect(src).not.toMatch(/backfill/i); expect(src).toContain("const snaps = [makeSnapshot({ goals: tracker.goals, date: dayKey(now), now: now.getTime() })];");
+    expect(src).not.toContain("backfilled: true");
   });
 });

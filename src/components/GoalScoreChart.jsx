@@ -29,6 +29,7 @@ export default function GoalScoreChart({ series }) {
         <text x={x(last.date) + 7} y={y(last.frac) + 4} className="fill-gray-900 text-[11px] font-bold dark:fill-white">{ten(last)}/10</text>
       </svg>
       <p className="sr-only">{summary}</p>
+      {series.length === 1 && <p className="mt-1 text-xs text-gray-500 dark:text-gray-400" data-testid="chart-build-up">Your score will build up day by day.</p>}
     </figure>
   );
 }

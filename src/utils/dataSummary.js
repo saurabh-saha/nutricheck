@@ -38,7 +38,7 @@ export function buildSummary(data, { now = new Date(), name = "" } = {}) {
   add("Profile", prof.length ? [prof.slice(0, 4).join(" · "), prof.slice(4).join(" · ")].filter(Boolean) : []);
 
   // Goals and score: from the stored daily snapshots (F-740).
-  const snaps = { ...byDate(mapRows(dev["nutricheck-goal-scores"])), ...byDate(rows(acc.goalScores)) };
+  const snaps = { ...byDate(mapRows(dev["nutricheck-goal-scores"]).filter((x) => x.backfilled !== true)), ...byDate(rows(acc.goalScores).filter((x) => x.backfilled !== true)) }; // recorded days only (F-759b)
   const keys = Object.keys(snaps).filter((k) => snaps[k]?.total > 0).sort();
   const latest = keys.at(-1);
   const goalLines = [];

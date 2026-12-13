@@ -101,3 +101,20 @@ describe("F-754 the buttons", () => {
     expect(readFileSync("package.json", "utf8")).not.toMatch(/jspdf|pdfkit|pdf-lib/);
   });
 });
+
+describe("F-759b exports leave out estimated goal-score days", () => {
+  it("the summary's score line and last-7 list use recorded days only", () => {
+    const d = full();
+    d.account.goalScores = [{ id: key(0), data: snap(key(0), 6, 9) }, { id: key(1), data: { ...snap(key(1), 9, 9), backfilled: true } }];
+    const t = text(buildSummary(d, { now: NOW }));
+    expect(t).toContain("Goal score on 13 Dec"); expect(t).not.toMatch(/12 Dec 10/); expect(t.toLowerCase()).not.toContain("estimate");
+  });
+  it("exportData drops backfilled entries from the device copy and the account's goalScores", async () => {
+    const { exportData } = await import("../src/utils/accountData.js");
+    const storage = { "nutricheck-goal-scores": JSON.stringify({ "2026-12-01": { total: 9, score: 3 }, "2026-12-02": { total: 9, score: 9, backfilled: true } }), getItem(k) { return this[k] ?? null; } };
+    const fs = { get: async () => ({}), list: async (p) => (p.at(-1) === "goalScores" ? [{ id: "a", data: { total: 9 } }, { id: "b", data: { total: 9, backfilled: true } }] : []) };
+    const out = await exportData({ fs, uid: "u1", storage });
+    expect(Object.keys(out.device["nutricheck-goal-scores"])).toEqual(["2026-12-01"]);
+    expect(out.account.goalScores.map((x) => x.id)).toEqual(["a"]);
+  });
+});

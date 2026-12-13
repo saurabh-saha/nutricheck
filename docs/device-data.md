@@ -21,7 +21,7 @@ The wipe runs **only** from an explicit logout. A reload, a token refresh or a s
 | `nutricheck-guest-entries`, `-guest-exercises`, `-guest-favorites` | food, exercises, favourites logged while signed out (copied to the account on login) | cleared; **warn first** if not empty |
 | `nutricheck-weight` | weight check-ins, one per day (mirrored to the account at users/{uid}/weight/{date}) | cleared |
 | `nutricheck-goal-scores` | the daily goal score history, one snapshot per day (mirrored to users/{uid}/goalScores/{date}), F-740 | cleared |
-| `nutricheck-goal-scores-backfilled` | "1" once the previous 13 days were estimated | cleared |
+| `goalScoresBackfillPurged` | list of what was cleaned of old estimated goal-score days (F-759b; the app no longer estimates days) | cleared |
 | `nutricheck-water`, `nutricheck-meditation`, `nutricheck-meditation-goal` | per-day water and meditation, and the mind goal (mirrored to the account) | cleared |
 | `nutricheck-goal-tracker-seen` | no longer written since F-743 (the "New" badge and the Home carousel are gone); an old copy on a device is harmless and cleared with everything else at logout | cleared |
 | `nutricheck-custom-exercises` | the person's own exercises | cleared |

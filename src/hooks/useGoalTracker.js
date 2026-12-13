@@ -18,11 +18,10 @@ import { meditationGoalOf } from "../utils/meditationMath";
 import { extraTargets } from "../utils/nutrientExtras";
 import { goalRows } from "../utils/health/healthGoals";
 import { trainingDayRows } from "../utils/trainingDays";
-import { makeSnapshot, backfillDates, dayKey } from "../utils/goalScoreLog";
-import { saveSnapshots, BACKFILL_KEY } from "../utils/goalScoreStore";
+import { makeSnapshot, dayKey } from "../utils/goalScoreLog";
+import { saveSnapshots } from "../utils/goalScoreStore";
 import { useSupplements } from "./useSupplements";
 import { buildGoalTracker, summarize } from "../utils/goalTracker";
-import { safeSetItem } from "../utils/safeStorage.js";
 
 /**
  * The goal tracker's data, shared by the Home carousel and the Goal tracker page: gathers what the other pages read (shared requests),
@@ -61,7 +60,7 @@ export function useGoalTracker() {
     return () => window.removeEventListener(WEIGHT_EVENT, refresh);
   }, []);
 
-  // The goals as they stood on `today` (a Date): the same maths for now and for the days a first run estimates (F-740).
+  // The goals as they stood on `today` (a Date): the same maths as the live goals.
   const buildAt = useCallback((today) => {
     const hasPlan = Number.isInteger(profile?.workoutsPerWeek) || Boolean(profile?.gym?.plan?.sessions?.length);
     const calories = Number(recommendedIntake?.calories) || 0;
@@ -87,22 +86,13 @@ export function useGoalTracker() {
 
   const loading = !(loaded && sup.loaded && foodLoaded && gymLoaded && intakeLoaded && health.loaded && goalsSet.loaded);
 
-  // F-740: today's goal score is written to the history (debounced, the same day overwritten); the first run also estimates the previous 13 days.
+  // F-740: today's goal score is written to the history (debounced, the same day overwritten). Only days the app really recorded are kept: no estimates of past days (F-759b).
   useEffect(() => {
     if (loading || !goalsSet.set || !tracker.goals.some((g) => g.state !== "notStarted")) return undefined; // nothing started: no score to keep
     const id = setTimeout(async () => {
       try {
         const now = new Date();
         const snaps = [makeSnapshot({ goals: tracker.goals, date: dayKey(now), now: now.getTime() })];
-        let backfilled = false;
-        try { backfilled = localStorage.getItem(BACKFILL_KEY) === "1"; } catch { /* private mode */ }
-        if (!backfilled) {
-          for (const date of backfillDates(now)) {
-            const goals = buildAt(new Date(`${date}T12:00:00`)).goals;
-            if (goals.some((g) => g.state !== "notStarted")) snaps.push(makeSnapshot({ goals, date, now: now.getTime(), backfilled: true }));
-          }
-          try { safeSetItem(BACKFILL_KEY, "1"); } catch { /* private mode */ }
-        }
         await saveSnapshots(snaps);
       } catch (err) { console.error("Couldn't record the goal score:", err); } // never blocks the page; the next load tries again
     }, 800);
