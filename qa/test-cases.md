@@ -21,7 +21,7 @@ Conventions used below (to keep scenarios short):
 | hydration | 17 | 0 | 1 | 5 | 6 | 5 | 2026-12-12 (S01) |
 | mind | 10 | 0 | 1 | 3 | 3 | 3 | 2026-12-12 (S01) |
 | health | 15 | 0 | 0 | 3 | 8 | 4 | 2026-12-12 (S01) |
-| goals | 25 | 1 | 0 | 9 | 12 | 4 | 2026-12-12 (S01) |
+| goals | 26 | 1 | 0 | 9 | 13 | 4 | 2026-12-12 (S01) |
 | history | 21 | 2 | 0 | 5 | 13 | 3 | 2026-12-12 (S01) |
 | profile | 12 | 1 | 0 | 6 | 4 | 2 | 2026-12-12 (S01) |
 | settings | 6 | 0 | 0 | 0 | 2 | 4 | 2026-12-12 (S01) |
@@ -38,9 +38,9 @@ Conventions used below (to keep scenarios short):
 | a11y | 10 | 0 | 0 | 0 | 6 | 4 | untested (new in S01) |
 | sec | 13 | 0 | 2 | 8 | 2 | 1 | untested (new in S01) |
 | inp | 12 | 0 | 0 | 3 | 7 | 2 | untested (new in S01) |
-| **total** | 479 | 14 | 31 | 171 | 197 | 79 | 2026-12-12 (S01) |
+| **total** | 480 | 14 | 31 | 171 | 198 | 79 | 2026-12-12 (S01) |
 
-Catalogue size: 493 scenarios (479 active, 14 retired). Priorities count active scenarios only.
+Catalogue size: 494 scenarios (480 active, 14 retired). Priorities count active scenarios only.
 
 ## home
 
@@ -3467,6 +3467,21 @@ Catalogue size: 493 scenarios (479 active, 14 retired). Priorities count active 
 - **Source:** `src/components/GoalTrackerView.jsx` (`GoalCard`), `src/components/GoalCircles.jsx`, `src/utils/goalCircles.js`
 - **Status:** not run
 - **Last result:** not run (added 2026-12-13, CTO redesign after release, F-735)
+
+### TC-GOAL-025 · The score card explains the score with a personal breakdown
+- **Type:** e2e
+- **Priority:** P2
+- **Account:** signed in, goals set (5 on track, 2 almost, 2 slipping)
+- **Preconditions:** Goals page and Home show the summary card
+- **Steps:**
+  1. On Goals tap the "i" button next to the history icon; read the sheet; tap "Open" on Water; come back and press Esc.
+  2. Repeat from Home (the card still opens Goals when tapped anywhere else); with every goal on track; at 375 px and desktop, light and dark, with reduced motion.
+- **Expected:**
+  - UI: a 44 px "How this score is worked out" button; a dialog titled "Your score: 6.7 out of 10" with the one-line rule, the arithmetic ("5 on track = 5, 2 almost = 1, 2 slipping = 0, total 6 of 9 goals, so 6.7 out of 10"), every goal with icon, state chip and points, slipping first, a one-line reason and an Open link (to `/goals?goal=<id>`) on slipping and almost goals, and a tip ("Bringing Water up to almost adds 0.6.", none when nothing is slipping or almost); scrolls inside at 375 px; Esc, a tap outside and the X close it; focus stays in the dialog; on Home the button is beside, not inside, the card link (no nested interactive elements)
+  - Saved: nothing
+- **Source:** `src/components/GoalScoreSheet.jsx`, `src/components/GoalHero.jsx`, `src/utils/goalTracker.js` (`scoreBreakdown`)
+- **Status:** not run
+- **Last result:** not run (added 2026-12-13, CTO request after release, F-744)
 
 ### TC-HIST-023 · The daily goal score is stored and shown in History > Goals
 - **Type:** e2e

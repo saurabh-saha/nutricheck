@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
-import { ChevronRight, History } from "lucide-react";
+import { ChevronRight, History, Info } from "lucide-react";
+import GoalScoreSheet from "./GoalScoreSheet";
 import { historyPath } from "../routes";
 import { heroLabel, heroSentence, outOf10Text } from "../utils/goalTracker";
 
@@ -12,8 +13,9 @@ const C = 2 * Math.PI * R;
  * "5/9" in the middle, one friendly sentence and the legend. The ring draws itself in once (not with reduced motion). With `to` (the Home widget, F-738) the whole card is ONE
  * link to that page: a single focusable element whose aria-label has the counts, with a chevron at the right edge; without it (the Goals page) it is a plain section.
  */
-export default function GoalHero({ summary, to = "" }) {
+export default function GoalHero({ summary, to = "", goals = [] }) {
   const [ready, setReady] = useState(false);
+  const [why, setWhy] = useState(false);
   useEffect(() => { const id = requestAnimationFrame(() => setReady(true)); return () => cancelAnimationFrame(id); }, []);
   const c = summary.counts || {};
   const good = (c.onTrack || 0) + (c.done || 0);
@@ -21,14 +23,16 @@ export default function GoalHero({ summary, to = "" }) {
   const segments = [[good, "stroke-emerald-500"], [c.almost || 0, "stroke-amber-500"], [c.slipping || 0, "stroke-rose-500"], [rest, "stroke-gray-300 dark:stroke-gray-600"]].filter(([n]) => n > 0);
   let start = 0;
   const label = heroLabel(summary);
-  const Root = to ? Link : "section";
+  const Root = to ? "div" : "section";
   const base = "block rounded-3xl bg-gray-50 p-4 dark:bg-gray-800/70";
   const rootProps = to
-    ? { to, "aria-label": `${label}. Open goals`, "data-testid": "goal-hero", className: `${base} min-h-11 transition active:scale-[0.99] active:bg-gray-100 hover:bg-gray-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 motion-reduce:transition-none dark:hover:bg-gray-800 dark:active:bg-gray-700` }
+    ? { "data-testid": "goal-hero", className: `${base} relative min-h-11 transition active:scale-[0.99] active:bg-gray-100 hover:bg-gray-100 motion-reduce:transition-none motion-reduce:active:scale-100 dark:active:bg-gray-800 dark:hover:bg-gray-800` }
     : { "aria-label": "Goal summary", "data-testid": "goal-hero", className: base };
   return (
+    <>
     <Root {...rootProps}>
-      <div className="flex flex-wrap items-center gap-x-4 gap-y-2 min-[360px]:flex-nowrap">
+      {to && <Link to={to} aria-label={`${label}. Open goals`} data-testid="goal-hero-link" className="absolute inset-0 rounded-3xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500" />}
+      <div className={`flex flex-wrap items-center gap-x-4 gap-y-2 min-[360px]:flex-nowrap ${to ? "pointer-events-none" : ""}`}>
         <div className="relative h-24 w-24 shrink-0" {...(to ? { "aria-hidden": true } : { role: "img", "aria-label": label })} data-testid="goal-ring">
           <svg viewBox="0 0 100 100" className="h-full w-full -rotate-90" aria-hidden>
             <circle cx="50" cy="50" r={R} fill="none" strokeWidth="10" className="stroke-gray-200 dark:stroke-gray-700" />
@@ -53,7 +57,10 @@ export default function GoalHero({ summary, to = "" }) {
         <div className="min-w-0 flex-1">
           <div className="flex items-center justify-between gap-2">
             {to ? <p className="text-xs font-semibold uppercase tracking-wider text-gray-500 dark:text-gray-400">This week</p> : <h2 className="text-xs font-semibold uppercase tracking-wider text-gray-500 dark:text-gray-400">This week</h2>}
-            {!to && <Link to={historyPath("goals")} aria-label="Goal score history" title="Goal score history" data-testid="score-history-link" className="-mr-2 grid h-11 w-11 shrink-0 place-items-center rounded-full text-blue-600 active:scale-90 dark:text-blue-400"><History size={18} aria-hidden /></Link>}
+            <span className="pointer-events-auto relative z-10 -mr-2 flex shrink-0 items-center">
+              <button type="button" onClick={() => setWhy(true)} aria-label="How this score is worked out" title="How this score is worked out" data-testid="score-info" className="grid h-11 w-11 shrink-0 place-items-center rounded-full text-blue-600 active:scale-90 motion-reduce:active:scale-100 dark:text-blue-300"><Info size={20} aria-hidden /></button>
+              {!to && <Link to={historyPath("goals")} aria-label="Goal score history" title="Goal score history" data-testid="score-history-link" className="grid h-11 w-11 shrink-0 place-items-center rounded-full text-blue-600 active:scale-90 dark:text-blue-400"><History size={18} aria-hidden /></Link>}
+            </span>
           </div>
           <p className="text-lg font-bold leading-snug" data-testid="hero-sentence">{heroSentence(summary)}</p>
           <p className="mt-1 flex flex-wrap gap-x-3 gap-y-0.5 text-xs text-gray-600 dark:text-gray-300" aria-hidden>
@@ -65,5 +72,7 @@ export default function GoalHero({ summary, to = "" }) {
         {to && <ChevronRight size={20} aria-hidden className="shrink-0 text-gray-400" data-testid="hero-chevron" />}
       </div>
     </Root>
+      {why && <GoalScoreSheet goals={goals} onClose={() => setWhy(false)} />}
+    </>
   );
 }

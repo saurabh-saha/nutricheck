@@ -1,5 +1,5 @@
 // F-734: the Goals hero (ring, number, sentence, text equivalent) and the chip values.
-import { describe, it, expect } from "vitest";
+import { describe, it, expect, beforeEach, afterEach } from "vitest";
 import { renderToStaticMarkup } from "react-dom/server";
 import { MemoryRouter } from "react-router-dom";
 import { createRoot } from "react-dom/client";
@@ -7,7 +7,7 @@ import { act } from "react";
 import widgetSrc from "../src/widgets/GoalTrackerWidget.jsx?raw";
 import viewSrc from "../src/components/GoalTrackerView.jsx?raw";
 import GoalHero from "../src/components/GoalHero.jsx";
-import { heroLabel, heroSentence, chipMini, summarize, goalScore, scoreText, scoreOutOf10, outOf10Text } from "../src/utils/goalTracker.js";
+import { heroLabel, heroSentence, chipMini, summarize, goalScore, scoreText, scoreOutOf10, outOf10Text, scoreBreakdown } from "../src/utils/goalTracker.js";
 
 globalThis.IS_REACT_ACT_ENVIRONMENT = true;
 const G = (id, label, state, extra = {}) => ({ id, label, state, ...extra });
@@ -76,15 +76,16 @@ describe("F-734 chip values", () => {
 
 describe("F-738 the hero on Home is one link", () => {
   const s = summarize([G("w", "Water", "slipping"), G("a", "A", "almost"), G("b", "B", "onTrack"), G("c", "C", "onTrack")]);
-  const home = renderToStaticMarkup(<MemoryRouter><GoalHero summary={s} to="/goals" /></MemoryRouter>);
-  it("the whole card is a single link to /goals with the counts in its label, a chevron, 44 px, and nothing focusable inside", () => {
-    expect(home).toMatch(/^<a /);
+  const home = renderToStaticMarkup(<MemoryRouter><GoalHero summary={s} goals={[]} to="/goals" /></MemoryRouter>);
+  it("the card is ONE link to /goals (a stretched link, F-744) with the counts in its label, a chevron, 44 px; the info button is a sibling, never inside the link", () => {
+    expect(home).toMatch(/^<div /);
+    expect((home.match(/<a [^>]*>[^]*?<\/a>/g) || [])[0]).toMatch(/^<a [^>]*><\/a>$/); // the link holds nothing: no nested interactive element
     expect(home).toContain('href="/goals"');
     expect(home).toContain('aria-label="Goal score 6.3 out of 10: 2 on track, 1 almost, 1 slipping. Open goals"');
     expect(home).toContain('data-testid="hero-chevron"');
     expect(home).toContain("min-h-11"); expect(home).toContain("focus-visible:ring-2"); expect(home).toContain("active:scale-[0.99]");
     expect((home.match(/<a /g) || []).length).toBe(1);
-    expect(home).not.toMatch(/<button|tabindex/);
+    expect((home.match(/<button/g) || []).length).toBe(1); expect(home).toContain('aria-label="How this score is worked out"'); expect(home).not.toMatch(/tabindex/);
     expect(home).not.toContain('role="img"'); // the ring is hidden: the link's label carries it
     expect(home).toContain("motion-reduce:transition-none");
   });
@@ -96,7 +97,7 @@ describe("F-738 the hero on Home is one link", () => {
   });
   it("Home renders only the heading and the hero: no carousel, arrows, dots, badge or caught-up card", () => {
     const w = widgetSrc;
-    expect(w).toMatch(/<GoalHero summary=\{tracker\.summary\} to=\{ROUTES\.goals\}/);
+    expect(w).toMatch(/<GoalHero summary=\{tracker\.summary\} goals=\{tracker\.goals\} to=\{ROUTES\.goals\}/);
     for (const t of ["<GoalTrackerView", "planDeck", "snooze", "CaughtUp", "deckBadge", "GoalHead"]) expect(w).not.toContain(t);
     const view = viewSrc;
     for (const t of ["export function GoalTrackerView", "CaughtUpCard", "export function GoalHead", "snap-x"]) expect(view).not.toContain(t);
@@ -109,5 +110,68 @@ describe("F-742 the score out of 10", () => {
     expect(scoreOutOf10(0, 0)).toBe(0); expect(scoreOutOf10(7, 10)).toBe(7); expect(scoreOutOf10(1, 3)).toBe(3.3); expect(scoreOutOf10(1, 8)).toBe(1.3); // 1.25 rounds up
     expect(outOf10Text(6, 9)).toBe("6.7"); expect(outOf10Text(7, 10)).toBe("7"); expect(outOf10Text(9, 9)).toBe("10"); expect(outOf10Text(0, 9)).toBe("0"); expect(outOf10Text(0, 0)).toBe("No score yet");
     expect(heroLabel(summarize([]))).toBe("No score yet");
+  });
+});
+
+// F-744: the personal "why this score" breakdown.
+describe("F-744 scoreBreakdown", () => {
+  const W = (id, label, state, reason = "") => ({ id, label, area: id, state, reason });
+  const NINE = [W("cal", "Calories", "onTrack"), W("water", "Water", "slipping", "Reached on 1 of 6 days"), W("sat", "Saturated fat", "onTrack"), W("train", "Training", "almost", "1 session behind, 1 day left"), W("mind", "Mind", "onTrack"),
+    W("om", "Omega-3", "almost", "2 of 3 days"), W("wt", "Weight", "onTrack"), W("sup", "Supplements", "onTrack"), W("sug", "Sugar", "slipping", "Over the limit")];
+  it("the CTO's 5 on track + 2 almost + 2 slipping: 6 of 9 = 6.7, with points per goal", () => {
+    const b = scoreBreakdown(NINE);
+    expect(b).toMatchObject({ total: 9, points: 6, out10: 6.7, counts: { onTrack: 5, almost: 2, slipping: 2, other: 0 } });
+    expect(b.rows.reduce((n, r) => n + r.points, 0)).toBe(6);
+    expect(b.rows.find((r) => r.id === "train")).toMatchObject({ points: 0.5, reason: "1 session behind, 1 day left" });
+    expect(b.rows.find((r) => r.id === "cal")).toMatchObject({ points: 1, reason: "" });
+  });
+  it("slipping first, then almost, then the rest 0, then on track and done; the original order inside a state", () => {
+    const b = scoreBreakdown([W("a", "A", "done"), W("b", "B", "onTrack"), W("c", "C", "waiting"), W("d", "D", "notStarted"), W("e", "E", "almost"), W("f", "F", "slipping")]);
+    expect(b.rows.map((r) => r.id)).toEqual(["f", "e", "d", "c", "b", "a"]);
+  });
+  it("tip: the first slipping goal up to almost adds 0.5 / total * 10 (0.6 of 9); with none slipping the first almost goal on track; none when all on track", () => {
+    expect(scoreBreakdown(NINE).tip).toEqual({ id: "water", label: "Water", from: "slipping", to: "almost", gain: 0.6 });
+    expect(scoreBreakdown(NINE.filter((g) => g.state !== "slipping")).tip).toMatchObject({ id: "train", from: "almost", to: "onTrack", gain: 0.7 });
+    expect(scoreBreakdown([W("a", "A", "onTrack"), W("b", "B", "notStarted")]).tip).toBeNull();
+  });
+  it("no goals: no rows, no tip, nothing to divide", () => {
+    expect(scoreBreakdown([])).toMatchObject({ rows: [], total: 0, points: 0, out10: 0, tip: null });
+  });
+});
+
+describe("F-744 the info button and the sheet", () => {
+  let host, root;
+  const W = (id, label, state, reason = "") => ({ id, label, area: id, state, reason });
+  const goals = [W("cal", "Calories", "onTrack"), W("water", "Water", "slipping", "Reached on 1 of 6 days"), W("train", "Training", "almost", "1 session behind, 1 day left"), W("mind", "Mind", "onTrack"), W("wt", "Weight", "onTrack"), W("sup", "Supplements", "onTrack"), W("sat", "Sat", "onTrack"), W("sug", "Sugar", "slipping"), W("om", "Omega-3", "almost")];
+  beforeEach(() => { host = document.createElement("div"); document.body.append(host); root = createRoot(host); });
+  afterEach(() => { act(() => root.unmount()); host.remove(); });
+  const open = async (to = "") => { await act(async () => root.render(<MemoryRouter><GoalHero summary={summarize(goals)} goals={goals} to={to} /></MemoryRouter>)); await act(async () => host.querySelector('[data-testid="score-info"]').click()); };
+  it("a 44 px info button sits next to the history icon on Goals; it opens a dialog with the title, the rule, the arithmetic, every goal with state and points, the Open link and the tip", async () => {
+    await open();
+    const btn = host.querySelector('[data-testid="score-info"]');
+    expect(btn.getAttribute("aria-label")).toBe("How this score is worked out"); expect(btn.className).toMatch(/h-11 w-11/);
+    expect(btn.parentElement.querySelector('[data-testid="score-history-link"]')).toBeTruthy();
+    const d = document.querySelector('[role="dialog"]');
+    expect(d.textContent).toContain("Your score: 6.7 out of 10");
+    expect(d.textContent).toContain("Each goal on track counts 1, almost counts half, the rest count 0. Score = points divided by goals, times 10.");
+    expect(d.querySelector('[data-testid="score-arithmetic"]').textContent).toBe("5 on track = 5, 2 almost = 1, 2 slipping = 0, total 6 of 9 goals, so 6.7 out of 10");
+    const rows = [...d.querySelectorAll('[data-testid="score-rows"] > li')];
+    expect(rows).toHaveLength(9); expect(rows[0].textContent).toContain("Water"); expect(rows[0].textContent).toContain("Slipping"); expect(rows[0].textContent).toContain("Reached on 1 of 6 days");
+    expect(rows[2].textContent).toContain("Training"); expect(rows[2].textContent).toContain("0.5"); expect(rows.at(-1).textContent).toContain("On track");
+    expect(d.querySelector('a[aria-label="Open Water"]').getAttribute("href")).toBe("/goals?goal=water");
+    expect(d.querySelector('[data-testid="score-tip"]').textContent).toBe("Bringing Water up to almost adds 0.6.");
+  });
+  it("Esc closes it", async () => {
+    await open();
+    expect(document.querySelector('[role="dialog"]')).toBeTruthy();
+    await act(async () => { document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true })); });
+    expect(document.querySelector('[role="dialog"]')).toBeNull();
+  });
+  it("Home: the same button works beside, not inside, the card link", async () => {
+    await open("/goals");
+    const link = host.querySelector('[data-testid="goal-hero-link"]');
+    expect(link.contains(host.querySelector('[data-testid="score-info"]'))).toBe(false);
+    expect(link.children.length).toBe(0);
+    expect(document.querySelector('[role="dialog"]').textContent).toContain("Your score: 6.7 out of 10");
   });
 });

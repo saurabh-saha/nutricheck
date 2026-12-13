@@ -491,6 +491,31 @@ export function goalScore(goals) {
   return { score: c.onTrack + c.almost * 0.5, total: list.length, ...c };
 }
 /** "6", "5.5": whole numbers, one decimal only when needed. */
+/**
+ * The personal breakdown behind the score (F-744): one row per goal with its points (on track and done 1, almost 0.5, the rest 0), slipping first so the
+ * person sees what to fix; the totals ({ counts, points, total, out10 }) and the one change that would raise the score most (`tip`: the first slipping goal moves up
+ * to almost, else the first almost goal to on track; each is +0.5 point, so 0.5 / total * 10 out of 10), null when nothing is slipping or almost.
+ */
+export function scoreBreakdown(goals) {
+  const list = goals || [];
+  const { score, total, onTrack, almost, slipping, other } = goalScore(list);
+  const pts = (g) => (g.state === "onTrack" || g.state === "done" ? 1 : g.state === "almost" ? 0.5 : 0);
+  const order = { slipping: 0, almost: 1, notStarted: 2, waiting: 3, onTrack: 4, done: 5 };
+  const rows = list.map((g, i) => ({ i, id: g.id, label: g.label, area: g.area, state: g.state, points: pts(g), reason: g.state === "slipping" || g.state === "almost" ? g.reason || g.result || "" : "" }))
+    .sort((a, b) => (order[a.state] ?? 6) - (order[b.state] ?? 6) || a.i - b.i).map(({ i, ...r }) => r); // eslint-disable-line no-unused-vars
+  const target = rows.find((r) => r.state === "slipping") || rows.find((r) => r.state === "almost");
+  const gain = total > 0 ? scoreOutOf10(0.5, total) : 0;
+  const tip = target ? { id: target.id, label: target.label, from: target.state, to: target.state === "slipping" ? "almost" : "onTrack", gain } : null;
+  return { rows, total, points: score, out10: scoreOutOf10(score, total), counts: { onTrack, almost, slipping, other }, tip };
+}
+
+/** "5 on track = 5, 2 almost = 1, 2 slipping = 0, total 6 of 9 goals, so 6.7 out of 10". */
+export function scoreArithmetic(b) {
+  const c = b.counts;
+  const bits = [[c.onTrack, "on track", c.onTrack], [c.almost, "almost", c.almost / 2], [c.slipping, "slipping", 0], [c.other, "waiting or not started", 0]].filter(([n]) => n > 0).map(([n, t, p]) => `${n} ${t} = ${String(p)}`);
+  return `${bits.join(", ")}, total ${String(b.points)} of ${b.total} goals, so ${outOf10Text(b.points, b.total)} out of 10`;
+}
+
 /** The score as a number out of 10 (F-742, CTO: "make the score on 10"): score / total * 10, one decimal, half up. 0 with no goals. Computed at display time from the stored score and total. */
 export const scoreOutOf10 = (score, total) => (total > 0 ? Math.floor((score / total) * 100 + 0.5 + 1e-9) / 10 : 0);
 /** "6.7", "7", "10"; "No score yet" when there is no goal. */

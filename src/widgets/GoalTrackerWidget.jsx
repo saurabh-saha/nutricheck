@@ -20,5 +20,5 @@ export default function GoalTrackerWidget() {
   if (loading) return <><Head /><GoalTrackerSkeleton /></>;
   if (unset) return <><Head /><SetGoalsCard onStart={requestOnboarding} /></>; // not onboarded: the welcome sets real goals
   if (!tracker.goals.length) return <><Head /><SetGoalsCard to={profile?.weight ? ROUTES.nutritionGoals : ROUTES.profile} /></>;
-  return <><Head /><GoalHero summary={tracker.summary} to={ROUTES.goals} /></>;
+  return <><Head /><GoalHero summary={tracker.summary} goals={tracker.goals} to={ROUTES.goals} /></>;
 }

@@ -91,7 +91,7 @@ export default function GoalTracker() {
         <div>
           <h1 className="text-2xl font-bold">Goal tracker</h1>
         </div>
-        {!loading && !unset && goals.length > 0 && <GoalHero summary={summary} />}
+        {!loading && !unset && goals.length > 0 && <GoalHero summary={summary} goals={goals} />}
         {loading ? (
           <SkeletonRegion label="Loading your goals" className="space-y-3">
             {[0, 1, 2].map((i) => <div key={i} className="rounded-2xl bg-gray-50 p-3.5 dark:bg-gray-800/70"><Skeleton className="h-3 w-16" /><Skeleton className="mt-2.5 h-4 w-11/12" /><Skeleton className="mt-4 h-[38px] w-full" /></div>)}
