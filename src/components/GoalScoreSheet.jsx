@@ -15,12 +15,13 @@ export default function GoalScoreSheet({ goals, last = null, onClose }) {
           <div className="mx-auto mb-1 h-1.5 w-10 rounded-full bg-gray-300 dark:bg-gray-700 sm:hidden" aria-hidden />
           <DialogTitle className="pr-9 text-left text-lg">Your score: {b.total > 0 ? `${outOf10Text(b.points, b.total)} out of 10` : "not started yet"}</DialogTitle>
         </DialogHeader>
+        <p className="-mt-1 text-xs text-gray-500 dark:text-gray-400" data-testid="score-window">We look at your last 7 days. On track needs at least 5 days, almost needs 4.</p>
         <p id="score-rule" className="text-sm text-gray-700 dark:text-gray-200">Each goal on track counts 1, almost counts half, the rest (including goals not started yet) count 0. Score = points divided by goals, times 10.</p>
         {last?.enough && b.total > 0 && (
           <p className="text-sm text-gray-700 dark:text-gray-200" data-testid="score-last-week">Last week you scored {last.out10} (average of {last.days} {last.days === 1 ? "day" : "days"}). This week you are at {outOf10Text(b.points, b.total)}.</p>
         )}
         <ul className="space-y-1.5" aria-label="Points for each goal" data-testid="score-rows">
-          {b.rows.map((r) => <GoalScoreRow key={r.id} area={r.area} label={r.label} state={r.state} points={r.points} reason={r.reason} />)}
+          {b.rows.map((r) => <GoalScoreRow key={r.id} area={r.area} label={r.label} state={r.state} points={r.points} reason={r.reason} action={r.action} count={r.count} full={r.full} />)}
         </ul>
         {b.tip && (
           <p className="rounded-2xl bg-blue-50 p-3 text-sm font-medium text-blue-900 dark:bg-blue-500/15 dark:text-blue-100" data-testid="score-tip">

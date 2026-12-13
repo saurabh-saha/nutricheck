@@ -249,7 +249,7 @@ describe("buildGoalTracker", () => {
     expect(r.goals.some((x) => "sig" in x)).toBe(false); // the "New" fingerprint is gone (F-743)
     expect(r.goals.find((x) => x.id === "water")).toMatchObject({ state: "slipping", sentence: "Water 2.5 L: reached on 1 of the last 7 days, today 750 ml" });
     expect(r.goals.find((x) => x.id === "mind")).toMatchObject({ state: "onTrack", sentence: "Mind 10 min a day: 6 of 7 days, 6-day streak" });
-    expect(r.goals.find((x) => x.id === "sugar")).toMatchObject({ sentence: "Sugar: under 42 g a day, you kept under it 2 of the last 3 tracked days" });
+    expect(r.goals.find((x) => x.id === "sugar")).toMatchObject({ sentence: "Sugar: under 42 g a day, you kept under it 2 of the last 7 days" });
     expect(r.summary.worst).not.toBeNull();
   });
   it("nutrient goals appear only with estimates, and only for someone with a goal", () => {
@@ -310,7 +310,7 @@ describe("F-714 calories as a limit (F-729: judged from the first finished day)"
   const hist = (kcals) => kcals.map((k, i) => ({ date: day(i + 1), nutrition: { calories: k } })); // day(1) = yesterday ...
   const cal = (kcals, extra = {}) => buildGoalTracker({ today: WED, profile: {}, intake: { calories: 1606 }, history: hist(kcals), water: null, mind: null, ...extra }).goals.find((x) => x.id === "calories");
   it("under the goal on every day is on track, with the new wording", () => {
-    expect(cal([1500, 1400, 1200, 1100])).toMatchObject({ state: "onTrack", sentence: "Calories: under 1,606 kcal a day, you kept under it 4 of 4 logged days" });
+    expect(cal([1500, 1400, 1200, 1100])).toMatchObject({ state: "onTrack", sentence: "Calories: under 1,606 kcal a day, you kept under it 4 of the last 7 days" });
   });
   it("one day over misses that day only (the others stay met)", () => {
     const c = cal([1500, 1800, 1400, 1300]);
@@ -365,7 +365,7 @@ describe("F-715 short card text", () => {
     const sat = r.goals.find((g) => g.id === "saturatedFat");
     expect(sat).toMatchObject({ title: "Under 18 g a day", result: "2 of 3 days", nudge: "" });
     expect(r.goals.find((g) => g.id === "omega3")).toMatchObject({ title: "1.6 g a day", result: "2 of 3 days" });
-    expect(sat.sentence).toMatch(/kept under it 2 of the last 3 tracked days/); // the full sentence stays for aria
+    expect(sat.sentence).toMatch(/kept under it 2 of the last 7 days/); // the full sentence stays for aria
   });
   it("calories: 'Under 1,606 kcal a day' / '5 of 7 days'; no repeating nudge, nothing to repeat", () => {
     const h = [0, 1, 2, 3, 4, 5, 6].map((n) => ({ date: day(n), nutrition: { calories: n > 5 ? 1900 : 1500 } })); // today counts as pending

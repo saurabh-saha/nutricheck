@@ -7,6 +7,7 @@ import { act } from "react";
 import widgetSrc from "../src/widgets/GoalTrackerWidget.jsx?raw";
 import viewSrc from "../src/components/GoalTrackerView.jsx?raw";
 import GoalHero from "../src/components/GoalHero.jsx";
+import GoalScoreSheet from "../src/components/GoalScoreSheet.jsx";
 import { Head } from "../src/widgets/GoalTrackerWidget.jsx";
 import { useLocation } from "react-router-dom";
 const Where = () => <span data-testid="where">{useLocation().pathname}</span>;
@@ -146,7 +147,7 @@ describe("F-744 the info button and the sheet", () => {
     expect(d.querySelector('[data-testid="score-arithmetic"]')).toBeNull(); // F-747: no arithmetic box
     expect(d.textContent).not.toMatch(/2 almost = 1|total 6 of 9/);
     const rows = [...d.querySelectorAll('[data-testid="score-rows"] > li')];
-    expect(rows).toHaveLength(9); expect(rows[0].textContent).toContain("Water"); expect(rows[0].textContent).toContain("Slipping"); expect(rows[0].textContent).toContain("Reached on 1 of 6 days");
+    expect(rows).toHaveLength(9); expect(rows[0].textContent).toContain("Water"); expect(rows[0].textContent).toContain("Slipping"); expect(rows[0].getAttribute("aria-label")).toContain("Reached on 1 of 6 days");
     expect(rows[2].textContent).toContain("Training"); expect(rows[2].textContent).toContain("0.5"); expect(rows.at(-1).textContent).toContain("On track");
     expect(d.querySelector('[data-testid="score-rows"] a')).toBeNull(); // no Open links
     expect(d.querySelector('[data-testid="score-tip"]').textContent).toBe("Bringing Water up to almost and your score goes up by 0.6.");
@@ -306,5 +307,56 @@ describe("F-756 long text clamps and the Body tile caption", () => {
   it("Body tile: '0 kcal' is not shown before anything is burned", async () => {
     const src = (await import("../src/widgets/WorkoutWidget.jsx?raw")).default;
     expect(src).toContain("burned > 0 ? `${name} · ${kcal}` : name");
+  });
+});
+
+describe("F-763 every row says n/7 (CTO: always x/7)", () => {
+  const TODAY = new Date(2026, 11, 9, 12);
+  const key = (n) => { const d = new Date(2026, 11, 9 - n, 12); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`; };
+  const rowsFor = (nDays, met) => {
+    const days = Object.fromEntries(Array.from({ length: nDays }, (_, i) => [key(i + 1), { ml: i < met ? 2500 : 500 }]));
+    const goals = buildGoalTracker({ today: TODAY, profile: { weight: 68, startWeight: 70, goalWeight: 65 }, intake: { calories: 1606 }, history: [], water: { goal: 2500, days }, mind: null }).goals;
+    return scoreBreakdown(goals).rows;
+  };
+  it("water with 2, 4 and 7 days of data: the count is out of 7, the sentence never says 'so far' or another denominator", () => {
+    for (const [n, met] of [[2, 1], [4, 2], [7, 5]]) {
+      const w = rowsFor(n, met).find((r) => r.id === "water");
+      expect(w.count).toBe(`${met}/7`);
+      expect(w.full).toMatch(new RegExp(`on ${met} of the last 7 days\\. To be on track, do it on at least \\d\\.`)); expect(w.full).not.toMatch(/so far|your \d+ days/);
+    }
+  });
+  it("short action phrases, a positive phrase on track, Not started with 0/7", () => {
+    const rows = rowsFor(6, 6);
+    expect(rows.find((r) => r.id === "water")).toMatchObject({ action: "Keep it up", count: "6/7" });
+    const slip = rowsFor(6, 1).find((r) => r.id === "water");
+    expect(slip).toMatchObject({ action: "Drink water regularly", count: "1/7" });
+    expect(scoreBreakdown([{ id: "mind", label: "Mind", area: "mind", state: "notStarted", evidence: "E", rowCount: "0/7" }]).rows[0]).toMatchObject({ action: "Not started", count: "0/7" });
+  });
+  it("training shows n/target sessions; supplements on time / missed; weight weighed in / due", () => {
+    expect(trainingCard({ perWeek: 4, last7: 1, ever: true, today: TODAY }).rowCount).toBe("1/4 sessions");
+    expect(weightCard({ weight: 68.5, goalWeight: 65, startWeight: 70, updatedDaysAgo: 2, lastDate: key(2), today: TODAY }).rowCount).toBe("weighed in");
+    expect(weightCard({ weight: 68.5, goalWeight: 65, startWeight: 70, updatedDaysAgo: 9, lastDate: key(9), today: TODAY }).rowCount).toBe("due");
+    expect(scoreBreakdown([{ id: "training", label: "Training", area: "body", state: "slipping", evidence: "E", rowCount: "1/4 sessions" }]).rows[0]).toMatchObject({ action: "Exercise", count: "1/4 sessions" });
+  });
+  it("the sheet has the rule line once at the top, and each row's aria-label holds the full sentence", async () => {
+    const host = document.createElement("div"); document.body.appendChild(host); const root = createRoot(host);
+    await act(async () => root.render(<GoalScoreSheetForTest />));
+    const t = document.body.innerHTML;
+    expect((t.match(/We look at your last 7 days\. On track needs at least 5 days, almost needs 4\./g) || [])).toHaveLength(1);
+    expect(t).toContain('aria-label="Water, Slipping, 0 points. You did this on 1 of the last 7 days.'); expect(t).toContain(">1/7<"); expect(t).not.toMatch(/so far/);
+    await act(async () => root.unmount()); host.remove(); document.body.innerHTML = "";
+  });
+});
+const GoalScoreSheetForTest = () => {
+  const key = (n) => { const d = new Date(2026, 11, 9 - n, 12); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`; };
+  const days = Object.fromEntries(Array.from({ length: 7 }, (_, i) => [key(i + 1), { ml: i < 1 ? 2500 : 500 }]));
+  const goals = buildGoalTracker({ today: new Date(2026, 11, 9, 12), profile: {}, intake: { calories: 1606 }, history: [], water: { goal: 2500, days }, mind: null }).goals;
+  return <GoalScoreSheet goals={goals} onClose={() => {}} />;
+};
+
+describe("F-763 chips on the Goals page are n/7 too", () => {
+  it("a daily goal chip uses rowCount (n/7) and training n/target, never 4/6", () => {
+    expect(chipMini({ rowCount: "4/7", result: "4 of 6 days" })).toBe("4/7");
+    expect(chipMini({ rowCount: "1/4 sessions", result: "1 in the last 7 days" })).toBe("1/4");
   });
 });
