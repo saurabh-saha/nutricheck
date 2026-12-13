@@ -252,7 +252,7 @@ describe("freshness: new, seen, snoozed", () => {
     expect(hiddenUntil(bad, store)).toBe(NOW + DAY_MS);
     expect(planDeck([ok, bad], store, NOW + DAY_MS - 1).ids).toEqual([]);
     expect(planDeck([ok, bad], store, NOW + DAY_MS).ids).toEqual(["water"]);
-    expect(planDeck([ok, bad], store, NOW + 7 * DAY_MS).ids).toEqual(["water", "mind"]);
+    expect(planDeck([ok, bad], store, NOW + 7 * DAY_MS).ids).toEqual(["water"]); // an on-track goal never shows on Home (F-716), however long ago it was seen
   });
   it("Not now snoozes 7 days (1 for slipping) and a change breaks through the snooze", () => {
     const ok = goal("mind", "onTrack");
@@ -267,8 +267,8 @@ describe("freshness: new, seen, snoozed", () => {
     const a = goal("a", "onTrack"), b = goal("b", "onTrack"), c = goal("c", "slipping"), d = goal("d", "notStarted");
     const store = markSeen(markSeen({}, a, NOW - 8 * DAY_MS), c, NOW - 2 * DAY_MS); // a is due again (not new), c is due again (slipping)
     const deck = planDeck([a, b, c, d], store, NOW);
-    expect(deck.ids).toEqual(["c", "b", "d", "a"]);
-    expect(deck.newIds).toEqual(["b", "d"]);
+    expect(deck.ids).toEqual(["c", "d"]); // F-716: slipping, then new not-started; on-track goals (a, b) stay off Home
+    expect(deck.newIds).toEqual(["d"]);
     expect(deck.attention).toBe(1);
   });
   it("all caught up when every goal was seen recently; says when to look next", () => {
@@ -320,8 +320,9 @@ describe("the Goal tracker page", () => {
   it("Show on Home again makes the goal due, and not new", () => {
     const mind = goal("mind", "onTrack");
     const store = unsnoozeGoal(snoozeGoal({}, mind, NOW), mind);
-    expect(planDeck([mind], store, NOW).ids).toEqual(["mind"]);
-    expect(planDeck([mind], store, NOW).newIds).toEqual([]);
+    expect(planDeck([mind], store, NOW).newIds).toEqual([]); // due again, not new (and on track, so not on Home: F-716)
+    const slipMind = goal("mind", "slipping");
+    expect(planDeck([slipMind], unsnoozeGoal(snoozeGoal({}, slipMind, NOW), slipMind), NOW).ids).toEqual(["mind"]);
     expect(groupGoalsForPage([mind], store, NOW)[0]).toMatchObject({ key: "onTrack" });
     expect(groupGoalsForPage([mind], store, NOW)[0].rows[0].snoozedUntil).toBe(0);
   });
@@ -429,5 +430,38 @@ describe("F-715 short card text", () => {
   it("a slipping training card keeps the one nudge that adds an action", () => {
     expect(trainingCard({ perWeek: 4, doneDays: 1, today: SUN })).toMatchObject({ state: "slipping", nudge: "3 sessions to fit in before Sunday" });
     expect(trainingCard({ perWeek: 4, doneDays: 4, today: SUN })).toMatchObject({ state: "done", nudge: "" });
+  });
+});
+
+// F-716 (CTO decision after S01 close): the Home deck holds only what needs attention.
+describe("F-716 Home deck: only goals that need attention", () => {
+  const NOW = Date.UTC(2026, 11, 9, 12);
+  const G = (id, state, extra = {}) => ({ id, label: id, state, sentence: id, visual: { type: "dots", days: [] }, ...extra });
+  it("excludes on track, done and waiting; includes slipping and a new not-started goal", () => {
+    const goals = [G("water", "slipping"), G("weight", "notStarted"), G("mind", "onTrack"), G("health", "done"), G("supp", "waiting")];
+    const deck = planDeck(goals, {}, NOW);
+    expect(deck.ids).toEqual(["water", "weight"]);
+    expect(deck.newIds).toEqual(["water", "weight"]); // the badge counts only cards that are in the deck
+    expect(deck.attention).toBe(1);
+    expect(deck.caughtUp).toBe(false);
+  });
+  it("a not-started goal that was already seen is not shown again", () => {
+    const g = G("weight", "notStarted");
+    expect(planDeck([g], markSeen({}, g, NOW), NOW + 8 * DAY_MS).ids).toEqual([]);
+  });
+  it("a dose-due nudge stays until it is ticked or snoozed", () => {
+    const due = G("supp-due-2026-12-09", "notStarted", { persist: true });
+    expect(planDeck([due], markSeen({}, due, NOW), NOW + 1000).ids).toEqual(["supp-due-2026-12-09"]);
+  });
+  it("nothing needs attention: no cards, caughtUp, and the header counts still count every goal", () => {
+    const goals = [G("mind", "onTrack"), G("health", "done"), G("supp", "waiting")];
+    expect(planDeck(goals, {}, NOW)).toMatchObject({ ids: [], newIds: [], attention: 0, caughtUp: true });
+    expect(summarize(goals)).toMatchObject({ total: 3, good: 2 });
+  });
+  it("a goal that goes from on track to slipping comes back at once, even right after it was seen", () => {
+    const was = G("water", "onTrack"), now = G("water", "slipping");
+    const store = markSeen({}, was, NOW);
+    expect(planDeck([was], store, NOW + 1000).ids).toEqual([]);
+    expect(planDeck([now], store, NOW + 1000).ids).toEqual(["water"]);
   });
 });

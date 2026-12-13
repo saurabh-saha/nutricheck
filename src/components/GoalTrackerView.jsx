@@ -215,20 +215,20 @@ export function GoalTrackerView({ goals, summary, newIds, next, onSeen, onSnooze
           {goals.map((g, i) => <GoalCard key={g.id} goal={g} index={i} total={total} isNew={newIds.has(g.id) && !seen.has(g.id)} onOpen={markSeen} onSnooze={onSnooze} onTake={onTake} />)}
           <CaughtUpCard summary={summary} next={next} index={goals.length} total={total} solo={goals.length === 0} />
         </div>
-        {[["Previous goal", -1, "left-1"], ["Next goal", 1, "right-1"]].map(([label, dir, pos]) => (
+        {goals.length > 0 && [["Previous goal", -1, "left-1"], ["Next goal", 1, "right-1"]].map(([label, dir, pos]) => (
           <button key={label} type="button" aria-label={label} onClick={() => goTo(index + dir)} disabled={index + dir < 0 || index + dir > total - 1}
             className={`absolute top-1/2 ${pos} z-20 hidden h-11 w-11 -translate-y-1/2 place-items-center rounded-full bg-white text-gray-700 shadow ring-1 ring-black/10 enabled:hover:bg-gray-50 disabled:opacity-0 sm:grid dark:bg-gray-800 dark:text-gray-200 dark:ring-white/10`}>
             {dir < 0 ? <ChevronLeft size={18} aria-hidden /> : <ChevronRight size={18} aria-hidden />}
           </button>
         ))}
       </div>
-      <div className="mt-1.5 flex items-center justify-center" role="tablist" aria-label="Pick a goal">
+      {goals.length > 0 && <div className="mt-1.5 flex items-center justify-center" role="tablist" aria-label="Pick a goal">
         {Array.from({ length: total }, (_, i) => (
           <button key={i} type="button" role="tab" aria-selected={i === index} aria-label={`Go to ${i < goals.length ? goals[i].label : "all caught up"}`} onClick={() => goTo(i)} className="grid h-11 min-w-11 place-items-center">
             <span className={`h-1.5 rounded-full transition-all ${i === index ? "w-4 bg-gray-700 dark:bg-gray-200" : "w-1.5 bg-gray-300 dark:bg-gray-600"}`} />
           </button>
         ))}
-      </div>
+      </div>}
     </section>
   );
 }

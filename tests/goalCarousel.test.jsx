@@ -41,3 +41,21 @@ describe("F-715 one goal card is short", () => {
     expect(html([{ ...g, state: "waiting", nudge: "Log 1 more day to see how you are doing" }])).toContain("Log 1 more day to see how you are doing");
   });
 });
+
+describe("F-716 the deck with few cards", () => {
+  it("no cards: only the All caught up card, no arrows and no dots", () => {
+    const out = html([]);
+    expect(out).toContain("All caught up");
+    expect(out).not.toContain("Previous goal");
+    expect(out).not.toContain("Next goal");
+    expect(out).not.toContain('role="tablist"');
+  });
+  it("one card: the card, the caught-up slide, arrows and two dots", () => {
+    const out = html([goal("a")]);
+    expect(out).toContain("Next goal");
+    expect(out.match(/role="tab"/g)).toHaveLength(2);
+  });
+  it("the header keeps the full counts whatever the deck holds", () => {
+    expect(html([])).toContain("1 of 1 on track");
+  });
+});

@@ -272,7 +272,7 @@ Catalogue size: 484 scenarios (472 active, 12 retired). Priorities count active 
 ### TC-HOME-016 · Goal tracker card: "Hide for 7 days" hides a goal from Home
 - **Type:** e2e
 - **Priority:** P2
-- **Preconditions:** fresh guest; 1 food and 1 water logged so the Water and Calories goal cards show
+- **Preconditions:** fresh guest; Water slipping (e.g. one day missed since the first log), so its card shows on Home (Home shows only goals that need attention, F-716: on track, done and waiting goals are listed on Goals only)
 - **Steps:**
   1. On the Water card tap "Hide for a day" (a slipping goal) or "Hide for 7 days".
   2. Reload.
@@ -3016,7 +3016,7 @@ Catalogue size: 484 scenarios (472 active, 12 retired). Priorities count active 
 - **Account:** guest
 - **Preconditions:** calorie goal 1,606 kcal; food logged on 3 earlier days: 1,100, 1,500 and 1,900 kcal
 - **Steps:**
-  1. Open Home and look at the Calories card in the Goal tracker.
+  1. Open Goals ("See all goals" on Home) and look at the Calories card (Home itself only shows goals that need attention since F-716: it appears there only while Slipping).
   2. Log a fourth earlier day (the Date chip on Nutrition) at 300 kcal.
 - **Expected:**
   - Network: none

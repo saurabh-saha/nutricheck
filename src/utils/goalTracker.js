@@ -407,16 +407,20 @@ export const markSeen = (store, g, now) => {
 export const snoozeGoal = (store, g, now) => cleanSeen({ ...store, [g.id]: { sig: signature(g), seenAt: now, snoozedUntil: now + quietDays(g) * DAY_MS } });
 
 /**
- * The deck for the Home carousel. goals: buildGoalTracker().goals (already sorted by need). -> { ids, newIds, attention, caughtUp, next }
- * ids: slipping first, then new, then the rest that are due again. caughtUp: there are goals but none to show. next: "tomorrow" / "in 3 days".
+ * The deck for the Home carousel (F-716, CTO decision after S01 close): only goals that need the person's attention. Shown: slipping goals, a
+ * "not started" goal that is new (never seen or changed: the New badge logic), and a nudge that stays until it is done (a dose due today: `persist`).
+ * Never shown: on track, done, waiting for data. They stay on the Goals page (see groupGoalsForPage) and in the header counts.
+ * goals: buildGoalTracker().goals (already sorted by need). -> { ids, newIds, attention, caughtUp, next }
+ * ids: slipping first, then the new ones. caughtUp: there are goals but none to show. next: "tomorrow" / "in 3 days".
+ * A goal that goes from on track to slipping comes back at once: its signature changes, so it is new and not hidden.
  */
 export function planDeck(goals, store = {}, now = Date.now()) {
   const rows = (goals || []).map((g) => ({ g, fresh: isNewGoal(g, store), until: hiddenUntil(g, store) }));
-  const due = rows.filter((r) => r.until <= now);
+  const needs = (r) => r.g.state === "slipping" || r.g.persist || (r.g.state === "notStarted" && r.fresh);
+  const due = rows.filter((r) => r.until <= now && needs(r));
   const slipping = due.filter((r) => r.g.state === "slipping");
-  const fresh = due.filter((r) => r.g.state !== "slipping" && r.fresh);
-  const rest = due.filter((r) => r.g.state !== "slipping" && !r.fresh);
-  const ids = [...slipping, ...fresh, ...rest].map((r) => r.g.id);
+  const rest = due.filter((r) => r.g.state !== "slipping");
+  const ids = [...slipping, ...rest.filter((r) => r.fresh), ...rest.filter((r) => !r.fresh)].map((r) => r.g.id);
   return { ids, newIds: due.filter((r) => r.fresh).map((r) => r.g.id), attention: slipping.length, caughtUp: ids.length === 0 && rows.length > 0, next: nextCheck(goals, store, now) };
 }
 
