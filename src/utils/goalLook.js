@@ -25,3 +25,6 @@ export const areaLook = (area) => AREA_LOOK[area] || { icon: Target, tone: "text
 
 /** The small state dot on a chip. */
 export const STATE_DOT = { onTrack: "bg-emerald-500", done: "bg-emerald-600", almost: "bg-amber-500", slipping: "bg-rose-500", waiting: "bg-indigo-400", notStarted: "bg-gray-400" };
+
+/** The area a goal id belongs to, for its icon where only the id is known (a stored daily snapshot, F-760). */
+export const GOAL_AREA = { water: "hydration", training: "body", mind: "mind", calories: "nutrition", weight: "weight", supplements: "supplements", sugar: "nutrition", saturatedFat: "nutrition", omega3: "nutrition" };

@@ -102,3 +102,11 @@ export function weekDelta(now, last) {
   if (tenths === 0) return { tenths: 0, text: "no change", dir: "same" };
   return { tenths, text: `${tenths > 0 ? "+" : "-"}${Math.abs(tenths / 10).toFixed(1)}`, dir: tenths > 0 ? "up" : "down" };
 }
+
+/** The sub line under the day's score, like Weight's "Down 1 kg": the change from the day before, on the shown one-decimal numbers. */
+export function changeLine(now, before) {
+  if (before === null || before === undefined) return "First day";
+  const t = Math.round(now * 10) - Math.round(before * 10);
+  return t === 0 ? "No change" : `${t > 0 ? "Up" : "Down"} ${Math.abs(t / 10).toFixed(1)} from the day before`;
+}
+

@@ -139,14 +139,38 @@ describe("F-740 History Goals tab (dressed like the other tabs, F-760)", () => {
     expect(host.textContent).toContain("2 days");
     expect(host.querySelector("svg[role=img]")).toBeNull(); expect(host.querySelector('[data-testid="weekly-row"]')).toBeNull(); // no extra boxes
   });
-  it("every goal is a shared History row with its state; nothing is collapsed, no expander, no 'changed' labels", async () => {
+  it("the day is ONE shared History row like Weight's: icon tile, the score, a grey sub line; no edit or delete; a chevron (collapsed) replaces the old list", async () => {
+    seed([[day(0), NINE], [day(1), NINE.slice(0, 4)]]);
+    await render();
+    const cards = [...host.querySelectorAll('[data-testid="history-day"]')];
+    const row = cards[0].querySelector('[data-testid="history-row"]');
+    expect(cards[0].querySelectorAll('[data-testid="history-row"]')).toHaveLength(1);
+    expect(row.textContent).toContain("6.7/10"); expect(row.textContent).toContain("Up 5.6 from the day before");
+    expect(row.querySelector("span.rounded-lg.bg-indigo-500.h-10.w-10, span.h-10.w-10.bg-indigo-500")).toBeTruthy();
+    expect(cards[1].textContent).toContain("First day");
+    expect(row.querySelector('button[aria-label^="Edit"], button[aria-label^="Remove"], button[aria-label^="Delete"]')).toBeNull();
+    const chev = row.querySelector("button[aria-expanded]");
+    expect(chev.getAttribute("aria-expanded")).toBe("false"); expect(chev.className).toMatch(/h-11 w-11/);
+    expect(cards[0].querySelector('[data-testid="goal-scores"]')).toBeNull(); expect(host.textContent.toLowerCase()).not.toContain("changed"); expect(host.textContent).not.toContain("All 9 goals");
+  });
+  it("the chevron opens one row per goal: name, state chip and points, slipping first (Water Slipping 0, Training Almost 0.5, Calories On track 1); again closes", async () => {
     seed([[day(0), NINE]]);
     await render();
-    const card = host.querySelector('[data-testid="history-day"]');
-    const rows = [...card.querySelectorAll('[data-testid="history-row"]')];
-    expect(rows).toHaveLength(9);
-    expect(rows.find((r) => r.textContent.includes("Water")).textContent).toContain("Slipping");
-    expect(card.querySelector("button[aria-expanded]")).toBeNull(); expect(card.textContent.toLowerCase()).not.toContain("changed");
+    const btn = host.querySelector("button[aria-expanded]");
+    await act(async () => btn.click());
+    expect(btn.getAttribute("aria-expanded")).toBe("true");
+    const items = [...host.querySelectorAll('[data-testid="goal-scores"] [data-testid="score-row"]')];
+    expect(items).toHaveLength(9);
+    expect(items.map((i) => i.getAttribute("data-state")).slice(0, 4)).toEqual(["slipping", "slipping", "almost", "almost"]);
+    expect(items[0].textContent).toContain("Slipping"); expect(items[0].textContent).toMatch(/0$/);
+    expect(items.find((i) => i.textContent.includes("Omega-3")).textContent).toMatch(/Almost0\.5$/);
+    expect(items.at(-1).textContent).toMatch(/On track1$/);
+    await act(async () => btn.click());
+    expect(host.querySelector('[data-testid="goal-scores"]')).toBeNull();
+  });
+  it("changeLine: up, down, no change, first day (one decimal, from the day before)", () => {
+    expect(log.changeLine(6.7, 5.6)).toBe("Up 1.1 from the day before"); expect(log.changeLine(5.6, 6.2)).toBe("Down 0.6 from the day before");
+    expect(log.changeLine(6.7, 6.7)).toBe("No change"); expect(log.changeLine(6.7, null)).toBe("First day");
   });
   it("one recorded day shows one card and no chart", async () => {
     seed([[day(0), NINE]]);
@@ -183,7 +207,7 @@ describe("F-760 Goals history uses the same shared parts as Body and the other t
     for (const part of ["HistoryToolbar", "HistoryDayCard", "HistoryRow", "RowIcon", "ShowMore", "EmptyText", "NoDay"]) { expect(goals, part).toContain(part); expect(weight, part).toContain(part); }
     expect(goals).toContain('from "./HistoryParts"'); expect(goals).toContain("useHistoryDay, useHistoryQuery"); expect(goals).toContain("HistorySkeleton rows={1} groups={4}");
     expect(goals).toContain('<div className="space-y-4">'); expect(weight).toContain('<div className="space-y-4">');
-    expect(goals).toContain("PAGE_SIZE = 30"); expect(weight).toContain("PAGE_SIZE = 30");
+    expect(goals).toContain("PAGE_SIZE = 30"); expect(goals).toContain("<HistoryRow icon={<RowIcon icon={Target}"); expect(goals).toContain("GoalScoreRow"); expect((await import("../src/components/GoalScoreSheet.jsx?raw")).default).toContain("GoalScoreRow"); expect(goals).toContain("Search scores or dates (e.g. 2026-12)"); expect(weight).toContain("PAGE_SIZE = 30");
     expect(goals).not.toMatch(/<svg|figure|<section|<header|rounded-lg border|GoalScoreChart|score-dot|polyline|Clear goal history|window\.confirm|aria-expanded/);
     const settings = (await import("../src/pages/Settings.jsx?raw")).default;
     expect(settings).toContain("Clear goal history"); expect(settings).toContain("clearGoalScores");

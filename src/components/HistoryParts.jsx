@@ -1,5 +1,5 @@
 import { createElement } from "react";
-import { Search, Pencil, Trash2 } from "lucide-react";
+import { Search, Pencil, Trash2, ChevronDown } from "lucide-react";
 import { formatDay } from "../utils/historyFilter";
 import HistoryHeader from "./HistoryHeader";
 import DayChip from "./DayChip";
@@ -37,9 +37,9 @@ export function HistoryDayCard({ date, summary, label, children }) {
   );
 }
 
-/** One row: leading icon, bold title with an optional small uppercase tag, a muted detail line, then edit and delete icons (each optional). */
-export function HistoryRow({ icon, title, tag, detail, busy = false, onEdit, onDelete, editLabel, deleteLabel }) {
-  return (
+/** One row: leading icon, bold title with an optional small uppercase tag, a muted detail line, then edit and delete icons (each optional), or an expand chevron with its `panel` (Goals history, F-760). */
+export function HistoryRow({ icon, title, tag, detail, busy = false, onEdit, onDelete, editLabel, deleteLabel, expanded, onToggle, toggleLabel, panel }) {
+  const row = (
     <div data-testid="history-row" className="flex items-center gap-2 p-3">
       {icon}
       <div className="min-w-0 flex-1">
@@ -51,8 +51,11 @@ export function HistoryRow({ icon, title, tag, detail, busy = false, onEdit, onD
       </div>
       {onEdit && <button type="button" onClick={onEdit} disabled={busy} aria-label={editLabel} className="rounded p-2 text-gray-600 hover:bg-gray-100 disabled:opacity-50 dark:text-gray-300 dark:hover:bg-gray-700"><Pencil size={16} /></button>}
       {onDelete && <button type="button" onClick={onDelete} disabled={busy} aria-label={deleteLabel} className="rounded p-2 text-red-600 hover:bg-red-50 disabled:opacity-50 dark:hover:bg-red-900/30"><Trash2 size={16} /></button>}
+      {onToggle && <button type="button" onClick={onToggle} aria-expanded={Boolean(expanded)} aria-label={toggleLabel} className="grid h-11 w-11 shrink-0 place-items-center rounded text-gray-600 hover:bg-gray-100 dark:text-gray-300 dark:hover:bg-gray-700"><ChevronDown size={18} aria-hidden className={`transition-transform motion-reduce:transition-none ${expanded ? "rotate-180" : ""}`} /></button>}
     </div>
   );
+  // With an expander the row is followed by its panel (a sibling, so the card's hairline separates them); without one the markup is exactly what it was.
+  return onToggle ? <>{row}{expanded && panel}</> : row;
 }
 
 /** The round leading icon for a row. */
