@@ -402,11 +402,23 @@ const hasAny = (days, field, dates) => dates.some((d) => num(days?.[d]?.[field])
  *   targets: { sugar, saturatedFat, omega3 } (grams), now (ms, for "days since" weigh-in).
  * -> { goals (sorted, every one, each with its `sig`), summary }. The Home carousel decides which to show: see planDeck.
  */
+/**
+ * An honest "Not started" card for a core goal that needs something only the person can give (F-751): a short action text instead of the goal line,
+ * and the goal-line link opening the place to set it. Empty circles, the same three-row layout.
+ */
+function setupCard({ id, area, label, text, route, circles }) {
+  return { id, area, label, state: "notStarted", goalLine: text, title: text, sentence: `${label}: ${text.charAt(0).toLowerCase()}${text.slice(1)}`, result: "", reason: "", evidence: "Not started", nudge: "", route, logTo: route, circles, severity: 0, setup: true };
+}
+
+/** The nine core goals every person who finished goal setup has (F-751), in their fixed order. */
+export const CORE_ORDER = ["water", "training", "mind", "calories", "weight", "supplements", "sugar", "saturatedFat", "omega3"];
+
 export function buildGoalTracker(input = {}) {
-  const { today = new Date(), trainingDays = null, profile = null, intake = null, history = [], water = null, mind = null, perWeek = 0, sessionDays = 0, healthRows = [], targets = null, supplements = [], weightLog = {} } = input;
+  const { today = new Date(), trainingDays = null, profile = null, intake = null, history = [], water = null, mind = null, perWeek = 0, sessionDays = 0, healthRows = [], targets = null, supplements = [], weightLog = {}, core = false } = input;
   const dates = lastDates(today, 14);
   const cards = [];
 
+  if (core && !profile?.goalWeight) cards.push(setupCard({ id: "weight", area: "weight", label: "Weight", text: "Set a goal weight", route: GOAL_WEIGHT_PATH, circles: { type: "weeks", items: weekCircles({}, today) } }));
   if (profile?.goalWeight) {
     const updated = profile.weightUpdatedAt ? Math.floor((today.getTime() - new Date(profile.weightUpdatedAt).getTime()) / 86400000) : null;
     const logRows = Object.entries(weightLog || {}).map(([date, v]) => ({ date, kg: Number(v.kg) })).filter((r) => r.kg > 0).sort((a, b) => a.date.localeCompare(b.date));
@@ -424,10 +436,12 @@ export function buildGoalTracker(input = {}) {
   if (dueNow) cards.push(dueNow);
   const supp = supplementCard(supplements, today);
   if (supp) cards.push(supp);
+  else if (core) cards.push(setupCard({ id: "supplements", area: "supplements", label: "Supplements", text: "Add a supplement", route: ROUTES.health, circles: { type: "weeks", items: supplementWeekCircles(supplementWeekRows([], today)) } }));
 
   if (num(perWeek) > 0) { const c = trainingCard({ perWeek, doneDays: sessionDays, today, dayRows: trainingDays }); if (c) cards.push(c); }
+  else if (core) cards.push(setupCard({ id: "training", area: "body", label: "Training", text: "Set a training plan", route: ROUTES.bodyGoals, circles: { type: "days", items: trainingCircles(lastDates(today).map((date) => ({ date, unknown: true })), { to: ROUTES.body }) } }));
 
-  if (water && num(water.goal) > 0 && (num(profile?.waterGoal) > 0 || hasAny(water.days, "ml", dates))) {
+  if (water && num(water.goal) > 0 && (core || num(profile?.waterGoal) > 0 || hasAny(water.days, "ml", dates))) {
     const valueOf = valueSinceFirst(water.days, "ml");
     cards.push(dailyCard({ id: "water", area: "hydration", label: "Water", kind: "goal", target: water.goal, valueOf, today, route: ROUTES.hydration, logTo: ROUTES.hydration, dayTo: ROUTES.hydration, active: hasAny(water.days, "ml", lastDates(today)),
       title: () => `${fmtWater(water.goal)} a day`, goalLine: `${fmtWater(water.goal)} per day`,
@@ -436,7 +450,7 @@ export function buildGoalTracker(input = {}) {
       words: ({ t: tt, today: td }) => `Water ${fmtWater(water.goal)}: ${tt.met === 0 ? "not reached yet" : `reached on ${tt.met} of the last ${WINDOW} days`}, today ${fmtWater(td.value)}` }));
   }
 
-  if (mind && num(mind.goal) > 0 && (num(profile?.meditationGoal) > 0 || hasAny(mind.days, "minutes", dates))) {
+  if (mind && num(mind.goal) > 0 && (core || num(profile?.meditationGoal) > 0 || hasAny(mind.days, "minutes", dates))) {
     const valueOf = valueSinceFirst(mind.days, "minutes");
     cards.push(dailyCard({ id: "mind", area: "mind", label: "Mind", kind: "goal", target: mind.goal, valueOf, today, route: ROUTES.mind, logTo: ROUTES.mind, dayTo: ROUTES.mind, active: hasAny(mind.days, "minutes", lastDates(today)),
       title: () => `${fmtMinutes(mind.goal)} a day`, goalLine: `${fmtMinutes(mind.goal)} a day`,
@@ -445,13 +459,14 @@ export function buildGoalTracker(input = {}) {
       words: ({ t: tt, streak }) => `Mind ${fmtMinutes(mind.goal)} a day: ${tt.met} of ${WINDOW} days${streak >= 2 ? `, ${streak}-day streak` : ""}` }));
   }
 
-  if (num(intake?.calories) > 0 && history.length) {
+  if (core && !(num(intake?.calories) > 0)) cards.push(setupCard({ id: "calories", area: "nutrition", label: "Calories", text: "Set a calorie goal", route: ROUTES.nutritionGoals, circles: { type: "days", items: dayCircles(windowDays({ today, kind: "limit", target: 1, valueOf: () => null }), { kind: "limit", target: 1, fmt: String, to: ROUTES.nutrition }) } }));
+  if (num(intake?.calories) > 0 && (history.length || core)) {
     const goal = Math.round(intake.calories);
     const by = {};
     history.forEach((e) => { by[e.date] = (by[e.date] || 0) + num(e.nutrition?.calories); });
     const valueOf = (d) => (d in by ? by[d] : null);
-    if (lastDates(today).some((d) => d in by)) {
-      cards.push(dailyCard({ id: "calories", area: "nutrition", label: "Calories", kind: "limit", target: goal, valueOf, today, route: `${ROUTES.nutritionGoals}#targets`, logTo: ROUTES.nutrition, dayTo: ROUTES.nutrition, dayQuery: "&open=all&goal=calories", active: true,
+    if (core || lastDates(today).some((d) => d in by)) {
+      cards.push(dailyCard({ id: "calories", area: "nutrition", label: "Calories", kind: "limit", target: goal, valueOf, today, route: `${ROUTES.nutritionGoals}#targets`, logTo: ROUTES.nutrition, dayTo: ROUTES.nutrition, dayQuery: "&open=all&goal=calories", active: lastDates(today).some((d) => d in by),
         title: () => `Under ${goal.toLocaleString()} kcal a day`,
         fmtAvg: (v) => `${Math.round(v).toLocaleString()} kcal`,
         result: ({ t: tt, avg }) => `${tt.met} of ${tt.considered + tt.pending} days${avg ? ` · avg ${avg}` : ""}`,
@@ -459,19 +474,19 @@ export function buildGoalTracker(input = {}) {
     }
   }
 
-  if (targets && num(intake?.calories) > 0) {
+  if ((targets || core) && num(intake?.calories) > 0) {
     const defs = [
       { key: "sugar", label: "Sugar", kind: "limit" },
       { key: "saturatedFat", label: "Saturated fat", kind: "limit" },
       { key: "omega3", label: "Omega-3", kind: "goal" },
     ];
     for (const { key, label, kind } of defs) {
-      const target = num(targets[key]);
+      const target = num(targets?.[key]);
       const valueOf = extraValueOf(history, key);
       const days = windowDays({ today, kind, target, valueOf });
       const known = days.filter((d) => d.value !== null && d.value !== undefined).length;
-      if (!(target > 0) || known === 0) continue; // no estimates yet: nothing honest to say
-      cards.push({ minor: true, ...dailyCard({ id: key, area: "nutrition", label, kind, target, valueOf, today, route: `${ROUTES.nutritionGoals}#targets`, logTo: ROUTES.nutrition, dayTo: ROUTES.nutrition, dayQuery: `&open=all&goal=${key}`, active: true,
+      if (!(target > 0) || (known === 0 && !core)) continue; // no estimates yet: nothing honest to say (core goals are always shown, Not started)
+      cards.push({ minor: true, ...dailyCard({ id: key, area: "nutrition", label, kind, target, valueOf, today, route: `${ROUTES.nutritionGoals}#targets`, logTo: ROUTES.nutrition, dayTo: ROUTES.nutrition, dayQuery: `&open=all&goal=${key}`, active: known > 0,
         title: () => (kind === "limit" ? `Under ${fmtG(target)} a day` : `${fmtG(target)} a day`),
         fmtAvg: (v) => `${target < 10 ? Math.round(v * 10) / 10 : Math.round(v)} g`,
         result: ({ t: tt, avg }) => `${tt.met} of ${tt.met + tt.missed + tt.pending} days${avg ? ` · avg ${avg}` : ""}`,
@@ -483,6 +498,8 @@ export function buildGoalTracker(input = {}) {
     }
   }
 
+  // The nine core goals come in one fixed order (extras such as lab results and the due-today nudge first), so equal states keep a steady order.
+  if (core) { const pos = (g) => CORE_ORDER.indexOf(g.id); cards.sort((x, y) => pos(x) - pos(y)); }
   const goals = sortGoals(cards);
   return { goals, summary: summarize(goals) };
 }
@@ -494,19 +511,20 @@ export function sortGoals(goals) {
 
 /**
  * The goal score (F-740, CTO: "on track 1, on the way half, and 0 for not done"): every On track and Done goal counts 1, every Almost goal 0.5, and
- * Slipping, Waiting for data and Not started count 0. EVERY goal shown on the Goals page is in the total, so Waiting and Not started DO count as 0:
- * 5 on track + 2 almost + 2 slipping = 6 out of 9. -> { score, total, onTrack, almost, slipping, other } (other = waiting + not started)
+ * Slipping and Waiting for data count 0 but stay in the total (5 on track + 2 almost + 2 slipping = 6 out of 9). Goals that are Not started (no data yet, F-751) are left
+ * OUT of the total so a new person is not shown 0 out of 10. -> { score, total, onTrack, almost, slipping, other } (other = waiting; notStarted counted apart and not in total)
  */
 export function goalScore(goals) {
   const list = goals || [];
-  const c = { onTrack: 0, almost: 0, slipping: 0, other: 0 };
+  const c = { onTrack: 0, almost: 0, slipping: 0, other: 0, notStarted: 0 };
   list.forEach((g) => {
     if (g.state === "onTrack" || g.state === "done") c.onTrack += 1;
     else if (g.state === "almost") c.almost += 1;
     else if (g.state === "slipping") c.slipping += 1;
+    else if (g.state === "notStarted") c.notStarted += 1;
     else c.other += 1;
   });
-  return { score: c.onTrack + c.almost * 0.5, total: list.length, ...c };
+  return { score: c.onTrack + c.almost * 0.5, total: list.length - c.notStarted, ...c };
 }
 /** "6", "5.5": whole numbers, one decimal only when needed. */
 /**
@@ -514,17 +532,18 @@ export function goalScore(goals) {
  * person sees what to fix; the totals ({ counts, points, total, out10 }) and the one change that would raise the score most (`tip`: the first slipping goal moves up
  * to almost, else the first almost goal to on track; each is +0.5 point, so 0.5 / total * 10 out of 10), null when nothing is slipping or almost.
  */
+const rowsStarted = (list) => list.filter((g) => g.state !== "notStarted").length;
 export function scoreBreakdown(goals) {
   const list = goals || [];
   const { score, total, onTrack, almost, slipping, other } = goalScore(list);
   const pts = (g) => (g.state === "onTrack" || g.state === "done" ? 1 : g.state === "almost" ? 0.5 : 0);
-  const order = { slipping: 0, almost: 1, notStarted: 2, waiting: 3, onTrack: 4, done: 5 };
-  const rows = list.map((g, i) => ({ i, id: g.id, label: g.label, area: g.area, state: g.state, points: pts(g), reason: g.evidence || "" }))
+  const order = { slipping: 0, almost: 1, waiting: 2, onTrack: 3, done: 4, notStarted: 5 }; // Not started goals go last, with no points (F-751)
+  const rows = list.map((g, i) => ({ i, id: g.id, label: g.label, area: g.area, state: g.state, points: g.state === "notStarted" ? null : pts(g), reason: g.evidence || "" }))
     .sort((a, b) => (order[a.state] ?? 6) - (order[b.state] ?? 6) || a.i - b.i).map(({ i, ...r }) => r); // eslint-disable-line no-unused-vars
   const target = rows.find((r) => r.state === "slipping") || rows.find((r) => r.state === "almost");
   const gain = total > 0 ? scoreOutOf10(0.5, total) : 0;
   const tip = target ? { id: target.id, label: target.label, from: target.state, to: target.state === "slipping" ? "almost" : "onTrack", gain } : null;
-  return { rows, total, points: score, out10: scoreOutOf10(score, total), counts: { onTrack, almost, slipping, other }, tip };
+  return { rows, total, points: score, out10: scoreOutOf10(score, total), counts: { onTrack, almost, slipping, other, notStarted: list.length - rowsStarted(list) }, tip };
 }
 
 /** The score as a number out of 10 (F-742, CTO: "make the score on 10"): score / total * 10, one decimal, half up. 0 with no goals. Computed at display time from the stored score and total. */
@@ -552,10 +571,10 @@ export function summarize(goals) {
   goals.forEach((g) => { counts[g.state] += 1; });
   const good = counts.done + counts.onTrack;
   const worst = goals.find((g) => g.state === "slipping") || null;
-  if (!total) return { total, counts, good, headline: "", sub: "", worst: null };
+  if (!total) return { total, scored: 0, counts, good, headline: "", sub: "", worst: null };
   const headline = counts.notStarted + counts.waiting === total ? (total === 1 ? "1 goal to get going" : `${total} goals to get going`) : `${good} of ${total} ${total === 1 ? "goal" : "goals"} on track this week`;
   const sub = worst ? `${worst.label} is the one slipping this week.` : counts.notStarted + counts.waiting === total ? "Log today and this fills in." : good === total ? "Everything is where it should be. Keep it up." : counts.almost ? `Nothing is slipping. ${counts.almost === 1 ? "One is" : `${counts.almost} are`} almost there.` : "Nothing is slipping. A few are still waiting on data.";
-  return { total, counts, good, score: goalScore(goals).score, headline, sub, worst, slippingAreas: areaNames(goals, "slipping"), almostAreas: areaNames(goals, "almost"), almostNames: goals.filter((g) => g.state === "almost").map((g) => g.label) };
+  return { total, scored: goalScore(goals).total, counts, good, score: goalScore(goals).score, headline, sub, worst, slippingAreas: areaNames(goals, "slipping"), almostAreas: areaNames(goals, "almost"), almostNames: goals.filter((g) => g.state === "almost").map((g) => g.label) };
 }
 
 /** The tiny value on a goal chip (F-734): "1/7" from "1 of 7 days", "0/4" from "0 of 4 done"; the weight shows its kg; otherwise nothing. */
@@ -571,7 +590,8 @@ export function heroLabel(summary) {
   const c = summary?.counts || {};
   const good = (c.onTrack || 0) + (c.done || 0);
   const bits = [`${good} on track`, c.almost ? `${c.almost} almost` : "", c.slipping ? `${c.slipping} slipping` : ""].filter(Boolean);
-  return summary?.total > 0 ? `Goal score ${outOf10Text(summary.score ?? 0, summary.total)} out of 10: ${bits.join(", ")}` : "No score yet";
+  const ns = c.notStarted ? `, ${c.notStarted} not started` : "";
+  return (summary?.scored ?? summary?.total) > 0 ? `Goal score ${outOf10Text(summary.score ?? 0, summary.scored ?? summary.total)} out of 10: ${bits.join(", ")}${ns}` : "No score yet";
 }
 
 /** One friendly sentence for the hero (F-738), naming the worst slipping goal, else the almost ones. */
@@ -592,9 +612,9 @@ export const GROUPS = [
   { key: "attention", label: "Needs attention" },
   { key: "almost", label: "Almost there" },
   { key: "waiting", label: "Waiting for data" },
-  { key: "notStarted", label: "Not started" },
   { key: "onTrack", label: "On track" },
   { key: "done", label: "Done" },
+  { key: "notStarted", label: "Not started" },
 ];
 
 /**

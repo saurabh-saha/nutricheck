@@ -23,7 +23,7 @@ export default function GoalScoreSheet({ goals, onClose }) {
         className="mobile-sheet flex max-h-[85dvh] w-full max-w-md grid-cols-[minmax(0,1fr)] flex-col gap-3 overflow-y-auto p-4 pb-[max(1rem,env(safe-area-inset-bottom))] top-auto bottom-0 translate-y-0 sm:top-[50%] sm:bottom-auto sm:translate-y-[-50%]">
         <DialogHeader>
           <div className="mx-auto mb-1 h-1.5 w-10 rounded-full bg-gray-300 dark:bg-gray-700 sm:hidden" aria-hidden />
-          <DialogTitle className="pr-9 text-left text-lg">Your score: {outOf10Text(b.points, b.total)} out of 10</DialogTitle>
+          <DialogTitle className="pr-9 text-left text-lg">Your score: {b.total > 0 ? `${outOf10Text(b.points, b.total)} out of 10` : "not started yet"}</DialogTitle>
         </DialogHeader>
         <p id="score-rule" className="text-sm text-gray-700 dark:text-gray-200">Each goal on track counts 1, almost counts half, the rest count 0. Score = points divided by goals, times 10.</p>
         <ul className="space-y-1.5" aria-label="Points for each goal" data-testid="score-rows">
@@ -35,7 +35,7 @@ export default function GoalScoreSheet({ goals, onClose }) {
                   <span className={`grid h-7 w-7 shrink-0 place-items-center rounded-full ${look.tint}`} aria-hidden><Icon size={15} className={look.tone} /></span>
                   <span className="min-w-0 flex-1 truncate text-sm font-semibold">{r.label}</span>
                   <span className={`shrink-0 rounded-full px-2 py-0.5 text-[11px] font-semibold ${CHIP[r.state]}`}>{STATE_LABEL[r.state]}</span>
-                  <span className="w-9 shrink-0 text-right text-sm font-bold tabular-nums" aria-label={`${pts(r.points)} ${r.points === 1 ? "point" : "points"}`}>{pts(r.points)}</span>
+                  <span className="w-9 shrink-0 text-right text-sm font-bold tabular-nums" aria-label={r.points === null ? "no points yet" : `${pts(r.points)} ${r.points === 1 ? "point" : "points"}`}>{r.points === null ? "" : pts(r.points)}</span>
                 </div>
                 {r.reason && <p className="mt-1 pl-9 text-xs text-gray-600 dark:text-gray-300" data-testid="score-evidence">{r.reason}</p>}
               </li>

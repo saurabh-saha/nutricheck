@@ -21,7 +21,7 @@ Conventions used below (to keep scenarios short):
 | hydration | 17 | 0 | 1 | 5 | 6 | 5 | 2026-12-12 (S01) |
 | mind | 10 | 0 | 1 | 3 | 3 | 3 | 2026-12-12 (S01) |
 | health | 15 | 0 | 0 | 3 | 8 | 4 | 2026-12-12 (S01) |
-| goals | 26 | 1 | 0 | 9 | 13 | 4 | 2026-12-12 (S01) |
+| goals | 27 | 1 | 1 | 9 | 14 | 4 | 2026-12-12 (S01) |
 | history | 21 | 2 | 0 | 5 | 13 | 3 | 2026-12-12 (S01) |
 | profile | 12 | 1 | 0 | 6 | 4 | 2 | 2026-12-12 (S01) |
 | settings | 6 | 0 | 0 | 0 | 2 | 4 | 2026-12-12 (S01) |
@@ -38,9 +38,9 @@ Conventions used below (to keep scenarios short):
 | a11y | 10 | 0 | 0 | 0 | 6 | 4 | untested (new in S01) |
 | sec | 13 | 0 | 2 | 8 | 2 | 1 | untested (new in S01) |
 | inp | 12 | 0 | 0 | 3 | 7 | 2 | untested (new in S01) |
-| **total** | 480 | 14 | 31 | 171 | 198 | 79 | 2026-12-12 (S01) |
+| **total** | 481 | 14 | 31 | 171 | 199 | 79 | 2026-12-12 (S01) |
 
-Catalogue size: 494 scenarios (480 active, 14 retired). Priorities count active scenarios only.
+Catalogue size: 495 scenarios (481 active, 14 retired). Priorities count active scenarios only.
 
 ## home
 
@@ -3482,6 +3482,23 @@ Catalogue size: 494 scenarios (480 active, 14 retired). Priorities count active 
 - **Source:** `src/components/GoalScoreSheet.jsx`, `src/components/GoalHero.jsx`, `src/utils/goalTracker.js` (`scoreBreakdown`)
 - **Status:** not run
 - **Last result:** not run (added 2026-12-13, CTO request after release, F-744)
+
+### TC-GOAL-026 · The nine core goals are tracked for everyone; Not started goals are out of the score
+- **Type:** e2e
+- **Priority:** P1
+- **Account:** a brand-new account right after onboarding (nothing logged, no plan, no goal weight, no supplements, no health report), then the same account after logging water
+- **Preconditions:** goal setup finished
+- **Steps:**
+  1. Open Home and Goals; read the summary card, the groups and every card.
+  2. Log water for two days, reload; open the score sheet; open History > Goals.
+  3. Add a health report (signed in, consent given) and compare.
+- **Expected:**
+  - UI: exactly nine cards in the fixed order (Water, Training, Mind, Calories, Weight, Supplements, Sugar, Saturated fat, Omega-3), all in a "Not started" group at the end, each with its goal line and empty circles; Weight shows "Set a goal weight", Supplements "Add a supplement", Training "Set a training plan", each goal line opening its place to set it; the ring is all grey, reads "No score yet" with "Log today to start your goals" and a grey "9 not started" legend item; after data the score is points over the goals that have started only (one water goal on track = 10/10, "8 not started"), the sheet lists Not started goals last with no points; lab-result goals are extra cards, only with consent and reports
+  - Saved: history snapshots keep every goal's state; score and total count started goals only; nothing is written while no goal has started
+  - Network: none beyond the goal data
+- **Source:** `src/utils/goalTracker.js` (`buildGoalTracker` with `core`, `goalScore`), `src/hooks/useGoalTracker.js`, `src/components/GoalHero.jsx`
+- **Status:** not run
+- **Last result:** not run (added 2026-12-13, CTO decision: the 9 are tracked for everyone, F-751)
 
 ### TC-HIST-023 · The daily goal score is stored and shown in History > Goals
 - **Type:** e2e

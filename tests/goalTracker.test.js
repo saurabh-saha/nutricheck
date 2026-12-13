@@ -252,13 +252,13 @@ describe("the Goal tracker page", () => {
   const all = [goal("water", "slipping"), goal("sugar", "slipping"), goal("mind", "onTrack"), goal("weight", "onTrack"), goal("health", "done"), goal("training", "notStarted"), goal("cal", "waiting")];
   it("groups every goal by status in the F-728 order (no New group), empty groups left out, each goal in exactly one", () => {
     const groups = groupGoalsForPage(all);
-    expect(groups.map((g) => g.key)).toEqual(["attention", "waiting", "notStarted", "onTrack", "done"]);
+    expect(groups.map((g) => g.key)).toEqual(["attention", "waiting", "onTrack", "done", "notStarted"]);
     expect(Object.fromEntries(groups.map((g) => [g.key, g.rows.map((r) => r.goal.id)]))).toEqual({ attention: ["water", "sugar"], waiting: ["cal"], notStarted: ["training"], onTrack: ["mind", "weight"], done: ["health"] });
     expect(groups.flatMap((g) => g.rows).length).toBe(all.length);
   });
   it("all six states in order, a goal that was New simply sits in its state group; no goals, no groups", () => {
     const g = [goal("a", "done"), goal("b", "onTrack"), goal("c", "notStarted"), goal("d", "waiting"), goal("e", "almost"), goal("f", "slipping")];
-    expect(groupGoalsForPage(g).map((x) => x.key)).toEqual(["attention", "almost", "waiting", "notStarted", "onTrack", "done"]);
+    expect(groupGoalsForPage(g).map((x) => x.key)).toEqual(["attention", "almost", "waiting", "onTrack", "done", "notStarted"]);
     expect(groupGoalsForPage([])).toEqual([]);
     expect(groupGoalsForPage(g).some((x) => /new/i.test(x.label))).toBe(false);
   });

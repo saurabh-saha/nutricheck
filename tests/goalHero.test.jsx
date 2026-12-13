@@ -36,11 +36,11 @@ describe("F-734 hero", () => {
     expect(scoreText(2.5)).toBe("2.5"); expect(scoreText(6)).toBe("6"); expect(scoreText(0)).toBe("0");
     expect(out(summarize([G("a", "A", "almost")]))).toMatch(/hero-number"[^>]*>5</); // 0.5 of 1 is 5 out of 10
   });
-  it("goalScore: done counts 1, almost half, slipping, waiting and not started 0 but all are in the total; empty list is 0/0", () => {
+  it("goalScore: done counts 1, almost half, slipping and waiting 0 but in the total; Not started is left out of the total (F-751); empty list is 0/0", () => {
     expect(goalScore([G("a", "A", "done"), G("b", "B", "onTrack"), G("c", "C", "almost"), G("d", "D", "slipping"), G("e", "E", "waiting"), G("f", "F", "notStarted")]))
-      .toEqual({ score: 2.5, total: 6, onTrack: 2, almost: 1, slipping: 1, other: 2 });
-    expect(goalScore([G("a", "A", "slipping"), G("b", "B", "notStarted")]).score).toBe(0);
-    expect(goalScore([])).toEqual({ score: 0, total: 0, onTrack: 0, almost: 0, slipping: 0, other: 0 });
+      .toEqual({ score: 2.5, total: 5, onTrack: 2, almost: 1, slipping: 1, other: 1, notStarted: 1 });
+    expect(goalScore([G("a", "A", "slipping"), G("b", "B", "notStarted")])).toMatchObject({ score: 0, total: 1 });
+    expect(goalScore([])).toEqual({ score: 0, total: 0, onTrack: 0, almost: 0, slipping: 0, other: 0, notStarted: 0 });
     expect(goalScore(undefined).total).toBe(0);
   });
   it("sentences by state: slipping names the goal, almost names them, all green is friendly, nothing logged says log today", () => {
@@ -128,9 +128,10 @@ describe("F-744 scoreBreakdown", () => {
     expect(b.rows.find((r) => r.id === "train")).toMatchObject({ points: 0.5, reason: "1 session behind, 1 day left" });
     expect(b.rows.find((r) => r.id === "cal")).toMatchObject({ points: 1, reason: "" });
   });
-  it("slipping first, then almost, then the rest 0, then on track and done; the original order inside a state", () => {
+  it("slipping first, then almost, then waiting 0, on track and done, and Not started last with no points; the original order inside a state", () => {
     const b = scoreBreakdown([W("a", "A", "done"), W("b", "B", "onTrack"), W("c", "C", "waiting"), W("d", "D", "notStarted"), W("e", "E", "almost"), W("f", "F", "slipping")]);
-    expect(b.rows.map((r) => r.id)).toEqual(["f", "e", "d", "c", "b", "a"]);
+    expect(b.rows.map((r) => r.id)).toEqual(["f", "e", "c", "b", "a", "d"]);
+    expect(b.rows.at(-1)).toMatchObject({ id: "d", points: null }); expect(b.total).toBe(5); // Not started is not in the total
   });
   it("tip: the first slipping goal up to almost adds 0.5 / total * 10 (0.6 of 9); with none slipping the first almost goal on track; none when all on track", () => {
     expect(scoreBreakdown(NINE).tip).toEqual({ id: "water", label: "Water", from: "slipping", to: "almost", gain: 0.6 });

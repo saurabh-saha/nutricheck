@@ -78,6 +78,7 @@ export function useGoalTracker() {
       targets: t ? { sugar: t.sugar.amount, saturatedFat: t.saturatedFat.amount, omega3: t.omega3.amount } : null,
       weightLog: Object.fromEntries(Object.entries(weightLog).filter(([d]) => d <= key)),
       supplements: sup.loaded && !sup.failed ? sup.list : [],
+      core: true, // F-751: everyone who finished goal setup gets the nine core goals
     });
   }, [profile, recommendedIntake, history, water, mind, weightLog, exercises, health.reports, health.markers, healthGoals.saved, healthOn, sup.list, sup.loaded, sup.failed]);
 
@@ -88,7 +89,7 @@ export function useGoalTracker() {
 
   // F-740: today's goal score is written to the history (debounced, the same day overwritten); the first run also estimates the previous 13 days.
   useEffect(() => {
-    if (loading || !goalsSet.set || !tracker.goals.length) return undefined;
+    if (loading || !goalsSet.set || !tracker.goals.some((g) => g.state !== "notStarted")) return undefined; // nothing started: no score to keep
     const id = setTimeout(async () => {
       try {
         const now = new Date();
@@ -98,7 +99,7 @@ export function useGoalTracker() {
         if (!backfilled) {
           for (const date of backfillDates(now)) {
             const goals = buildAt(new Date(`${date}T12:00:00`)).goals;
-            if (goals.length) snaps.push(makeSnapshot({ goals, date, now: now.getTime(), backfilled: true }));
+            if (goals.some((g) => g.state !== "notStarted")) snaps.push(makeSnapshot({ goals, date, now: now.getTime(), backfilled: true }));
           }
           try { safeSetItem(BACKFILL_KEY, "1"); } catch { /* private mode */ }
         }

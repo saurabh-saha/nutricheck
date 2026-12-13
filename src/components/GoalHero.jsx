@@ -48,8 +48,8 @@ export default function GoalHero({ summary, to = "", goals = [] }) {
           </svg>
           <div className="absolute inset-0 grid place-content-center text-center" aria-hidden>
             <span className="flex items-baseline justify-center gap-px leading-none">
-              <span className="text-2xl font-extrabold tabular-nums" data-testid="hero-number">{outOf10Text(summary.score ?? good, summary.total)}</span>
-              {summary.total > 0 && <span className="text-xs font-bold text-gray-500 dark:text-gray-400" data-testid="hero-of-ten">/10</span>}
+              <span className="text-2xl font-extrabold tabular-nums" data-testid="hero-number">{outOf10Text(summary.score ?? good, summary.scored ?? summary.total)}</span>
+              {(summary.scored ?? summary.total) > 0 && <span className="text-xs font-bold text-gray-500 dark:text-gray-400" data-testid="hero-of-ten">/10</span>}
             </span>
             <span className="mt-0.5 text-[10px] font-medium text-gray-500 dark:text-gray-400">goal score</span>
           </div>
@@ -66,7 +66,7 @@ export default function GoalHero({ summary, to = "", goals = [] }) {
           </div>
           <p className="text-lg font-bold leading-snug" data-testid="hero-sentence">{heroSentence(summary)}</p>
           <p className="mt-1 flex flex-wrap gap-x-3 gap-y-0.5 text-xs text-gray-600 dark:text-gray-300" aria-hidden>
-            {[[good, "on track", "bg-emerald-500"], [c.almost || 0, "almost", "bg-amber-500"], [c.slipping || 0, "slipping", "bg-rose-500"]].filter(([n]) => n > 0).map(([n, t, dot]) => (
+            {[[good, "on track", "bg-emerald-500"], [c.almost || 0, "almost", "bg-amber-500"], [c.slipping || 0, "slipping", "bg-rose-500"], [c.notStarted || 0, "not started", "bg-gray-400"]].filter(([n]) => n > 0).map(([n, t, dot]) => (
               <span key={t} className="inline-flex items-center gap-1"><span className={`h-2 w-2 rounded-full ${dot}`} />{n} {t}</span>
             ))}
           </p>
