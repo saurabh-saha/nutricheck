@@ -2,7 +2,7 @@ import { COPY } from "../utils/health/copy";
 import RangeScale from "../components/health/RangeScale";
 import { useState } from "react";
 import { Link } from "react-router-dom";
-import { ChevronLeft, ChevronDown, Minus, Plus, Search, Stethoscope } from "lucide-react";
+import { ChevronDown, Minus, Plus, Search, Stethoscope } from "lucide-react";
 import Layout from "../components/Layout";
 import LogRow from "../components/LogRow";
 import AreaBadge from "../components/AreaBadge";
@@ -139,7 +139,6 @@ export default function HealthGoals() {
     <Layout>
       <div className="space-y-3 pb-24">
         <div>
-          <Link to={HEALTH_PATH} className="mb-1 flex items-center gap-1 text-sm font-medium text-blue-600 dark:text-blue-400"><ChevronLeft size={16} /> Health</Link>
           <div className="flex items-center gap-2"><AreaBadge area="health" /><h1 className="text-2xl font-bold">Health goals</h1></div>
         </div>
         <LogRow add={{ to: HEALTH_PATH, label: "Add a lab report" }} history="health" />

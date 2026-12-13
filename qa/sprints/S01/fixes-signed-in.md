@@ -220,3 +220,21 @@ On the Profile page ("Your goals", card "You") the four details changed the plan
 ## F-708: CTO request after S01 close: no add buttons on the Nutrition goals page
 
 `/nutrition/goals` (`ProfileNutrition.jsx`) ended each of its three cards with a row of "+ Add ..." and "History". Removed: **+ Add nutrition** (Daily targets), **+ Add water** (Hydration) and **+ Add meditation** (Mind). Each card keeps its **History** button, now alone in the row, left aligned, same 44 px size, no empty gap. `LogRow.jsx` takes `add` as optional (without it, only History is drawn); nothing else on the page was an add button (the other cards are links). The real add flows on Nutrition, Hydration, Mind and Home are untouched. Other goal pages that use the same row (`HealthGoals.jsx` "Add a lab report", `GymPlanner.jsx` "Log a workout") were not asked about and are unchanged. Catalogue: no scenario taps these three buttons on the goals page (the "Add water" and "Add meditation" steps in the catalogue are on the Hydration and Mind pages), so none was retired. Test: `tests/logRow.test.jsx` (goals page has no `<LogRow add=`, no "Add ..." label, three History-only rows, one link per row). Checked in the dev server at desktop width: three rows, each one 44 px History link at the left edge, no Add button anywhere on the page; 320 and 375 px and dark mode not checked.
+
+## F-709: CTO decision after S01 close: one back control per page (the header Back)
+
+Pages showed two: the round header Back and an in-page "< Parent" link above the title. Audit (grep for `ChevronLeft`, `ArrowLeft`, "Back to", "Your goals" and back-styled links across `src/pages` and `src/components`) found five in-page back links, all removed:
+
+| Page | Removed link |
+|---|---|
+| Food (`/nutrition/food`) | "< Your goals" |
+| Goals (`/nutrition/goals`) | "< Your goals" |
+| Health goals (`/health/goals`) | "< Health" |
+| Goal tracker (`/goals`) | "< Home" |
+| Profile (`/profile?focus=weight&from=goal`) | "< Back to goal weight" (the header Back now does this, via history or the fallback below) |
+
+Not touched: the "All exercises" step back inside the Add exercise sheet and "Back" between onboarding steps (those are steps inside a dialog, not page navigation), and the carousel arrows. The header Back (`Header.jsx`, aria-label "Back", 44 px) shows on every page except Home, as before; no page without it got one.
+
+**Header Back with no history** (direct open, reload, a redirect landing; `history.state.idx` is 0) used to go Home. It now goes to the page's logical parent (`parentRoute` in `routes.js`): Food and Goals to `/profile`, Health goals to `/health`, Body goals to `/body`, Admin videos to `/admin`, Profile with `from=goal` to `/nutrition/goals#weight`, everything else Home. With history it still does `navigate(-1)`. It never leaves the app or does nothing.
+
+Spacing: the title block is now just the heading (the link had `mb-1`), so no gap is left. Catalogue: TC-FOOD-003 and TC-PROF-004 retired ("duplicate back removed by CTO", 2026-12-13); TC-FOOD-001, TC-GOAL-008 and TC-PWA-004 reworded (PWA-004 gets a direct-open Food step); counts 469 active, 12 retired. Tests: `tests/headerBack.test.jsx` (10: `parentRoute`, Back with history returns to the origin, without history goes to the parent for Food, Health goals, Profile from goal weight and Hydration, no `ChevronLeft` back link in any page file), `tests/foodPageBack.test.jsx` (Food page has exactly one back control and its title block has no extra element). Not checked at 320/375 px in a browser.

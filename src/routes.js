@@ -43,6 +43,17 @@ export const LEGACY_HISTORY_TYPES = { food: "nutrition", exercise: "body", water
 export const UPDATE_WEIGHT_PATH = `${ROUTES.profile}?focus=weight&from=goal`;
 export const GOAL_WEIGHT_PATH = `${ROUTES.nutritionGoals}#weight`;
 
+// The page "up" from a path: where Back goes when there is no earlier page in this tab (a direct open or a reload), so it never does nothing
+// or leaves the app. Pages with no entry here sit under Home.
+export function parentRoute(pathname, search = "") {
+  if (pathname === ROUTES.profile && new URLSearchParams(search).get("from") === "goal") return GOAL_WEIGHT_PATH;
+  const parents = {
+    [ROUTES.nutritionGoals]: ROUTES.profile, [ROUTES.food]: ROUTES.profile, [ROUTES.healthGoals]: ROUTES.health,
+    [ROUTES.bodyGoals]: ROUTES.body, [ROUTES.adminVideos]: ROUTES.admin,
+  };
+  return parents[pathname] || ROUTES.home;
+}
+
 export const historyPath = (area) => (area && area !== DEFAULT_HISTORY_FILTER ? `${ROUTES.history}?filter=${area}` : ROUTES.history);
 
 /** The filter a History URL asks for (the new ?filter=, else an old ?type=), always one of HISTORY_FILTERS. */

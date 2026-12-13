@@ -1,6 +1,5 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
-import { ChevronLeft } from "lucide-react";
 import Layout from "../components/Layout";
 import { GoalCard, SetGoalsCard } from "../components/GoalTrackerView";
 import { Skeleton, SkeletonRegion } from "../components/ui/skeleton";
@@ -21,7 +20,6 @@ export default function GoalTracker() {
     <Layout>
       <div className="space-y-4 pb-24">
         <div>
-          <Link to={ROUTES.home} className="mb-1 flex min-h-11 items-center gap-1 text-sm font-medium text-blue-600 dark:text-blue-400"><ChevronLeft size={16} /> Home</Link>
           <h1 className="text-2xl font-bold">Goal tracker</h1>
           {!loading && goals.length > 0 && <p className="mt-1 text-sm text-gray-500 dark:text-gray-400">{summary.headline}. {summary.sub}</p>}
         </div>

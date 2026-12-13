@@ -1,14 +1,16 @@
 import { Link, useLocation, useNavigate } from "react-router-dom";
+import { parentRoute } from "../routes";
 import ProfileMenu from "../components/ProfileMenu";
 import { ChevronLeft } from "lucide-react";
 import Logo from "./Logo";
 
 export default function Header() {
-  const { pathname } = useLocation();
+  const { pathname, search } = useLocation();
   const navigate = useNavigate();
-  // Back goes to the page you came from; opened directly or after a redirect (no earlier page in the app), it goes Home.
+  // Back goes to the page you came from; opened directly, reloaded or after a redirect (no earlier page in the app), it goes to the page's parent
+  // (Food -> Your goals, Health goals -> Health, ...), and Home for the rest.
   // React Router counts the pages visited in this tab (history.state.idx); a replace never adds one, so a redirect landing is idx 0.
-  const goBack = () => ((window.history.state?.idx ?? 0) > 0 ? navigate(-1) : navigate("/"));
+  const goBack = () => ((window.history.state?.idx ?? 0) > 0 ? navigate(-1) : navigate(parentRoute(pathname, search)));
   return (
     // Stays at the top while the page scrolls (above the content, below the sidebar and dialogs).
     <header className="sticky top-0 z-40 border-b border-gray-200 bg-white/90 backdrop-blur dark:border-gray-700 dark:bg-gray-800/90">

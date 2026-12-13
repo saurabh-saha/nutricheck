@@ -16,14 +16,14 @@ Conventions used below (to keep scenarios short):
 |---|---|---|---|---|---|---|---|
 | home | 22 | 0 | 2 | 5 | 10 | 5 | 2026-12-12 (S01) |
 | nutrition | 62 | 3 | 4 | 19 | 31 | 8 | 2026-12-12 (S01) |
-| food | 7 | 0 | 0 | 2 | 3 | 2 | 2026-12-12 (S01) |
+| food | 6 | 1 | 0 | 2 | 3 | 1 | 2026-12-12 (S01) |
 | body | 36 | 1 | 2 | 6 | 19 | 9 | 2026-12-12 (S01) |
 | hydration | 17 | 0 | 1 | 5 | 6 | 5 | 2026-12-12 (S01) |
 | mind | 10 | 0 | 1 | 3 | 3 | 3 | 2026-12-12 (S01) |
 | health | 15 | 0 | 0 | 3 | 8 | 4 | 2026-12-12 (S01) |
 | goals | 22 | 0 | 0 | 8 | 10 | 4 | 2026-12-12 (S01) |
 | history | 18 | 2 | 0 | 5 | 10 | 3 | 2026-12-12 (S01) |
-| profile | 12 | 0 | 0 | 5 | 4 | 3 | 2026-12-12 (S01) |
+| profile | 11 | 1 | 0 | 5 | 4 | 2 | 2026-12-12 (S01) |
 | settings | 6 | 0 | 0 | 0 | 2 | 4 | 2026-12-12 (S01) |
 | auth | 10 | 0 | 1 | 2 | 6 | 1 | 2026-12-12 (S01) |
 | pwa | 10 | 0 | 0 | 1 | 3 | 6 | 2026-12-12 (S01) |
@@ -38,9 +38,9 @@ Conventions used below (to keep scenarios short):
 | a11y | 10 | 0 | 0 | 0 | 6 | 4 | untested (new in S01) |
 | sec | 13 | 0 | 2 | 8 | 2 | 1 | untested (new in S01) |
 | inp | 12 | 0 | 0 | 3 | 7 | 2 | untested (new in S01) |
-| **total** | 471 | 10 | 31 | 169 | 189 | 81 | 2026-12-12 (S01) |
+| **total** | 469 | 12 | 31 | 169 | 189 | 79 | 2026-12-12 (S01) |
 
-Catalogue size: 481 scenarios (471 active, 10 retired). Priorities count active scenarios only.
+Catalogue size: 481 scenarios (469 active, 12 retired). Priorities count active scenarios only.
 
 ## home
 
@@ -1392,7 +1392,7 @@ Catalogue size: 481 scenarios (471 active, 10 retired). Priorities count active 
 - **Expected:**
   - Network: no Firestore reads for health data.
   - Saved: nothing.
-  - UI: "Your goals" back link, heading "Food", the guest banner, "See your lab results · Open →" and the disclaimer; no spinner stuck on "Loading…".
+  - UI: heading "Food" (no in-page back link: the header Back is the only one), the guest banner, "See your lab results · Open →" and the disclaimer; no spinner stuck on "Loading…".
 - **Source:** `src/pages/Food.jsx`
 - **Status:** pass
 - **Last result:** pass (2026-12-12.md)
@@ -1423,7 +1423,7 @@ Catalogue size: 481 scenarios (471 active, 10 retired). Priorities count active 
   - Saved: none.
   - UI: `/profile` opens.
 - **Source:** `src/pages/Food.jsx`
-- **Status:** pass
+- **Status:** retired (duplicate back removed by CTO, 2026-12-13: the pages no longer have an in-page back link; the header Back is the only one, see F-709)
 - **Last result:** pass (2026-12-12.md)
 
 ### TC-FOOD-004 · Signed in without a lab report: Food points to Health
@@ -2779,7 +2779,7 @@ Catalogue size: 481 scenarios (471 active, 10 retired). Priorities count active 
 - **Expected:**
   - Network: none.
   - Saved: goal weight and pace in `userProfile`; calories below maintenance by the pace.
-  - UI: a sentence with the deficit and a date estimate; range limited to healthy BMI (S01: 54-95 kg); 2: opens `/profile?focus=weight&from=goal` with the weight field focused and "Back to goal weight".
+  - UI: a sentence with the deficit and a date estimate; range limited to healthy BMI (S01: 54-95 kg); 2: opens `/profile?focus=weight&from=goal` with the weight field focused (Back, in the header, returns to the goal weight card).
 - **Source:** `src/components/GoalParts.jsx` (GoalWeightCard), `src/utils/goals.js:29-60`
 - **Status:** pass
 - **Last result:** pass (2026-12-12.md)
@@ -3351,7 +3351,7 @@ Catalogue size: 481 scenarios (471 active, 10 retired). Priorities count active 
   - Saved: none.
   - UI: the weight tile highlighted, focused and scrolled into view; the back link opens `/nutrition/goals#weight`.
 - **Source:** `src/pages/Profile.jsx`, `src/routes.js:45`
-- **Status:** pass
+- **Status:** retired (duplicate back removed by CTO, 2026-12-13: the pages no longer have an in-page back link; the header Back is the only one, see F-709)
 - **Last result:** pass (2026-12-12.md)
 
 ### TC-PROF-005 · Changing sex changes the targets
@@ -3770,7 +3770,8 @@ Catalogue size: 481 scenarios (471 active, 10 retired). Priorities count active 
 - **Expected:**
   - Network: none.
   - Saved: none.
-  - UI: 1: Home; 2: Nutrition, then Home. No Back button on Home.
+  3. Open `/nutrition/food` directly (no earlier page); tap Back.
+  - UI: 1: Home; 2: Nutrition, then Home; 3: `/profile` (the page's parent, never Home-less or off the app). No Back button on Home.
 - **Source:** `src/components/Header.jsx:11`
 - **Status:** pass
 - **Last result:** pass (2026-12-12.md)

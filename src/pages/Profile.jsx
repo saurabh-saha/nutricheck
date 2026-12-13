@@ -3,7 +3,7 @@ import { Link, useLocation } from "react-router-dom";
 import { HEALTH_PATH, FOOD_PATH } from "../utils/health/routes";
 import { useHealth } from "../hooks/useHealth";
 import { healthStatus } from "../utils/health/summary";
-import { Dumbbell, Scale, ChevronLeft, ChevronRight, Apple, HeartPulse, Salad } from "lucide-react";
+import { Dumbbell, Scale, ChevronRight, Apple, HeartPulse, Salad } from "lucide-react";
 import GuestBanner from "../components/GuestBanner";
 import { useAuthState } from "react-firebase-hooks/auth";
 import { auth } from "../utils/firebaseConfig";
@@ -16,7 +16,7 @@ import { useGoals } from "../hooks/useGoals";
 import { LEVELS, FOCUSES } from "../utils/gymPlan";
 import { daysSince } from "../utils/goals";
 import { fmtWater } from "../utils/waterMath";
-import { ROUTES, GOAL_WEIGHT_PATH } from "../routes";
+import { ROUTES } from "../routes";
 
 const ago = (iso) => {
   const d = daysSince(iso);
@@ -32,7 +32,6 @@ export default function Profile() {
   const health = useHealth();
   const location = useLocation();
   const focusWeight = new URLSearchParams(location.search).get("focus") === "weight";
-  const fromGoal = new URLSearchParams(location.search).get("from") === "goal";
   const weightRef = useRef(null);
   const { loaded, complete, targets, bmi, gym } = g;
 
@@ -69,7 +68,6 @@ export default function Profile() {
       <div className="space-y-4 pb-24">
         {!authLoading && !user && <GuestBanner />}
         <div>
-          {fromGoal && <Link to={GOAL_WEIGHT_PATH} className="mb-1 flex min-h-11 items-center gap-1 text-sm font-medium text-blue-600 dark:text-blue-400"><ChevronLeft size={16} /> Back to goal weight</Link>}
           <h1 className="text-2xl font-bold">Your goals</h1>
         </div>
 

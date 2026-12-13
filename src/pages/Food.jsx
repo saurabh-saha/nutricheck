@@ -1,6 +1,5 @@
 import { useEffect } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
-import { ChevronLeft } from "lucide-react";
 import Layout from "../components/Layout";
 import GuestBanner from "../components/GuestBanner";
 import Disclaimer from "../components/health/Disclaimer";
@@ -26,7 +25,6 @@ export default function Food() {
     <Layout>
       <div className="space-y-3 pb-24">
         <div>
-          <Link to="/profile" className="mb-1 flex items-center gap-1 text-sm font-medium text-blue-600 dark:text-blue-400"><ChevronLeft size={16} /> Your goals</Link>
           <h1 className="text-2xl font-bold">Food</h1>
         </div>
         {!health.loaded ? <p className="text-sm text-gray-500">Loading…</p>
