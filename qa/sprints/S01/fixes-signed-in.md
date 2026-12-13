@@ -202,3 +202,17 @@ The rows in the Body page card "THIS WEEK · WEEK n OF 4" were buttons (tap to a
 - The arrows are 44 x 44 px (were 36). They are hidden only at the real start (Previous) and end (Next). Labels "Previous goal" and "Next goal", real buttons (Enter and Space work), arrow keys on the row work; with reduced motion the jump is instant (`behavior: auto`).
 - On phones the arrows stay hidden (`sm:` and up): there the row shows one card and swipe and dots are the controls. This was not changed.
 - Tests: `tests/goalCarouselArrows.test.jsx` (6, with mocked wide-screen scroll geometry; 3 of them fail on the old code): first card, last card back to the first, dots 2 and 3, keyboard, reduced motion, hit area. Not checked in a browser.
+
+## F-707: CTO request after S01 close: changing weight, height, age or sex asks first and says what it does
+
+On the Profile page ("Your goals", card "You") the four details changed the plan live, with a Save bar after. Now each change is asked about before it is applied.
+
+- **When:** number fields hand their value over only when the person finishes (leaves the box or presses Enter), never per keystroke (typing "174" asks nothing after "1" or "17"); Sex asks on tap. One question per edit (Enter followed by leaving the box does not ask twice).
+- **The dialog** (`ProfileChangeDialog.jsx`, `role="alertdialog"`, focus starts on "Keep current", Esc = Keep current, focus stays inside): the change in plain words, with the real before and after numbers from the app's own maths (`bmrOf`, `planKeepingGoal`, `recommendedTargets`, `bmiOf`, `waterGoalOf`, in `src/utils/profileImpact.js`, mirroring how `useGoals` recomputes targets): BMR, daily calories, protein, carbs, fat, fiber, BMI and the water goal, **only the rows that change**. Example (Female to Male, 34 y, 165 cm, 66 kg): "raises your estimated daily calorie need by about 166 kcal". Sex adds "This is used only for calorie and nutrient estimates." Tuned targets keep their own macros and only follow the calories, as on the page.
+- **Past days:** there are no per-day goal snapshots, so past days are compared with the current goals. The dialog says so.
+- **Weight:** there is no separate weight log in the code; saving a changed weight sets "Updated today" on the weight, and the dialog says that.
+- **Apply change** applies the value and saves the goals straight away (once the targets have followed the new plan). **Keep current** changes nothing and the box goes back to the saved value (no write).
+- **Implausible values** (existing bounds: age 13 to 100, height 100 to 250 cm, weight 20 to 300 kg; the CTO's wording gave other numbers, the app's own validation wins) show rose text and **Apply change** is disabled.
+- **No derived change** (for example the same number, or a tiny weight change that moves nothing): no dialog, saved as it is.
+- Only the Profile page edits these four fields (the Nutrition goals page does not), so there was no second place. Onboarding is exempt.
+- Tests: `tests/profileImpact.test.js` (8, the numbers), `tests/profileChangeConfirm.test.jsx` (5, with a stubbed `useGoals`: sex dialog and no write before Apply, Keep current, no per-keystroke dialog and one question, implausible blocks Apply, same value no dialog). Not covered: the Esc key assertion only shows nothing was written, and the save-after-targets-follow step inside `useGoals` has no test of its own. Not checked in a browser.

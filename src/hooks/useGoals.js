@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { onAuthStateChanged } from "firebase/auth";
+import { profileImpact } from "../utils/profileImpact";
 import { useIntake } from "../context/ProfileContext";
 import { auth } from "../utils/firebaseConfig";
 import { loadProfile, saveProfile } from "../utils/profile";
@@ -97,6 +98,26 @@ export function useGoals() {
 
   useUnsavedWarning(dirty && complete && !saving);
 
+  // A change to weight, height, age or sex that the person confirmed: set it and save the goals right away (once the targets have followed).
+  const [pendingSave, setPendingSave] = useState(false);
+  const applyProfile = (patch) => {
+    touched.current = true;
+    if ("weight" in patch) changeWeight(patch.weight);
+    if ("height" in patch) setHeight(patch.height);
+    if ("age" in patch) setAge(patch.age);
+    if ("sex" in patch) setSex(patch.sex);
+    setDirty(true);
+    setPendingSave(true);
+  };
+  useEffect(() => {
+    if (pendingSave && plan && targets && targets.calories === plan.calories) { setPendingSave(false); save(); }
+  }, [pendingSave, targets, plan?.calories]); // eslint-disable-line react-hooks/exhaustive-deps
+  // What a change would do to the derived numbers, before it is applied.
+  const impactOf = (patch) => profileImpact({
+    age, sex, height, weight, activityLevel, goalWeight, followWeight: followWeight.current, pace,
+    savedGoal: rawProfile.current?.goal, savedGoalWeight: rawProfile.current?.goalWeight, targets, custom, waterGoal,
+  }, patch);
+
   const edit = (fn) => (v) => { touched.current = true; fn(v); setDirty(true); };
   // Without a goal weight of their own, the goal weight moves with the weight (else a new weight reads as a goal to lose or gain).
   const changeWeight = (v) => { setWeight(v); if (followWeight.current) setGoalWeight(v); };
@@ -139,7 +160,7 @@ export function useGoals() {
   };
 
   return {
-    loaded, dirty, saving, complete, save, edit, tune,
+    loaded, dirty, saving, complete, save, edit, tune, applyProfile, impactOf,
     age, setAge, sex, setSex, height, setHeight, weight, setWeight: changeWeight, weightUpdatedAt, activityLevel, setActivityLevel,
     gym, goalWeight, setGoalWeight: changeGoalWeight, goalReached, switchToMaintain: () => { touched.current = true; changeGoalWeight(Number(weight)); setDirty(true); }, pace, setPace, range, gw, plan, flags, bmi,
     targets, custom, resetTargets, profile,
