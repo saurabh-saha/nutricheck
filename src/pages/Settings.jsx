@@ -8,7 +8,7 @@ import { Skeleton } from "../components/ui/skeleton";
 import { auth } from "../utils/firebaseConfig";
 import { amIAdmin } from "../utils/videos";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "../components/ui/dialog";
-import { downloadMyData, deleteMyAccount } from "../utils/accountDataFirebase";
+import { downloadMyData, downloadMySummary, deleteMyAccount } from "../utils/accountDataFirebase";
 import { ROUTES } from "../routes";
 import { useInstall } from "../hooks/useInstall";
 import { getReminderSettings, setEmailReminders, loginWithGoogle } from "../utils/firebaseLogin";
@@ -22,10 +22,10 @@ export default function Settings() {
   const [busy, setBusy] = useState(null); // "export" | "delete"
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [dataMsg, setDataMsg] = useState("");
-  const exportMine = async () => {
+  const exportMine = async (full = false) => {
     setBusy("export"); setDataMsg("");
-    try { await downloadMyData(); setDataMsg("Your data was downloaded as a file."); }
-    catch (err) { console.error(err); setDataMsg("Couldn't prepare your data. Please try again."); }
+    try { await (full ? downloadMyData() : downloadMySummary()); setDataMsg(full ? "Your data was downloaded as a file." : "Your summary was downloaded as a PDF."); }
+    catch (err) { console.error(err); setDataMsg(full ? "Couldn't prepare your data. Please try again." : "Couldn't prepare your summary. You can still download everything as a file."); }
     setBusy(null);
   };
   const deleteMine = async () => {
@@ -103,8 +103,11 @@ export default function Settings() {
             <section aria-labelledby="your-data" className="mt-6 space-y-3 rounded border border-gray-200 bg-white p-4 shadow dark:border-gray-700 dark:bg-gray-800">
                 <h2 id="your-data" className="text-sm font-semibold text-gray-900 dark:text-white">Your data</h2>
                 <p className="text-xs text-gray-500 dark:text-gray-400">{user ? "Everything saved in your account and on this device." : "Everything saved on this device."}</p>
-                <button type="button" onClick={exportMine} disabled={busy !== null} className="flex min-h-11 w-full items-center justify-center rounded-lg border border-gray-300 px-4 text-sm font-medium text-gray-800 disabled:opacity-60 dark:border-gray-600 dark:text-gray-100">
+                <button type="button" onClick={() => exportMine(false)} disabled={busy !== null} className="flex min-h-11 w-full items-center justify-center rounded-lg border border-gray-300 px-4 text-sm font-medium text-gray-800 disabled:opacity-60 dark:border-gray-600 dark:text-gray-100">
                     {busy === "export" ? "Preparing…" : "Download my data"}
+                </button>
+                <button type="button" onClick={() => exportMine(true)} disabled={busy !== null} data-testid="download-json" className="-mt-1 inline-flex min-h-11 w-full items-center justify-center text-xs font-medium text-blue-700 underline underline-offset-2 disabled:opacity-50 dark:text-blue-300">
+                    Download everything as a file (JSON)
                 </button>
                 <button type="button" onClick={() => setConfirmDelete(true)} disabled={busy !== null} className="flex min-h-11 w-full items-center justify-center rounded-lg border border-red-300 px-4 text-sm font-medium text-red-700 disabled:opacity-60 dark:border-red-800 dark:text-red-300">
                     Delete my account and data

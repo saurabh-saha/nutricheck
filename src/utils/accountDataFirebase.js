@@ -10,13 +10,24 @@ const fs = {
   remove: (path) => deleteDoc(doc(db, ...path)),
 };
 
-/** Builds the JSON and hands it to the browser as a file. */
-export async function downloadMyData() {
-  const data = await exportData({ fs, uid: auth.currentUser?.uid ?? null });
-  const url = URL.createObjectURL(new Blob([JSON.stringify(data, null, 2)], { type: "application/json" }));
-  const a = Object.assign(document.createElement("a"), { href: url, download: exportFileName() });
+const save = (blob, name) => {
+  const url = URL.createObjectURL(blob);
+  const a = Object.assign(document.createElement("a"), { href: url, download: name });
   document.body.appendChild(a); a.click(); a.remove();
   setTimeout(() => URL.revokeObjectURL(url), 1000);
+};
+
+/** Builds the full JSON export and hands it to the browser as a file (nutricheck-data-YYYY-MM-DD.json). */
+export async function downloadMyData() {
+  const data = await exportData({ fs, uid: auth.currentUser?.uid ?? null });
+  save(new Blob([JSON.stringify(data, null, 2)], { type: "application/json" }), exportFileName());
+}
+
+/** The default "Download my data": a 1 to 2 page PDF summary (nutricheck-summary-YYYY-MM-DD.pdf). The PDF code is loaded only now, when the button is pressed (F-754). */
+export async function downloadMySummary() {
+  const data = await exportData({ fs, uid: auth.currentUser?.uid ?? null });
+  const { summaryPdf, summaryFileName } = await import("./dataSummary.js");
+  save(summaryPdf(data, { name: auth.currentUser?.displayName || "" }), summaryFileName());
 }
 
 /** Erases the data, then the sign-in itself. Throws Error(message) with a sentence for the person. Nothing is deleted if the login is too old. */
