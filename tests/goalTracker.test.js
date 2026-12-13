@@ -1,4 +1,5 @@
 import { readFileSync } from "node:fs";
+import { dayCircles } from "../src/utils/goalCircles.js";
 /* global process */
 import { describe, it, expect } from "vitest";
 import { STATE_LABEL, averageOf, valueSinceFirst, groupGoalsForPage, isWeightStale, agoWords, dayStatus, windowDays, windowState, streakOf, weightCard, trainingCard, healthCard, sortGoals, summarize, buildGoalTracker, lastDates, ymd } from "../src/utils/goalTracker.js";
@@ -16,12 +17,14 @@ describe("dayStatus", () => {
     expect(dayStatus({ kind: "goal", value: 1500, target: 2000, isToday: true })).toBe("pending");
     expect(dayStatus({ kind: "goal", value: 2500, target: 2000, isToday: true })).toBe("met");
   });
-  it("limit: unknown without a number, missed over, today under is pending, partial under is unknown", () => {
+  it("limit: unknown without a number, missed over, today under is pending, partial under a limit counts on what is known (F-765)", () => {
     expect(dayStatus({ kind: "limit", value: null, target: 40 })).toBe("unknown");
     expect(dayStatus({ kind: "limit", value: 30, target: 40 })).toBe("met");
     expect(dayStatus({ kind: "limit", value: 41, target: 40 })).toBe("missed");
     expect(dayStatus({ kind: "limit", value: 30, target: 40, isToday: true })).toBe("pending");
-    expect(dayStatus({ kind: "limit", value: 30, target: 40, partial: true })).toBe("unknown");
+    expect(dayStatus({ kind: "limit", value: 30, target: 40, partial: true })).toBe("met");
+    expect(dayStatus({ kind: "goal", value: 30, target: 40, partial: true })).toBe("unknown"); // a target stays unknown below the target
+    expect(dayStatus({ kind: "goal", value: 45, target: 40, partial: true })).toBe("met");
     expect(dayStatus({ kind: "limit", value: 45, target: 40, partial: true })).toBe("missed");
   });
   it("calories is a limit: at or under is met (even very low), only over is missed", () => {
@@ -571,5 +574,39 @@ describe("F-764 limit goals: purely the count of fine days in the last 7 (CTO: 5
     expect(over.under).toBe(5); expect(over.state).toBe("onTrack"); // 5 fine of 6 counted (+ today open is not needed)
     const withToday = state([900, 900, 900, 900, 900, null, null]);
     expect(withToday.under).toBe(5);
+  });
+});
+
+describe("F-765 circles and counts agree (CTO: partial days under a limit count)", () => {
+  const TODAY = new Date(2026, 11, 14, 12);
+  const day = (n) => ymd(new Date(2026, 11, 14 - n, 12));
+  // [today, d1..d6]: number, { value, partial } or null
+  const mk = (vals, kind, target) => windowDays({ today: TODAY, kind, target, valueOf: (d) => { const i = [0, 1, 2, 3, 4, 5, 6].find((n) => day(n) === d); return vals[i] ?? null; } });
+  const P = (value) => ({ value, partial: true });
+  it("the CTO's saturated fat week with partial: true on 4 of the 5 fine days = on track 5/7", () => {
+    const days = mk([null, P(10), 10, P(10), 90, P(10), P(10)], "limit", 18); // T W T over... F over; S S ticked
+    expect(windowState(days, true, "limit")).toMatchObject({ state: "onTrack", under: 5 });
+  });
+  it("a partial day already over the limit is over; a target goal partial under the target stays unknown", () => {
+    expect(mk([null, P(45)], "limit", 40)[5].status).toBe("missed");
+    const t = mk([null, P(900), 2500, 2500, 2500, 2500, 2500], "goal", 2500);
+    expect(t.find((d) => d.date === day(1)).status).toBe("unknown");
+    expect(windowState(t, true, "goal")).toMatchObject({ state: "onTrack", met: 5 });
+  });
+  it("parity: every circle's tick / fill / '!' comes from the same status that is tallied (limit and target, partial and complete)", () => {
+    for (const [kind, target, vals] of [["limit", 40, [10, P(10), 30, P(45), 50, null, 0]], ["goal", 2500, [500, P(900), 2500, P(3000), 2600, null, 100]]]) {
+      const days = mk(vals, kind, target);
+      const circles = dayCircles(days, { kind, target, fmt: String });
+      days.forEach((d, i) => {
+        const c = circles[i];
+        if (d.today) { expect(["fill", "empty"]).toContain(c.mode); return; }
+        if (d.status === "met") expect(c.mode).toBe(kind === "limit" ? "under" : "done");
+        else if (d.status === "missed") { if (kind === "limit") expect(c.mode).toBe("over"); else expect(c.mode).not.toBe("done"); }
+        else expect(["empty", "fill"]).toContain(c.mode);
+        if (kind === "limit") expect(c.mode === "under").toBe(d.status === "met");
+        if (kind === "limit") expect(c.mode === "over").toBe(d.status === "missed");
+        if (kind === "goal") expect(c.mode === "done").toBe(d.status === "met");
+      });
+    }
   });
 });

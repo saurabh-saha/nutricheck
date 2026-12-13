@@ -32,7 +32,7 @@ export function fillOf({ kind = "goal", value, target, isToday = false }) {
     if (isToday) return { mode: v > 0 ? "fill" : "empty", frac, over: v > target };
     if (v > target) return { mode: "over", frac: 1 };
     // A finished day under the limit is ticked even when some foods had no estimate (an undercount): the CTO wants every kept day ticked.
-    return v > 0 ? { mode: "under", frac } : { mode: "empty", frac: 0 };
+    return { mode: "under", frac }; // the same day dayStatus calls met (F-765: circles and counts agree)
   }
   if (v >= target) return { mode: "done", frac: 1 };
   return { mode: v > 0 ? "fill" : "empty", frac };
@@ -50,8 +50,7 @@ export function circleLabel({ date, kind, value, target, fmt, isToday, mode }) {
 /** The seven days of a daily number goal. days: windowDays() output [{ date, value, today, status }]. ctx: { kind, target, fmt, to, query }. */
 export function dayCircles(days, ctx) {
   return days.map((d) => {
-    const partial = d.status === "unknown" && d.value !== null && d.value !== undefined;
-    const f = fillOf({ kind: ctx.kind, value: d.value, target: ctx.target, isToday: d.today, partial });
+    const f = fillOf({ kind: ctx.kind, value: d.value, target: ctx.target, isToday: d.today });
     return {
       key: d.date, date: d.date, today: d.today, letter: dayLetter(d.date), ...f,
       href: ctx.to ? `${ctx.to}?day=${d.date}${ctx.query || ""}` : "",

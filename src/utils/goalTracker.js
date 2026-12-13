@@ -80,7 +80,8 @@ export const lastDates = (today, n = WINDOW) =>
   Array.from({ length: n }, (_, i) => ymd(new Date(today.getFullYear(), today.getMonth(), today.getDate() - (n - 1 - i))));
 
 /**
- * One day against a goal. value: a number, or null when unknown. partial: the number is an undercount (some foods have no estimate).
+ * One day against a goal: THE one status the tally and the circles both come from (F-765). value: a number, or null when unknown. partial: the number is an undercount (some foods have no
+ * estimate): for a LIMIT it counts on what is known (over stays over, under is fine); for a TARGET it stays unknown below the target (a lower bound can still be short).
  * -> "met" | "missed" | "pending" (today, not decided yet) | "unknown".
  */
 export function dayStatus({ kind, value, target, isToday = false, partial = false }) {
@@ -89,8 +90,7 @@ export function dayStatus({ kind, value, target, isToday = false, partial = fals
   const v = num(value);
   if (kind === "limit") {
     if (v > target) return "missed";
-    if (partial) return "unknown"; // under the limit, but a part of the day is missing: cannot say
-    return isToday ? "pending" : "met";
+    return isToday ? "pending" : "met"; // F-765: a day with some foods missing an estimate counts on what is known (the circles tick it too); already over stays over
   }
   if (v >= target) return "met"; // goal
   if (partial) return "unknown";
