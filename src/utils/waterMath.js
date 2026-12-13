@@ -22,6 +22,12 @@ export const fmtWater = (ml) => {
   return `${Math.round(v / 10) / 100} L`;
 };
 
+/** The amount still to drink, always in litres from 100 ml up so it reads in the same unit as the tile ("0.5 L", "0.25 L", "1.25 L"); under 100 ml it stays "50 ml" (F-749). */
+export const fmtWaterLeft = (ml) => {
+  const v = Math.max(0, Math.round(num(ml)));
+  return v < 100 ? `${v} ml` : `${Math.round(v / 10) / 100} L`;
+};
+
 /** Share of the goal drunk, 0 to 100. */
 export const waterPct = (ml, goal) => (num(goal) > 0 ? Math.min(100, Math.round((num(ml) / num(goal)) * 100)) : 0);
 
