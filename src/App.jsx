@@ -1,3 +1,4 @@
+import { useRouteScroll } from "./hooks/useRouteScroll";
 import { Routes, Route, Navigate, useLocation, useNavigate } from "react-router-dom";
 import { ROUTES, LEGACY_REDIRECTS } from "./routes";
 import { IntakeProvider } from "./context/ProfileContext";
@@ -55,6 +56,7 @@ export default function App() {
   // One page_view per screen (the URL keeps any utm_* tags for attribution).
   const { pathname } = useLocation();
   useEffect(() => { trackPageView(pathname); }, [pathname]);
+  useRouteScroll(); // Back returns to where the page was left; a new page starts at the top (F-721)
 
   return (
     <DarkModeProvider>

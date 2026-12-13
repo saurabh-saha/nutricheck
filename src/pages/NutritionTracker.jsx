@@ -1,4 +1,4 @@
-import { useState, useEffect, useMemo, useRef } from 'react'
+import { useState, useEffect, useMemo } from 'react'
 import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom'
 import { useAuthState } from "react-firebase-hooks/auth";
 import { auth } from "../utils/firebaseConfig";
@@ -24,7 +24,6 @@ import { estimateNow } from '../utils/health/estimateNow'
 import { estimateExtrasFromGemini } from '../utils/gemini.jsx'
 import { foodLink } from '../utils/health/routes'
 import { useHealth } from '../hooks/useHealth'
-import { useScrollRestore } from '../hooks/useScrollRestore'
 import { effectiveIntake } from '../utils/health/targets'
 import { topAcross } from '../utils/health/suggestions'
 import { mealForHour } from '../utils/mealPlan'
@@ -95,13 +94,10 @@ export default function NutritionTracker() {
   // F-720: arriving from a goal's week dot (?goal=calories&open=all): meals open, and a banner says how the day stood against that goal.
   const [params, setParams] = useSearchParams()
   const goalKey = params.get('goal')
-  const arrivedAtTop = useRef(false)
-  useEffect(() => { if (goalKey && loaded && intakeLoaded && !arrivedAtTop.current) { arrivedAtTop.current = true; window.scrollTo(0, 0) } }, [goalKey, loaded, intakeLoaded])
   const dismissGoal = () => setParams((p) => { const n = new URLSearchParams(p); n.delete('goal'); n.delete('open'); return n }, { replace: true })
   const goalsSet = useGoalsSet()
   const health = useHealth() // lab-report guidance (only read once the person has agreed to it)
   const sup = useSupplements(health.loaded && health.signedIn && health.consented && health.reports.length > 0)
-  useScrollRestore(loaded && intakeLoaded && health.loaded) // Back from the Health page returns to the same spot
   // The fibre goal can be raised by the lab report; the Goals page shows the same number and the reason.
   const intake = useMemo(() => effectiveIntake(recommendedIntake || getDefaultIntake(), health.markers).intake, [recommendedIntake, health.markers])
 
