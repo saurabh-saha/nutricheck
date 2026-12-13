@@ -62,7 +62,7 @@ Source: `qa/runs/2026-12-13-run2-recheck.md`. All checked by unit tests and `npx
 ### Needs a decision (not done, as instructed)
 F-427 account delete and data export; F-409/F-410 install prompt and iPhone install guidance; F-429 security headers; F-412 reminder time zones; F-428 Terms analytics wording; F-411 calorie-food page meta lengths; F-413 MET table; F-425 44 px touch targets; F-426 default theme; F-407 copy yesterday; F-401 gym block restart; F-420 reload-on-update guard; F-417 Safari warning copy; F-418 two tabs; F-408. Also F-402 (above).
 
-F-451 (WeekChart.jsx day letters, dark mode): fixed, text-gray-400 in dark mode like DayBars.jsx (F-421).
+F-451 (WeekChart.jsx day letters, dark mode): fixed in 3881d34, text-gray-400 in dark mode like DayBars.jsx (F-421).
 
 ## Decisions batch
 The CTO's calls on the "decide" list. Tests 1207 pass, lint 9 problems (same as base), `npx vite build` succeeds.
@@ -130,3 +130,9 @@ Source: `qa/runs/2026-12-13-persona-run.md`.
 - Top-level `recipes` (`addRecipeWithNormalizedNutrition`): a shared catalogue entry with a dish name, a per-unit nutrition and no user id, so it is not the person's data and cannot be tied to them.
 - Netlify Blobs `gemini-usage` (daily AI counters keyed by user id or IP, including the test-reminder counter), `gemini-cache`, `food-catalog`: server storage the browser cannot reach; the counters expire after the day; the cache and catalogue hold no personal data.
 - `reminderLog` and `supplementReminderLog` are written only by the server. The repo has no Firestore rules file, so I do not know if the browser may read or delete them. Both are therefore best effort: a refusal skips them and never stops the export or the erase. If the rules refuse, those two small logs (dates and "sent" marks) stay behind after the account is deleted; the CTO should check the rules, or add them to a server-side delete.
+
+### F-450: "250 g paneer" became 250 bowls, 145,000 kcal (found in the run 2 fixes check)
+**Cause:** `DishInput.jsx` `choose()` swaps the unit for the picked item's `defaultUnit` ("bowl") unless `amountTouched` is true. A unit typed in the search box ("250 g paneer", also via `?q=`) did not set `amountTouched`, so the typed quantity 250 was kept and the unit changed to bowl. Not caused by the other fixes.
+**Fix (cd3bbe8):** a unit that was typed in the search (parsed from the text) now counts as the person's choice (`amountTouched`), so the card keeps 250 g and its calories come from the per-100 g data (290 kcal per 100 g x 2.5 = 725). With no unit typed, the item's default unit is still used. Paths checked: typed query with unit, `?q=&qty=&unit=` link (already set `unitExplicit`, tested), Recent and Favourite cards (use `adoptAmount`, keep their own logged unit), the multi-food line (each row keeps the unit the AI parsed from the line; guarded below) and the edit sheet (rescale from the entry's own unit; guarded below).
+**Guard:** `amountLooksWrong()` in `units.js`: more than 5000 g or 5000 ml, or more than 10,000 kcal for one entry, shows "That amount looks wrong. Check the number and the unit." The Add button is disabled in the Add food sheet, the home pick and the multi-food Add are refused with the same message, and the edit sheet cannot Save.
+**Tests:** `tests/pickKeepsTypedUnit.test.jsx` (9): 250 g paneer = 725 kcal and "250 g", 200 g dal = 240, 500 ml milk = 300, 2 bowls dal unchanged = 432, no unit typed = 1 bowl default = 580, campaign-link shape, and the guard.
