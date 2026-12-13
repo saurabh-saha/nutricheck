@@ -42,6 +42,9 @@ export function adaptToday({ plan, todayIndex, entries = [], today = new Date(),
     doneIds.add(e.exerciseId);
     if (e.date === yesterday) { const m = muscleOf(e.exerciseId); yesterdayMuscles[m] = (yesterdayMuscles[m] || 0) + setCount(e); }
   });
+  // Sets of each exercise already logged today: today's list never shrinks below them (the plan must not take back what was done).
+  const doneToday = {};
+  entries.filter((e) => e.kind === "reps" && e.date === todayYmd).forEach((e) => { doneToday[e.exerciseId] = (doneToday[e.exerciseId] || 0) + setCount(e); });
   const daysDoneBy = (p) => [...new Set(before.filter((e) => partOfEntry(e) === p).map((e) => DAY_NAMES[new Date(`${e.date}T00:00:00`).getDay()]))];
 
   // The week by body part, and what the days after today still plan.
@@ -69,7 +72,7 @@ export function adaptToday({ plan, todayIndex, entries = [], today = new Date(),
     const was = todayBy(p);
     const order = exercises.filter((e) => e.part === p).sort((a, b) => doneIds.has(b.id) - doneIds.has(a.id) || COMPOUND.includes(a.id) - COMPOUND.includes(b.id));
     for (const e of order) {
-      while (cut > 0 && e.setsDetail.length) { e.setsDetail.pop(); cut -= 1; }
+      while (cut > 0 && e.setsDetail.length > (doneToday[e.id] || 0)) { e.setsDetail.pop(); cut -= 1; }
       if (cut <= 0) break;
     }
     const now = todayBy(p);

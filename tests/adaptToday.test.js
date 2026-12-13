@@ -102,3 +102,16 @@ describe("today's workout follows the week", () => {
     expect(ids.slice(firstIso).some((id) => ['chest-press', 'cable-row', 'db-row', 'bench-incline'].includes(id))).toBe(false)
   })
 })
+
+describe('F-402: what is already logged today is never taken out of today\'s list', () => {
+  it('sets done today stay in the plan even when the week so far says "fewer sets"', () => {
+    const chestEx = plan.sessions[0].exercises.find((e) => e.part === 'chest')
+    const entries = [
+      log('2026-12-01', chestEx.id, 'chest', 4), // today
+      log('2026-11-30', chestEx.id, 'chest', 8), log('2026-11-29', 'bench-press', 'chest', 8), // plenty of chest earlier this week
+    ]
+    const { session } = adaptToday({ plan, todayIndex: 0, entries, today: tue, perDay: 5 })
+    const ex = session.exercises.find((e) => e.id === chestEx.id)
+    expect(ex.sets).toBeGreaterThanOrEqual(4)
+  })
+})
