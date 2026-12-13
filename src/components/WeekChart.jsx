@@ -99,7 +99,7 @@ export default function WeekChart({ history, intake, selectedDate, onSelectDate,
         </div>
         <div className="absolute inset-x-0 bottom-0 flex justify-between gap-2">
           {days.map((d) => (
-            <span key={d.date} className={`flex-1 text-center text-[11px] ${d.date === selectedDate ? "font-semibold text-gray-900 dark:text-white" : "text-gray-500"}`}>
+            <span key={d.date} className={`flex-1 text-center text-[11px] ${d.date === selectedDate ? "font-semibold text-gray-900 dark:text-white" : "text-gray-500 dark:text-gray-400"}`}>
               {new Date(`${d.date}T00:00:00`).toLocaleDateString(undefined, { weekday: "narrow" })}
             </span>
           ))}

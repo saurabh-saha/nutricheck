@@ -172,7 +172,7 @@ export default function Workout() {
                 <AreaBadge area="body" />
                 <h1 className="text-2xl font-bold">Body</h1>
               </div>
-              <DateChip value={date} onChange={setDate} ahead={0} />
+              <DateChip value={date} onChange={setDate} ahead={28} />
             </div>
             <div className="mt-2">
               <AreaMeta streak={loaded ? days : null} historyTo={historyPath("body")} goalTo={ROUTES.bodyGoals}>
@@ -201,6 +201,7 @@ export default function Workout() {
             title={planName} dayLabel={isFuture ? "Planned" : "Today"} weekLabel={isFuture ? ahead.weekLabel : weekLabel} deload={isFuture ? ahead.deload : deload}
             onOpen={isFuture ? (ex) => howTo.open({ ...ex, hasVideo: undefined }) : openPlanned} onHowTo={howTo.open} />
         )}
+        {loaded && isFuture && <p role="note" className="rounded-2xl bg-blue-50 p-3 text-sm text-blue-900 dark:bg-blue-900/20 dark:text-blue-100">Planned for {new Date(`${date}T00:00:00`).toLocaleDateString(undefined, { weekday: "long", day: "numeric", month: "short" })}; you can log it on the day.</p>}
         {loaded && isFuture && !todaySession && <p className="rounded-2xl bg-gray-50 p-4 text-sm text-gray-500 dark:bg-gray-800/70 dark:text-gray-400">No workout planned for this day.</p>}
 
         {loaded && !isFuture && (otherCards.length > 0 || cards.length === 0) && <ExerciseFeed cards={otherCards} onAddSet={addSet} onAddPart={(part) => openSheet(part)} onHowTo={howTo.open} has={howTo.has} />}
