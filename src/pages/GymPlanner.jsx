@@ -20,6 +20,7 @@ import { suggestPlanWithAI } from "../utils/gemini";
 import { getExerciseEntries } from "../utils/exerciseTracker";
 import { deriveBaseWeights } from "../utils/workoutStats";
 import { toast } from "../hooks/use-toast";
+import { getTodayDate } from "../utils/nutritionTracker";
 
 const LEVEL_LABEL = Object.fromEntries(LEVELS.map((l) => [l.key, l.label]));
 const FOCUS_LABEL = Object.fromEntries(FOCUSES.map((f) => [f.key, f.label]));
@@ -198,7 +199,7 @@ export default function GymPlanner() {
     const plan = customPlan || (aiFits ? aiPlan : null) || (ours ? { sessions: ours.sessions } : null);
     // The 4-week block starts today when the plan changes; otherwise it carries on.
     const same = JSON.stringify(raw.current?.gym?.plan?.sessions) === JSON.stringify(plan?.sessions);
-    const start = same && raw.current?.gym?.start ? raw.current.gym.start : new Date().toISOString().slice(0, 10);
+    const start = same && raw.current?.gym?.start ? raw.current.gym.start : getTodayDate();
     const data = { ...(raw.current || {}), workoutsPerWeek: workouts, gym: { level, focus, perDay, start, plan: workouts ? plan : null } };
     try {
       await saveProfile(data);
