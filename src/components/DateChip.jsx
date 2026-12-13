@@ -1,15 +1,7 @@
 import { CalendarDays, ChevronDown } from "lucide-react"
-import { getTodayDate, formatDate, CHART_DAYS } from "../utils/nutritionTracker"
+import { formatDate, CHART_DAYS } from "../utils/nutritionTracker"
 
-const dayLabel = (iso) => {
-  const today = getTodayDate()
-  const y = new Date(); y.setDate(y.getDate() - 1)
-  if (iso === today) return "Today"
-  if (iso === formatDate(y)) return "Yesterday"
-  const t = new Date(); t.setDate(t.getDate() + 1)
-  if (iso === formatDate(t)) return "Tomorrow"
-  return new Date(`${iso}T00:00:00`).toLocaleDateString(undefined, { weekday: "short", day: "numeric", month: "short" })
-}
+import { dayLabel } from "../utils/dayLabel"
 
 // Compact date chip (Add food sheet and home page): shows "Today"; tapping opens the native calendar.
 // `ahead`: how many days after today can be picked (0 for logging; the Workout page looks ahead to plan).

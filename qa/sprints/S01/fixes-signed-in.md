@@ -177,3 +177,13 @@ A busy day made the Nutrition page very long.
 ## F-703: CTO request after S01 close: the video play badge sits on the icon's right side
 
 On the workout rows (Body page "Today", the plan rows and the gym plan view) the small blue play badge hung below and to the right of the exercise icon. It is now vertically centred on the icon's right edge (`top-1/2 -translate-y-1/2`, `right-[3px]` of the tap area, which puts its centre on the icon's edge) with a 2 px ring in the card colour, in light and dark mode. The row gap (12 to 16 px) leaves the exercise name clear. Only the badge position changed (`WorkoutToday.jsx`, `PlanRows.jsx`, `GymPlanView.jsx`): accessible name ("How to do ...") and tap behaviour are as before. No render test exists for these rows, so none was added; not checked at 320/375 px in a browser.
+
+## F-704: CTO request after S01 close: the + on a workout row logs on the chosen day, with no date of its own
+
+The Add exercise sheet (behind the + on a row, "+ Set", "Add exercise", body-part taps, custom/AI-added exercises and cardio: one sheet, `AddExerciseDialog.jsx`) had its own day chip, so a set could be moved to another day inside the sheet.
+
+- The chip is gone. The sheet header shows plain text "Logging for today", "Logging for yesterday" or "Logging for Sat, 5 Dec": the page's chosen day, fixed when the sheet opens. Nothing in the sheet can change it. If midnight passes while it is open, the set still saves to the day shown.
+- All logging (sets, cardio, custom exercises) goes through the one `handleAdd`, which saves to that day. The day comes from the page's day chip (local-day helper `formatDate`/`getTodayDate`, local getters, not `toISOString`), so an evening entry in India lands on the right day. The row counters and History read the entry's date as before.
+- A day ahead (planned preview, read-only since 3881d34, F-432/F-433): the rows open the how-to, not the sheet; the page note "Planned for <date>; you can log it on the day." is the visible reason. The sheet itself also refuses a future day (Log button disabled, nothing saved) as a safeguard.
+- The History edit of an existing entry is a different component and keeps its day (max = today).
+- Tests: `tests/exerciseLogChosenDay.test.jsx` (6: no date input, "Logging for ..." text, yesterday saves yesterday, past day text, midnight while open, future day refused, and the helper at 23:30 and 00:30 IST). Not checked in a browser.

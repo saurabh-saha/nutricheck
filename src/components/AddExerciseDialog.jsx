@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react"
 import { Check, ChevronLeft, CircleHelp, Dumbbell, Loader2, Minus, Plus, Search, Sparkles } from "lucide-react"
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "./ui/dialog"
-import DateChip from "./DateChip"
+import { dayLabel } from "../utils/dayLabel"
 import ExerciseIcon from "./ExerciseIcon"
 import SetsEditor from "./SetsEditor"
 import { toast } from "../hooks/use-toast"
@@ -81,6 +81,8 @@ function DoneSets({ sets, day }) {
  * prefill: { exerciseId, minutes?, intensity?, nonce } (a suggestion that was tapped)
  */
 export default function AddExerciseDialog({ open, onOpenChange, date = null, weightKg = DEFAULT_WEIGHT_KG, prefill = null, category: startCategory = null, entries = [], onAdded, onHowTo }) {
+  // The day being logged is the page's chosen day, fixed when the sheet opens (no date field here). If midnight passes while it is open,
+  // it still saves to the day shown in the header.
   const [selectedDate, setSelectedDate] = useState(getTodayDate())
   const [category, setCategory] = useState("all")
   const [query, setQuery] = useState("")
@@ -177,7 +179,7 @@ export default function AddExerciseDialog({ open, onOpenChange, date = null, wei
   const patch = (p) => setAmount((a) => ({ ...a, ...p }))
 
   const handleAdd = async () => {
-    if (!exercise || !kcal || saving) return
+    if (!exercise || !kcal || saving || selectedDate > getTodayDate()) return // a day ahead is planned, never logged
     setSaving(true)
     try {
       const saved = await logExercise({
@@ -217,7 +219,7 @@ export default function AddExerciseDialog({ open, onOpenChange, date = null, wei
           <div className="mx-auto mb-1 h-1.5 w-10 rounded-full bg-gray-300 dark:bg-gray-700 sm:hidden" aria-hidden />
           <div className="flex items-center justify-between gap-3 pr-9">
             <DialogTitle className="flex items-center gap-2 text-left text-lg"><Dumbbell size={18} className="text-blue-600 dark:text-blue-400" /> Add exercise</DialogTitle>
-            <DateChip value={selectedDate} onChange={setSelectedDate} />
+            <p data-testid="logging-for" className="shrink-0 text-sm font-medium text-gray-600 dark:text-gray-300">Logging for {selectedDate === getTodayDate() || dayLabel(selectedDate) === "Yesterday" ? dayLabel(selectedDate).toLowerCase() : dayLabel(selectedDate)}</p>
           </div>
         </DialogHeader>
 
@@ -376,7 +378,7 @@ export default function AddExerciseDialog({ open, onOpenChange, date = null, wei
               An estimate for {Math.round(weightKg)} kg, counting only the extra calories beyond what you burn at rest anyway.
             </p>
 
-            <button type="button" onClick={handleAdd} disabled={!kcal || saving}
+            <button type="button" onClick={handleAdd} disabled={!kcal || saving || selectedDate > getTodayDate()}
               className="flex w-full items-center justify-center gap-1.5 rounded-2xl bg-blue-600 px-4 py-3.5 text-base font-semibold text-white active:scale-[0.98] disabled:opacity-50">
               <Plus size={18} /> {exercise.kind === "reps"
                 ? `Log ${sets.length} ${sets.length === 1 ? "set" : "sets"} · ${liftVolume > 0 ? `${liftVolume.toLocaleString()} kg` : `${sets.reduce((t, x) => t + x.reps, 0)} reps`}`
