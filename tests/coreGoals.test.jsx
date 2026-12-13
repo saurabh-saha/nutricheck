@@ -44,16 +44,16 @@ describe("F-751 the nine core goals", () => {
     expect(goals.find((g) => g.id === "water").state).toBe("onTrack");
     expect(goals.filter((g) => g.state === "notStarted")).toHaveLength(8);
     expect(summary).toMatchObject({ scored: 9, score: 1 });
-    expect(heroLabel(summary)).toBe("Goal score 1.1 out of 10: 1 on track, 8 not started");
+    expect(heroLabel(summary)).toBe("Goal score 1.1 out of 10");
   });
   it("hero: a new person sees 0 out of 10, the sentence 'Log today to start your goals', and a grey 'not started' legend item", () => {
     const { summary } = fresh();
-    expect(heroLabel(summary)).toBe("Goal score 0 out of 10: 0 on track, 9 not started");
+    expect(heroLabel(summary)).toBe("Goal score 0 out of 10");
     expect(heroLines(summary).lines).toEqual(["Log today to start your goals"]);
     const html = renderToStaticMarkup(<MemoryRouter><GoalHero summary={summary} /></MemoryRouter>);
-    expect(html).toMatch(/hero-number"[^>]*>0</); expect(html).toContain("hero-of-ten"); expect(html).toMatch(/9 not started/);
+    expect(html).toMatch(/hero-number"[^>]*>0</); expect(html).toContain("hero-of-ten"); expect(html).not.toMatch(/not started/);
     const some = renderToStaticMarkup(<MemoryRouter><GoalHero summary={fresh({ water: { days: { [key(1)]: { ml: 2500 }, [key(2)]: { ml: 2500 } }, goal: 2500 } }).summary} /></MemoryRouter>);
-    expect(some).toMatch(/8 not started/);
+    expect(some).not.toMatch(/not started/);
   });
   it("breakdown: Not started goals are listed with 0 points and are in the total (F-758)", () => {
     const days = Object.fromEntries([1, 2, 3].map((n) => [key(n), { ml: 2500 }]));

@@ -21,12 +21,12 @@ describe("F-734 hero", () => {
   it("the CTO's example: 5 on track + 2 almost + 2 slipping is a goal score of 6 of 9, shown as 6.7 out of 10; the centre shows it, the text equivalent lists the counts", () => {
     const s = summarize([G("water", "Water", "slipping"), G("t", "Training", "slipping"), G("a", "A", "almost"), G("b", "B", "almost"), ...["c", "d", "e", "f", "g"].map((i) => G(i, i, "onTrack"))]);
     expect(s.score).toBe(6);
-    expect(heroLabel(s)).toBe("Goal score 6.7 out of 10: 5 on track, 2 almost, 2 slipping. To do: drink water regularly, work on training");
+    expect(heroLabel(s)).toBe("Goal score 6.7 out of 10. To do: drink water regularly, work on training");
     const html = out(s);
     expect(html).toMatch(/data-testid="hero-number"[^>]*>6\.7</); expect(html).toMatch(/data-testid="hero-of-ten"[^>]*>\/10</);
     expect(html).toContain("goal score");
     expect(html).not.toMatch(/>on track<\/span>\s*<\/div>/);
-    expect(html).toContain('aria-label="Goal score 6.7 out of 10: 5 on track, 2 almost, 2 slipping. To do: drink water regularly, work on training"');
+    expect(html).toContain('aria-label="Goal score 6.7 out of 10. To do: drink water regularly, work on training"');
     expect(html).toContain("Drink water regularly"); expect(html).not.toContain("need you today"); // advice, not area names (F-762)
     expect(html).toContain("This week");
     expect(cto.total).toBeGreaterThan(0);
@@ -46,7 +46,7 @@ describe("F-734 hero", () => {
   it("advice lines by state (F-762): slipping gives the phrase, almost has the prefix, all green and nothing logged keep their messages", () => {
     expect(heroLines(summarize([G("water", "Water", "slipping")]))).toMatchObject({ lines: ["Drink water regularly"], more: 0, prefix: "" });
     expect(heroLines(summarize([G("training", "Training", "almost"), G("b", "B", "onTrack")]))).toMatchObject({ lines: ["Exercise"], prefix: "Almost there:" });
-    expect(heroLines(summarize([G("a", "Training", "almost"), G("b", "Mind", "almost"), G("c", "Omega-3", "almost")]))).toMatchObject({ lines: ["Work on training", "Work on mind"], more: 1, prefix: "Almost there:" });
+    expect(heroLines(summarize([G("a", "Training", "almost"), G("b", "Mind", "almost"), G("c", "Omega-3", "almost")]))).toMatchObject({ lines: ["Work on training", "Work on mind", "Work on omega-3"], more: 0, prefix: "Almost there:" });
     expect(heroLines(summarize([G("a", "A", "onTrack"), G("b", "B", "done")])).lines).toEqual(["All goals on track. Nice."]);
     expect(heroLines(summarize([G("a", "A", "notStarted")])).lines).toEqual(["Log today to start your goals"]);
   });
@@ -77,9 +77,7 @@ describe("F-738 the hero on Home is one link", () => {
     expect(home).not.toContain('role="img"'); // the ring is hidden: the link's label carries it
     expect(home).toContain("motion-reduce:transition-none");
   });
-  it("the legend hides a zero count; the Goals hero is a plain section with no link", () => {
-    const only = renderToStaticMarkup(<MemoryRouter><GoalHero summary={summarize([G("a", "A", "onTrack")])} variant="goals" /></MemoryRouter>);
-    expect(only).toContain("1 on track"); expect(only).not.toContain("almost"); expect(only).not.toContain("slipping");
+  it("the Goals hero is a plain section with no link (and no legend, F-763)", () => {
     const goals = renderToStaticMarkup(<MemoryRouter><GoalHero summary={s} /></MemoryRouter>);
     expect(goals).toMatch(/^<section /); expect((goals.match(/<a /g) || []).length).toBe(1); expect(goals).toContain('href="/history?filter=goals"'); expect(goals).toContain("Goal score history"); expect(goals).not.toContain('href="/goals"'); expect(goals).toContain('role="img"'); expect(goals).not.toContain("hero-chevron");
   });
@@ -241,24 +239,23 @@ describe("F-762 the hero gives advice, not area names", () => {
     for (const [id, text] of Object.entries(ACTION_TEXT)) expect(heroLines(summarize([A(id, "slipping")])).lines).toEqual([text]);
     expect(heroLines(summarize([{ id: "health", label: "LDL", area: "health", state: "slipping" }])).lines).toEqual(["Work on ldl"]);
   });
-  it("at most 2 lines, most severe first, with a muted +N more", () => {
+  it("a top 3: at most 3 lines, most severe first, no +N more (F-763)", () => {
     const h = heroLines(summarize([A("water", "slipping"), A("training", "slipping"), A("mind", "slipping"), A("sugar", "slipping")]));
-    expect(h.lines).toEqual(["Drink water regularly", "Exercise"]); expect(h.more).toBe(2);
-    const html = out(summarize([A("water", "slipping"), A("training", "slipping"), A("mind", "slipping")]));
-    expect(html).toContain("Drink water regularly"); expect(html).toContain("Exercise"); expect(html).toMatch(/hero-more[^>]*>\+1 more/);
+    expect(h.lines).toEqual(["Drink water regularly", "Exercise", "Take a few minutes for your mind"]); expect(h.more).toBe(0);
+    const html = out(summarize([A("water", "slipping"), A("training", "slipping"), A("mind", "slipping"), A("sugar", "slipping")]));
+    expect(html).toContain("Drink water regularly"); expect(html).toContain("Exercise"); expect(html).not.toContain("Cut back on sugar"); expect(html).not.toContain("more</p>");
   });
   it("the almost variant only when nothing is slipping; slipping wins", () => {
     expect(heroLines(summarize([A("mind", "almost"), A("ok", "onTrack")]))).toMatchObject({ lines: ["Take a few minutes for your mind"], prefix: "Almost there:" });
     expect(heroLines(summarize([A("water", "slipping"), A("mind", "almost")]))).toMatchObject({ lines: ["Drink water regularly"], prefix: "" });
   });
-  it("Home has no legend and its label has no counts; Goals has the legend and the counts", () => {
+  it("neither card has a legend, counts or a last-week line; the advice button is on Goals (Home has it beside the heading)", () => {
     const s = summarize([A("water", "slipping"), A("training", "slipping"), A("a", "onTrack")]);
     const home = renderToStaticMarkup(<MemoryRouter><GoalHero summary={s} to="/goals" /></MemoryRouter>);
-    const goals = renderToStaticMarkup(<MemoryRouter><GoalHero summary={s} /></MemoryRouter>);
-    expect(home).not.toContain("hero-legend"); expect(home).not.toMatch(/1 on track|2 slipping/);
+    const goals = renderToStaticMarkup(<MemoryRouter><GoalHero summary={s} goals={[]} /></MemoryRouter>);
+    for (const html of [home, goals]) { expect(html).not.toContain("hero-legend"); expect(html).not.toMatch(/1 on track|2 slipping|Last week|no data yet/); }
     expect(home).toContain('aria-label="Goal score 3.3 out of 10. To do: drink water regularly, exercise. Open goals"');
-    expect(goals).toContain("hero-legend"); expect(goals).toMatch(/1 on track/); expect(goals).toMatch(/2 slipping/);
-    expect(renderToStaticMarkup(<MemoryRouter><GoalHero summary={s} to="/goals" variant="goals" /></MemoryRouter>)).toContain("hero-legend");
+    expect(goals).toContain('data-testid="advice-button"'); expect(goals).toContain("This week&#x27;s advice"); expect(home).not.toContain("advice-button");
   });
 });
 
@@ -281,7 +278,7 @@ describe("F-756 the ring centre fits in every state", () => {
   });
   it("a new person (every goal Not started) sees 0 with /10 and the caption, not the no-score text (F-758)", () => {
     const html = out(summarize(Array.from({ length: 9 }, (_, i) => G("n" + i, "N" + i, "notStarted"))));
-    expect(html).toMatch(/hero-number"[^>]*>0</); expect(html).toContain("goal score"); expect(html).not.toContain("hero-no-score"); expect(html).toMatch(/9 not started/);
+    expect(html).toMatch(/hero-number"[^>]*>0</); expect(html).toContain("goal score"); expect(html).not.toContain("hero-no-score"); expect(html).not.toMatch(/not started/);
   });
   it("6.7/10 and 10/10 keep the big number, the /10 and the caption, all inside the centre", () => {
     for (const [s, n] of [[six7, "6.7"], [summarize([G("a", "A", "onTrack"), G("b", "B", "onTrack")]), "10"]]) {

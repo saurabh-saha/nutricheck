@@ -606,28 +606,23 @@ export function chipMini(g) {
 }
 
 /**
- * The advice under THIS WEEK (F-762): at most 2 lines, one imperative phrase per goal that needs attention, most severe first ("Drink water regularly", "Exercise"), and `more` goals
- * beyond them ("+1 more"). Nothing slipping but some almost: the same phrases with `prefix` "Almost there:". All on track: "All goals on track. Nice."; nothing started: "Log today to start your goals".
+ * The top 3 under THIS WEEK (F-762, F-763): at most 3 lines, one imperative phrase per goal that needs attention, most severe first ("Drink water regularly", "Exercise"); no "+N more" (`more` stays 0). Nothing slipping but some almost: the same phrases with `prefix` "Almost there:". All on track: "All goals on track. Nice."; nothing started: "Log today to start your goals".
  */
 export function heroLines(summary) {
   const c = summary?.counts || {};
-  const pick = (list, prefix) => ({ lines: list.slice(0, 2).map(actionFor), more: Math.max(0, list.length - 2), prefix });
+  const pick = (list, prefix) => ({ lines: list.slice(0, 3).map(actionFor), more: 0, prefix });
   if (summary?.slippingGoals?.length) return pick(summary.slippingGoals, "");
   if (c.almost && summary?.almostGoals?.length) return pick(summary.almostGoals, "Almost there:");
   const msg = summary?.total && c.notStarted + c.waiting === summary.total ? "Log today to start your goals" : c.notStarted + c.waiting > 0 ? "Nothing is slipping. Keep going" : "All goals on track. Nice.";
   return { lines: [msg], more: 0, prefix: "", message: true };
 }
 
-/** The text a screen reader gets for the hero: "Goal score 6.7 out of 10. To do: drink water regularly, exercise". The Goals variant also reads the counts (its legend is visual). */
-export function heroLabel(summary, variant = "goals") {
+/** The text a screen reader gets for the hero: "Goal score 6.7 out of 10. To do: drink water regularly, exercise". No counts (the legend is gone, F-763). */
+export function heroLabel(summary) {
   if (!((summary?.scored ?? summary?.total) > 0)) return "No score yet";
-  const c = summary.counts || {};
-  const good = (c.onTrack || 0) + (c.done || 0);
-  const bits = [`${good} on track`, c.almost ? `${c.almost} almost` : "", c.slipping ? `${c.slipping} slipping` : ""].filter(Boolean);
-  const ns = c.notStarted ? `, ${c.notStarted} not started` : "";
   const h = heroLines(summary);
-  const todo = h.message ? "" : `. To do: ${h.lines.map((l) => l.charAt(0).toLowerCase() + l.slice(1)).join(", ")}${h.more ? ` and ${h.more} more` : ""}`;
-  return `Goal score ${outOf10Text(summary.score ?? 0, summary.scored ?? summary.total)} out of 10${variant === "goals" ? `: ${bits.join(", ")}${ns}` : ""}${todo}`;
+  const todo = h.message ? "" : `. To do: ${h.lines.map((l) => l.charAt(0).toLowerCase() + l.slice(1)).join(", ")}`;
+  return `Goal score ${outOf10Text(summary.score ?? 0, summary.scored ?? summary.total)} out of 10${todo}`;
 }
 
 export const GROUPS = [

@@ -7,10 +7,10 @@ const CHIP = {
   same: "bg-gray-100 text-gray-600 dark:bg-gray-700/60 dark:text-gray-300",
 };
 
-/** "Last week 5.2/10" and a change chip (up arrow +1.5 in the blue family, down arrow in amber, grey for no change); muted "Last week: no data yet" when there are too few days (F-758). */
+/** "Last week 5.2/10" and a change chip (up arrow +1.5 in the blue family, down arrow in amber, grey for no change); nothing when there are too few days (F-758, F-763). */
 export default function WeekCompare({ now, last, className = "" }) {
   if (!last) return null;
-  if (!last.enough) return <p className={`text-xs text-gray-500 dark:text-gray-400 ${className}`} data-testid="week-compare">Last week: no data yet</p>;
+  if (!last.enough) return null; // never a "no data yet" line (F-763)
   const d = weekDelta(now, last.out10);
   const Icon = d.dir === "up" ? ArrowUp : d.dir === "down" ? ArrowDown : Minus;
   return (

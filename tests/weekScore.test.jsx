@@ -69,16 +69,16 @@ describe("F-758 the comparison chip", () => {
     expect(h).toContain("Last week <b"); expect(h).toContain("5.2/10"); expect(h).toContain("+1.5"); expect(h).toContain("bg-blue-50");
     expect(html({ enough: true, out10: 8, days: 7 })).toMatch(/-1\.3[\s\S]*|bg-amber-50/); expect(html({ enough: true, out10: 8, days: 7 })).toContain("bg-amber-50");
     expect(html({ enough: true, out10: 6.7, days: 7 })).toContain("no change");
-    expect(html({ enough: false, out10: null, days: 1 })).toContain("Last week: no data yet");
+    expect(html({ enough: false, out10: null, days: 1 })).toBe(""); // never a "no data yet" line (F-763)
     expect(html({ enough: true, out10: 5.2, days: 3, estimated: true }).toLowerCase()).not.toContain("estimated");
     expect(renderToStaticMarkup(<WeekCompare now={1} last={null} />)).toBe("");
   });
 });
 
 describe("F-758 hero, sheet and History wiring", () => {
-  it("the hero shows the comparison under the legend and its aria-label carries last week and the change; the sheet adds the last-week line; History has a Weekly row", async () => {
+  it("the hero has NO last-week comparison (F-763); the sheet adds the last-week line; History keeps it as one line", async () => {
     const hero = (await import("../src/components/GoalHero.jsx?raw")).default;
-    expect(hero).toContain("useLastWeek()"); expect(hero).toContain("<WeekCompare now={now} last={last}"); expect(hero).toContain("Last week ${last.out10} out of 10");
+    expect(hero).not.toContain("WeekCompare"); expect(hero).not.toContain("Last week");
     expect(hero).toContain("<GoalScoreSheet goals={goals} last={last}");
     const sheet = (await import("../src/components/GoalScoreSheet.jsx?raw")).default;
     expect(sheet).toContain("Last week you scored {last.out10} (average of {last.days}"); expect(sheet).toContain("This week you are at");
