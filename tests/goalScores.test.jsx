@@ -112,13 +112,13 @@ describe("F-740 History Goals tab", () => {
     await render();
     const cards = [...host.querySelectorAll('[data-testid="history-day"]')];
     expect(cards).toHaveLength(3);
-    expect(cards[0].textContent).toContain("6/9");
-    expect(cards[1].textContent).toContain("1/4"); expect(cards[1].querySelector('[data-testid="estimated"]')).toBeTruthy();
+    expect(cards[0].textContent).toContain("6.7/10");
+    expect(cards[1].textContent).toContain("2.5/10"); // 1 of 4 expect(cards[1].querySelector('[data-testid="estimated"]')).toBeTruthy();
     expect(cards[0].querySelector('[data-testid="estimated"]')).toBeNull();
     expect(host.textContent).toContain("3 days");
-    expect(host.querySelector('[data-testid="goal-score-chart"] svg').getAttribute("aria-label")).toMatch(/^Goal score over 3 days/);
+    expect(host.querySelector('[data-testid="goal-score-chart"] svg').getAttribute("aria-label")).toMatch(/^Goal score over 3 days.*out of 10/);
     expect(host.querySelectorAll('[data-testid="score-dot"]')).toHaveLength(3);
-    expect(host.querySelector("[data-testid=score-dot]").closest("svg").textContent).toContain("6/9"); // the latest value is labelled
+    expect(host.querySelector("[data-testid=score-dot]").closest("svg").textContent).toContain("6.7/10"); // the latest value is labelled
   });
   it("a day is collapsed by default (slipping goals listed); tapping opens every goal with its state, tapping again closes", async () => {
     seed([[day(0), NINE]]);

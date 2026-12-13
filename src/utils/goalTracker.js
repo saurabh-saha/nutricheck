@@ -491,6 +491,10 @@ export function goalScore(goals) {
   return { score: c.onTrack + c.almost * 0.5, total: list.length, ...c };
 }
 /** "6", "5.5": whole numbers, one decimal only when needed. */
+/** The score as a number out of 10 (F-742, CTO: "make the score on 10"): score / total * 10, one decimal, half up. 0 with no goals. Computed at display time from the stored score and total. */
+export const scoreOutOf10 = (score, total) => (total > 0 ? Math.floor((score / total) * 100 + 0.5 + 1e-9) / 10 : 0);
+/** "6.7", "7", "10"; "No score yet" when there is no goal. */
+export const outOf10Text = (score, total) => (total > 0 ? String(scoreOutOf10(score, total)) : "No score yet");
 export const scoreText = (n) => (Number.isInteger(n) ? String(n) : (Math.round(n * 10) / 10).toFixed(1));
 
 /** The headline and counts: "3 of 4 goals on track this week", plus the one to watch. */
@@ -519,7 +523,7 @@ export function heroLabel(summary) {
   const c = summary?.counts || {};
   const good = (c.onTrack || 0) + (c.done || 0);
   const bits = [`${good} on track`, c.almost ? `${c.almost} almost` : "", c.slipping ? `${c.slipping} slipping` : ""].filter(Boolean);
-  return `Goal score ${scoreText(summary?.score ?? 0)} of ${summary?.total ?? 0}: ${bits.join(", ")}`;
+  return summary?.total > 0 ? `Goal score ${outOf10Text(summary.score ?? 0, summary.total)} out of 10: ${bits.join(", ")}` : "No score yet";
 }
 
 /** One friendly sentence for the hero (F-738), naming the worst slipping goal, else the almost ones. */

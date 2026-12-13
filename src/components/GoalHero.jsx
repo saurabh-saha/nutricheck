@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { ChevronRight, History } from "lucide-react";
 import { historyPath } from "../routes";
-import { heroLabel, heroSentence, scoreText } from "../utils/goalTracker";
+import { heroLabel, heroSentence, outOf10Text } from "../utils/goalTracker";
 
 const R = 40;
 const C = 2 * Math.PI * R;
@@ -43,7 +43,10 @@ export default function GoalHero({ summary, to = "" }) {
             })}
           </svg>
           <div className="absolute inset-0 grid place-content-center text-center" aria-hidden>
-            <span className="text-2xl font-extrabold leading-none tabular-nums" data-testid="hero-number">{scoreText(summary.score ?? good)}/{summary.total}</span>
+            <span className="flex items-baseline justify-center gap-px leading-none">
+              <span className="text-2xl font-extrabold tabular-nums" data-testid="hero-number">{outOf10Text(summary.score ?? good, summary.total)}</span>
+              {summary.total > 0 && <span className="text-xs font-bold text-gray-500 dark:text-gray-400" data-testid="hero-of-ten">/10</span>}
+            </span>
             <span className="mt-0.5 text-[10px] font-medium text-gray-500 dark:text-gray-400">goal score</span>
           </div>
         </div>

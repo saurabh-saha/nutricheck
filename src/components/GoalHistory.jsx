@@ -11,7 +11,7 @@ import { useHistoryDay, useHistoryQuery } from "../hooks/useHistoryDay";
 import { matchesQuery } from "../utils/historyFilter";
 import { getGoalScores, clearGoalScores, SCORES_EVENT } from "../utils/goalScoreStore";
 import { scoreRows, scoreSeries, highlightGoals } from "../utils/goalScoreLog";
-import { scoreText, STATE_LABEL } from "../utils/goalTracker";
+import { outOf10Text, STATE_LABEL } from "../utils/goalTracker";
 import { ROUTES } from "../routes";
 
 const PAGE_SIZE = 30;
@@ -60,7 +60,7 @@ export default function GoalHistory({ switcher }) {
 
   const rows = useMemo(() => scoreRows(map), [map]);
   const series = useMemo(() => scoreSeries(map, 30), [map]);
-  const list = useMemo(() => rows.filter((r) => (!day || r.date === day) && matchesQuery(query, r.date, [`${scoreText(r.score)}/${r.total}`, ...Object.values(r.labels || {})])), [rows, day, query]);
+  const list = useMemo(() => rows.filter((r) => (!day || r.date === day) && matchesQuery(query, r.date, [`${outOf10Text(r.score, r.total)}/10`, ...Object.values(r.labels || {})])), [rows, day, query]);
   const reset = (set) => (v) => { set(v); setVisible(PAGE_SIZE); };
   const toggle = (d) => setOpenDays((s) => { const n = new Set(s); if (n.has(d)) n.delete(d); else n.add(d); return n; });
   const clear = async () => {
@@ -81,8 +81,8 @@ export default function GoalHistory({ switcher }) {
               <GoalScoreChart series={series} />
               {list.length === 0 ? (day && !query.trim() ? <NoDay text="No score on this day." onAll={() => setDay(null)} /> : <EmptyText>No days match your search.</EmptyText>)
                 : list.slice(0, visible).map((r) => (
-                  <HistoryDayCard key={r.date} date={r.date} label={`${r.date}: goal score ${scoreText(r.score)} of ${r.total}`}
-                    summary={<span><b className="font-semibold text-gray-800 dark:text-gray-100">{scoreText(r.score)}/{r.total}</b>{r.backfilled && <span className="ml-2 rounded bg-gray-200 px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-gray-600 dark:bg-gray-700 dark:text-gray-300" data-testid="estimated">estimated</span>}</span>}>
+                  <HistoryDayCard key={r.date} date={r.date} label={`${r.date}: goal score ${outOf10Text(r.score, r.total)} out of 10`}
+                    summary={<span><b className="font-semibold text-gray-800 dark:text-gray-100">{outOf10Text(r.score, r.total)}/10</b>{r.backfilled && <span className="ml-2 rounded bg-gray-200 px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-gray-600 dark:bg-gray-700 dark:text-gray-300" data-testid="estimated">estimated</span>}</span>}>
                     <DayBody snap={r} prev={prevOf(r.date)} open={openDays.has(r.date)} onToggle={() => toggle(r.date)} />
                   </HistoryDayCard>
                 ))}

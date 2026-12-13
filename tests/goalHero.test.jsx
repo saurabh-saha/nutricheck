@@ -7,7 +7,7 @@ import { act } from "react";
 import widgetSrc from "../src/widgets/GoalTrackerWidget.jsx?raw";
 import viewSrc from "../src/components/GoalTrackerView.jsx?raw";
 import GoalHero from "../src/components/GoalHero.jsx";
-import { heroLabel, heroSentence, chipMini, summarize, goalScore, scoreText } from "../src/utils/goalTracker.js";
+import { heroLabel, heroSentence, chipMini, summarize, goalScore, scoreText, scoreOutOf10, outOf10Text } from "../src/utils/goalTracker.js";
 
 globalThis.IS_REACT_ACT_ENVIRONMENT = true;
 const G = (id, label, state, extra = {}) => ({ id, label, state, ...extra });
@@ -15,15 +15,15 @@ const cto = summarize([G("water", "Water", "slipping"), G("mind", "Mind", "almos
 const out = (s) => renderToStaticMarkup(<MemoryRouter><GoalHero summary={s} /></MemoryRouter>);
 
 describe("F-734 hero", () => {
-  it("the CTO's example: 5 on track + 2 almost + 2 slipping is a goal score of 6/9; the centre shows the score, the text equivalent lists the counts", () => {
+  it("the CTO's example: 5 on track + 2 almost + 2 slipping is a goal score of 6 of 9, shown as 6.7 out of 10; the centre shows it, the text equivalent lists the counts", () => {
     const s = summarize([G("water", "Water", "slipping"), G("t", "Training", "slipping"), G("a", "A", "almost"), G("b", "B", "almost"), ...["c", "d", "e", "f", "g"].map((i) => G(i, i, "onTrack"))]);
     expect(s.score).toBe(6);
-    expect(heroLabel(s)).toBe("Goal score 6 of 9: 5 on track, 2 almost, 2 slipping");
+    expect(heroLabel(s)).toBe("Goal score 6.7 out of 10: 5 on track, 2 almost, 2 slipping");
     const html = out(s);
-    expect(html).toMatch(/data-testid="hero-number"[^>]*>6\/9</);
+    expect(html).toMatch(/data-testid="hero-number"[^>]*>6\.7</); expect(html).toMatch(/data-testid="hero-of-ten"[^>]*>\/10</);
     expect(html).toContain("goal score");
     expect(html).not.toMatch(/>on track<\/span>\s*<\/div>/);
-    expect(html).toContain('aria-label="Goal score 6 of 9: 5 on track, 2 almost, 2 slipping"');
+    expect(html).toContain('aria-label="Goal score 6.7 out of 10: 5 on track, 2 almost, 2 slipping"');
     expect(html).toContain("Water needs you today");
     expect(html).toContain("This week");
     expect(cto.total).toBeGreaterThan(0);
@@ -31,7 +31,7 @@ describe("F-734 hero", () => {
   it("one decimal only when needed", () => {
     expect(goalScore([G("a", "A", "almost"), G("b", "B", "onTrack"), G("c", "C", "almost"), G("d", "D", "almost")]).score).toBe(2.5);
     expect(scoreText(2.5)).toBe("2.5"); expect(scoreText(6)).toBe("6"); expect(scoreText(0)).toBe("0");
-    expect(out(summarize([G("a", "A", "almost")]))).toMatch(/>0\.5\/1</);
+    expect(out(summarize([G("a", "A", "almost")]))).toMatch(/hero-number"[^>]*>5</); // 0.5 of 1 is 5 out of 10
   });
   it("goalScore: done counts 1, almost half, slipping, waiting and not started 0 but all are in the total; empty list is 0/0", () => {
     expect(goalScore([G("a", "A", "done"), G("b", "B", "onTrack"), G("c", "C", "almost"), G("d", "D", "slipping"), G("e", "E", "waiting"), G("f", "F", "notStarted")]))
@@ -80,7 +80,7 @@ describe("F-738 the hero on Home is one link", () => {
   it("the whole card is a single link to /goals with the counts in its label, a chevron, 44 px, and nothing focusable inside", () => {
     expect(home).toMatch(/^<a /);
     expect(home).toContain('href="/goals"');
-    expect(home).toContain('aria-label="Goal score 2.5 of 4: 2 on track, 1 almost, 1 slipping. Open goals"');
+    expect(home).toContain('aria-label="Goal score 6.3 out of 10: 2 on track, 1 almost, 1 slipping. Open goals"');
     expect(home).toContain('data-testid="hero-chevron"');
     expect(home).toContain("min-h-11"); expect(home).toContain("focus-visible:ring-2"); expect(home).toContain("active:scale-[0.99]");
     expect((home.match(/<a /g) || []).length).toBe(1);
@@ -100,5 +100,14 @@ describe("F-738 the hero on Home is one link", () => {
     for (const t of ["<GoalTrackerView", "planDeck", "snooze", "CaughtUp", "deckBadge", "GoalHead"]) expect(w).not.toContain(t);
     const view = viewSrc;
     for (const t of ["export function GoalTrackerView", "CaughtUpCard", "export function GoalHead", "snap-x"]) expect(view).not.toContain(t);
+  });
+});
+
+describe("F-742 the score out of 10", () => {
+  it("score / total * 10, one decimal, half up; a trailing .0 is dropped; no goals says No score yet", () => {
+    expect(scoreOutOf10(6, 9)).toBe(6.7); expect(scoreOutOf10(5.5, 9)).toBe(6.1); expect(scoreOutOf10(9, 9)).toBe(10); expect(scoreOutOf10(0, 9)).toBe(0);
+    expect(scoreOutOf10(0, 0)).toBe(0); expect(scoreOutOf10(7, 10)).toBe(7); expect(scoreOutOf10(1, 3)).toBe(3.3); expect(scoreOutOf10(1, 8)).toBe(1.3); // 1.25 rounds up
+    expect(outOf10Text(6, 9)).toBe("6.7"); expect(outOf10Text(7, 10)).toBe("7"); expect(outOf10Text(9, 9)).toBe("10"); expect(outOf10Text(0, 9)).toBe("0"); expect(outOf10Text(0, 0)).toBe("No score yet");
+    expect(heroLabel(summarize([]))).toBe("No score yet");
   });
 });
