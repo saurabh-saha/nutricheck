@@ -1,3 +1,4 @@
+/* global process */
 import { describe, it, expect } from "vitest";
 import { STATE_LINES, STATE_LABEL, averageOf, valueSinceFirst, groupGoalsForPage, unsnoozeGoal, nextCheck, isWeightStale, agoWords, signature, cleanSeen, isNewGoal, hiddenUntil, markSeen, snoozeGoal, planDeck, deckBadge, DAY_MS, dayStatus, windowDays, windowState, streakOf, weightCard, trainingCard, healthCard, sortGoals, summarize, buildGoalTracker, lastDates, ymd } from "../src/utils/goalTracker.js";
 
@@ -604,5 +605,17 @@ describe("F-723 almost: order, counts, deck, groups", () => {
     expect(all).toMatch(/fewer than a third/);
     expect(all).toMatch(/3 logged days/);
     expect(STATE_LINES.length).toBeLessThanOrEqual(7);
+  });
+});
+
+// F-724 (CTO): group headings on the Goals page are the label only.
+describe("F-724 goal group headings have no counts", () => {
+  it("no label contains a number and the page does not append the row count", async () => {
+    const { GROUPS } = await import("../src/utils/goalTracker.js");
+    for (const g of GROUPS) expect(g.label).not.toMatch(/\d/);
+    const { readFileSync } = await import("node:fs");
+    const src = readFileSync(`${process.cwd()}/src/pages/GoalTracker.jsx`, "utf8");
+    expect(src).toMatch(/\{group\.label\}<\/h2>/);
+    expect(src).not.toMatch(/\{group\.label\} ·|rows\.length\}<\/h2>/);
   });
 });

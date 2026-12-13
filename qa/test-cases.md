@@ -2880,7 +2880,7 @@ Catalogue size: 487 scenarios (475 active, 12 retired). Priorities count active 
 - **Expected:**
   - Network: none.
   - Saved: `nutricheck-goal-tracker-seen` water entry reset (seenAt 0, snoozedUntil 0).
-  - UI: groups with counts (e.g. "New · 1", "Waiting for data · 1"); "Hidden from Home until <date>" line; after the tap the Water card shows on Home again.
+  - UI: group headings are the label only, no counts (counts removed by the CTO, F-724, 2026-12-13; before that "New · 1"); "Hidden from Home until <date>" line; after the tap the Water card shows on Home again.
 - **Source:** `src/pages/GoalTracker.jsx`, `src/utils/goalTracker.js:422`
 - **Status:** pass
 - **Last result:** pass (2026-12-12.md)

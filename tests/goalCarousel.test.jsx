@@ -110,3 +110,15 @@ describe("F-723 the almost chip and the reason line", () => {
     expect(out).toContain("Water slipping");
   });
 });
+
+describe("F-725 an on-track supplement card has green bars, not the waiting colour", () => {
+  const g = (state) => ({ id: "supplements", area: "supplements", label: "Supplements", state, sentence: "s", title: "Vitamin d3", result: "On time 1 of 1 week", nudge: "", route: "/x", visual: { type: "steps", total: 4, done: 1, expected: 1 } });
+  it("on track: the filled bar is emerald and the others neutral; waiting: indigo", () => {
+    const on = html([g("onTrack")]);
+    expect(on).toContain("bg-emerald-500");
+    expect(on).toContain("bg-gray-200");
+    const bars = on.match(/<ul[^>]*aria-label="1 of 4 sessions"[^>]*>.*?<\/ul>/)[0];
+    expect(bars).not.toContain("indigo");
+    expect(html([g("waiting")]).match(/<ul[^>]*aria-label="1 of 4 sessions"[^>]*>.*?<\/ul>/)[0]).toContain("bg-indigo-400");
+  });
+});

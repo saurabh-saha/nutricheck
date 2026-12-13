@@ -17,7 +17,8 @@
 //       10%, OR under the limit on fewer than a third of the days. Judged on finished days only (today is judged tomorrow).
 //   Weekly count (training): on track = done is at least the pace for today; almost = exactly one behind and the rest still fit in the days
 //       left (today included); slipping = two or more behind, or the rest cannot fit before Sunday.
-//   Supplements: the target bands on ticked scheduled doses (worst supplement wins; waiting until 2 finished doses).
+//   Supplements: the target bands on ticked scheduled doses (worst supplement wins). Waiting until 2 finished doses, EXCEPT one finished dose taken on
+//       time, which is on track (F-725); one missed dose stays waiting (a single miss is not an alarm), as do none finished.
 //   Weight and lab results: unchanged (weight more than 0.3 kg the wrong way = slipping; a lab trend better / worse).
 //   Every daily goal needs MIN_TRACKED_DAYS finished days with a number before it is judged.
 // Today never counts against a daily goal: it is not over yet. It only counts once it is met (or a limit is broken).
@@ -282,7 +283,7 @@ export function supplementCard(supps, today, { route = ROUTES.nutrition, logTo =
   const list = (supps || []).filter((x) => x && x.schedule);
   if (!list.length) return null;
   const date = ymd(today);
-  const rows = list.map((sp) => { const a = adherence(sp, date); return { sp, a, rate: a.scheduled ? a.taken / a.scheduled : null, waiting: a.scheduled < 2 }; });
+  const rows = list.map((sp) => { const a = adherence(sp, date); return { sp, a, rate: a.scheduled ? a.taken / a.scheduled : null, single: a.scheduled === 1 && a.taken === 1, waiting: a.scheduled < 2 && !(a.scheduled === 1 && a.taken === 1) }; });
   const judged = rows.filter((r) => !r.waiting);
   const band = (r) => (r.rate * 100 >= RULES.target.onTrack * 100 ? "onTrack" : r.rate * 100 >= RULES.target.almost * 100 ? "almost" : "slipping");
   const slip = judged.filter((r) => band(r) === "slipping").sort((x, y) => x.rate - y.rate);
@@ -292,7 +293,8 @@ export function supplementCard(supps, today, { route = ROUTES.nutrition, logTo =
   const name = titleName(pick.sp.name);
   const more = rows.length > 1 ? `${rows.length - 1} more supplement${rows.length > 2 ? "s" : ""}` : "";
   const sentence = pick.a.countedWeeks ? `${name}: taken on time ${pick.a.doneWeeks} of ${pick.a.countedWeeks} ${pick.a.countedWeeks === 1 ? "week" : "weeks"}` : `${name}: no scheduled dose finished yet`;
-  const nudge = state === "waiting" ? `A couple of weeks of ticks fills this in${more ? ` · ${more}` : ""}` : more;
+  const oneOnTime = state === "onTrack" && pick.single; // F-725: one finished dose, taken on time, is a clear success
+  const nudge = state === "waiting" ? `A couple of weeks of ticks fills this in${more ? ` · ${more}` : ""}` : oneOnTime ? `Keeping to your schedule${more ? ` · ${more}` : ""}` : more;
   return { id: "supplements", area: "supplements", label: "Supplements", state, sentence, title: name, result: pick.a.countedWeeks ? `On time ${pick.a.doneWeeks} of ${pick.a.countedWeeks} ${pick.a.countedWeeks === 1 ? "week" : "weeks"}` : "No dose finished yet", nudge,
     visual: { type: "steps", total: 4, done: pick.a.doneWeeks, expected: pick.a.countedWeeks }, route, logTo, severity: state === "slipping" ? 1 - (pick.rate ?? 0) : 0,
     reason: state === "almost" || state === "slipping" ? `${name}: ${pick.a.taken} of ${pick.a.scheduled} scheduled doses ticked` : "" };

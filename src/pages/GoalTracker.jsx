@@ -33,7 +33,7 @@ export default function GoalTracker() {
           : !goals.length ? <SetGoalsCard to={profile?.weight ? ROUTES.nutritionGoals : ROUTES.profile} />
           : groups.map((group) => (
             <section key={group.key} aria-labelledby={`goals-${group.key}`} className="space-y-2">
-              <h2 id={`goals-${group.key}`} className="text-xs font-semibold uppercase tracking-wider text-gray-500 dark:text-gray-400">{group.label} · {group.rows.length}</h2>
+              <h2 id={`goals-${group.key}`} className="text-xs font-semibold uppercase tracking-wider text-gray-500 dark:text-gray-400">{group.label}</h2>
               <ul className="space-y-2.5">
                 {group.rows.map(({ goal, snoozedUntil }, i) => (
                   <li key={goal.id}><GoalCard list goal={goal} index={i} total={group.rows.length} isNew={group.key === "new"} snoozedUntil={snoozedUntil} onUnsnooze={unsnooze} onTake={(g) => takeDoses(sup, g)} /></li>

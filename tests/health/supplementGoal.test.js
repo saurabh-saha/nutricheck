@@ -153,6 +153,19 @@ describe("adherence maths and the Supplements goal", () => {
     expect(supplementCard([third], TODAY).state).toBe("slipping");
     expect(supplementCard([], TODAY)).toBeNull();
   });
+  it("F-725: one finished dose taken on time is on track; one missed stays waiting; none is waiting; two or more use the bands", () => {
+    const created = (d) => new Date(`${d}T10:00:00`).getTime();
+    const one = (taken) => ({ ...daily(taken ? ticks([addDays(WED, -1)]) : undefined), createdAt: created(addDays(WED, -1)) });
+    const ok = supplementCard([one(true)], TODAY);
+    expect(ok).toMatchObject({ state: "onTrack", result: "On time 1 of 1 week", nudge: "Keeping to your schedule" });
+    expect(ok.reason).toBe("");
+    expect(supplementCard([one(false)], TODAY)).toMatchObject({ state: "waiting", nudge: "A couple of weeks of ticks fills this in" });
+    expect(supplementCard([{ ...daily(), createdAt: created(WED) }], TODAY).state).toBe("waiting"); // nothing finished yet
+    const two = (a, b) => ({ ...daily(ticks([a, b].filter(Boolean))), createdAt: created(addDays(WED, -2)) });
+    expect(supplementCard([two(addDays(WED, -2), addDays(WED, -1))], TODAY).state).toBe("onTrack");
+    expect(supplementCard([two(addDays(WED, -2), null)], TODAY).state).toBe("almost"); // 1 of 2 = 50%
+    expect(supplementCard([two(null, null)], TODAY).state).toBe("slipping");
+  });
   it("with several supplements the card names the one furthest behind and counts the others", () => {
     const good = daily(ticks(every(addDays(WED, -27), addDays(WED, -1))));
     const poor = mk("Zinc", { type: "daily" }, ticks(every(addDays(WED, -27), addDays(WED, -1)).filter((_, i) => i % 3 === 0)));
