@@ -5,7 +5,7 @@ import { ICONS, IMPACT_TONE } from "../../utils/health/markerIcons";
 
 // "Edit this value": opens that marker's report for editing (directly on the Health page, from elsewhere through a link).
 export function EditValue({ marker, onEdit }) {
-  const cls = "inline-flex min-h-9 items-center text-xs font-semibold underline";
+  const cls = "inline-flex min-h-11 items-center text-xs font-semibold underline";
   if (onEdit) return <button type="button" onClick={() => onEdit(marker)} className={cls}>Edit this value</button>;
   return marker.reportId ? <Link to={healthEditLink(marker.reportId)} className={cls}>Edit this value</Link> : null;
 }

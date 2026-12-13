@@ -21,13 +21,13 @@ export default function Header() {
           <div className="flex min-w-0 items-center gap-3">
             {pathname !== "/" && (
               <button type="button" onClick={goBack} aria-label="Back"
-                className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-gray-100 text-gray-700 transition active:scale-95 dark:bg-gray-700/60 dark:text-gray-100">
+                className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-gray-100 text-gray-700 transition active:scale-95 dark:bg-gray-700/60 dark:text-gray-100">
                 <ChevronLeft size={24} strokeWidth={2.4} aria-hidden />
               </button>
             )}
 
             {/* Logo + name + tagline: one link to Home */}
-            <Link to="/" aria-label="NutriCheck home" className="flex min-w-0 items-center gap-3 rounded-xl hover:opacity-80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500">
+            <Link to="/" aria-label="NutriCheck home" className="flex min-h-11 min-w-0 items-center gap-3 rounded-xl hover:opacity-80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500">
               <Logo size={40} />
               <span className="min-w-0 leading-tight">
                 <span className="block text-xl font-extrabold tracking-tight md:text-2xl">Nutri<span className="bg-gradient-to-r from-blue-500 to-emerald-400 bg-clip-text text-transparent">Check</span></span>

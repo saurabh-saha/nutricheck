@@ -213,7 +213,7 @@ function FoodHistory({ switcher }) {
         <label className="relative block">
           <Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" />
           <input
-            className="border rounded pl-9 pr-3 py-2 w-full bg-white text-gray-800 placeholder:text-gray-500"
+            className="border rounded pl-9 pr-3 py-2.5 w-full bg-white text-gray-800 placeholder:text-gray-500"
             placeholder="Search dishes or dates (e.g. 2026-11)"
             value={query}
             onChange={(e) => { setQuery(e.target.value); setVisible(PAGE_SIZE); }}

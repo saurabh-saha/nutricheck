@@ -56,7 +56,7 @@ export function FocusRow({ c, open, onToggle, onAdd, today }) {
   return (
     <AccordionRow title={c.title} chips={<Chips chips={compactRows([c], { rows: 1 })[0].chips} />} open={open} onToggle={onToggle}>
       {c.notes[0] && <p className="text-xs text-gray-600 dark:text-gray-300">{c.notes[0]}</p>}
-      <button type="button" onClick={() => setWhy((w) => !w)} aria-expanded={why} className="flex min-h-9 items-center gap-1 text-xs font-semibold text-gray-700 dark:text-gray-200">Why <ChevronDown size={12} className={`transition ${why ? "rotate-180" : ""}`} aria-hidden /></button>
+      <button type="button" onClick={() => setWhy((w) => !w)} aria-expanded={why} className="flex min-h-11 items-center gap-1 text-xs font-semibold text-gray-700 dark:text-gray-200">Why <ChevronDown size={12} className={`transition ${why ? "rotate-180" : ""}`} aria-hidden /></button>
       {why && <div className="flex flex-wrap gap-1">{c.reasons.map((r) => <span key={r.why} className={chip("bg-gray-100 text-gray-700 tabular-nums dark:bg-gray-800 dark:text-gray-200")} title={r.why}>{reasonChip(r.marker, r.dir)}</span>)}</div>}
       <Suggestions card={c} onAdd={onAdd} today={today} />
     </AccordionRow>

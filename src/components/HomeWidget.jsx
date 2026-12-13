@@ -37,7 +37,7 @@ export function HomeTile({ title, icon, tone = "blue", to, loading = false, valu
   const head = (
     <div className="flex items-center gap-1.5">
       <IconTile icon={icon} tone={tone} />
-      <Link to={to} aria-label={`Open ${title}`} className="min-w-0 flex-1 truncate text-[13px] font-semibold after:absolute after:inset-0 after:rounded-3xl focus-visible:outline-none focus-visible:after:ring-2 focus-visible:after:ring-blue-500">{title}</Link>
+      <Link to={to} aria-label={`Open ${title}`} className="-my-3 min-w-0 flex-1 truncate py-3 text-[13px] font-semibold after:absolute after:inset-0 after:rounded-3xl focus-visible:outline-none focus-visible:after:ring-2 focus-visible:after:ring-blue-500">{title}</Link>
     </div>
   );
   if (loading) {

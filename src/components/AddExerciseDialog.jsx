@@ -31,7 +31,7 @@ function Stepper({ label, value, onChange, step = 1, min = 1, max = 99999, suffi
         <span className="text-sm text-gray-600 dark:text-gray-300">{label}</span>
         <span className="flex items-center gap-2">
           <button type="button" aria-label={`Less ${label}`} onClick={() => set(round(value - step))}
-            className="grid h-9 w-9 place-items-center rounded-full bg-white text-gray-700 shadow-sm active:scale-95 dark:bg-gray-700 dark:text-gray-100"><Minus size={16} /></button>
+            className="grid h-11 w-11 place-items-center rounded-full bg-white text-gray-700 shadow-sm active:scale-95 dark:bg-gray-700 dark:text-gray-100"><Minus size={16} /></button>
           <span className="flex min-w-[5.5rem] items-baseline justify-center gap-1">
             <input type="number" inputMode="decimal" aria-label={label} value={value}
               onChange={(e) => set(round(Number(e.target.value)))}
@@ -39,7 +39,7 @@ function Stepper({ label, value, onChange, step = 1, min = 1, max = 99999, suffi
             {suffix && <span className="text-xs text-gray-500">{suffix}</span>}
           </span>
           <button type="button" aria-label={`More ${label}`} onClick={() => set(round(value + step))}
-            className="grid h-9 w-9 place-items-center rounded-full bg-white text-gray-700 shadow-sm active:scale-95 dark:bg-gray-700 dark:text-gray-100"><Plus size={16} /></button>
+            className="grid h-11 w-11 place-items-center rounded-full bg-white text-gray-700 shadow-sm active:scale-95 dark:bg-gray-700 dark:text-gray-100"><Plus size={16} /></button>
         </span>
       </div>
       {quick.length > 0 && (

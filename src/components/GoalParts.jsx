@@ -69,7 +69,7 @@ export function GoalRow({ label, value, rawValue = value, unit, min, max, step =
       {(sub || edited) && (
         <div className="flex items-center justify-between gap-2">
           <p className="min-w-0 text-xs text-gray-500 dark:text-gray-400">{sub || "\u00a0"}</p>
-          {edited && <button type="button" onClick={onReset} aria-label={resetLabel || `${COPY.targets.reset}: ${label}`} className="min-h-9 shrink-0 text-xs font-semibold text-blue-600 dark:text-blue-400">{COPY.targets.reset}</button>}
+          {edited && <button type="button" onClick={onReset} aria-label={resetLabel || `${COPY.targets.reset}: ${label}`} className="min-h-11 shrink-0 text-xs font-semibold text-blue-600 dark:text-blue-400">{COPY.targets.reset}</button>}
         </div>
       )}
       {open && <InfoSheet title={label} text={info} onClose={() => setOpen(false)} />}
@@ -162,7 +162,7 @@ export function GoalWeightCard({ g }) {
         onChange={(e) => g.edit(g.setGoalWeight)(Number(e.target.value))} aria-label="Goal weight"
         className="mt-3 h-2 w-full cursor-pointer accent-blue-600" />
       <div className="flex justify-between text-xs text-gray-500"><span>{range.min} kg</span><span>now {g.profile.weight} kg</span><span>{range.max} kg</span></div>
-      <Link to={UPDATE_WEIGHT_PATH} className="mt-2 inline-flex min-h-9 items-center gap-1.5 rounded-full bg-white px-3 text-xs font-semibold text-blue-700 active:scale-95 dark:bg-gray-900 dark:text-blue-300"><Scale size={14} aria-hidden /> Update weight</Link>
+      <Link to={UPDATE_WEIGHT_PATH} className="mt-2 inline-flex min-h-11 items-center gap-1.5 rounded-full bg-white px-3 text-xs font-semibold text-blue-700 active:scale-95 dark:bg-gray-900 dark:text-blue-300"><Scale size={14} aria-hidden /> Update weight</Link>
 
       {plan.goal !== "maintain" && (
         <div className="mt-4 grid grid-cols-3 gap-1 rounded-xl bg-white p-1 dark:bg-gray-900" role="radiogroup" aria-label="Pace">
@@ -178,7 +178,7 @@ export function GoalWeightCard({ g }) {
       {g.goalReached && (
         <div role="status" className="mt-3 rounded-2xl bg-emerald-50 p-3 text-sm text-emerald-900 dark:bg-emerald-900/20 dark:text-emerald-100">
           You reached your goal weight. We kept your goal and set your calories to maintenance, not a surplus. Switch to maintain?
-          <button type="button" onClick={g.switchToMaintain} className="mt-2 block min-h-9 rounded-full bg-emerald-600 px-4 text-sm font-semibold text-white active:scale-95">Switch to maintain</button>
+          <button type="button" onClick={g.switchToMaintain} className="mt-2 block min-h-11 rounded-full bg-emerald-600 px-4 text-sm font-semibold text-white active:scale-95">Switch to maintain</button>
         </div>
       )}
       <p className="mt-3 rounded-2xl bg-white p-3 text-sm dark:bg-gray-900">

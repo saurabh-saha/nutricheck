@@ -80,7 +80,7 @@ export function ExerciseFeed({ cards, onAddSet, onAddPart, onHowTo, has }) {
                   {onHowTo && c.kind === "reps"
                     ? <span role="button" tabIndex={0} aria-label={`How to do ${c.name}`} title="How to do it"
                         onClick={() => onHowTo({ id: c.exerciseId, name: c.name, part: c.category })} onKeyDown={(e) => { if (e.key === "Enter") onHowTo({ id: c.exerciseId, name: c.name, part: c.category }) }}
-                        className="relative -m-1 rounded-xl p-1 active:bg-blue-50 dark:active:bg-blue-900/30">
+                        className="relative -m-2.5 rounded-xl p-2.5 active:bg-blue-50 dark:active:bg-blue-900/30">
                         <ExerciseIcon id={c.exerciseId} category={c.category} size={32} />
                         {has?.(c.exerciseId) && <span aria-hidden className="absolute -bottom-0.5 -right-0.5 grid h-3.5 w-3.5 place-items-center rounded-full bg-blue-600 text-[7px] text-white">▶</span>}
                       </span>

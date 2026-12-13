@@ -22,7 +22,7 @@ export default function DateChip({ value, onChange, ahead = 0 }) {
   return (
     // A div (not a label) with overflow hidden: the invisible date input can only be
     // tapped inside the chip, even where Safari draws date inputs larger.
-    <div className="relative flex shrink-0 cursor-pointer items-center gap-1.5 overflow-hidden rounded-full border border-gray-200 bg-white px-3 py-1.5 text-sm font-medium text-gray-700 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-200">
+    <div className="relative flex min-h-11 shrink-0 cursor-pointer items-center gap-1.5 overflow-hidden rounded-full border border-gray-200 bg-white px-3 py-1.5 text-sm font-medium text-gray-700 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-200">
       <CalendarDays size={15} className="shrink-0 text-blue-600" />
       {dayLabel(value)}
       <ChevronDown size={14} className="shrink-0 text-gray-400" />

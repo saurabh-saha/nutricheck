@@ -15,7 +15,7 @@ export default function ReportStreakPill({ dates, today, months = 6, onOpen }) {
   const word = c.state === "now" ? "Due now" : c.state === "overdue" ? "Overdue" : c.state === "soon" ? `${c.weeks}w` : "";
   const title = c.state === "none" ? "No report yet" : `${c.streak} report cycle${c.streak === 1 ? "" : "s"} in a row. Next report ${c.label}. Tap for details.`;
   return (
-    <button type="button" onClick={onOpen} aria-label={title} title={title} className={`inline-flex min-h-9 shrink-0 items-center gap-1 whitespace-nowrap rounded-full px-2.5 text-[11px] font-semibold ${TONE[c.state]}`}>
+    <button type="button" onClick={onOpen} aria-label={title} title={title} className={`inline-flex min-h-11 shrink-0 items-center gap-1 whitespace-nowrap rounded-full px-2.5 text-[11px] font-semibold ${TONE[c.state]}`}>
       <Flame size={12} aria-hidden />{c.state === "none" ? "" : c.streak}{word && <span className="font-medium">· {word}</span>}
     </button>
   );

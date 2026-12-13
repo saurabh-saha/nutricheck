@@ -46,7 +46,7 @@ export default function Profile() {
       <div className="space-y-4 pb-24">
         {!authLoading && !user && <GuestBanner />}
         <div>
-          {fromGoal && <Link to={GOAL_WEIGHT_PATH} className="mb-1 flex min-h-9 items-center gap-1 text-sm font-medium text-blue-600 dark:text-blue-400"><ChevronLeft size={16} /> Back to goal weight</Link>}
+          {fromGoal && <Link to={GOAL_WEIGHT_PATH} className="mb-1 flex min-h-11 items-center gap-1 text-sm font-medium text-blue-600 dark:text-blue-400"><ChevronLeft size={16} /> Back to goal weight</Link>}
           <h1 className="text-2xl font-bold">Your goals</h1>
         </div>
 

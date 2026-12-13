@@ -48,8 +48,8 @@ export function ResultsTab({ markers, notices, onOpen }) {
         {FILTERS.map(([id, label]) => <button key={id} type="button" role="radio" aria-checked={filter === id} onClick={() => setFilter(id)} className={`min-h-10 rounded-full px-3 text-xs font-medium ${filter === id ? "bg-rose-500 text-white" : "bg-gray-100 dark:bg-gray-800"}`}>{label}</button>)}
       </div>
       <p className="flex flex-wrap items-center justify-between gap-x-3 text-xs text-gray-600 dark:text-gray-300">
-        <span>{hint && <>{hint.text} <button type="button" onClick={() => setFilter("all")} className="min-h-9 font-semibold text-blue-600 underline dark:text-blue-400">{hint.action}</button></>}</span>
-        {groups.length > 0 && <button type="button" onClick={() => setAll(!allOpen)} className="min-h-9 font-semibold text-blue-600 underline dark:text-blue-400">{allOpen ? "Collapse all" : "Expand all"}</button>}
+        <span>{hint && <>{hint.text} <button type="button" onClick={() => setFilter("all")} className="min-h-11 font-semibold text-blue-600 underline dark:text-blue-400">{hint.action}</button></>}</span>
+        {groups.length > 0 && <button type="button" onClick={() => setAll(!allOpen)} className="min-h-11 font-semibold text-blue-600 underline dark:text-blue-400">{allOpen ? "Collapse all" : "Expand all"}</button>}
       </p>
       {groups.length === 0 && <p className="text-sm text-gray-500 dark:text-gray-400">Nothing matches.</p>}
       {groups.map((g) => {

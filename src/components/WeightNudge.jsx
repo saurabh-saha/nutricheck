@@ -34,7 +34,7 @@ export default function WeightNudge({ profile }) {
           {days === null ? "Update your weight to keep your goal accurate" : `Last updated ${days} days ago · Update →`}
         </span>
       </Link>
-      <button type="button" onClick={snooze} aria-label="Remind me later" className="grid h-9 w-9 place-items-center rounded-full text-gray-400 hover:text-gray-600">
+      <button type="button" onClick={snooze} aria-label="Remind me later" className="grid h-11 w-11 place-items-center rounded-full text-gray-400 hover:text-gray-600">
         <X size={16} />
       </button>
     </div>

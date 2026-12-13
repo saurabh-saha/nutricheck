@@ -56,7 +56,7 @@ function EditCard({ card, onCancel, onSave, saving }) {
               <span className="text-center text-sm font-semibold text-gray-500">{i + 1}</span>
               <input type="number" inputMode="numeric" min={1} className={inputClass} aria-label={`Set ${i + 1} reps`} value={x.reps || ""} onChange={(e) => setSet(i, { reps: Math.round(num(e.target.value, 500)) })} />
               <input type="number" inputMode="decimal" min={0} step={2.5} placeholder="body" className={inputClass} aria-label={`Set ${i + 1} weight in kg`} value={x.kg || ""} onChange={(e) => setSet(i, { kg: num(e.target.value, 500) })} />
-              <button type="button" aria-label={`Remove set ${i + 1}`} disabled={sets.length < 2} onClick={() => patch({ sets: sets.filter((_, j) => j !== i) })} className="grid h-8 w-8 place-items-center rounded-full text-gray-400 disabled:opacity-30"><Minus size={16} /></button>
+              <button type="button" aria-label={`Remove set ${i + 1}`} disabled={sets.length < 2} onClick={() => patch({ sets: sets.filter((_, j) => j !== i) })} className="grid h-11 w-11 place-items-center rounded-full text-gray-400 disabled:opacity-30"><Minus size={16} /></button>
             </div>
           ))}
           <button type="button" onClick={() => sets.length < 20 && patch({ sets: [...sets, { ...(sets[sets.length - 1] || { reps: 10, kg: 0 }) }] })}

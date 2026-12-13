@@ -55,7 +55,7 @@ export default function ProfileMenu() {
         aria-label={user ? `Account menu for ${user.displayName || user.email}` : "Account menu"}
         aria-haspopup="menu"
         aria-expanded={open}
-        className="grid h-10 w-10 shrink-0 place-items-center overflow-hidden rounded-full bg-blue-50 text-blue-700 ring-1 ring-blue-100 transition active:scale-95 dark:bg-blue-900/30 dark:text-blue-200 dark:ring-blue-800/60"
+        className="grid h-11 w-11 shrink-0 place-items-center overflow-hidden rounded-full bg-blue-50 text-blue-700 ring-1 ring-blue-100 transition active:scale-95 dark:bg-blue-900/30 dark:text-blue-200 dark:ring-blue-800/60"
       >
         {user?.photoURL
           ? <img src={user.photoURL} alt="" referrerPolicy="no-referrer" className="h-full w-full object-cover" />

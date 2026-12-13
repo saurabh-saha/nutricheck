@@ -43,7 +43,7 @@ export default function Suggestions({ card, onAdd, today }) {
       {today && keys.length > 0 && <TodayLine today={today} keys={keys} />}
       {sortable && (
         <div className="flex flex-wrap gap-1" role="radiogroup" aria-label="Sort foods">
-          {SORTS.filter(([id]) => id === "fit" || id === card.by || (id === "satFat" && keys.includes("saturatedFat")) || (id === "omega3" && keys.includes("omega3"))).map(([id, label]) => <button key={id} type="button" role="radio" aria-checked={by === id} onClick={() => setBy(id)} className={`min-h-9 rounded-full px-3 text-xs font-medium ${by === id ? "bg-rose-500 text-white" : "bg-gray-100 dark:bg-gray-800"}`}>{label}</button>)}
+          {SORTS.filter(([id]) => id === "fit" || id === card.by || (id === "satFat" && keys.includes("saturatedFat")) || (id === "omega3" && keys.includes("omega3"))).map(([id, label]) => <button key={id} type="button" role="radio" aria-checked={by === id} onClick={() => setBy(id)} className={`min-h-11 rounded-full px-3 text-xs font-medium ${by === id ? "bg-rose-500 text-white" : "bg-gray-100 dark:bg-gray-800"}`}>{label}</button>)}
         </div>
       )}
       {list.length === 0 && <p className="text-xs text-gray-500 dark:text-gray-400">No foods in our list match this yet.</p>}
@@ -62,7 +62,7 @@ export default function Suggestions({ card, onAdd, today }) {
       </ul>
       {easy.length > 0 && (
         <div>
-          <button type="button" onClick={() => setShowEasy((v) => !v)} aria-expanded={showEasy} className="flex min-h-9 items-center gap-1 text-xs font-semibold text-amber-800 dark:text-amber-200">Foods to go easy on ({easy.length}) <ChevronDown size={12} className={`transition ${showEasy ? "rotate-180" : ""}`} aria-hidden /></button>
+          <button type="button" onClick={() => setShowEasy((v) => !v)} aria-expanded={showEasy} className="flex min-h-11 items-center gap-1 text-xs font-semibold text-amber-800 dark:text-amber-200">Foods to go easy on ({easy.length}) <ChevronDown size={12} className={`transition ${showEasy ? "rotate-180" : ""}`} aria-hidden /></button>
           {showEasy && <ul className="space-y-1 text-xs text-gray-600 dark:text-gray-300">{easy.map((s) => <li key={s.slug}>{s.name} <span className="text-gray-500 tabular-nums dark:text-gray-400">({s.portion}, {s.calories} kcal)</span></li>)}</ul>}
         </div>
       )}

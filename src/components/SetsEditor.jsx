@@ -25,7 +25,7 @@ export default function SetsEditor({ sets, onChange, max = 20 }) {
               onChange={(e) => setSet(i, { kg: Math.min(500, Math.max(0, Number(e.target.value) || 0)) })}
               className="w-full rounded-xl bg-white px-3 py-2 text-center text-lg font-bold tabular-nums outline-none placeholder:text-sm placeholder:font-normal focus:ring-2 focus:ring-blue-500 dark:bg-gray-700" />
             <button type="button" aria-label={`Remove set ${i + 1}`} onClick={() => removeSet(i)} disabled={sets.length < 2}
-              className="grid h-8 w-8 place-items-center rounded-full text-gray-400 disabled:opacity-30"><Minus size={16} /></button>
+              className="grid h-11 w-11 place-items-center rounded-full text-gray-400 disabled:opacity-30"><Minus size={16} /></button>
           </li>
         ))}
       </ul>

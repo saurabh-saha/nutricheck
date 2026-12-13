@@ -30,7 +30,7 @@ export default function PlanRows({ exercises, cards, onOpen, onHowTo, first = tr
           {onHowTo
             ? <span role="button" tabIndex={0} aria-label={`How to do ${ex.name}`} title="How to do it"
                 onClick={(e) => { e.stopPropagation(); onHowTo(ex) }} onKeyDown={(e) => { if (e.key === "Enter") { e.stopPropagation(); onHowTo(ex) } }}
-                className="relative -m-1 rounded-xl p-1 active:bg-blue-50 dark:active:bg-blue-900/30">
+                className="relative -m-2.5 rounded-xl p-2.5 active:bg-blue-50 dark:active:bg-blue-900/30">
                 <ExerciseIcon id={ex.id} category={ex.part} size={26} />
                 {ex.hasVideo && <span aria-hidden className="absolute -bottom-0.5 -right-0.5 grid h-3.5 w-3.5 place-items-center rounded-full bg-blue-600 text-[7px] text-white">▶</span>}
               </span>

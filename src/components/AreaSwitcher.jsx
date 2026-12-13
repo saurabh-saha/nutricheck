@@ -33,7 +33,7 @@ export default function AreaSwitcher({ value, onChange }) {
   return (
     <span ref={wrap} className="relative inline-block">
       <button type="button" onClick={() => setOpen((o) => !o)} aria-haspopup="listbox" aria-expanded={open} aria-label={`Showing ${current.label}. Change`}
-        className="inline-flex items-center gap-2 rounded-full border border-gray-200 bg-white py-1 pl-1.5 pr-3 text-sm font-medium text-gray-700 active:scale-95 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-200">
+        className="inline-flex min-h-11 items-center gap-2 rounded-full border border-gray-200 bg-white py-1 pl-1.5 pr-3 text-sm font-medium text-gray-700 active:scale-95 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-200">
         <Tile area={current} />
         {current.label}
         <ChevronDown size={15} aria-hidden className={`text-gray-400 transition-transform ${open ? "rotate-180" : ""}`} />

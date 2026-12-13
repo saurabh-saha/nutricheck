@@ -17,7 +17,7 @@ const stepCount = (q, dir) => {
 
 const fmt = (q) => ({ 0.25: "¼", 0.5: "½", 0.75: "¾", 1.5: "1½", 2.5: "2½" }[q] ?? String(q));
 
-const roundBtn = "grid h-9 w-9 shrink-0 place-items-center rounded-full bg-white text-gray-800 shadow-sm active:scale-95 disabled:opacity-40 dark:bg-gray-700 dark:text-gray-100";
+const roundBtn = "grid h-11 w-11 shrink-0 place-items-center rounded-full bg-white text-gray-800 shadow-sm active:scale-95 disabled:opacity-40 dark:bg-gray-700 dark:text-gray-100";
 
 // Inline amount editor: a quantity control and unit pills, no extra chrome.
 export default function PortionPicker({ quantity, setQuantity, unit, setUnit, item = null, setAmount = null }) {

@@ -44,14 +44,14 @@ export default function WeekChart({ history, intake, selectedDate, onSelectDate,
         <div className="-mx-1 mt-3 flex gap-1 overflow-x-auto px-1">
           {METRICS.map((x) => (
             <button key={x.key} type="button" onClick={() => pick(x.key)} aria-pressed={metric === x.key}
-              className={`shrink-0 rounded-full px-2.5 py-1 text-xs font-medium ${metric === x.key
+              className={`min-h-11 shrink-0 rounded-full px-2.5 text-xs font-medium ${metric === x.key
                 ? "bg-gray-900 text-white dark:bg-white dark:text-gray-900"
                 : "bg-white text-gray-600 dark:bg-gray-900 dark:text-gray-300"}`}>
               {x.label}
             </button>
           ))}
           <button type="button" onClick={() => setMenu((o) => !o)} aria-haspopup="menu" aria-expanded={menu} aria-pressed={isMore}
-            className={`flex shrink-0 items-center gap-0.5 rounded-full px-2.5 py-1 text-xs font-medium ${isMore ? "bg-gray-900 text-white dark:bg-white dark:text-gray-900" : "bg-white text-gray-600 dark:bg-gray-900 dark:text-gray-300"}`}>
+            className={`flex min-h-11 shrink-0 items-center gap-0.5 rounded-full px-2.5 text-xs font-medium ${isMore ? "bg-gray-900 text-white dark:bg-white dark:text-gray-900" : "bg-white text-gray-600 dark:bg-gray-900 dark:text-gray-300"}`}>
             {isMore ? m.label : "More"} <ChevronDown size={12} aria-hidden />
           </button>
         </div>
@@ -108,7 +108,7 @@ export default function WeekChart({ history, intake, selectedDate, onSelectDate,
       {isMore && more.missingDays > 0 && (
         <p className="mt-2 flex flex-wrap items-center gap-2 text-xs text-gray-600 dark:text-gray-300">
           {more.missingDays} day{more.missingDays > 1 ? "s have" : " has"} foods without estimates (empty bars).
-          {extra?.onEstimate && <button type="button" disabled={busy} onClick={async () => { setBusy(true); try { await extra.onEstimate() } catch { /* shown as still empty */ } setBusy(false) }} className="min-h-9 rounded-full bg-rose-500 px-3 text-xs font-semibold text-white disabled:opacity-60">{busy ? "Estimating…" : "Estimate now"}</button>}
+          {extra?.onEstimate && <button type="button" disabled={busy} onClick={async () => { setBusy(true); try { await extra.onEstimate() } catch { /* shown as still empty */ } setBusy(false) }} className="min-h-11 rounded-full bg-rose-500 px-3 text-xs font-semibold text-white disabled:opacity-60">{busy ? "Estimating…" : "Estimate now"}</button>}
         </p>
       )}
       {isMore && supp.some((x) => x > 0) && <p className="mt-1 text-[11px] text-gray-500 dark:text-gray-400"><span className="mr-1 inline-block h-2 w-2 rounded-sm bg-sky-300/70" aria-hidden />Light segment: supplements taken, shown apart from food.</p>}

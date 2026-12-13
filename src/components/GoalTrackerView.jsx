@@ -109,18 +109,18 @@ export function GoalCard({ goal: g, index, total, isNew, onOpen = () => {}, onSn
             <Check size={14} className="shrink-0" aria-hidden /> <span className="truncate">{g.action.label}</span>
           </button>
         ) : g.action ? (
-          <Link to={g.action.to} onClick={() => onOpen(g)} className="relative z-10 inline-flex min-h-9 min-w-0 items-center gap-1.5 rounded-full bg-blue-50 px-3 text-xs font-semibold text-blue-700 active:scale-95 dark:bg-blue-500/15 dark:text-blue-300">
+          <Link to={g.action.to} onClick={() => onOpen(g)} className="relative z-10 inline-flex min-h-11 min-w-0 items-center gap-1.5 rounded-full bg-blue-50 px-3 text-xs font-semibold text-blue-700 active:scale-95 dark:bg-blue-500/15 dark:text-blue-300">
             <Scale size={14} className="shrink-0" aria-hidden /> <span className="truncate">{g.action.label}</span>
           </Link>
         ) : <span />}
         {list ? (until && (
           <span className="relative z-10 flex min-w-0 shrink-0 flex-col items-end text-right">
             <span className="text-[11px] text-gray-500 dark:text-gray-400">Hidden from Home until {until}</span>
-            <button type="button" onClick={() => onUnsnooze(g)} className="inline-flex min-h-9 items-center text-xs font-semibold text-blue-600 active:scale-95 dark:text-blue-400">Show on Home again</button>
+            <button type="button" onClick={() => onUnsnooze(g)} className="inline-flex min-h-11 items-center text-xs font-semibold text-blue-600 active:scale-95 dark:text-blue-400">Show on Home again</button>
           </span>
         )) : (
           <button type="button" onClick={() => onSnooze(g)} aria-label={`Hide ${g.label} for ${g.state === "slipping" ? "a day" : "7 days"}`}
-            className="relative z-10 inline-flex min-h-9 shrink-0 items-center gap-1 rounded-full px-3 text-xs font-semibold text-gray-500 hover:bg-gray-100 active:scale-95 dark:text-gray-400 dark:hover:bg-gray-800">
+            className="relative z-10 inline-flex min-h-11 shrink-0 items-center gap-1 rounded-full px-3 text-xs font-semibold text-gray-500 hover:bg-gray-100 active:scale-95 dark:text-gray-400 dark:hover:bg-gray-800">
             <X size={14} aria-hidden /> {g.state === "slipping" ? "Hide for a day" : "Hide for 7 days"}
           </button>
         )}
@@ -185,8 +185,8 @@ export function GoalTrackerView({ goals, summary, newIds, next, onSeen, onSnooze
   return (
     <section aria-label="Goal tracker" className="rounded-3xl bg-gray-50 py-3 dark:bg-gray-800/70">
       <div className="flex items-center justify-between gap-2 px-4">
-        <Link to={ROUTES.goals} className="flex min-h-9 min-w-0 items-center truncate text-sm font-semibold" title="See all goals">{summary.good} of {summary.total} on track{summary.worst ? <span className="truncate font-normal text-gray-500 dark:text-gray-400">&nbsp;· {summary.worst.label} slipping</span> : null}</Link>
-        {badge && <Link to={ROUTES.goals} className="shrink-0 rounded-full bg-blue-600 px-2.5 py-1 text-xs font-bold text-white" aria-label={`${badge}: see all goals`}>{badge}</Link>}
+        <Link to={ROUTES.goals} className="flex min-h-11 min-w-0 items-center truncate text-sm font-semibold" title="See all goals">{summary.good} of {summary.total} on track{summary.worst ? <span className="truncate font-normal text-gray-500 dark:text-gray-400">&nbsp;· {summary.worst.label} slipping</span> : null}</Link>
+        {badge && <Link to={ROUTES.goals} className="inline-flex min-h-11 shrink-0 items-center rounded-full bg-blue-600 px-2.5 text-xs font-bold text-white" aria-label={`${badge}: see all goals`}>{badge}</Link>}
       </div>
       <div className="relative mt-2.5">
         <div ref={track} onScroll={onScroll} tabIndex={0} role="region" aria-roledescription="carousel" aria-label="Your goals, swipe for the next one"
@@ -204,7 +204,7 @@ export function GoalTrackerView({ goals, summary, newIds, next, onSeen, onSnooze
       </div>
       <div className="mt-1.5 flex items-center justify-center" role="tablist" aria-label="Pick a goal">
         {Array.from({ length: total }, (_, i) => (
-          <button key={i} type="button" role="tab" aria-selected={i === index} aria-label={`Go to ${i < goals.length ? goals[i].label : "all caught up"}`} onClick={() => goTo(i)} className="grid h-6 min-w-6 place-items-center">
+          <button key={i} type="button" role="tab" aria-selected={i === index} aria-label={`Go to ${i < goals.length ? goals[i].label : "all caught up"}`} onClick={() => goTo(i)} className="grid h-11 min-w-11 place-items-center">
             <span className={`h-1.5 rounded-full transition-all ${i === index ? "w-4 bg-gray-700 dark:bg-gray-200" : "w-1.5 bg-gray-300 dark:bg-gray-600"}`} />
           </button>
         ))}

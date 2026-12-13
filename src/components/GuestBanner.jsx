@@ -9,7 +9,7 @@ export default function GuestBanner({ className = "", message = "Saved on this d
       <p className="flex-1">{message}</p>
       <button
         onClick={() => loginWithGoogle()}
-        className="shrink-0 rounded-full bg-blue-600 px-3 py-1.5 font-medium text-white hover:bg-blue-700"
+        className="min-h-11 shrink-0 rounded-full bg-blue-600 px-3 font-medium text-white hover:bg-blue-700"
       >
         Log in
       </button>
