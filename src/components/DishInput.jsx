@@ -2,7 +2,7 @@ import { useState, useRef, useEffect } from "react"
 import { Sunrise, Sun, Cookie, Moon, Check, RotateCcw, Plus, ChevronUp } from "lucide-react"
 import { getDishSuggestionsFromGemini, getMealBreakdownFromGemini } from '../utils/gemini.jsx'
 import { MEALS, defaultMealForNow } from "../utils/nutritionTracker"
-import { UNITS, unitInfo, cleanDishLabel, isMeasure, parseFoodQuery, inferUnit, nutritionFor, weightGrams } from "../utils/units"
+import { UNITS, unitInfo, cleanDishLabel, isMeasure, parseFoodQuery, inferUnit, nutritionFor, weightGrams, amountLooksWrong, AMOUNT_LOOKS_WRONG } from "../utils/units"
 import { favoriteKey } from "../utils/favorites"
 import { DEFAULT_EXAMPLE } from "../utils/landingSearch"
 import { fuzzyFilter } from "../utils/fuzzy"
@@ -145,6 +145,7 @@ export default function DishInput({ onSelect, onSelectMany = null, onClose, sele
     const photosKey = photosKeyOf(photos);
     const pickedNutrition = picked ? nutritionFor(picked.item, quantity, unit) : null;
     const pickValid = Boolean(picked && pickedNutrition)
+    const wrongPick = pickValid && amountLooksWrong(picked.item, quantity, unit, pickedNutrition)
       && dish.trim().toLowerCase() === picked.item.name.toLowerCase()
       && photosKey === picked.photosKey;
     const queryLength = parseFoodQuery(dish).food.trim().length;
@@ -195,6 +196,7 @@ export default function DishInput({ onSelect, onSelectMany = null, onClose, sele
         if (food !== dish) setDish(food);
         setQuantity(q);
         setUnit(u);
+        if (p.unit) setAmountTouched(true); // "250 g paneer": the typed unit stays when a card is picked (not swapped for the item's default)
 
         const requestId = ++latestRequestRef.current;
         setIsLoading(true);
@@ -276,6 +278,7 @@ export default function DishInput({ onSelect, onSelectMany = null, onClose, sele
         if (closing) return;
         const rows = breakdown.filter((r) => !r.removed && nutritionFor(r.item, r.quantity, r.unit));
         if (!rows.length) return;
+        if (rows.some((r) => amountLooksWrong(r.item, r.quantity, r.unit, nutritionFor(r.item, r.quantity, r.unit)))) { toast({ title: AMOUNT_LOOKS_WRONG, variant: "destructive" }); return; }
         const entries = rows.map((r) => ({
             dish: r.item.name, quantity: r.quantity, unit: r.unit,
             nutrition: nutritionFor(r.item, r.quantity, r.unit),
@@ -320,6 +323,7 @@ export default function DishInput({ onSelect, onSelectMany = null, onClose, sele
         if (adoptAmount && item.baseUnit) { q = item.baseQuantity; u = item.baseUnit; }
         else if (!amountTouched) u = item.defaultUnit || inferUnit(item.name) || unit;
         if (!tracking) {
+            if (amountLooksWrong(item, q, u, nutritionFor(item, q, u) || item.nutrition)) { toast({ title: AMOUNT_LOOKS_WRONG, variant: "destructive" }); return; }
             onSelect?.(item.name, q, u, nutritionFor(item, q, u) || item.nutrition, photos, null, null, item.imageUrl || null, portionData(item));
             return;
         }
@@ -342,7 +346,7 @@ export default function DishInput({ onSelect, onSelectMany = null, onClose, sele
 
     const handleAdd = () => {
         // A second tap while the sheet is closing must not log the food again.
-        if (!pickValid || closing) return;
+        if (!pickValid || closing || wrongPick) return;
         setClosing(true);
         setTimeout(() => {
             onSelect?.(picked.item.name, quantity, unit, pickedNutrition, photos, selectedDate, meal, picked.item.imageUrl || null, portionData(picked.item));
@@ -516,6 +520,7 @@ export default function DishInput({ onSelect, onSelectMany = null, onClose, sele
                           <b>{portion}</b> of {picked.item.name}
                           <span className="text-gray-500 dark:text-gray-400"> · P {pickedNutrition.protein ?? 0}g · C {pickedNutrition.carbs ?? 0}g · F {pickedNutrition.fat ?? 0}g</span>
                         </p>
+                        {wrongPick && <p role="alert" className="text-sm text-rose-600 dark:text-rose-400">{AMOUNT_LOOKS_WRONG}</p>}
                         <div className="flex gap-2">
                           <button
                             type="button"
@@ -528,7 +533,8 @@ export default function DishInput({ onSelect, onSelectMany = null, onClose, sele
                           <button
                             type="button"
                             onClick={handleAdd}
-                            className="flex flex-1 items-center justify-center gap-1.5 rounded-2xl bg-blue-600 px-4 py-3.5 text-base font-semibold text-white active:scale-[0.98]"
+                            disabled={wrongPick}
+                            className="flex flex-1 items-center justify-center gap-1.5 rounded-2xl bg-blue-600 px-4 py-3.5 text-base font-semibold text-white active:scale-[0.98] disabled:opacity-50"
                           >
                             <Plus size={18} /> Add to {MEALS.find(m => m.key === meal)?.label.toLowerCase() ?? "log"} · {pickedNutrition.calories ?? 0} kcal
                           </button>

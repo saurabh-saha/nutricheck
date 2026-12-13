@@ -157,6 +157,18 @@ export function cleanPortionData(item) {
 
 export const MAX_GRAMS = 5000;
 
+// A single entry above this many kcal is a typing slip (250 bowls), not a meal.
+export const MAX_ENTRY_KCAL = 10000;
+export const AMOUNT_LOOKS_WRONG = "That amount looks wrong. Check the number and the unit.";
+
+// True when an amount weighs more than the bound or its calories are absurd. `nutrition` is what nutritionFor gave for it.
+export function amountLooksWrong(item, quantity, unit, nutrition) {
+  const grams = weightGrams(item, quantity, unit);
+  if (grams != null && grams > MAX_GRAMS) return true;
+  if (unit === "ml" && Number(quantity) > MAX_GRAMS) return true;
+  return Number(nutrition?.calories) > MAX_ENTRY_KCAL;
+}
+
 // What this amount weighs in grams, or null when we can't tell (no grams for
 // the unit, or a volume in ml). Exact for "g", an estimate for bowl/piece/etc.
 export function weightGrams(item, quantity, unit) {

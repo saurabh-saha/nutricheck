@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { Minus, Plus } from "lucide-react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "./ui/dialog";
 import { MEALS, getTodayDate } from "../utils/nutritionTracker";
-import { unitInfo } from "../utils/units";
+import { unitInfo, amountLooksWrong, AMOUNT_LOOKS_WRONG } from "../utils/units";
 import { foodIcon } from "../utils/foodIcon";
 import { parseServing, buildLabel, unitsFor, rescale, stepFor, isRenamed, renameQuery, renamedEntry, deleteQuestion } from "../utils/entryScale";
 import { getDishSuggestionsFromGemini } from "../utils/gemini.jsx";
@@ -38,8 +38,9 @@ export default function FoodEditSheet({ entry, onClose, onSave, onDelete = null,
 
   const units = entry ? unitsFor(entry, parsed) : [];
   const nutrition = entry ? rescale(entry, parsed, quantity, unit) : null;
+  const tooMuch = Boolean(nutrition) && amountLooksWrong(entry, quantity, unit, nutrition);
   const today = getTodayDate();
-  const valid = Boolean(entry) && name.trim() && date && date <= today && nutrition; // a day after today is never saved
+  const valid = Boolean(entry) && name.trim() && date && date <= today && nutrition && !tooMuch; // a day after today is never saved
   const stepUp = stepFor(unit, quantity, 1);
   const stepDown = stepFor(unit, quantity, -1);
   const setQ = (q) => setQuantity(Math.min(5000, Math.max(0, Math.round(q * 100) / 100)));
@@ -139,6 +140,7 @@ export default function FoodEditSheet({ entry, onClose, onSave, onDelete = null,
               Day
               <input type="date" className={`${field} mt-1`} value={date} max={today} onChange={(e) => setDate(e.target.value)} required />
               {date > today && <span role="alert" className="mt-1 block text-xs text-rose-600">Pick today or an earlier day.</span>}
+              {tooMuch && <span role="alert" className="mt-1 block text-xs text-rose-600">{AMOUNT_LOOKS_WRONG}</span>}
             </label>
 
             {onDelete && (
