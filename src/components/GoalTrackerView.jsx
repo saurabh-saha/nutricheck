@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
-import { Check, ChevronLeft, ChevronRight, ListChecks, Plus, Scale, Sparkles, X } from "lucide-react";
+import { ArrowDownToLine, Check, ChevronLeft, ChevronRight, ListChecks, Plus, Scale, Sparkles, Target, X } from "lucide-react";
 import { Skeleton, SkeletonRegion } from "./ui/skeleton";
 import { STATE_LABEL } from "../utils/goalTracker";
 import { ROUTES } from "../routes";
@@ -54,8 +54,9 @@ export function GoalCard({ goal: g, index, total, onOpen = () => {}, onTake, lis
           {chip}
         </span>
       </div>
-      <div className="flex min-h-6 items-center gap-1" data-testid="goal-line-row">
-        <p className="min-w-0 truncate text-sm text-gray-600 dark:text-gray-300" data-testid="goal-line">{goalLine}</p>
+      <div className="flex min-h-6 items-center gap-1.5" data-testid="goal-line-row">
+        {goalLine && (/^Under /.test(goalLine) ? <ArrowDownToLine size={15} className="shrink-0 text-blue-500 dark:text-blue-300" aria-hidden data-testid="goal-line-icon" /> : <Target size={15} className="shrink-0 text-blue-500 dark:text-blue-300" aria-hidden data-testid="goal-line-icon" />)}
+        <p className="min-w-0 truncate text-sm text-gray-600 dark:text-gray-300" data-testid="goal-line" aria-label={goalLine} title={goalLine}>{goalLine}</p>
         {g.cta && (
           <button type="button" disabled={g.cta.disabled} onClick={() => setSheet(true)} data-testid="weight-update"
             aria-label={g.cta.disabled ? g.cta.reason : "Update weight"} title={g.cta.disabled ? g.cta.reason : "Update weight"}

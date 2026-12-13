@@ -296,3 +296,19 @@ describe("F-739 one colour for every circle, no snooze text", () => {
     expect(pageSrc).not.toMatch(/unsnooze|writeSeen|snoozedUntil/);
   });
 });
+
+describe("F-745 the goal icon before the goal line", () => {
+  it("every goal type has a small aria-hidden icon right before its goal line: arrow-to-line for limits, target for the rest; the text keeps its full label", () => {
+    const lines = ["2.5 L per day", "Under 40 g a day", "Under 1,606 kcal a day", "4 sessions a week", "Goal 65 kg", "Take as scheduled", "10 min a day"];
+    const r = { goals: lines.map((goalLine, i) => ({ ...water(), id: `g${i}`, goalLine })) };
+    for (const g of r.goals) {
+      const html = card(g);
+      const row = html.match(/data-testid="goal-line-row".*?data-testid="goal-line"[^>]*>/s)?.[0] || "";
+      expect(row, g.id).toMatch(/<svg[^>]*aria-hidden="true"[^>]*data-testid="goal-line-icon"|<svg[^>]*data-testid="goal-line-icon"[^>]*aria-hidden="true"/);
+      expect(row.indexOf("goal-line-icon")).toBeLessThan(row.indexOf('data-testid="goal-line"'));
+      expect(html).toContain(`aria-label="${g.goalLine}"`);
+      expect(html).toMatch(/min-w-0 truncate text-sm/);
+      if (/^Under /.test(g.goalLine)) expect(row).toContain("lucide-arrow-down-to-line"); else expect(row).toContain("lucide-target");
+    }
+  });
+});
