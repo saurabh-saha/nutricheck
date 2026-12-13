@@ -178,6 +178,7 @@ export default function DishInput({ onSelect, onSelectMany = null, onClose, sele
         return () => clearInterval(t);
     }, [cooldownLeft > 0]); // eslint-disable-line react-hooks/exhaustive-deps
 
+    const amountProblem = parseFoodQuery(dish).error;
     const handleSearch = async () => {
         if (!canSearch || cooldownLeft > 0) return;
         textInputRef.current?.blur();
@@ -186,6 +187,7 @@ export default function DishInput({ onSelect, onSelectMany = null, onClose, sele
         setBreakdown(null);
         // Use the amount typed into the box ("2 eggs"), and search for the food alone.
         const p = parseFoodQuery(dish);
+        if (p.error) return; // the message under the box says why; nothing is searched
         const food = p.food;
         const q = p.quantity ?? quantity;
         const inferred = inferUnit(food);
@@ -404,6 +406,8 @@ export default function DishInput({ onSelect, onSelectMany = null, onClose, sele
                     placeholder={compact ? `${MEALS.find(m => m.key === meal)?.label ?? "Food"}: try “2 rotis”` : undefined}
                     onToggleFavorite={tracking && quickAdd ? (s) => quickAdd.onToggleFavorite(s.source, s.fav) : undefined}
                 />
+
+                {amountProblem && <p role="alert" className="px-1 text-sm text-rose-600 dark:text-rose-400">{amountProblem}</p>}
 
                 {/* 2. Amount: worked out for you; edit it in place */}
                 {showDetails && !showBreakdown && <div className="rounded-2xl bg-gray-100 dark:bg-gray-800">

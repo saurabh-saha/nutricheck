@@ -42,7 +42,7 @@ export const isMeasure = (unit) => unit === "g" || unit === "ml";
 
 const UNIT_WORDS = {
   bowl: ["bowl", "bowls", "katori", "katoris"],
-  piece: ["piece", "pieces", "pc", "pcs", "nos", "no"],
+  piece: ["piece", "pieces", "pc", "pcs", "nos", "no", "slice", "slices"],
   plate: ["plate", "plates", "thali", "thalis"],
   cup: ["cup", "cups", "glass", "glasses", "mug", "mugs"],
   g: ["g", "gm", "gms", "gram", "grams", "gr"],
@@ -51,23 +51,51 @@ const UNIT_WORDS = {
 const WORD_TO_UNIT = Object.fromEntries(Object.entries(UNIT_WORDS).flatMap(([u, ws]) => ws.map((w) => [w, u])));
 const NUMBER_WORDS = { half: 0.5, "½": 0.5, one: 1, a: 1, an: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9, ten: 10 };
 
+// Units that are converted to g or ml: word -> [unit, how many of it in one].
+const CONVERT = { l: ["ml", 1000], lt: ["ml", 1000], litre: ["ml", 1000], litres: ["ml", 1000], liter: ["ml", 1000], liters: ["ml", 1000], floz: ["ml", 29.57], oz: ["g", 28.35], kg: ["g", 1000] };
+// A count word after the food ("2 dhokla pieces", "3 roti pcs") is the unit, not part of the name.
+const TRAILING_COUNT = /^(.+?)\s+(?:pieces?|pcs?|nos|slices?)$/i;
+const NUM = String.raw`\d+\/\d+|\d+(?:[.,]\d+)?|½|half|one|two|three|four|five|six|seven|eight|nine|ten|an?`;
+
+/** How much of one food a single entry may hold (after converting to g / ml). Anything outside is a typo, not a meal. */
+export const QUANTITY_LIMITS = { measure: [1, 5000], count: [0.1, 100], portion: [0.1, 50] };
+const limitsFor = (unit) => (unit === "g" || unit === "ml" ? QUANTITY_LIMITS.measure : unit === "bowl" || unit === "plate" || unit === "cup" ? QUANTITY_LIMITS.portion : QUANTITY_LIMITS.count);
+const toQuantity = (numStr) => {
+  const t = numStr.toLowerCase();
+  if (t in NUMBER_WORDS) return NUMBER_WORDS[t];
+  const f = t.match(/^(\d+)\/(\d+)$/);
+  if (f) return Number(f[2]) ? Number(f[1]) / Number(f[2]) : NaN;
+  return Number(/^\d+,\d{1,2}$/.test(t) ? t.replace(",", ".") : t.replace(/,/g, ""));
+};
+
 /**
  * "2 eggs" -> { quantity: 2, unit: null, food: "eggs" }
  * "200g paneer" / "200 gm paneer" -> { quantity: 200, unit: "g", food: "paneer" }
  * "1 bowl of dal" -> { quantity: 1, unit: "bowl", food: "dal" }
+ * "2x roti", "1/2 bowl dal", "1,5 bowl dal", "1.5L milk" (-> 1500 ml), "4 oz paneer" (-> 113.4 g), "2 dhokla pieces" (-> 2 piece)
  * "dal" -> { quantity: null, unit: null, food: "dal" }
+ * An amount that is zero, negative or absurd comes back as { quantity: null, unit: null, food: raw, error: "short message" }.
  */
 export function parseFoodQuery(text) {
   const raw = String(text || "").trim();
-  const m = raw.match(/^(\d+(?:\.\d+)?|½|half|one|two|three|four|five|six|seven|eight|nine|ten|an?)\s*([a-z]+)?\s+(?:of\s+)?(.+)$/i)
-    || raw.match(/^(\d+(?:\.\d+)?)([a-z]+)\s+(?:of\s+)?(.+)$/i); // "200g paneer"
+  const bad = (error) => ({ quantity: null, unit: null, food: raw, error });
+  if (/^[-−–]\s*\d/.test(raw)) return bad("The amount must be more than zero.");
+  const norm = raw.replace(/\bfl\.?\s*oz\b/gi, "floz");
+  const m = norm.match(new RegExp(`^(${NUM})\\s*(?:x(?=\\s))?\\s*([a-z]+)?\\s+(?:of\\s+)?(.+)$`, "i"))
+    || norm.match(/^(\d+(?:[.,]\d+)?)([a-z]+)\s+(?:of\s+)?(.+)$/i); // "200g paneer"
   if (!m) return { quantity: null, unit: null, food: raw };
   const [, numStr, maybeUnit, rest] = m;
-  const quantity = /^\d/.test(numStr) ? Number(numStr) : NUMBER_WORDS[numStr.toLowerCase()];
-  const unit = maybeUnit ? WORD_TO_UNIT[maybeUnit.toLowerCase()] ?? null : null;
-  // If the word after the number wasn't a unit, it's part of the food ("2 eggs").
-  const food = unit ? rest.trim() : `${maybeUnit ? `${maybeUnit} ` : ""}${rest}`.trim();
-  if (!quantity || !food) return { quantity: null, unit: null, food: raw };
+  let quantity = toQuantity(numStr);
+  const word = maybeUnit?.toLowerCase();
+  let unit = word ? WORD_TO_UNIT[word] ?? null : null;
+  if (!unit && word && CONVERT[word]) { unit = CONVERT[word][0]; quantity = Math.round(quantity * CONVERT[word][1] * 100) / 100; }
+  // If the word after the number wasn't a unit, it's part of the food ("2 eggs"); a lone "x" is just "2x".
+  let food = unit || word === "x" ? rest.trim() : `${maybeUnit ? `${maybeUnit} ` : ""}${rest}`.trim();
+  if (!unit) { const t = food.match(TRAILING_COUNT); if (t) { unit = "piece"; food = t[1].trim(); } }
+  if (!food) return { quantity: null, unit: null, food: raw };
+  if (!Number.isFinite(quantity) || quantity <= 0) return bad("The amount must be more than zero.");
+  const [lo, hi] = limitsFor(unit);
+  if (quantity < lo || quantity > hi) return bad(`That amount looks wrong. Use ${lo} to ${hi}${isMeasure(unit) ? ` ${unit}` : ""}.`);
   return { quantity, unit, food };
 }
 
