@@ -6,6 +6,7 @@ import App from './App.jsx'
 import './index.css'
 import { registerSW } from 'virtual:pwa-register'
 import { trackVisit } from './utils/track'
+import './hooks/useInstall' // starts listening for the browser's install prompt at once (it fires early)
 
 // Before the first render, so every event (even the landing search) carries the campaign.
 trackVisit()

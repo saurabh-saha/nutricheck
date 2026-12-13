@@ -11,6 +11,7 @@ import { useToday } from "../hooks/useToday";
 import { requestOnboarding } from "../utils/firstRun";
 import { Target } from "lucide-react";
 import { ROUTES } from "../routes";
+import InstallCard from "../components/InstallCard";
 
 const greeting = (name) => {
   const h = new Date().getHours();
@@ -38,6 +39,7 @@ export default function Home() {
       </div>
 
       {!authLoading && !user && <GuestBanner />}
+      <InstallCard />
 
       {/* No goals yet: ask for them instead of presenting default targets as the person's own. */}
       {goals.loaded && !goals.set && (

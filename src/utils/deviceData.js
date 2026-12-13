@@ -7,6 +7,7 @@ export const KEEP_LOCAL_KEYS = [
   "nutricheck-country", // supplement country (a region choice, not personal data)
   "nutricheck-videos-seen", // which public exercise clips exist (no person data)
   "campaign", // first-touch ad campaign for analytics (utm tags only)
+  "nutricheck-install-dismissed", // the person said no to the install card: not asked again
   "visits", // day-level return-visit counter for analytics
 ];
 

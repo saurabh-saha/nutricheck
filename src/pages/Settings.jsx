@@ -10,6 +10,7 @@ import { amIAdmin } from "../utils/videos";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "../components/ui/dialog";
 import { downloadMyData, deleteMyAccount } from "../utils/accountDataFirebase";
 import { ROUTES } from "../routes";
+import { useInstall } from "../hooks/useInstall";
 import { getReminderSettings, setEmailReminders, loginWithGoogle } from "../utils/firebaseLogin";
 
 export default function Settings() {
@@ -17,6 +18,7 @@ export default function Settings() {
   const [user, authLoading] = useAuthState(auth);
   const [emailReminders, setEmailRemindersState] = useState(null);
   const [error, setError] = useState("");
+  const installer = useInstall("settings");
   const [busy, setBusy] = useState(null); // "export" | "delete"
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [dataMsg, setDataMsg] = useState("");
@@ -92,6 +94,12 @@ export default function Settings() {
                     )}
                 </div>
             </div>
+            {installer.offer !== "none" && (
+                <div className="mt-6 flex items-center justify-between gap-3 rounded border border-gray-200 bg-white p-4 text-sm text-gray-700 shadow dark:border-gray-700 dark:bg-gray-800 dark:text-gray-300">
+                    <span>{installer.offer === "ios" ? "Install: tap Share, then Add to Home Screen." : "Install NutriCheck on this device"}</span>
+                    {installer.offer === "prompt" && <button type="button" onClick={installer.install} className="min-h-11 shrink-0 rounded-lg bg-blue-600 px-4 text-white">Install app</button>}
+                </div>
+            )}
             <section aria-labelledby="your-data" className="mt-6 space-y-3 rounded border border-gray-200 bg-white p-4 shadow dark:border-gray-700 dark:bg-gray-800">
                 <h2 id="your-data" className="text-sm font-semibold text-gray-900 dark:text-white">Your data</h2>
                 <p className="text-xs text-gray-500 dark:text-gray-400">{user ? "Everything saved in your account and on this device." : "Everything saved on this device."}</p>
