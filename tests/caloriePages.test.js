@@ -171,3 +171,39 @@ describe('sitemap', () => {
     expect(buildSitemap([{ ...roti, updated: '2027-01-02' }], DATA_UPDATED)).toContain('<lastmod>2027-01-02</lastmod>')
   })
 })
+
+describe('F-411: every one of the food pages has a search-ready title, description and structured data', () => {
+  const entity = (g, type) => g['@graph'].find((n) => n['@type'] === type)
+  it('covers all 121 published foods', () => { expect(foods.length).toBe(121) })
+  it('titles are at most 60 characters and unique', () => {
+    const titles = foods.map(titleFor)
+    for (const t of titles) expect(t.length, t).toBeLessThanOrEqual(60)
+    expect(new Set(titles).size).toBe(titles.length)
+  })
+  it('descriptions are 70 to 160 characters, unique, end like a sentence and are not cut mid-word', () => {
+    const ds = foods.map(descriptionFor)
+    for (const d of ds) {
+      expect(d.length, d).toBeGreaterThanOrEqual(70)
+      expect(d.length, d).toBeLessThanOrEqual(160)
+      expect(d, d).toMatch(/[.]$/)
+      expect(d).not.toMatch(/\.\.\.|…/)
+    }
+    expect(new Set(ds).size).toBe(ds.length)
+  })
+  it('the page carries that title and description, and the structured data is valid and complete', () => {
+    for (const f of foods) {
+      const html = renderFoodPage(f, foods, { updated: '2026-12-06' })
+      expect(html).toContain(`<title>${titleFor(f).replace(/&/g, '&amp;')}</title>`)
+      const g = foodJsonLd(f, '2026-12-06')
+      expect(() => JSON.parse(jsonForScript(g))).not.toThrow()
+      const page = entity(g, 'WebPage'), item = entity(g, 'MenuItem'), crumbs = entity(g, 'BreadcrumbList')
+      expect(page.name).toBe(titleFor(f))
+      expect(page.description).toBe(descriptionFor(f))
+      expect(page.url).toBe(foodUrl(f.slug))
+      expect(item.name).toBe(f.name)
+      expect(item.nutrition['@type']).toBe('NutritionInformation')
+      for (const k of ['servingSize', 'calories', 'proteinContent', 'carbohydrateContent', 'fatContent', 'fiberContent']) expect(item.nutrition[k], `${f.slug} ${k}`).toBeTruthy()
+      expect(crumbs.itemListElement.map((c) => c.position)).toEqual([1, 2, 3])
+    }
+  })
+})

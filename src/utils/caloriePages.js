@@ -66,17 +66,35 @@ export function appLink(food) {
 
 const stdText = (food) => { const s = standardServing(food); return withWeight({ label: s.label }, s.grams); };
 
+// Search results cut a title at about 60 characters and a description at about 160: pick the fullest wording that fits.
+export const TITLE_MAX = 60;
+export const DESC_MIN = 70, DESC_MAX = 160;
+const firstThatFits = (options, ok) => options.find(ok) ?? options[options.length - 1];
+
 export const titleFor = (food) => {
   const std = standardServing(food);
-  const long = `Calories in ${food.name}: ${std.calories} kcal per ${food.servings[0].label} | NutriCheck`;
-  if (long.length <= 66) return long;
-  const mid = `Calories in ${food.name}: ${std.calories} kcal per serving | NutriCheck`;
-  return mid.length <= 70 ? mid : `Calories in ${food.name}: ${std.calories} kcal | NutriCheck`;
+  return firstThatFits([
+    `Calories in ${food.name}: ${std.calories} kcal per ${food.servings[0].label} | NutriCheck`,
+    `Calories in ${food.name}: ${std.calories} kcal per serving | NutriCheck`,
+    `Calories in ${food.name}: ${std.calories} kcal | NutriCheck`,
+    `Calories in ${food.name}: ${std.calories} kcal`,
+    `Calories in ${food.name}`,
+  ], (t) => t.length <= TITLE_MAX);
 };
 
+// Whole sentences only, never cut mid-word: the fullest version that is 70 to 160 characters long.
 export function descriptionFor(food) {
   const std = standardServing(food);
-  return `${food.name}: ${stdText(food)} has about ${std.calories} calories, ${num(std.protein)} g protein, ${num(std.carbs)} g carbs and ${num(std.fat)} g fat. Serving sizes, per 100 g values and similar foods.`;
+  const macros = `${num(std.protein)} g protein, ${num(std.carbs)} g carbs and ${num(std.fat)} g fat`;
+  return firstThatFits([
+    `${food.name}: ${stdText(food)} has about ${std.calories} calories, ${macros}. Serving sizes, per 100 g values and similar foods.`,
+    `${food.name}: ${stdText(food)} has about ${std.calories} calories, ${macros}. Serving sizes and per 100 g values.`,
+    `${food.name}: ${stdText(food)} has about ${std.calories} calories, ${macros}.`,
+    `${food.name}: about ${std.calories} calories, ${macros} in a typical serving. Serving sizes and per 100 g values.`,
+    `${food.name}: about ${std.calories} calories, ${macros} in a typical serving.`,
+    `${food.name}: about ${std.calories} calories and ${num(std.protein)} g protein per serving. Serving sizes and per 100 g values.`,
+    `${food.name}: about ${std.calories} calories per serving. Serving sizes and per 100 g values.`,
+  ], (d) => d.length >= DESC_MIN && d.length <= DESC_MAX);
 }
 
 /** Plain-language sentences generated from the numbers, so every page has its own text. */
