@@ -19,6 +19,8 @@ Branch: `claude/fix-s01-signed-in-failures` (off 537bd90). Numbers follow the ru
 ## CTO must check on the QA site (F-101)
 Netlify environment variables of the QA site: `GMAIL_USER` and `GMAIL_PASS` (a Gmail app password; spaces are removed by the code), and `ADMIN_EMAILS` (or GMAIL_USER equal to the admin email). Also `FIREBASE_SERVICE_ACCOUNT` if the error text changes. Redeploy after setting them.
 
+**CTO must set on the QA site (F-501): `REMINDER_SECRET`**, a long random string (for example 32+ random characters). It signs the one-click unsubscribe links. Without it the reminder email goes out with no unsubscribe link or headers (and the server logs "REMINDER_SECRET is not set"); a guessable link is never sent. Optional: `URL` (Netlify sets it) is used as the link's host. Do not change the secret later without knowing that old emails' links stop working.
+
 ## Blocked round 2 (F-300..F-305), same branch
 | F | Scenario | Status | Commit | Files | Tests added | How re-checked |
 |---|---|---|---|---|---|---|
@@ -87,3 +89,23 @@ Sign in with a throwaway Google account on the QA site or a local build, add a f
 - F-427 deletes real data and the Firebase login. Unit tests use fakes only; it has not been run against Firebase. Data written by other server functions outside the listed collections (none found in the code) would stay. The Firestore security rules must allow the owner to delete these documents (the app already deletes health reports and supplements the same way).
 - F-429: the Report-Only CSP blocks nothing. After deploy, open the QA site with the console open (sign in with Google, add food, log water, open Health) and look for "[Report Only]" messages, add the missing hosts, then change the header name to Content-Security-Policy. X-Frame-Options DENY means the site cannot be shown in an iframe.
 - F-425 changes the height of many controls; look at the QA site on a phone once.
+
+## Persona run fixes (F-500..F-507), same branch
+Source: `qa/runs/2026-12-13-persona-run.md`.
+
+| ID | Scenario | Status | Commit | Files | Tests | What a user notices |
+|---|---|---|---|---|---|---|
+| F-501 | Reminder email unsubscribe | fixed | 7ebacb2 | `netlify/lib/unsubscribe.mjs`, `netlify/functions/unsubscribe.mjs`, `netlify/lib/services.mjs`, `netlify/lib/reminders.mjs`, `netlify/functions/test-reminder.mjs` | `tests/unsubscribe.test.js` (14: valid, invalid, tampered, wrong uid, no secret, fake Firestore sets `reminders.email` false, headers, text part) | The email footer has "Unsubscribe with one click"; mail apps show their own Unsubscribe button. The link works without login and shows "You are unsubscribed. You can turn reminders back on in Settings." |
+| F-502 | Morning reminder when already logged | fixed | 7ebacb2 | `netlify/lib/reminders.mjs` | `tests/unsubscribe.test.js` (fake users) | No "you have not logged" email when something is already logged today |
+| F-506 | "or pick an idea below" with no ideas | fixed | 7ebacb2 | `netlify/lib/reminders.mjs` | `tests/unsubscribe.test.js` | The phrase appears only when ideas are shown |
+| F-503 | Custom rep exercise (cable woodchopper) | fixed | 963c7fb | `src/utils/customExercise.js`, `src/components/AddExerciseDialog.jsx`, `netlify/functions/gemini.mjs` | `tests/customExercise.test.js` (+2) | An AI-added rep exercise is logged as sets x reps x kg. New "Core" chip next to the body parts; "Cardio & other" stays timed. An unrecognised group is still timed |
+| F-500 | Offline lookup message | fixed | 2afe891 | `src/utils/gemini.jsx` | `tests/geminiOffline.test.js` (4) | Offline: "You look offline. Your entries are saved on this phone; try again when you're back online." Real 503 keeps the busy text |
+| F-507 | Meal chips at 320 px | fixed | b92160a | `src/components/DishInput.jsx` | `tests/mealChipsNarrow.test.js` | Below 380 px the four meal chips are a 2x2 grid; checked at 320 px in the browser, no overflow |
+
+### Decide later (nothing built)
+- F-504 sugar tile for guests.
+- F-505 default-target wording on Nutrition vs Home.
+
+### Risks (persona batch)
+- The unsubscribe link acts on GET (as asked), so a mail scanner that prefetches links could unsubscribe someone. The one-click POST header is the safer path for mail apps; if scanners turn out to be a problem, switch the page to a "Confirm" button for GET.
+- F-503 trusts the AI's `kind`; if it files a cardio move as `other` + `reps`, it is counted in sets. The Core / Cardio & other chips let the user correct it before adding.
