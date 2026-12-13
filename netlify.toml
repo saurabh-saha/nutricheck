@@ -5,3 +5,16 @@
 # Reading pasted lab results with the AI is slower than a food lookup.
 [functions."health-parse"]
   timeout = 26
+
+# Security headers (F-429). The Content-Security-Policy is REPORT ONLY: it logs what it would block in the browser console and
+# blocks nothing, so Google sign-in, Firestore, Firebase Analytics, the AI functions and the exercise clips cannot break.
+# After a deploy, open the site with the console open and look for "[Report Only]" lines; widen the list, then switch to
+# Content-Security-Policy.
+[[headers]]
+  for = "/*"
+  [headers.values]
+    X-Content-Type-Options = "nosniff"
+    X-Frame-Options = "DENY"
+    Referrer-Policy = "strict-origin-when-cross-origin"
+    Permissions-Policy = "camera=(), microphone=(), geolocation=()"
+    Content-Security-Policy-Report-Only = "default-src 'self'; script-src 'self' 'unsafe-inline' https://apis.google.com https://www.googletagmanager.com https://www.google-analytics.com; connect-src 'self' https://*.googleapis.com https://*.google-analytics.com https://*.analytics.google.com https://www.googletagmanager.com https://*.firebaseio.com https://*.firebaseapp.com https://*.r2.dev; img-src 'self' data: blob: https://*.google.com https://*.googleusercontent.com https://*.google-analytics.com https://*.r2.dev; media-src 'self' blob: https://*.r2.dev; style-src 'self' 'unsafe-inline'; font-src 'self' data:; frame-src https://accounts.google.com https://*.firebaseapp.com; frame-ancestors 'none'; object-src 'none'; base-uri 'self'; form-action 'self'"
