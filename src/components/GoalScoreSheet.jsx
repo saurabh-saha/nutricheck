@@ -1,7 +1,5 @@
-import { Link } from "react-router-dom";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "./ui/dialog";
-import { ROUTES } from "../routes";
-import { scoreBreakdown, scoreArithmetic, STATE_LABEL, outOf10Text } from "../utils/goalTracker";
+import { scoreBreakdown, STATE_LABEL, outOf10Text } from "../utils/goalTracker";
 import { areaLook } from "../utils/goalLook";
 
 const CHIP = {
@@ -15,8 +13,7 @@ const CHIP = {
 const pts = (n) => String(n);
 
 /**
- * The personal "why this score" sheet (F-744), opened by the info button on the goal summary card: the rule in one line, this person's arithmetic, every goal with its
- * state and points (slipping first, with its one-line reason and an Open link), and the one change that would raise the score most. Radix Dialog: Esc, tap outside, focus trap, close X.
+ * The personal "why this score" sheet (F-744), opened by the info button on the goal summary card: the rule in one line, every goal with its state and points (slipping first, the same evidence line on every row, no links), and the one change that would raise the score most. Radix Dialog: Esc, tap outside, focus trap, close X.
  */
 export default function GoalScoreSheet({ goals, onClose }) {
   const b = scoreBreakdown(goals);
@@ -29,24 +26,18 @@ export default function GoalScoreSheet({ goals, onClose }) {
           <DialogTitle className="pr-9 text-left text-lg">Your score: {outOf10Text(b.points, b.total)} out of 10</DialogTitle>
         </DialogHeader>
         <p id="score-rule" className="text-sm text-gray-700 dark:text-gray-200">Each goal on track counts 1, almost counts half, the rest count 0. Score = points divided by goals, times 10.</p>
-        <p className="rounded-2xl bg-gray-50 p-3 text-sm font-medium dark:bg-gray-800/70" data-testid="score-arithmetic">{scoreArithmetic(b)}</p>
         <ul className="space-y-1.5" aria-label="Points for each goal" data-testid="score-rows">
           {b.rows.map((r) => {
             const Icon = areaLook(r.area).icon, look = areaLook(r.area);
             return (
-              <li key={r.id} data-state={r.state} className="rounded-2xl bg-gray-50 p-2.5 dark:bg-gray-800/70">
+              <li key={r.id} data-state={r.state} className="rounded-2xl bg-gray-50 p-2.5 dark:bg-gray-800/70" data-testid="score-row">
                 <div className="flex items-center gap-2">
                   <span className={`grid h-7 w-7 shrink-0 place-items-center rounded-full ${look.tint}`} aria-hidden><Icon size={15} className={look.tone} /></span>
                   <span className="min-w-0 flex-1 truncate text-sm font-semibold">{r.label}</span>
                   <span className={`shrink-0 rounded-full px-2 py-0.5 text-[11px] font-semibold ${CHIP[r.state]}`}>{STATE_LABEL[r.state]}</span>
                   <span className="w-9 shrink-0 text-right text-sm font-bold tabular-nums" aria-label={`${pts(r.points)} ${r.points === 1 ? "point" : "points"}`}>{pts(r.points)}</span>
                 </div>
-                {(r.reason || r.state === "slipping" || r.state === "almost") && (
-                  <p className="mt-1 flex items-center justify-between gap-2 pl-9 text-xs text-gray-600 dark:text-gray-300">
-                    <span className="min-w-0">{r.reason}</span>
-                    <Link to={`${ROUTES.goals}?goal=${encodeURIComponent(r.id)}`} onClick={onClose} aria-label={`Open ${r.label}`} className="inline-flex min-h-11 shrink-0 items-center px-1 font-semibold text-blue-600 underline dark:text-blue-400">Open</Link>
-                  </p>
-                )}
+                {r.reason && <p className="mt-1 pl-9 text-xs text-gray-600 dark:text-gray-300" data-testid="score-evidence">{r.reason}</p>}
               </li>
             );
           })}

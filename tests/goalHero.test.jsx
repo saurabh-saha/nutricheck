@@ -7,7 +7,7 @@ import { act } from "react";
 import widgetSrc from "../src/widgets/GoalTrackerWidget.jsx?raw";
 import viewSrc from "../src/components/GoalTrackerView.jsx?raw";
 import GoalHero from "../src/components/GoalHero.jsx";
-import { heroLabel, heroSentence, chipMini, summarize, goalScore, scoreText, scoreOutOf10, outOf10Text, scoreBreakdown } from "../src/utils/goalTracker.js";
+import { heroLabel, heroSentence, chipMini, summarize, goalScore, scoreText, scoreOutOf10, outOf10Text, scoreBreakdown, needCount, windowState, buildGoalTracker, trainingCard, weightCard, supplementCard } from "../src/utils/goalTracker.js";
 
 globalThis.IS_REACT_ACT_ENVIRONMENT = true;
 const G = (id, label, state, extra = {}) => ({ id, label, state, ...extra });
@@ -115,7 +115,7 @@ describe("F-742 the score out of 10", () => {
 
 // F-744: the personal "why this score" breakdown.
 describe("F-744 scoreBreakdown", () => {
-  const W = (id, label, state, reason = "") => ({ id, label, area: id, state, reason });
+  const W = (id, label, state, evidence = "") => ({ id, label, area: id, state, evidence });
   const NINE = [W("cal", "Calories", "onTrack"), W("water", "Water", "slipping", "Reached on 1 of 6 days"), W("sat", "Saturated fat", "onTrack"), W("train", "Training", "almost", "1 session behind, 1 day left"), W("mind", "Mind", "onTrack"),
     W("om", "Omega-3", "almost", "2 of 3 days"), W("wt", "Weight", "onTrack"), W("sup", "Supplements", "onTrack"), W("sug", "Sugar", "slipping", "Over the limit")];
   it("the CTO's 5 on track + 2 almost + 2 slipping: 6 of 9 = 6.7, with points per goal", () => {
@@ -141,7 +141,7 @@ describe("F-744 scoreBreakdown", () => {
 
 describe("F-744 the info button and the sheet", () => {
   let host, root;
-  const W = (id, label, state, reason = "") => ({ id, label, area: id, state, reason });
+  const W = (id, label, state, evidence = "") => ({ id, label, area: id, state, evidence });
   const goals = [W("cal", "Calories", "onTrack"), W("water", "Water", "slipping", "Reached on 1 of 6 days"), W("train", "Training", "almost", "1 session behind, 1 day left"), W("mind", "Mind", "onTrack"), W("wt", "Weight", "onTrack"), W("sup", "Supplements", "onTrack"), W("sat", "Sat", "onTrack"), W("sug", "Sugar", "slipping"), W("om", "Omega-3", "almost")];
   beforeEach(() => { host = document.createElement("div"); document.body.append(host); root = createRoot(host); });
   afterEach(() => { act(() => root.unmount()); host.remove(); });
@@ -154,11 +154,12 @@ describe("F-744 the info button and the sheet", () => {
     const d = document.querySelector('[role="dialog"]');
     expect(d.textContent).toContain("Your score: 6.7 out of 10");
     expect(d.textContent).toContain("Each goal on track counts 1, almost counts half, the rest count 0. Score = points divided by goals, times 10.");
-    expect(d.querySelector('[data-testid="score-arithmetic"]').textContent).toBe("5 on track = 5, 2 almost = 1, 2 slipping = 0, total 6 of 9 goals, so 6.7 out of 10");
+    expect(d.querySelector('[data-testid="score-arithmetic"]')).toBeNull(); // F-747: no arithmetic box
+    expect(d.textContent).not.toMatch(/2 almost = 1|total 6 of 9/);
     const rows = [...d.querySelectorAll('[data-testid="score-rows"] > li')];
     expect(rows).toHaveLength(9); expect(rows[0].textContent).toContain("Water"); expect(rows[0].textContent).toContain("Slipping"); expect(rows[0].textContent).toContain("Reached on 1 of 6 days");
     expect(rows[2].textContent).toContain("Training"); expect(rows[2].textContent).toContain("0.5"); expect(rows.at(-1).textContent).toContain("On track");
-    expect(d.querySelector('a[aria-label="Open Water"]').getAttribute("href")).toBe("/goals?goal=water");
+    expect(d.querySelector('[data-testid="score-rows"] a')).toBeNull(); // no Open links
     expect(d.querySelector('[data-testid="score-tip"]').textContent).toBe("Bringing Water up to almost adds 0.6.");
   });
   it("Esc closes it", async () => {
@@ -173,5 +174,48 @@ describe("F-744 the info button and the sheet", () => {
     expect(link.contains(host.querySelector('[data-testid="score-info"]'))).toBe(false);
     expect(link.children.length).toBe(0);
     expect(document.querySelector('[role="dialog"]').textContent).toContain("Your score: 6.7 out of 10");
+  });
+});
+
+// F-747: every row of the breakdown has the same shape and the same evidence line, from the state computation.
+describe("F-747 uniform rows with the evidence line", () => {
+  const TODAY = new Date(2026, 11, 9, 12);
+  const key = (n) => { const d = new Date(2026, 11, 9 - n, 12); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`; };
+  const waterDays = Object.fromEntries([1, 2, 3, 4, 5, 6].map((n) => [key(n), { ml: n === 1 ? 2500 : 900 }]));
+  const get = (extra = {}) => buildGoalTracker({ today: TODAY, profile: { weight: 68, startWeight: 70, goalWeight: 65 }, intake: { calories: 1606 }, history: [], water: { goal: 2500, days: waterDays }, mind: null, ...extra }).goals;
+  it("target goal: 'Reached on 1 of 6 days · on track needs 5 of 6' (70% of 6 days rounded up), the same numbers that set the Slipping chip", () => {
+    const g = get().find((x) => x.id === "water");
+    expect(g.state).toBe("slipping");
+    expect(g.evidence).toBe("Reached on 1 of 6 days · on track needs 5 of 6");
+    expect(g.reason).toContain("on track needs 5 of 6"); // the older reason line uses the same count
+  });
+  it("needed of judged for every size: 4 of 5, 3 of 4, 5 of 6, 7 of 10; the state is on track exactly when reached >= needed", () => {
+    for (const [judged, needed] of [[1, 1], [2, 2], [3, 3], [4, 3], [5, 4], [6, 5], [7, 5], [10, 7]]) expect(needCount(judged, 0.7)).toBe(needed);
+    for (let met = 0; met <= 6; met += 1) {
+      const days = Array.from({ length: 6 }, (_, i) => ({ date: key(6 - i), today: false, status: i < met ? "met" : "missed", value: 1 }));
+      const t = windowState(days, true, "goal", 1);
+      expect((t.state === "onTrack"), `${met} of 6`).toBe(met >= t.needed);
+    }
+  });
+  it("limit goal: 'Under the limit on X of Y days · on track needs Z of Y' with the half-the-days rule", () => {
+    const hist = [1, 2, 3, 4, 5, 6].map((n) => ({ date: key(n), calories: n === 1 ? 1800 : 1400 }));
+    const days = hist.map((h) => ({ date: h.date, today: false, status: h.calories <= 1606 ? "met" : "missed", value: h.calories }));
+    const t = windowState([...days, { date: key(0), today: true, status: "pending", value: 0 }].reverse().reverse(), true, "limit", 1606);
+    expect(t.needed).toBe(3); expect(t.judged).toBe(6); expect(t.under).toBe(5);
+  });
+  it("training, supplements and weight use the same shape or a plain weekly line", () => {
+    const tr = trainingCard({ perWeek: 4, doneDays: 2, today: TODAY });
+    expect(tr.evidence).toBe("2 of 4 sessions done · on track needs 1 of 4");
+    expect(weightCard({ weight: 68.5, goalWeight: 65, startWeight: 70, updatedDaysAgo: 2, lastDate: key(2), today: TODAY }).evidence).toBe("Weighed in this week");
+    expect(weightCard({ weight: 68.5, goalWeight: 65, startWeight: 70, updatedDaysAgo: 9, lastDate: key(9), today: TODAY }).evidence).toBe("Last weigh-in 9 days ago");
+    const sp = { id: "d", name: "vitamin d3", schedule: { type: "daily", days: [] }, taken: { [key(1)]: true } };
+    expect(supplementCard([sp], TODAY).evidence).toMatch(/^Taken \d+ of \d+ doses · on track needs \d+ of \d+$/);
+  });
+  it("every row of the sheet has the same layout (icon, name, chip, points, one evidence line), on track rows too, with no link and no reason block", () => {
+    const goals = get();
+    const b = scoreBreakdown(goals);
+    expect(b.rows.length).toBe(goals.length);
+    for (const r of b.rows) expect(r.reason, r.id).toBe(goals.find((g) => g.id === r.id).evidence);
+    expect(b.rows.every((r) => r.reason)).toBe(true);
   });
 });

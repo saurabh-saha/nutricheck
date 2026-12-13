@@ -115,13 +115,16 @@ export const tally = (days) => {
  * The state of a daily goal from its seven days. `active` = anything at all was logged in the window.
  * No finished day yet: waiting (or not started when nothing was logged). From one finished day on the bands apply; one day alone never reads slipping (F-729).
  */
+/** How many of `judged` days the on-track rule needs (F-747): ceil(judged x rate), e.g. 70% of 6 days = 5. Shown as "on track needs 5 of 6". */
+export const needCount = (judged, rate) => Math.ceil(judged * rate - 1e-9);
+
 export function windowState(days, active = days.some((d) => num(d.value) > 0), kind = "goal", target = 0) {
   const t = tally(days);
   if (kind === "limit") {
     const fin = days.filter((d) => !d.today && (d.status === "met" || d.status === "missed"));
     const under = fin.filter((d) => d.status === "met").length;
     const avgVal = fin.length ? fin.reduce((s, d) => s + num(d.value), 0) / fin.length : 0;
-    const ext = { ...t, judged: fin.length, under, avgVal };
+    const ext = { ...t, judged: fin.length, under, avgVal, needed: needCount(fin.length, RULES.limit.underOnTrack) };
     if (!active) return { state: "notStarted", ...ext };
     if (fin.length < 1) return { state: "waiting", ...ext };
     const { overMargin } = RULES.limit;
@@ -132,7 +135,7 @@ export function windowState(days, active = days.some((d) => num(d.value) > 0), k
     if (fin.length === 1 && state === "slipping") state = "almost";
     return { state, ...ext };
   }
-  const ext = { ...t, judged: t.considered };
+  const ext = { ...t, judged: t.considered, needed: needCount(t.considered, RULES.target.onTrack) };
   if (!active) return { state: "notStarted", ...ext };
   if (t.considered < 1) return { state: "waiting", ...ext };
   const pct = t.met * 100;
@@ -210,15 +213,18 @@ function dailyCard({ id, area, label, kind, target, valueOf, today, route, logTo
   let reason = "";
   if (t.state === "almost" || t.state === "slipping") {
     if (kind === "limit") reason = `Average ${fmtAvg ? fmtAvg(t.avgVal) : Math.round(t.avgVal)}, ${t.avgVal <= target ? "under" : "over"} your limit; over it on ${t.judged - t.under} of ${t.judged} days`;
-    else reason = `Reached on ${t.met} of ${t.considered} days; on track needs ${Math.ceil(t.considered * RULES.target.onTrack)}`;
+    else reason = `Reached on ${t.met} of ${t.considered} days; on track needs ${t.needed} of ${t.considered}`;
   }
   const avgText = a ? fmtAvg(a.value) : "";
   const avg = a ? { text: avgText, n: a.n, detail: `Average ${avgText}, ${pctOf(a.value, target)} of your ${fmtAvg(target)} ${kind === "limit" ? "limit" : "goal"}` } : null;
-  return { id, area, label, state: t.state, reason, avg, resultAvg: avg ? (result?.({ days, t, today: todayDay, streak, avg: avgText }) || "") : "", avgAria: avg ? `, average ${avgText} over ${a.n} ${a.n === 1 ? "day" : "days"} with data` : "", sentence, title: title?.({ days, t, today: todayDay, streak }) || sentence, result: result?.({ days, t, today: todayDay, streak }) || "", nudge, goalLine: goalLine || title?.({ days, t, today: todayDay, streak }) || "", circles: { type: "days", items: dayCircles(days, { kind, target, fmt: fmtDay || fmtAvg || ((v) => String(Math.round(v))), to: dayTo, query: dayQuery }) }, visual: dotsVisual(days, dayTo && fmtAvg ? { to: dayTo, query: dayQuery, fmt: fmtAvg, kind } : null), route, logTo, severity: missShare(t), streak };
+  const evidence = t.judged < 1 ? "No finished day yet"
+    : kind === "limit" ? `Under the limit on ${t.under} of ${t.judged} days · on track needs ${t.needed} of ${t.judged}${t.state !== "onTrack" && t.under >= t.needed ? " · average over the limit" : ""}`
+    : `Reached on ${t.met} of ${t.judged} days · on track needs ${t.needed} of ${t.judged}`;
+  return { id, area, label, state: t.state, reason, evidence, avg, resultAvg: avg ? (result?.({ days, t, today: todayDay, streak, avg: avgText }) || "") : "", avgAria: avg ? `, average ${avgText} over ${a.n} ${a.n === 1 ? "day" : "days"} with data` : "", sentence, title: title?.({ days, t, today: todayDay, streak }) || sentence, result: result?.({ days, t, today: todayDay, streak }) || "", nudge, goalLine: goalLine || title?.({ days, t, today: todayDay, streak }) || "", circles: { type: "days", items: dayCircles(days, { kind, target, fmt: fmtDay || fmtAvg || ((v) => String(Math.round(v))), to: dayTo, query: dayQuery }) }, visual: dotsVisual(days, dayTo && fmtAvg ? { to: dayTo, query: dayQuery, fmt: fmtAvg, kind } : null), route, logTo, severity: missShare(t), streak };
 }
 
 /** Weight: where the person started, where they are, where they want to be (works going down or up). */
-export function weightCard({ weight, goalWeight, startWeight, updatedDaysAgo = null, lastDate = null, log = [], today = new Date(), locked = false, nextText = "", route = GOAL_WEIGHT_PATH, logTo = UPDATE_WEIGHT_PATH }) {
+function weightCardInner({ weight, goalWeight, startWeight, updatedDaysAgo = null, lastDate = null, log = [], today = new Date(), locked = false, nextText = "", route = GOAL_WEIGHT_PATH, logTo = UPDATE_WEIGHT_PATH }) {
   const now = num(weight), goal = num(goalWeight);
   if (!(goal > 0)) return null;
   const title = `Goal ${r1(goal)} kg`;
@@ -258,6 +264,15 @@ export function weightCard({ weight, goalWeight, startWeight, updatedDaysAgo = n
   return { ...common, result, state: "onTrack", sentence, reason: "", nudge: locked ? "Keep it up" : "Time for your weekly check-in", severity: 0 };
 }
 
+/** Weight with its evidence line (F-747): the weekly check-in, from the same days-since figure that sets the state. */
+export function weightCard(args) {
+  const c = weightCardInner(args);
+  if (!c) return c;
+  const d = Number.isFinite(args.updatedDaysAgo) && args.updatedDaysAgo !== null ? args.updatedDaysAgo : null;
+  const evidence = !(num(args.weight) > 0) ? "No weigh-in yet" : d === null ? "Weighed in" : d <= DUE_DAYS ? "Weighed in this week" : `Last weigh-in ${agoWords(d)}`;
+  return { ...c, evidence };
+}
+
 /** Training: sessions (days with a workout) this Monday to Sunday against the plan's days a week. */
 export function trainingCard({ perWeek, doneDays, today, dayRows = null, route = ROUTES.bodyGoals, logTo = ROUTES.body }) {
   const n = Math.round(num(perWeek));
@@ -275,7 +290,8 @@ export function trainingCard({ perWeek, doneDays, today, dayRows = null, route =
   const nudge = state === "almost" ? `Almost there: ${plural(left, "session")} to fit in ${daysLeft === 1 ? "today" : "before Sunday"}`
     : state === "slipping" ? (left > daysLeft ? `${plural(left, "session")} left, only ${plural(daysLeft, "day")} to go` : `${plural(left, "session")} to fit in before Sunday`)
     : state === "onTrack" ? `${plural(left, "session")} to go this week` : "";
-  return { id: "training", area: "body", label: "Training", state, title: `${plural(n, "session")} a week`, goalLine: `${plural(n, "session")} a week`, circles: { type: "days", items: trainingCircles(dayRows || lastDates(today).map((date) => ({ date, today: date === ymd(today), unknown: true })), { to: ROUTES.body }) }, result: `${done} of ${n} done`, sentence: `${done} of ${plural(n, "session")} done this week`, nudge, visual: { type: "steps", total: n, done: Math.min(done, n), expected }, route, logTo, severity: state === "slipping" ? (expected - done) / n + 0.01 : state === "almost" ? 0.005 : 0 };
+  const evidence = `${done} of ${n} ${n === 1 ? "session" : "sessions"} done · on track needs ${expected} of ${n}`;
+  return { id: "training", area: "body", label: "Training", evidence, state, title: `${plural(n, "session")} a week`, goalLine: `${plural(n, "session")} a week`, circles: { type: "days", items: trainingCircles(dayRows || lastDates(today).map((date) => ({ date, today: date === ymd(today), unknown: true })), { to: ROUTES.body }) }, result: `${done} of ${n} done`, sentence: `${done} of ${plural(n, "session")} done this week`, nudge, visual: { type: "steps", total: n, done: Math.min(done, n), expected }, route, logTo, severity: state === "slipping" ? (expected - done) / n + 0.01 : state === "almost" ? 0.005 : 0 };
 }
 
 /** One lab result goal (the furthest from its goal), from goalRows(); null with no goals. rows: [{ key, marker, goal, progress, gap }]. */
@@ -288,7 +304,8 @@ export function healthCard(rows, { route = ROUTES.healthGoals, logTo = ROUTES.he
   const word = p.dir === "down" ? "under" : "over";
   const more = open.length > 1 ? `${open.length - 1} more result goal${open.length > 2 ? "s" : ""}` : "";
   const visual = { type: "bar", from: `${r1(p.baseline)}`, to: `${r1(p.goal)}`, now: `${r1(p.latest)}`, pos: Math.max(0, Math.min(1, p.pct / 100)) };
-  const base = { id: "health", area: "health", label: name, route, logTo, visual, goalLine: `Goal ${word} ${r1(p.goal)}${unit}`, title: `${r1(p.latest)}${unit} now`, result: p.reached ? "At your goal" : `Goal ${word} ${r1(p.goal)}` };
+  const evidence = `Latest ${r1(p.latest)}${unit}, goal ${word} ${r1(p.goal)}${p.reached ? "" : p.reports < 2 ? " · needs a second report" : ` · trend ${p.trend === "better" ? "better" : p.trend === "worse" ? "worse" : "the same"}`}`;
+  const base = { id: "health", area: "health", label: name, evidence, route, logTo, visual, goalLine: `Goal ${word} ${r1(p.goal)}${unit}`, title: `${r1(p.latest)}${unit} now`, result: p.reached ? "At your goal" : `Goal ${word} ${r1(p.goal)}` };
   if (p.reached) return { ...base, state: "done", sentence: `${name}: ${r1(p.latest)}${unit}, you are at your goal (${word} ${r1(p.goal)})`, nudge: "Keep your next report date", severity: 0 };
   const sentence = `${name}: ${r1(p.latest)}${unit} now, goal ${word} ${r1(p.goal)}`;
   if (p.reports < 2) return { ...base, state: "waiting", sentence, nudge: `A second report shows how it moves${more ? ` · ${more}` : ""}`, severity: 0 };
@@ -334,7 +351,8 @@ export function supplementCard(supps, today, { route = ROUTES.nutrition, logTo =
   const sentence = pick.a.countedWeeks ? `${name}: taken on time ${pick.a.doneWeeks} of ${pick.a.countedWeeks} ${pick.a.countedWeeks === 1 ? "week" : "weeks"}` : `${name}: no scheduled dose finished yet`;
   const oneOnTime = state === "onTrack" && pick.single; // F-725: one finished dose, taken on time, is a clear success
   const nudge = state === "waiting" ? `A couple of weeks of ticks fills this in${more ? ` · ${more}` : ""}` : oneOnTime ? `Keeping to your schedule${more ? ` · ${more}` : ""}` : more;
-  return { id: "supplements", area: "supplements", label: "Supplements", goalLine: "Take as scheduled", circles: { type: "weeks", items: supplementWeekCircles(supplementWeekRows(list, today)) }, state, sentence, title: name, result: pick.a.countedWeeks ? `On time ${pick.a.doneWeeks} of ${pick.a.countedWeeks} ${pick.a.countedWeeks === 1 ? "week" : "weeks"}` : "No dose finished yet", nudge,
+  const evidence = pick.a.scheduled ? `Taken ${pick.a.taken} of ${pick.a.scheduled} doses · on track needs ${needCount(pick.a.scheduled, RULES.target.onTrack)} of ${pick.a.scheduled}` : "No scheduled dose finished yet";
+  return { id: "supplements", area: "supplements", label: "Supplements", evidence, goalLine: "Take as scheduled", circles: { type: "weeks", items: supplementWeekCircles(supplementWeekRows(list, today)) }, state, sentence, title: name, result: pick.a.countedWeeks ? `On time ${pick.a.doneWeeks} of ${pick.a.countedWeeks} ${pick.a.countedWeeks === 1 ? "week" : "weeks"}` : "No dose finished yet", nudge,
     visual: { type: "steps", total: 4, done: pick.a.doneWeeks, expected: pick.a.countedWeeks }, route, logTo, severity: state === "slipping" ? 1 - (pick.rate ?? 0) : 0,
     reason: state === "almost" || state === "slipping" ? `${name}: ${pick.a.taken} of ${pick.a.scheduled} scheduled doses ticked` : "" };
 }
@@ -348,7 +366,7 @@ export function supplementDueCard(supps, today, { route = ROUTES.nutrition } = {
   const due = (supps || []).filter((x) => x && x.schedule && isDue(x, date) && !takenOn(x, date));
   if (!due.length || dueCount(supps, date) === 0) return null;
   const one = due.length === 1;
-  return { id: `supp-due-${date}`, area: "supplements", label: "Supplements", chip: "Due today", goalLine: one ? `${titleName(due[0].name)} today` : `${due.length} doses today`, circles: { type: "weeks", items: supplementWeekCircles(supplementWeekRows(supps, today)) }, persist: true, state: "notStarted",
+  return { id: `supp-due-${date}`, evidence: "Due today, not taken yet", area: "supplements", label: "Supplements", chip: "Due today", goalLine: one ? `${titleName(due[0].name)} today` : `${due.length} doses today`, circles: { type: "weeks", items: supplementWeekCircles(supplementWeekRows(supps, today)) }, persist: true, state: "notStarted",
     title: one ? `${titleName(due[0].name)} is due today` : `${due.length} supplements are due today`, result: "Tap to log it",
     sentence: one ? `${titleName(due[0].name)} is due today, tap to log it` : `${due.length} supplements are due today, tap to log them`,
     nudge: "Log it here or on Nutrition. NutriCheck only keeps a record.", visual: { type: "steps", total: due.length, done: 0, expected: 0 },
@@ -501,19 +519,12 @@ export function scoreBreakdown(goals) {
   const { score, total, onTrack, almost, slipping, other } = goalScore(list);
   const pts = (g) => (g.state === "onTrack" || g.state === "done" ? 1 : g.state === "almost" ? 0.5 : 0);
   const order = { slipping: 0, almost: 1, notStarted: 2, waiting: 3, onTrack: 4, done: 5 };
-  const rows = list.map((g, i) => ({ i, id: g.id, label: g.label, area: g.area, state: g.state, points: pts(g), reason: g.state === "slipping" || g.state === "almost" ? g.reason || g.result || "" : "" }))
+  const rows = list.map((g, i) => ({ i, id: g.id, label: g.label, area: g.area, state: g.state, points: pts(g), reason: g.evidence || "" }))
     .sort((a, b) => (order[a.state] ?? 6) - (order[b.state] ?? 6) || a.i - b.i).map(({ i, ...r }) => r); // eslint-disable-line no-unused-vars
   const target = rows.find((r) => r.state === "slipping") || rows.find((r) => r.state === "almost");
   const gain = total > 0 ? scoreOutOf10(0.5, total) : 0;
   const tip = target ? { id: target.id, label: target.label, from: target.state, to: target.state === "slipping" ? "almost" : "onTrack", gain } : null;
   return { rows, total, points: score, out10: scoreOutOf10(score, total), counts: { onTrack, almost, slipping, other }, tip };
-}
-
-/** "5 on track = 5, 2 almost = 1, 2 slipping = 0, total 6 of 9 goals, so 6.7 out of 10". */
-export function scoreArithmetic(b) {
-  const c = b.counts;
-  const bits = [[c.onTrack, "on track", c.onTrack], [c.almost, "almost", c.almost / 2], [c.slipping, "slipping", 0], [c.other, "waiting or not started", 0]].filter(([n]) => n > 0).map(([n, t, p]) => `${n} ${t} = ${String(p)}`);
-  return `${bits.join(", ")}, total ${String(b.points)} of ${b.total} goals, so ${outOf10Text(b.points, b.total)} out of 10`;
 }
 
 /** The score as a number out of 10 (F-742, CTO: "make the score on 10"): score / total * 10, one decimal, half up. 0 with no goals. Computed at display time from the stored score and total. */
