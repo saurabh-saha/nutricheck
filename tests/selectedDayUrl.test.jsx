@@ -70,7 +70,7 @@ describe("the real pages use the URL-backed day", () => {
   const read = (f) => readFileSync(join(globalThis.process.cwd(), f), "utf8");
   it.each(["src/pages/NutritionTracker.jsx", "src/pages/Workout.jsx", "src/pages/Water.jsx", "src/pages/Meditate.jsx"])("%s: useSelectedDay and the History link both carry the day", (f) => {
     const src = read(f);
-    expect(src).toContain("useSelectedDay()");
+    expect(src).toMatch(/useSelectedDay\(/);
     expect(src).toMatch(/historyPath\("[a-z]+", (selectedDate|date)\)/);
   });
   it("the History header Back goes to the previous page entry, which keeps its ?day=", () => {

@@ -34,7 +34,7 @@ import { ROUTES, historyPath } from "../routes";
 // Workout: like Track, for the gym. The day's numbers, the week by muscle, then the exercises done.
 export default function Workout() {
   const [user, authLoading] = useAuthState(auth)
-  const [date, setDate] = useSelectedDay()
+  const [date, setDate] = useSelectedDay({ ahead: 28 })
   const [open, setOpen] = useState(false)
   const [prefill, setPrefill] = useState(null)
   const [group, setGroup] = useState(null)
@@ -70,14 +70,25 @@ export default function Workout() {
   const isToday = date === getTodayDate()
   // A day ahead: what the plan has for that weekday (that week's sets, a lighter week included), to plan around.
   const isFuture = date > getTodayDate()
+  // A day gone by: the session the plan had on that weekday that week, shown the way Today is (counters, bars, + on each row), minus today's live
+  // adjustments (moved sessions, "Schedule today"). When the person ran another session than the schedule's, the one with the most exercises logged that day.
+  const isPast = date < getTodayDate()
+  const isOther = isFuture || isPast
   const ahead = useMemo(() => {
-    if (!isFuture) return null
-    const { plan: p, weekLabel: label, deload: light } = currentPlan(profile, exercises, new Date(`${date}T00:00:00`))
-    const n = p?.sessions.length
+    if (!isOther) return null
     const when = new Date(`${date}T00:00:00`)
-    const wd = n ? scheduleFor(n, shift, when)[weekdayOf(when)] : undefined
-    return { name: wd !== undefined ? p.sessions[wd].name : n ? "Rest day" : "Nothing planned", session: wd !== undefined ? p.sessions[wd] : null, weekLabel: label, deload: light }
-  }, [isFuture, date, profile, exercises, shift])
+    const { plan: p, weekLabel: label, deload: light } = currentPlan(profile, exercises, when)
+    const n = p?.sessions.length
+    let wd = n ? scheduleFor(n, shift, when)[weekdayOf(when)] : undefined
+    if (isPast && n) {
+      const logged = new Set(dayExercises.map((e) => e.exerciseId))
+      const overlap = p.sessions.map((sess) => sess.exercises.filter((e) => logged.has(e.id)).length)
+      if (Math.max(...overlap) > 0) wd = overlap.indexOf(Math.max(...overlap))
+    }
+    const none = isPast ? null : "Nothing planned"
+    return { name: wd !== undefined ? p.sessions[wd].name : n ? "Rest day" : none, session: wd !== undefined ? p.sessions[wd] : null, weekLabel: label, deload: light }
+  }, [isOther, isPast, date, profile, exercises, shift, dayExercises])
+  const dayShort = new Date(`${date}T00:00:00`).toLocaleDateString(undefined, { weekday: "short", day: "numeric", month: "short" })
   // Today's workout, adjusted to the week so far: fewer sets for what you already did, more for what you're behind on.
   // Moved away from today (and nothing logged): a rest day, not the next workout.
   const restMoved = isToday && shifted && schedule[weekdayOf(new Date())] === undefined && dayExercises.length === 0
@@ -86,12 +97,12 @@ export default function Workout() {
     : { session: null, changes: [] }), [isToday, restMoved, plan, todayIndex, exercises, profile, shifted, schedule])
   // How-to (form cues and clips): from today's list, the logged exercises and the add sheet.
   const openPlannedRef = { current: null }
-  const planIds = ((isFuture ? ahead?.session : adapted.session)?.exercises || []).map((e) => e.id)
+  const planIds = ((isOther ? ahead?.session : adapted.session)?.exercises || []).map((e) => e.id)
   const loggedIds = dayExercises.map((e) => e.exerciseId)
   const howTo = useHowTo([...planIds, ...loggedIds], (ex) => openPlannedRef.current?.(ex))
-  const shownSession = isFuture ? ahead?.session : adapted.session
+  const shownSession = isOther ? ahead?.session : adapted.session
   const todaySession = useMemo(() => shownSession && { ...shownSession, exercises: shownSession.exercises.map((e) => ({ ...e, hasVideo: howTo.has(e.id) })) }, [shownSession, howTo])
-  const planName = isFuture ? ahead?.name : restMoved ? "Rest day" : todaySession ? plan.sessions[todayIndex].name : null // the workout names the page
+  const planName = isOther ? ahead?.name : restMoved ? "Rest day" : todaySession ? plan.sessions[todayIndex].name : null // the workout names the page
   const cards = useMemo(() => groupLogs(dayExercises), [dayExercises])
   // The day's sets against today's planned workout (just what was logged when there is no plan, or on another day).
   const summary = useMemo(() => daySummary(todaySession, cards), [todaySession, cards])
@@ -119,7 +130,7 @@ export default function Workout() {
   // Tapping a planned exercise opens the add sheet with its sets filled in. Stay on this workout once started
   // (Upper A and B can share exercises).
   const openPlanned = (ex, done) => {
-    setLocked((l) => l ?? todayIndex)
+    if (isToday) setLocked((l) => l ?? todayIndex)
     openSheet(ex.part, { exerciseId: ex.id, sets: remainingSets(ex, done) })
   }
 
@@ -189,25 +200,26 @@ export default function Workout() {
             {planName && !todaySession && (
               <p className="mt-0.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs">
                 <span className="font-semibold text-gray-800 dark:text-gray-100">{planName}</span>
-                {(isFuture ? ahead.weekLabel : weekLabel) && <span className={`mr-2 font-semibold ${(isFuture ? ahead.deload : deload) ? "text-emerald-700 dark:text-emerald-300" : "text-gray-500 dark:text-gray-400"}`}>{isFuture ? ahead.weekLabel : weekLabel}</span>}
+                {(isOther ? ahead.weekLabel : weekLabel) && <span className={`mr-2 font-semibold ${(isOther ? ahead.deload : deload) ? "text-emerald-700 dark:text-emerald-300" : "text-gray-500 dark:text-gray-400"}`}>{isOther ? ahead.weekLabel : weekLabel}</span>}
               </p>
             )}
             {isToday && missedNames.length > 0 && <p className="mt-1 text-xs font-medium text-amber-700 dark:text-amber-400">Missed this week: {missedNames.join(", ")}</p>}
           </div>
         </div>
 
-        {loaded ? <WorkoutSummary summary={summary} /> : <SummarySkeleton rows={2} label="Loading today's workout" />}
+        {loaded ? <WorkoutSummary summary={summary} past={isPast} /> : <SummarySkeleton rows={2} label="Loading today's workout" />}
 
         {!loaded && <ExerciseListSkeleton label="Loading today's exercises" />}
 
         {loaded && todaySession && todaySession.exercises.length > 0 && (
-          <TodayPlan key={isFuture ? date : todayIndex} session={todaySession} cards={cards} preview={isFuture}
-            title={planName} dayLabel={isFuture ? "Planned" : "Today"} weekLabel={isFuture ? ahead.weekLabel : weekLabel} deload={isFuture ? ahead.deload : deload}
+          <TodayPlan key={isOther ? date : todayIndex} session={todaySession} cards={cards} preview={isFuture}
+            title={planName} dayLabel={isFuture ? "Planned" : isPast ? dayShort : "Today"} weekLabel={isOther ? ahead.weekLabel : weekLabel} deload={isOther ? ahead.deload : deload}
             onOpen={isFuture ? (ex) => howTo.open({ ...ex, hasVideo: undefined }) : openPlanned} onHowTo={howTo.open} />
         )}
         {loaded && isFuture && <p role="note" className="rounded-2xl bg-blue-50 p-3 text-sm text-blue-900 dark:bg-blue-900/20 dark:text-blue-100">Planned for {new Date(`${date}T00:00:00`).toLocaleDateString(undefined, { weekday: "long", day: "numeric", month: "short" })}; you can log it on the day.</p>}
         {loaded && isFuture && !todaySession && <p className="rounded-2xl bg-gray-50 p-4 text-sm text-gray-500 dark:bg-gray-800/70 dark:text-gray-400">No workout planned for this day.</p>}
 
+        {loaded && isPast && todaySession && otherCards.length > 0 && <h2 className="px-1 text-base font-bold">Also logged</h2>}
         {loaded && !isFuture && (otherCards.length > 0 || cards.length === 0) && <ExerciseFeed cards={otherCards} onAddSet={addSet} onAddPart={(part) => openSheet(part)} onHowTo={howTo.open} has={howTo.has} />}
 
         {!loaded ? <MuscleProgressSkeleton /> : plan && (

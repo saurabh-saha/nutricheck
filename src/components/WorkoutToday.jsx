@@ -13,7 +13,7 @@ const PART_BAR = { chest: "bg-blue-500", back: "bg-emerald-500", shoulders: "bg-
  * right one bar per body part (sets done of planned). Volume and calories are in the week chart further down.
  *   summary: daySummary(session, cards)
  */
-export function WorkoutSummary({ summary }) {
+export function WorkoutSummary({ summary, past = false }) {
   const { planned, done, total, rows } = summary
   const hasPlan = planned !== null
   const left = hasPlan ? Math.max(0, planned - done) : 0
@@ -21,14 +21,14 @@ export function WorkoutSummary({ summary }) {
   const size = 104, stroke = 10, r = (size - stroke) / 2, c = 2 * Math.PI * r
   const pct = hasPlan && planned ? Math.min(done / planned, 1) : 0
   return (
-    <section className="flex items-center gap-4 rounded-3xl bg-gray-50 p-4 dark:bg-gray-800/70" aria-label="Today's sets">
+    <section className="flex items-center gap-4 rounded-3xl bg-gray-50 p-4 dark:bg-gray-800/70" aria-label={past ? "Sets that day" : "Today's sets"}>
       <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`} className="shrink-0" role="img"
-        aria-label={hasPlan ? `${done} of ${planned} planned sets done` : `${total} sets today`}>
+        aria-label={hasPlan ? `${done} of ${planned} planned sets done` : `${total} sets ${past ? "done" : "today"}`}>
         <circle cx={size / 2} cy={size / 2} r={r} fill="none" strokeWidth={stroke} stroke="currentColor" className="text-gray-200 dark:text-gray-700" />
         <circle cx={size / 2} cy={size / 2} r={r} fill="none" strokeWidth={stroke} strokeLinecap="round" stroke={complete ? "#10b981" : "#3b82f6"}
           strokeDasharray={c} strokeDashoffset={c * (1 - pct)} transform={`rotate(-90 ${size / 2} ${size / 2})`} style={{ transition: "stroke-dashoffset .6s ease" }} />
-        <text x="50%" y="47%" textAnchor="middle" className="fill-current text-xl font-bold">{!hasPlan ? total : complete ? "Done" : left}</text>
-        <text x="50%" y="64%" textAnchor="middle" className="fill-gray-500 text-[10px]">{!hasPlan ? "sets today" : complete ? "plan complete" : "sets left"}</text>
+        <text x="50%" y="47%" textAnchor="middle" className="fill-current text-xl font-bold">{!hasPlan ? total : complete ? "Done" : past ? done : left}</text>
+        <text x="50%" y="64%" textAnchor="middle" className="fill-gray-500 text-[10px]">{!hasPlan ? (past ? "sets done" : "sets today") : complete ? "plan complete" : past ? "sets done" : "sets left"}</text>
       </svg>
       <div className="min-w-0 flex-1 space-y-2">
         <p className="text-sm">
