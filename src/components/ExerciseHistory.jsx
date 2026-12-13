@@ -8,6 +8,7 @@ import DayChip from "./DayChip"
 import { Skeleton } from "./ui/skeleton"
 import { HistorySkeleton } from "./skeletons"
 import ExerciseIcon from "./ExerciseIcon"
+import { getTodayDate } from "../utils/nutritionTracker"
 import { auth } from "../utils/firebaseConfig"
 import { fuzzyScore } from "../utils/fuzzy"
 import { loadProfile } from "../utils/profile"
@@ -38,11 +39,12 @@ function EditCard({ card, onCancel, onSave, saving }) {
   const num = (v, max) => Math.min(max, Math.max(0, Number(v) || 0))
 
   return (
-    <form onSubmit={(e) => { e.preventDefault(); onSave({ date, amount }) }} className="space-y-3 rounded bg-gray-50 p-3 dark:bg-gray-800/60">
+    <form onSubmit={(e) => { e.preventDefault(); if (date > getTodayDate()) return; onSave({ date, amount }) }} className="space-y-3 rounded bg-gray-50 p-3 dark:bg-gray-800/60">
       <div className="flex items-center justify-between gap-2">
         <span className="font-medium">{card.name}</span>
         <label className="text-xs text-gray-500 dark:text-gray-400">
-          Date <input type="date" className={`${inputClass} w-40`} value={date} onChange={(e) => setDate(e.target.value)} required />
+          Date <input type="date" className={`${inputClass} w-40`} value={date} max={getTodayDate()} onChange={(e) => setDate(e.target.value)} required />
+          {date > getTodayDate() && <span role="alert" className="ml-1 text-rose-600">Pick today or an earlier day.</span>}
         </label>
       </div>
 

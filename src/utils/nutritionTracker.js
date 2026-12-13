@@ -143,6 +143,7 @@ export async function logEntry({ dish, nutrition, date, meal, imageUrl = null, e
 
 // extras (optional): per100g / unitGrams / defaultUnit of a food that was renamed (null clears the old food's).
 export async function updateEntry(id, { date, dish, nutrition, meal, extras }) {
+  if (date && date > getTodayDate()) throw new Error("A day after today cannot be saved."); // F-432: the date field has max=today too
   const changes = { ...(extras || {}), date, dish, nutrition, ...(meal ? { meal } : {}) };
   const user = auth.currentUser;
   if (user) {

@@ -12,6 +12,7 @@ const FLAG_STYLE = {
   unknown: "bg-gray-100 text-gray-600 dark:bg-gray-800 dark:text-gray-300",
 };
 const field = "min-h-10 w-full rounded-xl border border-gray-200 bg-white px-2 text-sm dark:border-gray-700 dark:bg-gray-900";
+const todayStr = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`; };
 const numText = (v) => (v == null ? "" : String(v));
 const strictNum = (t) => { const x = String(t).replace(/,/g, "").trim(); return /^[-+]?\d*\.?\d+$/.test(x) ? Number(x) : null; };
 const validValue = (r) => Number.isFinite(r.value) && r.value >= 0;
@@ -28,6 +29,7 @@ export default function ReportReview({ open, draft, onClose, onSave, saving }) {
   const issues = consistencyIssues(rows.map((r) => ({ ...r, key: keyFor(r.name) })));
   const problems = [];
   if (!validDate(date)) problems.push("Pick the date the sample was taken.");
+  else if (date > todayStr()) problems.push("The sample date cannot be after today.");
   if (!rows.length) problems.push("Add at least one result.");
   if (rows.some((r) => !r.name.trim())) problems.push("Every result needs a name.");
   if (rows.some((r) => !validValue(r))) problems.push("Every value must be a number, zero or more. Fix the marked values.");
@@ -49,7 +51,7 @@ export default function ReportReview({ open, draft, onClose, onSave, saving }) {
         <p className="text-sm text-gray-600 dark:text-gray-300">Pasted text can be wrong. Compare each line with your paper copy and fix anything that is wrong. Nothing is saved until you press Save.</p>
 
         <label className="block text-sm font-medium">Date of the test
-          <input type="date" value={date} onChange={(e) => setDate(e.target.value)} className={`${field} mt-1`} />
+          <input type="date" max={todayStr()} value={date} onChange={(e) => setDate(e.target.value)} className={`${field} mt-1`} />
         </label>
 
         {issues.some((i) => i.length) && <p className="rounded-2xl bg-amber-50 p-3 text-xs text-amber-900 dark:bg-amber-900/20 dark:text-amber-100" role="status">{issues.filter((i) => i.length).length} value(s) need a check. They are marked below and are not used for any warning until they look right.</p>}

@@ -85,6 +85,7 @@ export async function deleteExercise(id) {
 
 /** Change a logged exercise (its amount, calories or date). */
 export async function updateExercise(id, changes) {
+  if (changes?.date && changes.date > getTodayDate()) throw new Error("A day after today cannot be saved.");
   const user = auth.currentUser;
   if (user) {
     await updateDoc(doc(db, "users", user.uid, "exercises", id), changes);

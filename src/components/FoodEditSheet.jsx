@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { Minus, Plus } from "lucide-react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "./ui/dialog";
-import { MEALS } from "../utils/nutritionTracker";
+import { MEALS, getTodayDate } from "../utils/nutritionTracker";
 import { unitInfo } from "../utils/units";
 import { foodIcon } from "../utils/foodIcon";
 import { parseServing, buildLabel, unitsFor, rescale, stepFor, isRenamed, renameQuery, renamedEntry, deleteQuestion } from "../utils/entryScale";
@@ -38,7 +38,8 @@ export default function FoodEditSheet({ entry, onClose, onSave, onDelete = null,
 
   const units = entry ? unitsFor(entry, parsed) : [];
   const nutrition = entry ? rescale(entry, parsed, quantity, unit) : null;
-  const valid = Boolean(entry) && name.trim() && date && nutrition;
+  const today = getTodayDate();
+  const valid = Boolean(entry) && name.trim() && date && date <= today && nutrition; // a day after today is never saved
   const stepUp = stepFor(unit, quantity, 1);
   const stepDown = stepFor(unit, quantity, -1);
   const setQ = (q) => setQuantity(Math.min(5000, Math.max(0, Math.round(q * 100) / 100)));
@@ -136,7 +137,8 @@ export default function FoodEditSheet({ entry, onClose, onSave, onDelete = null,
 
             <label className="block text-xs font-medium text-gray-500 dark:text-gray-400">
               Day
-              <input type="date" className={`${field} mt-1`} value={date} onChange={(e) => setDate(e.target.value)} required />
+              <input type="date" className={`${field} mt-1`} value={date} max={today} onChange={(e) => setDate(e.target.value)} required />
+              {date > today && <span role="alert" className="mt-1 block text-xs text-rose-600">Pick today or an earlier day.</span>}
             </label>
 
             {onDelete && (

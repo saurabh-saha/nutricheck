@@ -172,7 +172,7 @@ export default function Workout() {
                 <AreaBadge area="body" />
                 <h1 className="text-2xl font-bold">Body</h1>
               </div>
-              <DateChip value={date} onChange={setDate} ahead={28} />
+              <DateChip value={date} onChange={setDate} ahead={0} />
             </div>
             <div className="mt-2">
               <AreaMeta streak={loaded ? days : null} historyTo={historyPath("body")} goalTo={ROUTES.bodyGoals}>
