@@ -191,3 +191,14 @@ The Add exercise sheet (behind the + on a row, "+ Set", "Add exercise", body-par
 ## F-705: CTO request after S01 close: "This week" body-part rows are read-only
 
 The rows in the Body page card "THIS WEEK · WEEK n OF 4" were buttons (tap to add sets). They are now a plain progress display: list items with no button role, no click, no hover or pressed style, no focus stop and no chevron. The subtitle reads "Sets and weight done this week against the plan"; the behind/done legend, numbers, bars and colours are unchanged. Screen readers get one line per row ("Chest, 4 of 10 sets, 400 of 1,370 kg"); the visual copy is `aria-hidden` so it is not read twice. The "Show all" filter and the `onFilter` handler went with the tap; the add-sets sheet itself stays because the Add exercise button, "+ Set" and the plan rows open it. Catalogue: TC-BODY-028 retired ("made read-only by CTO", 2026-12-13), TC-BODY-033 step 1 reworded, counts updated (471 active, 10 retired). Tests: `tests/muscleProgressReadOnly.test.jsx` (2). Code: `MuscleProgress.jsx`, `Workout.jsx`.
+
+## F-706: CTO bug after S01 close: the Home goal carousel's left arrow did nothing on the last card
+
+**Cause.** The arrows scrolled the row to the start of the wanted card, and worked out which card is current from where the row ended up. On a wide screen several cards fit at once (slides are 60% or 48% of the row), so the row stops at its end before the last cards reach their own start. From "All caught up", Previous asked for card 3's start, which is beyond the row's end: the row did not move, and because it was at its end the code kept saying "last card". Dots 2 and 3 had the same problem.
+
+**Fix** (`GoalTrackerView.jsx`).
+- An arrow or dot now records the card it asked for, updates the dots at once, and scroll events do not overrule it while the row scrolls there.
+- Going back always moves: if the wanted card's start is where the row already is (or beyond its end), it steps back one card width instead.
+- The arrows are 44 x 44 px (were 36). They are hidden only at the real start (Previous) and end (Next). Labels "Previous goal" and "Next goal", real buttons (Enter and Space work), arrow keys on the row work; with reduced motion the jump is instant (`behavior: auto`).
+- On phones the arrows stay hidden (`sm:` and up): there the row shows one card and swipe and dots are the controls. This was not changed.
+- Tests: `tests/goalCarouselArrows.test.jsx` (6, with mocked wide-screen scroll geometry; 3 of them fail on the old code): first card, last card back to the first, dots 2 and 3, keyboard, reduced motion, hit area. Not checked in a browser.

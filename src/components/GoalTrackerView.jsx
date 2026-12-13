@@ -158,7 +158,14 @@ export function GoalTrackerView({ goals, summary, newIds, next, onSeen, onSnooze
 
   const markSeen = (g) => { setSeen((s) => new Set(s).add(g.id)); onSeen(g); };
 
+  // The card an arrow or dot asked for. While it scrolls there, scroll events do not overrule it: on a wide screen several cards fit, so
+  // the last cards cannot all be scrolled to their own start (the row stops at its end) and the scroll position alone cannot say which one is "current".
+  const intent = useRef(null);
+  const intentTimer = useRef(0);
+  useEffect(() => () => clearTimeout(intentTimer.current), []);
+
   const onScroll = () => {
+    if (intent.current !== null) return;
     const el = track.current; if (!el) return;
     const first = el.firstElementChild; if (!first) return;
     const step = first.getBoundingClientRect().width + parseFloat(getComputedStyle(el).columnGap || "0");
@@ -167,8 +174,20 @@ export function GoalTrackerView({ goals, summary, newIds, next, onSeen, onSnooze
   };
   const goTo = (i) => {
     const el = track.current; if (!el) return;
-    const kid = el.children[Math.max(0, Math.min(total - 1, i))];
-    el.scrollTo({ left: kid ? kid.offsetLeft - el.offsetLeft : 0, behavior: reduced() ? "auto" : "smooth" });
+    const to = Math.max(0, Math.min(total - 1, i));
+    const kid = el.children[to];
+    let left = kid ? kid.offsetLeft - el.offsetLeft : 0;
+    // Going back must always move: if that card's start is where the row already is (or beyond its end), step back by one card instead.
+    if (to < index && left >= el.scrollLeft - 1) {
+      const first = el.firstElementChild;
+      const step = (first ? first.getBoundingClientRect().width : 0) + parseFloat(getComputedStyle(el).columnGap || "0");
+      left = Math.max(0, el.scrollLeft - (step || el.clientWidth));
+    }
+    setActive(to);
+    intent.current = to;
+    clearTimeout(intentTimer.current);
+    intentTimer.current = setTimeout(() => { intent.current = null; }, reduced() ? 60 : 700);
+    el.scrollTo({ left, behavior: reduced() ? "auto" : "smooth" });
   };
 
   // A goal counts as seen once it has been the visible card for a moment.
@@ -197,7 +216,7 @@ export function GoalTrackerView({ goals, summary, newIds, next, onSeen, onSnooze
         </div>
         {[["Previous goal", -1, "left-1"], ["Next goal", 1, "right-1"]].map(([label, dir, pos]) => (
           <button key={label} type="button" aria-label={label} onClick={() => goTo(index + dir)} disabled={index + dir < 0 || index + dir > total - 1}
-            className={`absolute top-1/2 ${pos} z-20 hidden h-9 w-9 -translate-y-1/2 place-items-center rounded-full bg-white text-gray-700 shadow ring-1 ring-black/10 enabled:hover:bg-gray-50 disabled:opacity-0 sm:grid dark:bg-gray-800 dark:text-gray-200 dark:ring-white/10`}>
+            className={`absolute top-1/2 ${pos} z-20 hidden h-11 w-11 -translate-y-1/2 place-items-center rounded-full bg-white text-gray-700 shadow ring-1 ring-black/10 enabled:hover:bg-gray-50 disabled:opacity-0 sm:grid dark:bg-gray-800 dark:text-gray-200 dark:ring-white/10`}>
             {dir < 0 ? <ChevronLeft size={18} aria-hidden /> : <ChevronRight size={18} aria-hidden />}
           </button>
         ))}
