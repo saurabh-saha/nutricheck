@@ -2881,7 +2881,7 @@ Catalogue size: 490 scenarios (478 active, 12 retired). Priorities count active 
 - **Expected:**
   - Network: none.
   - Saved: `goalGroupsOpen` holds only explicit choices (unset = collapsed); `nutricheck-goal-tracker-seen` water entry reset (seenAt 0, snoozedUntil 0).
-  - UI: group headings are the label only, no counts (counts removed by the CTO, F-724, 2026-12-13; before that "New · 1"); group order is Needs attention, Almost there, New, Waiting for data, Not started, On track, Done (an unseen on-track goal stays in On track with its New badge); every group is a collapsed toggle (chevron, aria-expanded) with the goal names as a one-line summary under it; the hash or ?goal= opens the group holding that goal and scrolls to it (F-728, CTO decision after S01 close, 2026-12-13); "Hidden from Home until <date>" line; after the tap the Water card shows on Home again.
+  - UI: group headings are the label only, no counts (counts removed by the CTO, F-724, 2026-12-13; before that "New · 1"); group order is Needs attention, Almost there, New, Waiting for data, Not started, On track, Done (an unseen on-track goal stays in On track with its New badge); every group is a collapsed card (accent bar, state icon in a tinted circle, heading, chevron, aria-expanded) with a wrapping row of goal chips under it (area icon, name, tiny value such as 1/7, state dot; a chip tap opens the group at that goal); a hero card on top shows a ring of the states with "5/9", one sentence naming the worst slipping goal, and an (i) button for "What do these mean?" (F-734, CTO design request after release, 2026-12-13); the hash or ?goal= opens the group holding that goal and scrolls to it (F-728, CTO decision after S01 close, 2026-12-13); "Hidden from Home until <date>" line; after the tap the Water card shows on Home again.
 - **Source:** `src/pages/GoalTracker.jsx`, `src/utils/goalTracker.js:422`
 - **Status:** pass
 - **Last result:** pass (2026-12-12.md)
@@ -3056,19 +3056,19 @@ Catalogue size: 490 scenarios (478 active, 12 retired). Priorities count active 
 - **Status:** untested
 - **Last result:** —
 
-### TC-GOAL-021 · Goal states: On track, Almost and Slipping, and "What do these mean?"
+### TC-GOAL-021 · Goal states: On track, Almost and Slipping, each non-green card with a one-line reason
 - **Type:** e2e
 - **Priority:** P2
 - **Account:** guest
 - **Preconditions:** a plan of 4 workouts a week with 3 done by Sunday; water logged on 1 of the last 7 days; mind minutes reached on 3 of 6 days
 - **Steps:**
   1. Open Goals and read the chip and the muted reason line on the Training, Water and Mind cards.
-  2. Tap "What do these mean?" under the summary.
+  2. Look for any "What do these mean?" link, info button or explainer sheet (there is none: removed by the CTO after release, F-734, 2026-12-13).
   3. Open Home.
 - **Expected:**
   - Network: none
-  - UI: Training reads Almost with "Almost there: 1 session to fit in today"; Water reads Slipping; Mind reads Almost (50 to 69% of days); each non-green card has a one-line reason; the summary reads "N of M goals on track this week, K almost"; the sheet lists the three states and the thresholds (70% or more / 50 to 69% / below 50% for goals to reach; the limit rule; the training rule); Almost goals are under "Almost there" after "Needs attention" on Goals; Home shows only Slipping and new cards, never an Almost one, and its header row has only the label "Goal tracker", the "N new" badge when there is one, and one "See all goals" button (icon only below 640 px with a 44 px tap area, icon and text from 640 px); the "N of M on track" summary line was removed from Home by F-733 (CTO decision after release, 2026-12-13) and stays on the Goals page. Decision date 2026-12-13, CTO decision after S01 close (F-722, F-723).
-- **Source:** `src/utils/goalTracker.js` (`RULES`, `windowState`, `trainingCard`), `src/components/GoalStatesSheet.jsx`
+  - UI: Training reads Almost with "Almost there: 1 session to fit in today"; Water reads Slipping; Mind reads Almost (50 to 69% of days); each non-green card has a one-line reason; the Goals hero reads "5/9 on track" with a ring and a sentence; there is no explainer sheet (removed by the CTO after release, F-734; the thresholds 70% / 50 to 69% / below 50%, the limit rule and the training rule live in the code comment at the top of `goalTracker.js` and in the F-723 note); Almost goals are under "Almost there" after "Needs attention" on Goals; Home shows only Slipping and new cards, never an Almost one, and its header row has only the label "Goal tracker", the "N new" badge when there is one, and one "See all goals" button (icon only below 640 px with a 44 px tap area, icon and text from 640 px); the "N of M on track" summary line was removed from Home by F-733 (CTO decision after release, 2026-12-13) and stays on the Goals page. Decision date 2026-12-13, CTO decision after S01 close (F-722, F-723).
+- **Source:** `src/utils/goalTracker.js` (`RULES`, `windowState`, `trainingCard`)
 - **Status:** not run
 - **Last result:** not run (added 2026-12-13)
 

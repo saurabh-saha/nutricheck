@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 /* global process */
 import { describe, it, expect } from "vitest";
-import { STATE_LINES, STATE_LABEL, averageOf, valueSinceFirst, groupGoalsForPage, unsnoozeGoal, nextCheck, isWeightStale, agoWords, signature, cleanSeen, isNewGoal, hiddenUntil, markSeen, snoozeGoal, planDeck, deckBadge, DAY_MS, dayStatus, windowDays, windowState, streakOf, weightCard, trainingCard, healthCard, sortGoals, summarize, buildGoalTracker, lastDates, ymd } from "../src/utils/goalTracker.js";
+import { STATE_LABEL, averageOf, valueSinceFirst, groupGoalsForPage, unsnoozeGoal, nextCheck, isWeightStale, agoWords, signature, cleanSeen, isNewGoal, hiddenUntil, markSeen, snoozeGoal, planDeck, deckBadge, DAY_MS, dayStatus, windowDays, windowState, streakOf, weightCard, trainingCard, healthCard, sortGoals, summarize, buildGoalTracker, lastDates, ymd } from "../src/utils/goalTracker.js";
 
 const WED = new Date(2026, 11, 9, 12); // Wednesday 9 Dec 2026
 const MON = new Date(2026, 11, 7, 12);
@@ -638,15 +638,14 @@ describe("F-723 almost: order, counts, deck, groups", () => {
   it("labels", () => {
     expect(STATE_LABEL.almost).toBe("Almost");
   });
-  it("the explainer text is built from the same thresholds", () => {
-    const all = STATE_LINES.map((l) => l.join(" ")).join(" ");
-    expect(all).toMatch(/70% or more/);
-    expect(all).toMatch(/50% to 69%/);
-    expect(all).toMatch(/below 50%/);
-    expect(all).toMatch(/up to 10%/);
-    expect(all).toMatch(/fewer than a third/);
-    expect(all).toMatch(/first finished day/);
-    expect(STATE_LINES.length).toBeLessThanOrEqual(7);
+  it("the 'What do these mean?' sheet is gone (CTO, after release): no component, no link, no STATE_LINES", async () => {
+    const { existsSync, readFileSync } = await import("node:fs");
+    expect(existsSync(`${process.cwd()}/src/components/GoalStatesSheet.jsx`)).toBe(false);
+    for (const f of ["src/pages/GoalTracker.jsx", "src/components/GoalHero.jsx", "src/components/GoalTrackerView.jsx", "src/widgets/GoalTrackerWidget.jsx"]) {
+      const src = readFileSync(`${process.cwd()}/${f}`, "utf8");
+      expect(src).not.toMatch(/What do these mean|What the states mean|GoalStatesSheet/);
+    }
+    expect(Object.keys(await import("../src/utils/goalTracker.js"))).not.toContain("STATE_LINES");
   });
 });
 
@@ -657,8 +656,8 @@ describe("F-724 goal group headings have no counts", () => {
     for (const g of GROUPS) expect(g.label).not.toMatch(/\d/);
     const { readFileSync } = await import("node:fs");
     const src = readFileSync(`${process.cwd()}/src/pages/GoalTracker.jsx`, "utf8");
-    expect(src).toMatch(/\{group\.label\}\s*<\/button>/);
-    expect(src).not.toMatch(/\{group\.label\} ·|rows\.length\}<\/h2>/);
+    expect(src).toMatch(/\{group\.label\}<\/span>/);
+    expect(src).not.toMatch(/\{group\.label\} ·|rows\.length\}<\/(h2|span)>/);
   });
 });
 

@@ -9,8 +9,8 @@
 //   notStarted  a goal the person has, with nothing logged yet (or none this week)
 //   waiting     too little data to say (fewer than 2 finished days, a single lab report, no starting weight)
 //
-// RULES (F-722 + F-723, CTO decision after S01 close; F-723 wins where they differ). One table, used by the maths, the card reasons and the
-// "What do these mean?" sheet, so the words can never drift from the numbers:
+// RULES (F-722 + F-723, CTO decision after S01 close; F-723 wins where they differ). One table, used by the maths and the card reasons. The "What do
+// these mean?" sheet that once showed it was removed by the CTO after release (F-734); the table stays written here and in qa/sprints/S01/fixes-signed-in.md:
 //   Target goals (water, omega-3, minutes: "reach X"):  on track >= 70% of logged days reached, almost 50-69%, slipping < 50%.
 //   Limit goals (calories, saturated fat, sugar: "under X"): on track = average at or under the limit AND at least half the days under;
 //       almost = average at or under but fewer than half the days under, OR average over by up to 10%; slipping = average over by more than
@@ -456,23 +456,6 @@ export function sortGoals(goals) {
   return goals.map((g, i) => ({ g, i })).sort((a, b) => STATE_RANK[a.g.state] - STATE_RANK[b.g.state] || Boolean(a.g.minor) - Boolean(b.g.minor) || (b.g.severity || 0) - (a.g.severity || 0) || a.i - b.i).map(({ g }) => g);
 }
 
-const pctText = (n) => `${Math.round(n * 100)}%`;
-
-/** The lines of the sheet, built from the same RULES the maths uses (F-723), so the words and the numbers cannot drift apart. */
-export const STATE_LINES = (() => {
-  const t = RULES.target, l = RULES.limit;
-  return [
-  ["On track", "You are doing what you set out to do."],
-  ["Almost", "Close, and still easy to catch up."],
-  ["Slipping", "Clearly behind. This is the one to act on."],
-  ["Goals to reach (water, omega-3, minutes, supplements)", `On track on ${pctText(t.onTrack)} or more of your logged days, almost on ${pctText(t.almost)} to ${pctText(t.onTrack - 0.01)}, slipping below ${pctText(t.almost)}.`],
-  ["Limits (calories, saturated fat, sugar)", `On track when your average is at or under the limit and at least half your days are under it. Almost when the average is over by up to ${pctText(l.overMargin)}, or fewer than half your days are under. Slipping when the average is over by more than ${pctText(l.overMargin)}, or you are under on fewer than a third of your days.`],
-  ["Training", "On track when you are at this day's pace. Almost when you are one session behind and the rest still fit before Sunday. Slipping when you are two behind or the rest no longer fit."],
-  ["First days", "A daily goal is judged from your first finished day. With only one day logged, a missed day reads Almost, never Slipping. Today counts tomorrow."],
-  ];
-})();
-
-
 /** The headline and counts: "3 of 4 goals on track this week", plus the one to watch. */
 export function summarize(goals) {
   const total = goals.length;
@@ -484,6 +467,30 @@ export function summarize(goals) {
   const headline = counts.notStarted + counts.waiting === total ? (total === 1 ? "1 goal to get going" : `${total} goals to get going`) : `${good} of ${total} ${total === 1 ? "goal" : "goals"} on track this week`;
   const sub = worst ? `${worst.label} is the one slipping this week.` : counts.notStarted + counts.waiting === total ? "Log today and this fills in." : good === total ? "Everything is where it should be. Keep it up." : counts.almost ? `Nothing is slipping. ${counts.almost === 1 ? "One is" : `${counts.almost} are`} almost there.` : "Nothing is slipping. A few are still waiting on data.";
   return { total, counts, good, headline, sub, worst };
+}
+
+/** The tiny value on a goal chip (F-734): "1/7" from "1 of 7 days", "0/4" from "0 of 4 done"; the weight shows its kg; otherwise nothing. */
+export function chipMini(g) {
+  const m = /(\d+) of (\d+)/.exec(g?.result || "");
+  if (m) return `${m[1]}/${m[2]}`;
+  if (g?.area === "weight" && g.visual?.now) return g.visual.now;
+  return "";
+}
+
+/** The text a screen reader gets for the Goals hero: "5 of 9 goals on track, 2 almost, 1 slipping". */
+export function heroLabel(summary) {
+  const c = summary?.counts || {};
+  const bits = [`${summary?.good ?? 0} of ${summary?.total ?? 0} goals on track`, c.almost ? `${c.almost} almost` : "", c.slipping ? `${c.slipping} slipping` : ""].filter(Boolean);
+  return bits.join(", ");
+}
+
+/** One friendly sentence for the Goals hero, naming the worst slipping goal. */
+export function heroSentence(summary) {
+  const c = summary?.counts || {};
+  if (summary?.worst) return `${summary.worst.label} needs you today`;
+  if (c.almost) return `${c.almost} ${c.almost === 1 ? "goal is" : "goals are"} almost there`;
+  if (summary?.total && c.notStarted + c.waiting === summary.total) return "Log today and this fills in";
+  return "Everything is on track. Keep it up";
 }
 
 // ---- Freshness: what the Home carousel shows, so the same goals do not repeat day after day ----

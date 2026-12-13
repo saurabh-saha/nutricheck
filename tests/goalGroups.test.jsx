@@ -10,7 +10,7 @@ vi.mock("../src/components/Layout", () => ({ default: ({ children }) => <div>{ch
 const g = (id, label, state) => ({ id, label, state, sentence: label, title: label, result: "r", route: `/${id}`, area: id, visual: { type: "dots", days: [] }, streak: 0 });
 const goals = [g("water", "Water", "slipping"), g("cal", "Calories", "onTrack"), g("sup", "Supplements", "onTrack"), g("mind", "Mind", "done"), g("training", "Training", "waiting")];
 vi.mock("../src/hooks/useGoalTracker", () => ({
-  useGoalTracker: () => ({ loading: false, unset: false, profile: {}, sup: {}, tracker: { goals, summary: { headline: "h", sub: "s", counts: {}, good: 0, total: 5 } } }),
+  useGoalTracker: () => ({ loading: false, unset: false, profile: {}, sup: {}, tracker: { goals, summary: { headline: "h", sub: "s", counts: { slipping: 1, onTrack: 2, done: 1, waiting: 1 }, good: 3, total: 5, worst: { label: "Water" } } } }),
   readSeen: () => ({}), writeSeen: () => {}, takeDoses: () => {},
 }));
 globalThis.IS_REACT_ACT_ENVIRONMENT = true;
@@ -26,19 +26,42 @@ beforeEach(() => { localStorage.clear(); host = document.createElement("div"); d
 afterEach(() => { act(() => root.unmount()); host.remove(); });
 
 describe("F-728 Goals page groups", () => {
-  it("order: attention, waiting, on track, done; every group collapsed with no cards, a 44 px toggle, and the goal names under the heading", async () => {
+  it("F-734: every group is a collapsed card (accent bar, state icon, 44 px toggle, no cards) with a row of goal chips instead of the names line", async () => {
     await mount();
-    expect([...host.querySelectorAll('[data-testid="goal-group"]')].map((s) => s.dataset.group)).toEqual(["attention", "new", "waiting", "onTrack", "done"].filter((k) => group(k)));
-    expect(group("onTrack")).toBeTruthy();
+    expect([...host.querySelectorAll('[data-testid="goal-group"]')].map((s) => s.dataset.group)).toEqual(["attention", "new", "onTrack", "done"]);
     for (const s of host.querySelectorAll('[data-testid="goal-group"]')) {
       const t = s.querySelector("button[aria-controls]");
       expect(t.getAttribute("aria-expanded")).toBe("false");
       expect(t.className).toMatch(/min-h-11/);
+      expect(s.querySelector('[data-testid="group-accent"]')).toBeTruthy();
+      expect(s.querySelector('[data-testid="group-icon"] svg')).toBeTruthy();
       expect(s.querySelector("[data-goal]")).toBeNull();
+      expect(s.querySelector('[data-testid="group-summary"]')).toBeNull();
     }
-    expect(group("onTrack").querySelector('[data-testid="group-summary"]').textContent).toBe("Calories, Supplements");
-    expect(group("onTrack").querySelector('[data-testid="group-summary"]').className).toMatch(/truncate/);
+    const chips = [...group("onTrack").querySelectorAll('[data-testid="goal-chip"]')];
+    expect(chips.map((c) => c.textContent.startsWith(["Calories", "Supplements"][chips.indexOf(c)]))).toEqual([true, true]);
+    expect(chips.map((c) => c.getAttribute("aria-label"))).toEqual(["Calories, On track. Open", "Supplements, On track. Open"]);
+    expect(host.querySelector("[data-testid=group-chips]").className).toMatch(/flex-wrap/);
     expect(host.textContent).not.toMatch(/\(\d\)|· \d/); // no counts in headings
+  });
+  it("F-734: the group icons differ per state, and the chevron has a reduced-motion guard", async () => {
+    await mount();
+    const icons = ["attention", "new", "onTrack", "done"].map((k) => group(k).querySelector('[data-testid="group-icon"]').className);
+    expect(new Set(icons).size).toBe(4);
+    expect(group("attention").querySelector("[data-testid=group-accent]").className).toMatch(/bg-rose-500/);
+    expect(group("onTrack").querySelector("[data-testid=group-accent]").className).toMatch(/bg-emerald-500/);
+    expect(group("onTrack").querySelector("button > svg").getAttribute("class")).toMatch(/motion-reduce:transition-none/);
+  });
+  it("F-734: tapping a chip opens its group at that goal (not saved), scrolls and focuses the card", async () => {
+    await mount();
+    await act(async () => { group("onTrack").querySelectorAll('[data-testid="goal-chip"]')[1].click(); });
+    expect(toggle("onTrack").getAttribute("aria-expanded")).toBe("true");
+    expect(group("onTrack").querySelector('[data-goal="sup"]')).toBeTruthy();
+    expect(group("done").querySelector("button[aria-controls]").getAttribute("aria-expanded")).toBe("false");
+    await act(async () => { await new Promise((r) => setTimeout(r, 30)); });
+    expect(Element.prototype.scrollIntoView).toHaveBeenCalled();
+    expect(localStorage.getItem("goalGroupsOpen")).toBeNull();
+    expect(group("onTrack").querySelector('[data-testid="group-chips"]')).toBeNull(); // the chips give way to the cards
   });
   it("toggling opens the cards, hides the summary, and the choice is remembered; closing is remembered too", async () => {
     await mount();
