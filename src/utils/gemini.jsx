@@ -51,6 +51,10 @@ const callGemini = async (payload, timeoutMs = CLIENT_TIMEOUT_MS) => {
 const isTransient = (err) =>
   err.name === 'TimeoutError' || err.name === 'TypeError' || !err.status || err.status >= 500;
 
+// No connection: the browser says so, or fetch itself failed (a TypeError, not an HTTP status).
+export const isOffline = (err) => (typeof navigator !== 'undefined' && navigator.onLine === false) || (err?.name === 'TypeError' && !err.status);
+export const OFFLINE_MESSAGE = "You look offline. Your entries are saved on this phone; try again when you're back online.";
+
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 // Retry transient failures with exponential backoff (+ jitter).
@@ -90,7 +94,7 @@ export const getDishSuggestionsFromGemini = async (dish, quantity, unit, photos,
   } catch (err) {
     console.error('Gemini error:', err);
     const transient = isTransient(err);
-    const out = new Error(transient ? 'The AI is busy right now. Please try again in a moment.' : err.message);
+    const out = new Error(isOffline(err) ? OFFLINE_MESSAGE : transient ? 'The AI is busy right now. Please try again in a moment.' : err.message);
     out.transient = transient;
     out.status = err.status;
     throw out;
@@ -107,7 +111,7 @@ export const getMealBreakdownFromGemini = async (text, foods, { onAttempt } = {}
   } catch (err) {
     console.error('Gemini error:', err);
     const transient = isTransient(err);
-    const out = new Error(transient ? 'The AI is busy right now. Please try again in a moment.' : err.message);
+    const out = new Error(isOffline(err) ? OFFLINE_MESSAGE : transient ? 'The AI is busy right now. Please try again in a moment.' : err.message);
     out.transient = transient;
     out.status = err.status;
     throw out;
@@ -122,7 +126,7 @@ export const matchExerciseWithAI = async (text, known, { onAttempt } = {}) => {
   } catch (err) {
     console.error('Gemini error:', err);
     const transient = isTransient(err);
-    const out = new Error(transient ? 'The AI is busy right now. Please try again in a moment.' : err.message);
+    const out = new Error(isOffline(err) ? OFFLINE_MESSAGE : transient ? 'The AI is busy right now. Please try again in a moment.' : err.message);
     out.transient = transient;
     throw out;
   }
@@ -137,7 +141,7 @@ export const suggestPlanWithAI = async (payload, { onAttempt } = {}) => {
   } catch (err) {
     console.error('Gemini error:', err);
     const transient = isTransient(err);
-    const out = new Error(transient ? 'The AI took too long. Please try again in a moment.' : err.message);
+    const out = new Error(isOffline(err) ? OFFLINE_MESSAGE : transient ? 'The AI took too long. Please try again in a moment.' : err.message);
     out.transient = transient;
     out.status = err.status;
     throw out;
@@ -176,7 +180,7 @@ export const estimateExtrasFromGemini = async (dishes, { onAttempt } = {}) => {
     return Array.isArray(result) ? result : [];
   } catch (err) {
     const transient = isTransient(err);
-    const out = new Error(transient ? 'The AI is busy right now. Please try again in a moment.' : err.message);
+    const out = new Error(isOffline(err) ? OFFLINE_MESSAGE : transient ? 'The AI is busy right now. Please try again in a moment.' : err.message);
     out.transient = transient;
     out.status = err.status;
     throw out;
