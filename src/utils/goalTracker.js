@@ -510,9 +510,9 @@ export function sortGoals(goals) {
 }
 
 /**
- * The goal score (F-740, CTO: "on track 1, on the way half, and 0 for not done"): every On track and Done goal counts 1, every Almost goal 0.5, and
- * Slipping and Waiting for data count 0 but stay in the total (5 on track + 2 almost + 2 slipping = 6 out of 9). Goals that are Not started (no data yet, F-751) are left
- * OUT of the total so a new person is not shown 0 out of 10. -> { score, total, onTrack, almost, slipping, other } (other = waiting; notStarted counted apart and not in total)
+ * The goal score (F-740, CTO: "on track 1, on the way half, and 0 for not done"; F-758, CTO: "we always start with a perfect score and keep dropping", so a new
+ * person starts LOW and climbs): every On track and Done goal counts 1, every Almost goal 0.5, and Slipping, Waiting for data and Not started count 0 but all stay in the
+ * total (5 on track + 2 almost + 2 slipping = 6 out of 9; one on track of nine = 1 out of 9). -> { score, total, onTrack, almost, slipping, other, notStarted }
  */
 export function goalScore(goals) {
   const list = goals || [];
@@ -524,7 +524,17 @@ export function goalScore(goals) {
     else if (g.state === "notStarted") c.notStarted += 1;
     else c.other += 1;
   });
-  return { score: c.onTrack + c.almost * 0.5, total: list.length - c.notStarted, ...c };
+  return { score: c.onTrack + c.almost * 0.5, total: list.length, ...c };
+}
+/**
+ * The same score from stored states ({ goalId: state }) so a snapshot saved under an older rule is judged by today's: the total is the nine core goals plus any extra
+ * goal in the snapshot; a core goal missing from it counts as Not started. -> { score, total }
+ */
+export function scoreFromStates(perGoal, coreIds = CORE_ORDER) {
+  const states = perGoal && typeof perGoal === "object" ? perGoal : {};
+  const ids = [...new Set([...coreIds, ...Object.keys(states)])];
+  const score = ids.reduce((t, id) => t + (states[id] === "onTrack" || states[id] === "done" ? 1 : states[id] === "almost" ? 0.5 : 0), 0);
+  return { score, total: ids.length };
 }
 /** "6", "5.5": whole numbers, one decimal only when needed. */
 /**
@@ -532,18 +542,20 @@ export function goalScore(goals) {
  * person sees what to fix; the totals ({ counts, points, total, out10 }) and the one change that would raise the score most (`tip`: the first slipping goal moves up
  * to almost, else the first almost goal to on track; each is +0.5 point, so 0.5 / total * 10 out of 10), null when nothing is slipping or almost.
  */
-const rowsStarted = (list) => list.filter((g) => g.state !== "notStarted").length;
 export function scoreBreakdown(goals) {
   const list = goals || [];
-  const { score, total, onTrack, almost, slipping, other } = goalScore(list);
+  const { score, total, onTrack, almost, slipping, other, notStarted } = goalScore(list);
   const pts = (g) => (g.state === "onTrack" || g.state === "done" ? 1 : g.state === "almost" ? 0.5 : 0);
-  const order = { slipping: 0, almost: 1, waiting: 2, onTrack: 3, done: 4, notStarted: 5 }; // Not started goals go last, with no points (F-751)
-  const rows = list.map((g, i) => ({ i, id: g.id, label: g.label, area: g.area, state: g.state, points: g.state === "notStarted" ? null : pts(g), reason: g.evidence || "" }))
+  const order = { slipping: 0, almost: 1, waiting: 2, notStarted: 3, onTrack: 4, done: 5 }; // what to fix first; Not started goals are listed with 0 points (F-758)
+  const rows = list.map((g, i) => ({ i, id: g.id, label: g.label, area: g.area, state: g.state, points: pts(g), reason: g.evidence || "" }))
     .sort((a, b) => (order[a.state] ?? 6) - (order[b.state] ?? 6) || a.i - b.i).map(({ i, ...r }) => r); // eslint-disable-line no-unused-vars
-  const target = rows.find((r) => r.state === "slipping") || rows.find((r) => r.state === "almost");
-  const gain = total > 0 ? scoreOutOf10(0.5, total) : 0;
+  // The biggest gain: starting a Not started goal (0 to on track is +1 point, the easiest being water), else a slipping goal up to almost, else an almost one to on track (+0.5).
+  const fresh = rows.filter((r) => r.state === "notStarted");
+  const target = fresh.find((r) => r.id === "water") || fresh[0] || rows.find((r) => r.state === "slipping") || rows.find((r) => r.state === "almost");
+  const pointsUp = target ? (target.state === "notStarted" ? 1 : 0.5) : 0;
+  const gain = total > 0 ? scoreOutOf10(pointsUp, total) : 0;
   const tip = target ? { id: target.id, label: target.label, from: target.state, to: target.state === "slipping" ? "almost" : "onTrack", gain } : null;
-  return { rows, total, points: score, out10: scoreOutOf10(score, total), counts: { onTrack, almost, slipping, other, notStarted: list.length - rowsStarted(list) }, tip };
+  return { rows, total, points: score, out10: scoreOutOf10(score, total), counts: { onTrack, almost, slipping, other, notStarted }, tip };
 }
 
 /** The score as a number out of 10 (F-742, CTO: "make the score on 10"): score / total * 10, one decimal, half up. 0 with no goals. Computed at display time from the stored score and total. */

@@ -15,7 +15,7 @@ const { default: GoalHistory } = await import("../src/components/GoalHistory.jsx
 globalThis.IS_REACT_ACT_ENVIRONMENT = true;
 
 const G = (id, label, state) => ({ id, label, state });
-const NINE = [G("water", "Water", "slipping"), G("train", "Training", "slipping"), G("mind", "Mind", "almost"), G("om", "Omega-3", "almost"), ...["cal", "wt", "sup", "sat", "sug"].map((i) => G(i, i, "onTrack"))];
+const NINE = [G("water", "Water", "slipping"), G("training", "Training", "slipping"), G("mind", "Mind", "almost"), G("omega3", "Omega-3", "almost"), ...["calories", "weight", "supplements", "saturatedFat", "sugar"].map((i) => G(i, i, "onTrack"))];
 const day = (n) => log.dayKey(new Date(new Date().getFullYear(), new Date().getMonth(), new Date().getDate() - n));
 const TODAY = day(0);
 
@@ -30,7 +30,7 @@ describe("F-740 snapshots", () => {
     let m = log.upsertSnapshot({}, log.makeSnapshot({ goals: NINE, date: TODAY, now: 1 }), TODAY);
     m = log.upsertSnapshot(m, log.makeSnapshot({ goals: NINE.slice(2), date: TODAY, now: 9 }), TODAY);
     expect(Object.keys(m)).toEqual([TODAY]);
-    expect(m[TODAY]).toMatchObject({ total: 7, createdAt: 1, updatedAt: 9 });
+    expect(m[TODAY]).toMatchObject({ total: 9, createdAt: 1, updatedAt: 9 });
     expect(log.upsertSnapshot(m, log.makeSnapshot({ goals: NINE, date: day(-1) }), TODAY)).toBe(m);
     expect(log.upsertSnapshot(m, log.makeSnapshot({ goals: NINE, date: TODAY, backfilled: true }), TODAY)).toBe(m);
   });
@@ -43,13 +43,14 @@ describe("F-740 snapshots", () => {
     const b = { "2026-12-01": log.makeSnapshot({ goals: NINE.slice(0, 4), date: "2026-12-01", now: 2 }), "2026-12-02": log.makeSnapshot({ goals: NINE, date: "2026-12-02", now: 1 }), "bad": { total: 3 }, "2026-12-03": { total: 0 } };
     const m = log.mergeScoreLogs(a, b);
     expect(Object.keys(m)).toEqual(["2026-12-01", "2026-12-02"]);
-    expect(m["2026-12-01"].total).toBe(4); expect(m["2026-12-02"].total).toBe(9);
+    expect(m["2026-12-01"].total).toBe(9); expect(m["2026-12-01"].score).toBe(1); // 4 goals of the nine, the rest Not started (F-758)
+    expect(m["2026-12-02"].total).toBe(9);
   });
   it("series for the chart: the last 30 days with a snapshot, oldest first, score as a share of that day's total", () => {
     const m = {}; [[0, NINE], [3, NINE.slice(0, 4)], [40, NINE]].forEach(([n, g]) => { m[day(n)] = log.makeSnapshot({ goals: g, date: day(n) }); });
     const s = log.scoreSeries(m, 30, TODAY);
     expect(s.map((x) => x.date)).toEqual([day(3), day(0)]);
-    expect(s[1].frac).toBeCloseTo(6 / 9, 5); expect(s[0].frac).toBeCloseTo(0.25, 5); // 2 slipping + 2 almost = 1 of 4
+    expect(s[1].frac).toBeCloseTo(6 / 9, 5); expect(s[0].frac).toBeCloseTo(1 / 9, 5); // 2 slipping + 2 almost = 1 point of nine
   });
   it("highlight: slipping goals and goals whose state changed since the day before", () => {
     const prev = log.makeSnapshot({ goals: [G("water", "Water", "slipping"), G("mind", "Mind", "onTrack"), G("cal", "Calories", "onTrack")], date: "2026-12-11" });
@@ -70,8 +71,8 @@ describe("F-740 store", () => {
     fsState.docs = { [day(2)]: log.makeSnapshot({ goals: NINE, date: day(2), now: 3 }), [TODAY]: log.makeSnapshot({ goals: NINE.slice(0, 2), date: TODAY, now: 50 }) };
     const m = await store.getGoalScores();
     expect(Object.keys(m).sort()).toEqual([day(2), TODAY].sort());
-    expect(m[TODAY].total).toBe(2); // the account's copy is newer
-    expect(JSON.parse(localStorage.getItem("nutricheck-goal-scores"))[TODAY].total).toBe(2);
+    expect(m[TODAY].score).toBe(0); // the account's copy is newer (2 slipping goals)
+    expect(JSON.parse(localStorage.getItem("nutricheck-goal-scores"))[TODAY].score).toBe(0);
   });
   it("mirrors a save to users/{uid}/goalScores/{date}, and a Firestore failure never throws", async () => {
     fsState.user = { uid: "u1" };
@@ -80,7 +81,7 @@ describe("F-740 store", () => {
     fsState.set.mockRejectedValueOnce(new Error("permission-denied"));
     const err = vi.spyOn(console, "error").mockImplementation(() => {});
     await expect(store.saveSnapshots([log.makeSnapshot({ goals: NINE.slice(1), date: TODAY, now: 6 })])).resolves.toBeTruthy();
-    expect(JSON.parse(localStorage.getItem("nutricheck-goal-scores"))[TODAY].total).toBe(8); // the device copy stays authoritative
+    expect(JSON.parse(localStorage.getItem("nutricheck-goal-scores"))[TODAY].total).toBe(9); // the device copy stays authoritative
     err.mockRestore();
   });
   it("never writes a future day; clearing removes the device copy and the account's documents", async () => {
@@ -113,7 +114,8 @@ describe("F-740 History Goals tab", () => {
     const cards = [...host.querySelectorAll('[data-testid="history-day"]')];
     expect(cards).toHaveLength(3);
     expect(cards[0].textContent).toContain("6.7/10");
-    expect(cards[1].textContent).toContain("2.5/10"); // 1 of 4 expect(cards[1].querySelector('[data-testid="estimated"]')).toBeTruthy();
+    expect(cards[1].textContent).toContain("1.1/10"); // 1 point of nine (F-758)
+    expect(cards[1].querySelector('[data-testid="estimated"]')).toBeTruthy();
     expect(cards[0].querySelector('[data-testid="estimated"]')).toBeNull();
     expect(host.textContent).toContain("3 days");
     expect(host.querySelector('[data-testid="goal-score-chart"] svg').getAttribute("aria-label")).toMatch(/^Goal score over 3 days.*out of 10/);

@@ -36,10 +36,10 @@ describe("F-734 hero", () => {
     expect(scoreText(2.5)).toBe("2.5"); expect(scoreText(6)).toBe("6"); expect(scoreText(0)).toBe("0");
     expect(out(summarize([G("a", "A", "almost")]))).toMatch(/hero-number"[^>]*>5</); // 0.5 of 1 is 5 out of 10
   });
-  it("goalScore: done counts 1, almost half, slipping and waiting 0 but in the total; Not started is left out of the total (F-751); empty list is 0/0", () => {
+  it("goalScore: done counts 1, almost half, slipping and waiting 0 and Not started 0, all in the total (F-758); empty list is 0/0", () => {
     expect(goalScore([G("a", "A", "done"), G("b", "B", "onTrack"), G("c", "C", "almost"), G("d", "D", "slipping"), G("e", "E", "waiting"), G("f", "F", "notStarted")]))
-      .toEqual({ score: 2.5, total: 5, onTrack: 2, almost: 1, slipping: 1, other: 1, notStarted: 1 });
-    expect(goalScore([G("a", "A", "slipping"), G("b", "B", "notStarted")])).toMatchObject({ score: 0, total: 1 });
+      .toEqual({ score: 2.5, total: 6, onTrack: 2, almost: 1, slipping: 1, other: 1, notStarted: 1 });
+    expect(goalScore([G("a", "A", "slipping"), G("b", "B", "notStarted")])).toMatchObject({ score: 0, total: 2 });
     expect(goalScore([])).toEqual({ score: 0, total: 0, onTrack: 0, almost: 0, slipping: 0, other: 0, notStarted: 0 });
     expect(goalScore(undefined).total).toBe(0);
   });
@@ -128,15 +128,17 @@ describe("F-744 scoreBreakdown", () => {
     expect(b.rows.find((r) => r.id === "train")).toMatchObject({ points: 0.5, reason: "1 session behind, 1 day left" });
     expect(b.rows.find((r) => r.id === "cal")).toMatchObject({ points: 1, reason: "" });
   });
-  it("slipping first, then almost, then waiting 0, on track and done, and Not started last with no points; the original order inside a state", () => {
+  it("slipping first, then almost, then waiting 0, on track and done, then Not started (0 points, F-758), on track and done; the original order inside a state", () => {
     const b = scoreBreakdown([W("a", "A", "done"), W("b", "B", "onTrack"), W("c", "C", "waiting"), W("d", "D", "notStarted"), W("e", "E", "almost"), W("f", "F", "slipping")]);
-    expect(b.rows.map((r) => r.id)).toEqual(["f", "e", "c", "b", "a", "d"]);
-    expect(b.rows.at(-1)).toMatchObject({ id: "d", points: null }); expect(b.total).toBe(5); // Not started is not in the total
+    expect(b.rows.map((r) => r.id)).toEqual(["f", "e", "c", "d", "b", "a"]);
+    expect(b.rows[3]).toMatchObject({ id: "d", points: 0 }); expect(b.total).toBe(6); // Not started counts in the total with 0 points
   });
-  it("tip: the first slipping goal up to almost adds 0.5 / total * 10 (0.6 of 9); with none slipping the first almost goal on track; none when all on track", () => {
+  it("tip: the first slipping goal up to almost adds 0.5 / total * 10 (0.6 of 9); with none slipping the first almost goal on track; a Not started goal is the biggest gain (+1 point, water first); none when all on track", () => {
     expect(scoreBreakdown(NINE).tip).toEqual({ id: "water", label: "Water", from: "slipping", to: "almost", gain: 0.6 });
     expect(scoreBreakdown(NINE.filter((g) => g.state !== "slipping")).tip).toMatchObject({ id: "train", from: "almost", to: "onTrack", gain: 0.7 });
-    expect(scoreBreakdown([W("a", "A", "onTrack"), W("b", "B", "notStarted")]).tip).toBeNull();
+    expect(scoreBreakdown([W("a", "A", "onTrack"), W("b", "B", "notStarted")]).tip).toEqual({ id: "b", label: "B", from: "notStarted", to: "onTrack", gain: 5 });
+    expect(scoreBreakdown([W("a", "A", "notStarted"), W("water", "Water", "notStarted"), W("c", "C", "onTrack")]).tip.id).toBe("water");
+    expect(scoreBreakdown([W("a", "A", "onTrack")]).tip).toBeNull();
   });
   it("no goals: no rows, no tip, nothing to divide", () => {
     expect(scoreBreakdown([])).toMatchObject({ rows: [], total: 0, points: 0, out10: 0, tip: null });
@@ -157,14 +159,14 @@ describe("F-744 the info button and the sheet", () => {
     expect(btn.parentElement.querySelector('[data-testid="score-history-link"]')).toBeTruthy();
     const d = document.querySelector('[role="dialog"]');
     expect(d.textContent).toContain("Your score: 6.7 out of 10");
-    expect(d.textContent).toContain("Each goal on track counts 1, almost counts half, the rest count 0. Score = points divided by goals, times 10.");
+    expect(d.textContent).toContain("Each goal on track counts 1, almost counts half, the rest (including goals not started yet) count 0. Score = points divided by goals, times 10.");
     expect(d.querySelector('[data-testid="score-arithmetic"]')).toBeNull(); // F-747: no arithmetic box
     expect(d.textContent).not.toMatch(/2 almost = 1|total 6 of 9/);
     const rows = [...d.querySelectorAll('[data-testid="score-rows"] > li')];
     expect(rows).toHaveLength(9); expect(rows[0].textContent).toContain("Water"); expect(rows[0].textContent).toContain("Slipping"); expect(rows[0].textContent).toContain("Reached on 1 of 6 days");
     expect(rows[2].textContent).toContain("Training"); expect(rows[2].textContent).toContain("0.5"); expect(rows.at(-1).textContent).toContain("On track");
     expect(d.querySelector('[data-testid="score-rows"] a')).toBeNull(); // no Open links
-    expect(d.querySelector('[data-testid="score-tip"]').textContent).toBe("Bringing Water up to almost adds 0.6.");
+    expect(d.querySelector('[data-testid="score-tip"]').textContent).toBe("Bringing Water up to almost and your score goes up by 0.6.");
   });
   it("Esc closes it", async () => {
     await open();
@@ -276,7 +278,7 @@ describe("F-750 the hero sentence names every slipping area", () => {
 
 describe("F-756 the ring centre fits in every state", () => {
   const six7 = summarize([G("water", "Water", "slipping"), G("t", "Training", "slipping"), G("a", "A", "almost"), G("b", "B", "almost"), ...["c", "d", "e", "f", "g"].map((i) => G(i, i, "onTrack"))]);
-  const none = summarize([G("a", "A", "notStarted"), G("b", "B", "notStarted")]);
+  const none = summarize([]); // no goals at all (goals not set): the only "No score yet" case left (F-758)
   it("no score: a small two-line text, no big-score class, no caption, nothing outside the clipped centre", () => {
     const html = out(none);
     expect(html).toMatch(/data-testid="hero-no-score"/); expect(html).toContain("No score<br/>yet");
@@ -290,6 +292,10 @@ describe("F-756 the ring centre fits in every state", () => {
     const html = out(summarize([G("a", "A", "slipping"), G("b", "B", "slipping")]));
     const centre = html.match(/data-testid="ring-centre">([\s\S]*?)<\/div><\/div>/)[1];
     expect(centre).toMatch(/hero-number"[^>]*>0</); expect(centre).toContain("/10"); expect(centre).toContain("goal score"); expect(html).not.toContain("hero-no-score");
+  });
+  it("a new person (every goal Not started) sees 0 with /10 and the caption, not the no-score text (F-758)", () => {
+    const html = out(summarize(Array.from({ length: 9 }, (_, i) => G("n" + i, "N" + i, "notStarted"))));
+    expect(html).toMatch(/hero-number"[^>]*>0</); expect(html).toContain("goal score"); expect(html).not.toContain("hero-no-score"); expect(html).toMatch(/9 not started/);
   });
   it("6.7/10 and 10/10 keep the big number, the /10 and the caption, all inside the centre", () => {
     for (const [s, n] of [[six7, "6.7"], [summarize([G("a", "A", "onTrack"), G("b", "B", "onTrack")]), "10"]]) {

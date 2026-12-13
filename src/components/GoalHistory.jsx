@@ -10,8 +10,9 @@ import { HistoryToolbar, HistoryDayCard, ShowMore, EmptyText, NoDay } from "./Hi
 import { useHistoryDay, useHistoryQuery } from "../hooks/useHistoryDay";
 import { matchesQuery } from "../utils/historyFilter";
 import { getGoalScores, clearGoalScores, SCORES_EVENT } from "../utils/goalScoreStore";
-import { scoreRows, scoreSeries, highlightGoals } from "../utils/goalScoreLog";
-import { outOf10Text, STATE_LABEL } from "../utils/goalTracker";
+import { scoreRows, scoreSeries, highlightGoals, lastWeekScore, weekRange } from "../utils/goalScoreLog";
+import WeekCompare from "./WeekCompare";
+import { outOf10Text, scoreOutOf10, STATE_LABEL } from "../utils/goalTracker";
 import { ROUTES } from "../routes";
 
 const PAGE_SIZE = 30;
@@ -60,6 +61,12 @@ export default function GoalHistory({ switcher }) {
 
   const rows = useMemo(() => scoreRows(map), [map]);
   const series = useMemo(() => scoreSeries(map, 30), [map]);
+  // The weekly row (F-758): this week so far (average of its days) against last week.
+  const week = useMemo(() => {
+    const r = weekRange(new Date()), mine = rows.filter((x) => x.date >= r.start && x.date <= r.end && x.total > 0);
+    return mine.length ? Math.floor((mine.reduce((t, x) => t + scoreOutOf10(x.score, x.total), 0) / mine.length) * 10 + 0.5 + 1e-9) / 10 : null;
+  }, [rows]);
+  const lastWeek = useMemo(() => lastWeekScore(map, new Date()), [map]);
   const list = useMemo(() => rows.filter((r) => (!day || r.date === day) && matchesQuery(query, r.date, [`${outOf10Text(r.score, r.total)}/10`, ...Object.values(r.labels || {})])), [rows, day, query]);
   const reset = (set) => (v) => { set(v); setVisible(PAGE_SIZE); };
   const toggle = (d) => setOpenDays((s) => { const n = new Set(s); if (n.has(d)) n.delete(d); else n.add(d); return n; });
@@ -78,6 +85,11 @@ export default function GoalHistory({ switcher }) {
           : rows.length === 0 ? <EmptyText>Your daily goal scores appear here. See <Link to={ROUTES.goals} className="font-medium text-blue-600 dark:text-blue-400">your goals</Link>.</EmptyText>
           : (
             <>
+              <section className="rounded-2xl bg-gray-50 p-3 dark:bg-gray-800/70" aria-label="Weekly" data-testid="weekly-row">
+                <h2 className="text-xs font-semibold uppercase tracking-wider text-gray-500 dark:text-gray-400">Weekly</h2>
+                <p className="text-sm">This week <b className="font-semibold">{week === null ? "no data yet" : `${week}/10`}</b></p>
+                <WeekCompare now={week} last={lastWeek} className="mt-1" />
+              </section>
               <GoalScoreChart series={series} />
               {list.length === 0 ? (day && !query.trim() ? <NoDay text="No score on this day." onAll={() => setDay(null)} /> : <EmptyText>No days match your search.</EmptyText>)
                 : list.slice(0, visible).map((r) => (

@@ -2,8 +2,11 @@ import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { ChevronRight, History, Info } from "lucide-react";
 import GoalScoreSheet from "./GoalScoreSheet";
+import WeekCompare from "./WeekCompare";
+import { useLastWeek } from "../hooks/useLastWeek";
+import { weekDelta } from "../utils/goalScoreLog";
 import { historyPath } from "../routes";
-import { heroLabel, heroSentence, outOf10Text } from "../utils/goalTracker";
+import { heroLabel, heroSentence, outOf10Text, scoreOutOf10 } from "../utils/goalTracker";
 
 const R = 40;
 const C = 2 * Math.PI * R;
@@ -22,7 +25,10 @@ export default function GoalHero({ summary, to = "", goals = [] }) {
   const rest = Math.max(0, summary.total - good - (c.almost || 0) - (c.slipping || 0));
   const segments = [[good, "stroke-emerald-500"], [c.almost || 0, "stroke-amber-500"], [c.slipping || 0, "stroke-rose-500"], [rest, "stroke-gray-300 dark:stroke-gray-600"]].filter(([n]) => n > 0);
   let start = 0;
-  const label = heroLabel(summary);
+  const last = useLastWeek();
+  const now = (summary.scored ?? summary.total) > 0 ? scoreOutOf10(summary.score ?? good, summary.scored ?? summary.total) : null;
+  const wk = last?.enough && now !== null ? weekDelta(now, last.out10) : null;
+  const label = heroLabel(summary) + (wk ? `. Last week ${last.out10} out of 10, ${wk.dir === "same" ? "no change" : `${wk.dir === "up" ? "up" : "down"} ${wk.text.slice(1)}`}` : "");
   const Root = to ? "div" : "section";
   const base = "block rounded-3xl bg-gray-50 p-4 dark:bg-gray-800/70";
   const rootProps = to
@@ -77,11 +83,12 @@ export default function GoalHero({ summary, to = "", goals = [] }) {
               <span key={t} className="inline-flex items-center gap-1"><span className={`h-2 w-2 rounded-full ${dot}`} />{n} {t}</span>
             ))}
           </p>
+          {now !== null && <WeekCompare now={now} last={last} className="mt-1.5" />}
         </div>
         {to && <ChevronRight size={20} aria-hidden className="shrink-0 text-gray-400" data-testid="hero-chevron" />}
       </div>
     </Root>
-      {why && <GoalScoreSheet goals={goals} onClose={() => setWhy(false)} />}
+      {why && <GoalScoreSheet goals={goals} last={last} onClose={() => setWhy(false)} />}
     </>
   );
 }

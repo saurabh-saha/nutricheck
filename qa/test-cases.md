@@ -3497,7 +3497,7 @@ Catalogue size: 497 scenarios (483 active, 14 retired). Priorities count active 
   - Saved: nothing
 - **Source:** `src/components/GoalScoreSheet.jsx`, `src/components/GoalHero.jsx`, `src/utils/goalTracker.js` (`scoreBreakdown`)
 - **Status:** not run
-- **Last result:** not run (added 2026-12-13, CTO request after release, F-744)
+- **Last result:** not run (added 2026-12-13, CTO request after release, F-744) Updated 2026-12-14 (CTO decision: start low, compare with last week, F-758): Not started goals count 0 in the score total (1 on track of nine = 1.1/10, nothing logged = 0/10, shown as 0 with the caption, not "No score yet"; that text stays only when there are no goals at all); the breakdown lists Not started goals with 0 points and the tip suggests starting one ("Log water today to start it"); the hero shows "Last week X/10" with a change chip (blue up, amber down, grey no change; "Last week: no data yet" under 3 days; "(estimated)" with backfilled days), the sheet says "Last week you scored X (average of N days). This week you are at Y.", History Goals has a Weekly row.
 
 ### TC-GOAL-026 · The nine core goals are tracked for everyone; Not started goals are out of the score
 - **Type:** e2e
@@ -3514,7 +3514,7 @@ Catalogue size: 497 scenarios (483 active, 14 retired). Priorities count active 
   - Network: none beyond the goal data
 - **Source:** `src/utils/goalTracker.js` (`buildGoalTracker` with `core`, `goalScore`), `src/hooks/useGoalTracker.js`, `src/components/GoalHero.jsx`
 - **Status:** not run
-- **Last result:** not run (added 2026-12-13, CTO decision: the 9 are tracked for everyone, F-751)
+- **Last result:** not run (added 2026-12-13, CTO decision: the 9 are tracked for everyone, F-751) Updated 2026-12-14 (CTO decision: start low, compare with last week, F-758): Not started goals count 0 in the score total (1 on track of nine = 1.1/10, nothing logged = 0/10, shown as 0 with the caption, not "No score yet"; that text stays only when there are no goals at all); the breakdown lists Not started goals with 0 points and the tip suggests starting one ("Log water today to start it"); the hero shows "Last week X/10" with a change chip (blue up, amber down, grey no change; "Last week: no data yet" under 3 days; "(estimated)" with backfilled days), the sheet says "Last week you scored X (average of N days). This week you are at Y.", History Goals has a Weekly row.
 
 ### TC-HIST-023 · The daily goal score is stored and shown in History > Goals
 - **Type:** e2e
