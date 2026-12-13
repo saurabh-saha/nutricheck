@@ -51,7 +51,7 @@ describe("F-751 the nine core goals", () => {
     expect(heroLabel(summary)).toBe("No score yet");
     expect(heroSentence(summary)).toBe("Log today to start your goals");
     const html = renderToStaticMarkup(<MemoryRouter><GoalHero summary={summary} /></MemoryRouter>);
-    expect(html).toContain("No score yet"); expect(html).not.toContain("hero-of-ten"); expect(html).toMatch(/9 not started/);
+    expect(html).toContain("No score<br/>yet"); expect(html).not.toContain("hero-of-ten"); expect(html).toMatch(/9 not started/);
     const some = renderToStaticMarkup(<MemoryRouter><GoalHero summary={fresh({ water: { days: { [key(1)]: { ml: 2500 }, [key(2)]: { ml: 2500 } }, goal: 2500 } }).summary} /></MemoryRouter>);
     expect(some).toMatch(/8 not started/);
   });

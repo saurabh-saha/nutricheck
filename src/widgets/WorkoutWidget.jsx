@@ -26,6 +26,6 @@ export default function WorkoutWidget() {
     <HomeTile title="Body" icon={Dumbbell} tone="orange" to={ROUTES.body} loading={!loaded}
       value={planned ? done : total || (name ? "–" : "Rest")} unit={planned ? `of ${planned} sets` : total ? (total === 1 ? "set today" : "sets today") : name ? "sets today" : "day"}
       pct={planned ? Math.min(100, Math.round((done / planned) * 100)) : total ? 100 : 0} bar={planned && done >= planned ? "bg-emerald-500" : "bg-orange-500"}
-      caption={planned ? `${name} · ${kcal}` : total ? `${kcal} · ${week}` : name ? `${name} · tap to start` : week} />
+      caption={planned ? (burned > 0 ? `${name} · ${kcal}` : name) : total ? `${kcal} · ${week}` : name ? `${name} · tap to start` : week} />
   );
 }

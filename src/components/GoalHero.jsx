@@ -46,12 +46,19 @@ export default function GoalHero({ summary, to = "", goals = [] }) {
               return el;
             })}
           </svg>
-          <div className="absolute inset-0 grid place-content-center text-center" aria-hidden>
-            <span className="flex items-baseline justify-center gap-px leading-none">
-              <span className="text-2xl font-extrabold tabular-nums" data-testid="hero-number">{outOf10Text(summary.score ?? good, summary.scored ?? summary.total)}</span>
-              {(summary.scored ?? summary.total) > 0 && <span className="text-xs font-bold text-gray-500 dark:text-gray-400" data-testid="hero-of-ten">/10</span>}
-            </span>
-            <span className="mt-0.5 text-[10px] font-medium text-gray-500 dark:text-gray-400">goal score</span>
+          {/* The centre sits inside the ring's inner circle (about 67 of the 96 px): clipped to it, so no text can ever spill over the ring (F-756). */}
+          <div className="absolute left-1/2 top-1/2 grid h-[66px] w-[66px] -translate-x-1/2 -translate-y-1/2 place-content-center overflow-hidden text-center" aria-hidden data-testid="ring-centre">
+            {(summary.scored ?? summary.total) > 0 ? (
+              <>
+                <span className="flex items-baseline justify-center gap-px leading-none">
+                  <span className="text-xl font-extrabold tabular-nums" data-testid="hero-number">{outOf10Text(summary.score ?? good, summary.scored ?? summary.total)}</span>
+                  <span className="text-xs font-bold text-gray-500 dark:text-gray-400" data-testid="hero-of-ten">/10</span>
+                </span>
+                <span className="mt-0.5 text-[9px] font-medium text-gray-500 dark:text-gray-400" data-testid="hero-caption">goal score</span>
+              </>
+            ) : (
+              <span className="text-[13px] font-semibold leading-tight text-gray-500 dark:text-gray-400" data-testid="hero-no-score">No score<br />yet</span>
+            )}
           </div>
         </div>
         <div className="min-w-0 flex-1">

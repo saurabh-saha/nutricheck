@@ -273,3 +273,49 @@ describe("F-750 the hero sentence names every slipping area", () => {
     expect(heroLabel(summarize([A("w", "hydration", "slipping"), A("t", "body", "slipping")]))).toBe("Goal score 0 out of 10: 0 on track, 2 slipping");
   });
 });
+
+describe("F-756 the ring centre fits in every state", () => {
+  const six7 = summarize([G("water", "Water", "slipping"), G("t", "Training", "slipping"), G("a", "A", "almost"), G("b", "B", "almost"), ...["c", "d", "e", "f", "g"].map((i) => G(i, i, "onTrack"))]);
+  const none = summarize([G("a", "A", "notStarted"), G("b", "B", "notStarted")]);
+  it("no score: a small two-line text, no big-score class, no caption, nothing outside the clipped centre", () => {
+    const html = out(none);
+    expect(html).toMatch(/data-testid="hero-no-score"/); expect(html).toContain("No score<br/>yet");
+    expect(html).toMatch(/class="text-\[13px\] font-semibold leading-tight[^"]*" data-testid="hero-no-score"/);
+    expect(html).not.toContain("text-2xl"); expect(html).not.toContain("text-xl"); expect(html).not.toContain("hero-number"); expect(html).not.toContain("hero-caption"); expect(html).not.toContain("goal score"); expect(html).not.toContain("hero-of-ten");
+    const centre = html.match(/data-testid="ring-centre">([\s\S]*?)<\/div><\/div>/)[1];
+    expect(centre).toContain("No score");
+    expect(html).toMatch(/h-\[66px\] w-\[66px\][^"]*overflow-hidden[^"]*text-center/);
+  });
+  it("0 shows a big 0 with /10 and the caption inside the centre", () => {
+    const html = out(summarize([G("a", "A", "slipping"), G("b", "B", "slipping")]));
+    const centre = html.match(/data-testid="ring-centre">([\s\S]*?)<\/div><\/div>/)[1];
+    expect(centre).toMatch(/hero-number"[^>]*>0</); expect(centre).toContain("/10"); expect(centre).toContain("goal score"); expect(html).not.toContain("hero-no-score");
+  });
+  it("6.7/10 and 10/10 keep the big number, the /10 and the caption, all inside the centre", () => {
+    for (const [s, n] of [[six7, "6.7"], [summarize([G("a", "A", "onTrack"), G("b", "B", "onTrack")]), "10"]]) {
+      const html = out(s);
+      const centre = html.match(/data-testid="ring-centre">([\s\S]*?)<\/div><\/div>/)[1];
+      expect(centre).toContain(`>${n}<`); expect(centre).toContain("hero-of-ten"); expect(centre).toContain("goal score");
+      expect(html.indexOf("goal score")).toBeGreaterThan(html.indexOf("ring-centre")); expect(html.indexOf("goal score")).toBeLessThan(html.indexOf("hero-sentence"));
+    }
+  });
+  it("snapshots of the centre per state: none, 0, 6.7, 10", () => {
+    const c = (s) => out(s).match(/data-testid="ring-centre">([\s\S]*?)<\/div><\/div>/)[1].replace(/ class="[^"]*"/g, "");
+    expect(c(none)).toMatchInlineSnapshot(`"<span data-testid="hero-no-score">No score<br/>yet</span>"`);
+    expect(c(summarize([G("a", "A", "slipping")]))).toMatchInlineSnapshot(`"<span><span data-testid="hero-number">0</span><span data-testid="hero-of-ten">/10</span></span><span data-testid="hero-caption">goal score</span>"`);
+    expect(c(six7)).toContain(">6.7<");
+    expect(c(summarize([G("a", "A", "onTrack")]))).toContain(">10<");
+  });
+});
+
+describe("F-756 long text clamps and the Body tile caption", () => {
+  it("the ring centre is a fixed 66 px clipped box (inside the 96 px ring's inner circle), so long text can never spill", async () => {
+    const src = (await import("../src/components/GoalHero.jsx?raw")).default;
+    expect(src).toMatch(/h-\[66px\] w-\[66px\][^"]*overflow-hidden/); expect(src).toContain('className="relative h-24 w-24 shrink-0"');
+    expect(src).not.toMatch(/text-2xl|text-3xl/);
+  });
+  it("Body tile: '0 kcal' is not shown before anything is burned", async () => {
+    const src = (await import("../src/widgets/WorkoutWidget.jsx?raw")).default;
+    expect(src).toContain("burned > 0 ? `${name} · ${kcal}` : name");
+  });
+});
