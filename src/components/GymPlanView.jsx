@@ -20,7 +20,7 @@ export function HowToIcon({ id, name, part, onHowTo, hasVideo, size = 26 }) {
     <span role="button" tabIndex={0} aria-label={`How to do ${name}`} title="How to do it" onClick={open}
       onKeyDown={(e) => { if (e.key === "Enter") open(e) }} className="relative -m-2.5 shrink-0 rounded-xl p-2.5 active:bg-blue-50 dark:active:bg-blue-900/30">
       <ExerciseIcon id={id} category={part} size={size} />
-      {hasVideo && <span aria-hidden className="absolute -bottom-0.5 -right-0.5 grid h-3.5 w-3.5 place-items-center rounded-full bg-blue-600 text-[7px] text-white">▶</span>}
+      {hasVideo && <span aria-hidden className="absolute right-[3px] top-1/2 grid h-3.5 w-3.5 -translate-y-1/2 place-items-center rounded-full bg-blue-600 text-[7px] text-white ring-2 ring-gray-50 dark:ring-gray-800">▶</span>}
     </span>
   )
 }
