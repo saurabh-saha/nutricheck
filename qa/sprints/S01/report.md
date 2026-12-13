@@ -6,7 +6,7 @@ Sources: `qa/test-cases.md`, the run files in `qa/runs/`, `qa/sprints/S01/fixes.
 ## 1. Outcome in 5 lines
 1. **Goal:** test the whole app (481-scenario catalogue) as guest and signed in, then fix what failed.
 2. **Shipped to `qa`:** about 85 fixes and new features in five batches (first-run bugs, signed-in bugs, run-2 bugs plus the CTO's decisions, persona bugs, and the F-600 / F-450 blockers found by the last live checks).
-3. **Deploy state:** the QA site (`qa--nutrichecks.netlify.app`) is built by Netlify from `qa`, on the QA Firebase project. F-600 was re-verified live on deploy 338f90c.
+3. **Deploy state:** the QA site (`qa--nutrichecks.netlify.app`) is built by Netlify from `qa`, on the QA Firebase project. F-600 (lab reports in export and delete) and F-450 (a picked "250 g paneer" no longer becomes 250 bowls) were both re-verified live, the last on deploy c5acbc2.
 4. **Live check on the QA site:** 21 pass, 1 fail (F-600, since fixed and re-verified live), 4 not confirmed, 3 waiting on settings the CTO chose not to set yet.
 5. **Risks:** account delete never run on real Firebase data; Terms text not lawyer-read; reminder email and unsubscribe never sent for real.
 
@@ -31,7 +31,7 @@ Sources: `qa/test-cases.md`, the run files in `qa/runs/`, `qa/sprints/S01/fixes.
 | 8 | 2026-12-13-persona-run.md | Persona, ease, reminder email | 12 (+4 with a finding) | 4 | 6 not run | 26 |
 | 9 | 2026-12-13-run2-fixes-check.md | Live check of the run-2 fixes | 15 | 2 (F-450, F-451) | 0 | 17 |
 | 10 | 2026-12-13-final-batch-check.md | Check before the big push to qa | 15 (+2 with a finding) | 0 (F-550, F-551 noted) | 3 not confirmed | 20 items |
-| 11 | 2026-12-13-qa-site-check.md | Deployed QA site, guest and signed in | 21 | 1 (F-600, fixed and re-verified live) | 4 not confirmed, 3 waiting on config | 29 |
+| 11 | 2026-12-13-qa-site-check.md | Deployed QA site, guest and signed in, plus rechecks of F-600 and F-450 | 21 (+2 rechecks pass) | 1 (F-600, fixed and re-verified live) | 4 not confirmed, 3 waiting on config | 29 |
 
 Plain words:
 - **Run 1:** bad numbers and buggy edits (Goals rewriting saved values, rename not updating calories, double taps logging twice).
@@ -73,6 +73,7 @@ Plain words:
 ## 4. QA-site live status
 - **Deployed:** Netlify builds `qa` automatically (Activate builds was switched on by the CTO). Firebase project: nutricheck-qa. Checked signed in as the QA admin saurabh.saha91@gmail.com.
 - **Verified live (pass):** F-019 exercise AI, AI food numbers, security headers and the Report-Only rules, install card, guest download and delete, Terms section, theme, cardio search, future-day preview, onboarding, reload, invalid unsubscribe link answers a polite 400 page. Signed in: lab "<0.5" / "Absent", paste and save, 5 reads then refusal, manual entry, reminder switch (online), download including lab reports (F-600 re-verified on deploy 338f90c).
+- **F-450:** verified live on deploy c5acbc2 (250 g paneer keeps grams and about 725 kcal; other gram, ml and bowl amounts unchanged; absurd amounts refused).
 - **Not verified live:** TC-HLTH-003 consent (this account has already agreed), the free retry of a read paste (unit test only), F-100 offline write, guest-to-account merge on the live site. Waiting on settings: real test reminder, admin pages, valid unsubscribe link end to end.
 - **Other findings:** F-601 exercise videos blocked by CORS on the QA site (bucket setting); F-602 Analytics ID mismatch on the QA site.
 

@@ -97,3 +97,17 @@ Cleanup: both QA reports deleted with the app's own Delete in History (History s
 Not rerun: the erase itself (never run signed in); the unit tests for the fix are the evidence there.
 
 Updated verdict: nothing else in S01 blocks closing. Remaining: the waiting-on-config items (test-reminder, admin, valid unsubscribe link) and the minor F-601 (R2 CORS) and F-602 (analytics ID).
+
+## Recheck of F-450 (deploy c5acbc2e, bundle index-B4Ds9I4q, guest)
+
+Newest qa deploy with commit_ref c5acbc2 was ready (id 6b1e2859df49d38f8bd8c211). The `qa--` host holds the signed-in session, so the guest run used this deploy's permalink host (fresh storage). Never signed in or out.
+
+**F-450: fixed. Pass on all four parts.**
+1. `/nutrition?q=250 g paneer`: sheet opens with Amount "250 g" and cards (paneer 725, Pan-Seared Paneer 795, Tawa Masala 840). After tapping the paneer card: Amount "250 g", summary "250 g of paneer · P 45g · C 3g · F 58g", button "Add to breakfast · 725 kcal". Stored entry dish "250 g of paneer", calories 725. History: "250 g of paneer · 725 kcal"; Nutrition and Home total 725 (after more entries, 1,190 then 1,915, equal to the stored sum each time).
+2. "200 g dal": Amount 200 g, card 120 kcal, "200 g of dal". "500 ml milk": 500 ml kept, 305 kcal, "500 ml of milk". "2 bowls dal": "2 bowls · ~500 g", 300 kcal. "1 bowl dal" in a fresh sheet: Amount "1 bowl", known dish 150 kcal, stored "1 bowl of dal" (unchanged). "2 roti and 100 g dal": offers "Split into 2 foods": Roti 2 piece 210 kcal, Dal 100 g 105 kcal; added both, stored "2 piece of Roti" and "100 g of Dal", shown "2 pieces of Roti" / "100 g of Dal". "3 eggs": 3 pieces, about 150 g, 233 kcal. Recent card "paneer · 250 g": reopens as 250 g, 725 kcal, stored "250 g of paneer" again. Edit sheet on the 250 g entry: Amount 250 in "grams"; 300 gives 870 kcal and, saved, "300 g of paneer" (870); back to 250 gives 725 and "250 g of paneer"; unit stays grams.
+3. Absurd amounts: "6000 g rice": "That amount looks wrong. Use 1 to 5000 g." no cards, nothing added (4 entries before and after). "20000 kcal rice": "That amount looks wrong. Use 0.1 to 100." nothing added.
+4. Smoke: Add water 250 ml, log Chest press 4 sets (12×27.5, 10×30, 8×35, 6×40), reload Home: 1,915 kcal eaten, Body 4 of 20 sets, Hydration 250 ml, all still there.
+
+Minor, not blocking: the "20000 kcal rice" message says "Use 0.1 to 100" (that is the range for a count of servings, not kcal, so it reads oddly); the sheet's amount can carry over from the previous lookup when text is replaced programmatically (not reproduced with real typing, so not a failure). AI lookups used on this IP today: about 14 of 15 (several cached).
+
+Nothing else in S01 blocks closing. Open items unchanged: config-dependent checks (test-reminder, admin, valid unsubscribe link) and minor F-601, F-602.
