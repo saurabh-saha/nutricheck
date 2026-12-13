@@ -40,7 +40,6 @@ describe("F-740 snapshots", () => {
     const m = log.normalizeScores({ [day(1)]: real, [day(2)]: est });
     expect(Object.keys(m)).toEqual([day(1)]);
     expect(log.scoreRows({ [day(1)]: real, [day(2)]: est })).toHaveLength(1);
-    expect(log.scoreSeries({ [day(1)]: real, [day(2)]: est }, 30, TODAY)).toHaveLength(1);
     expect(Object.keys(log.mergeScoreLogs({ [day(2)]: est }, { [day(1)]: real }))).toEqual([day(1)]);
   });
   it("the purge removes only backfilled entries from the device, once, and leaves real days alone; it is idempotent", async () => {
@@ -73,12 +72,6 @@ describe("F-740 snapshots", () => {
     expect(Object.keys(m)).toEqual(["2026-12-01", "2026-12-02"]);
     expect(m["2026-12-01"].total).toBe(9); expect(m["2026-12-01"].score).toBe(1); // 4 goals of the nine, the rest Not started (F-758)
     expect(m["2026-12-02"].total).toBe(9);
-  });
-  it("series for the chart: the last 30 days with a snapshot, oldest first, score as a share of that day's total", () => {
-    const m = {}; [[0, NINE], [3, NINE.slice(0, 4)], [40, NINE]].forEach(([n, g]) => { m[day(n)] = log.makeSnapshot({ goals: g, date: day(n) }); });
-    const s = log.scoreSeries(m, 30, TODAY);
-    expect(s.map((x) => x.date)).toEqual([day(3), day(0)]);
-    expect(s[1].frac).toBeCloseTo(6 / 9, 5); expect(s[0].frac).toBeCloseTo(1 / 9, 5); // 2 slipping + 2 almost = 1 point of nine
   });
   it("highlight: slipping goals and goals whose state changed since the day before", () => {
     const prev = log.makeSnapshot({ goals: [G("water", "Water", "slipping"), G("mind", "Mind", "onTrack"), G("cal", "Calories", "onTrack")], date: "2026-12-11" });
@@ -191,7 +184,7 @@ describe("F-760 Goals history uses the same shared parts as Body and the other t
     expect(goals).toContain('from "./HistoryParts"'); expect(goals).toContain("useHistoryDay, useHistoryQuery"); expect(goals).toContain("HistorySkeleton rows={1} groups={4}");
     expect(goals).toContain('<div className="space-y-4">'); expect(weight).toContain('<div className="space-y-4">');
     expect(goals).toContain("PAGE_SIZE = 30"); expect(weight).toContain("PAGE_SIZE = 30");
-    expect(goals).not.toMatch(/<section|<header|rounded-lg border|GoalScoreChart|Clear goal history|window\.confirm|aria-expanded/);
+    expect(goals).not.toMatch(/<svg|figure|<section|<header|rounded-lg border|GoalScoreChart|score-dot|polyline|Clear goal history|window\.confirm|aria-expanded/);
     const settings = (await import("../src/pages/Settings.jsx?raw")).default;
     expect(settings).toContain("Clear goal history"); expect(settings).toContain("clearGoalScores");
   });

@@ -63,12 +63,6 @@ export function mergeScoreLogs(local, remote) {
 /** Newest first. */
 export const scoreRows = (map) => Object.values(map).filter(isRecorded).sort((a, b) => b.date.localeCompare(a.date));
 
-/** The last `n` days with a snapshot, oldest first, for the chart: [{ date, score, total, frac }]. */
-export function scoreSeries(map, n = 30, today = dayKey(new Date())) {
-  const from = dayKey(new Date(Number(today.slice(0, 4)), Number(today.slice(5, 7)) - 1, Number(today.slice(8, 10)) - (n - 1)));
-  return scoreRows(map).filter((r) => r.date >= from && r.date <= today).reverse().map((r) => ({ date: r.date, score: r.score, total: r.total, frac: r.total ? r.score / r.total : 0 }));
-}
-
 /** The goals worth listing under a collapsed day: the slipping ones, and any whose state changed since the day before. [{ id, label, state, changed }] */
 export function highlightGoals(snap, prev) {
   return Object.entries(snap.perGoal).map(([id, state]) => ({ id, label: snap.labels?.[id] || id, state, changed: Boolean(prev && prev.perGoal[id] && prev.perGoal[id] !== state) }))
