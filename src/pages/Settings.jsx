@@ -11,6 +11,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } f
 import { downloadMyData, downloadMySummary, deleteMyAccount } from "../utils/accountDataFirebase";
 import { ROUTES } from "../routes";
 import { useInstall } from "../hooks/useInstall";
+import { clearGoalScores } from "../utils/goalScoreStore";
 import { getReminderSettings, setEmailReminders, loginWithGoogle } from "../utils/firebaseLogin";
 
 export default function Settings() {
@@ -26,6 +27,12 @@ export default function Settings() {
     setBusy("export"); setDataMsg("");
     try { await (full ? downloadMyData() : downloadMySummary()); setDataMsg(full ? "Your data was downloaded as a file." : "Your summary was downloaded as a PDF."); }
     catch (err) { console.error(err); setDataMsg(full ? "Couldn't prepare your data. Please try again." : "Couldn't prepare your summary. You can still download everything as a file."); }
+    setBusy(null);
+  };
+  const clearGoals = async () => {
+    if (!window.confirm("Clear your goal history? The daily scores on this device and in your account are removed. Your goals and logs are not touched.")) return;
+    setBusy("goals"); setDataMsg("");
+    try { await clearGoalScores(); setDataMsg("Your goal history was cleared."); } catch (err) { console.error(err); setDataMsg("Couldn't clear your goal history. Please try again."); }
     setBusy(null);
   };
   const deleteMine = async () => {
@@ -108,6 +115,9 @@ export default function Settings() {
                 </button>
                 <button type="button" onClick={() => exportMine(true)} disabled={busy !== null} data-testid="download-json" className="-mt-1 inline-flex min-h-11 w-full items-center justify-center text-xs font-medium text-blue-700 underline underline-offset-2 disabled:opacity-50 dark:text-blue-300">
                     Download everything as a file (JSON)
+                </button>
+                <button type="button" onClick={clearGoals} disabled={busy !== null} data-testid="clear-goal-history" className="-mt-1 inline-flex min-h-11 w-full items-center justify-center text-xs font-medium text-blue-700 underline underline-offset-2 disabled:opacity-50 dark:text-blue-300">
+                    Clear goal history
                 </button>
                 <button type="button" onClick={() => setConfirmDelete(true)} disabled={busy !== null} className="flex min-h-11 w-full items-center justify-center rounded-lg border border-red-300 px-4 text-sm font-medium text-red-700 disabled:opacity-60 dark:border-red-800 dark:text-red-300">
                     Delete my account and data

@@ -123,7 +123,7 @@ describe("F-740 store", () => {
   });
 });
 
-describe("F-740 History Goals tab", () => {
+describe("F-740 History Goals tab (dressed like the other tabs, F-760)", () => {
   let host, root;
   const flush = async () => { await act(async () => { await new Promise((r) => setTimeout(r, 20)); }); };
   const render = async (url = "/history?filter=goals") => { await act(async () => root.render(<MemoryRouter initialEntries={[url]}><GoalHistory switcher={<span />} /></MemoryRouter>)); await flush(); };
@@ -133,57 +133,45 @@ describe("F-740 History Goals tab", () => {
 
   it("empty state with a link to the Goals page", async () => {
     await render();
-    expect(host.textContent).toContain("Your daily goal scores appear here");
+    expect(host.textContent).toContain("No goal scores yet.");
     expect(host.querySelector('a[href="/goals"]')).toBeTruthy();
   });
-  it("newest first: date and score 6/9, the count of days, the chart with a text summary, a stored estimated day is not shown (F-759b)", async () => {
+  it("newest first: the date left and the score out of 10 right, a row per goal, the count of days; a stored estimated day is not shown (F-759b)", async () => {
     seed([[day(0), NINE], [day(1), NINE.slice(0, 4), true], [day(2), NINE.slice(0, 4)]]);
     await render();
     const cards = [...host.querySelectorAll('[data-testid="history-day"]')];
-    expect(cards).toHaveLength(2); // the estimated day (yesterday) is not there
-    expect(cards[0].textContent).toContain("6.7/10");
-    expect(cards[1].textContent).toContain("1.1/10"); // 1 point of nine (F-758)
+    expect(cards).toHaveLength(2);
+    expect(cards[0].querySelector("header").textContent).toContain("6.7/10"); expect(cards[1].querySelector("header").textContent).toContain("1.1/10");
     expect(host.textContent.toLowerCase()).not.toContain("estimated");
-    expect(cards[0].querySelector('[data-testid="estimated"]')).toBeNull();
     expect(host.textContent).toContain("2 days");
-    expect(host.querySelector('[data-testid="goal-score-chart"] svg').getAttribute("aria-label")).toMatch(/^Goal score over 2 days.*out of 10/);
-    expect(host.querySelectorAll('[data-testid="score-dot"]')).toHaveLength(2);
-    expect(host.querySelector("[data-testid=score-dot]").closest("svg").textContent).toContain("6.7/10"); // the latest value is labelled
+    expect(host.querySelector("svg[role=img]")).toBeNull(); expect(host.querySelector('[data-testid="weekly-row"]')).toBeNull(); // no extra boxes
   });
-  it("only today recorded: one day card, one point and the line 'Your score will build up day by day'", async () => {
-    seed([[day(0), NINE]]);
-    await render();
-    expect(host.querySelectorAll('[data-testid="history-day"]')).toHaveLength(1); expect(host.querySelectorAll('[data-testid="score-dot"]')).toHaveLength(1);
-    expect(host.querySelector('[data-testid="chart-build-up"]').textContent).toBe("Your score will build up day by day.");
-    expect(host.querySelector("polyline")).toBeNull();
-  });
-  it("a day is collapsed by default (slipping goals listed); tapping opens every goal with its state, tapping again closes", async () => {
+  it("every goal is a shared History row with its state; nothing is collapsed, no expander, no 'changed' labels", async () => {
     seed([[day(0), NINE]]);
     await render();
     const card = host.querySelector('[data-testid="history-day"]');
-    expect(card.textContent).toContain("Water"); expect(card.textContent).toContain("Slipping");
-    expect(card.querySelector('[data-testid="goal-states"]')).toBeNull();
-    const btn = card.querySelector("button[aria-expanded]");
-    expect(btn.getAttribute("aria-expanded")).toBe("false"); expect(btn.className).toMatch(/min-h-11/);
-    await act(async () => btn.click());
-    expect(card.querySelector('[data-testid="goal-states"]').querySelectorAll("li")).toHaveLength(9);
-    expect(btn.getAttribute("aria-expanded")).toBe("true");
-    await act(async () => btn.click());
-    expect(card.querySelector('[data-testid="goal-states"]')).toBeNull();
+    const rows = [...card.querySelectorAll('[data-testid="history-row"]')];
+    expect(rows).toHaveLength(9);
+    expect(rows.find((r) => r.textContent.includes("Water")).textContent).toContain("Slipping");
+    expect(card.querySelector("button[aria-expanded]")).toBeNull(); expect(card.textContent.toLowerCase()).not.toContain("changed");
   });
-  it("?day= filters to one day; search narrows by date or goal name; no edit or delete buttons; Clear goal history confirms and empties", async () => {
-    seed([[day(0), NINE], [day(1), NINE], [day(2), NINE.slice(2)]]);
-    await render(`/history?filter=goals&day=${day(1)}`);
-    expect(host.querySelectorAll('[data-testid="history-day"]')).toHaveLength(1);
-    expect(host.textContent).toContain("1 day");
-    expect(host.querySelector('button[aria-label^="Edit"], button[aria-label^="Remove"]')).toBeNull();
-    act(() => root.unmount()); root = createRoot(host);
+  it("one recorded day shows one card and no chart", async () => {
+    seed([[day(0), NINE]]);
     await render();
-    vi.spyOn(window, "confirm").mockReturnValue(true);
-    const clear = [...host.querySelectorAll("button")].find((b) => b.textContent === "Clear goal history");
-    await act(async () => clear.click()); await flush();
+    expect(host.querySelectorAll('[data-testid="history-day"]')).toHaveLength(1);
+    expect(host.querySelector("polyline")).toBeNull();
+  });
+  it("?day= filters to one day; search narrows by date or goal name; no edit or delete buttons; the page has no Clear button (it is in Settings)", async () => {
+    seed([[day(0), NINE], [day(2), NINE.slice(0, 4)]]);
+    await render(`/history?filter=goals&day=${day(2)}`);
+    expect(host.querySelectorAll('[data-testid="history-day"]')).toHaveLength(1); expect(host.textContent).toContain("1 day");
+    expect(host.querySelector('button[aria-label^="Edit"], button[aria-label^="Remove"], button[aria-label^="Delete"]')).toBeNull();
+    expect(host.textContent).not.toContain("Clear goal history");
+  });
+  it("Clear goal history removes the device copy and the account's documents (store function behind the Settings button)", async () => {
+    seed([[day(0), NINE]]);
+    await store.clearGoalScores();
     expect(localStorage.getItem("nutricheck-goal-scores")).toBeNull();
-    expect(host.textContent).toContain("Your daily goal scores appear here");
   });
 });
 
@@ -192,5 +180,19 @@ describe("F-759b no first-run estimate", () => {
     const src = (await import("../src/hooks/useGoalTracker.js?raw")).default;
     expect(src).not.toMatch(/backfill/i); expect(src).toContain("const snaps = [makeSnapshot({ goals: tracker.goals, date: dayKey(now), now: now.getTime() })];");
     expect(src).not.toContain("backfilled: true");
+  });
+});
+
+describe("F-760 Goals history uses the same shared parts as Body and the other tabs", () => {
+  it("structure: shared toolbar, day card, row, ShowMore, empty and no-day components, shared hooks; no local copies of the card, no chart, no clear button", async () => {
+    const goals = (await import("../src/components/GoalHistory.jsx?raw")).default;
+    const weight = (await import("../src/components/WeightHistory.jsx?raw")).default;
+    for (const part of ["HistoryToolbar", "HistoryDayCard", "HistoryRow", "RowIcon", "ShowMore", "EmptyText", "NoDay"]) { expect(goals, part).toContain(part); expect(weight, part).toContain(part); }
+    expect(goals).toContain('from "./HistoryParts"'); expect(goals).toContain("useHistoryDay, useHistoryQuery"); expect(goals).toContain("HistorySkeleton rows={1} groups={4}");
+    expect(goals).toContain('<div className="space-y-4">'); expect(weight).toContain('<div className="space-y-4">');
+    expect(goals).toContain("PAGE_SIZE = 30"); expect(weight).toContain("PAGE_SIZE = 30");
+    expect(goals).not.toMatch(/<section|<header|rounded-lg border|GoalScoreChart|Clear goal history|window\.confirm|aria-expanded/);
+    const settings = (await import("../src/pages/Settings.jsx?raw")).default;
+    expect(settings).toContain("Clear goal history"); expect(settings).toContain("clearGoalScores");
   });
 });

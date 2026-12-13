@@ -83,6 +83,6 @@ describe("F-758 hero, sheet and History wiring", () => {
     const sheet = (await import("../src/components/GoalScoreSheet.jsx?raw")).default;
     expect(sheet).toContain("Last week you scored {last.out10} (average of {last.days}"); expect(sheet).toContain("This week you are at");
     const hist = (await import("../src/components/GoalHistory.jsx?raw")).default;
-    expect(hist).toContain('data-testid="weekly-row"'); expect(hist).toContain("<WeekCompare now={week} last={lastWeek}");
+    expect(hist).toContain("<WeekCompare now={week} last={lastWeek} />"); expect(hist).not.toContain("weekly-row");
   });
 });
