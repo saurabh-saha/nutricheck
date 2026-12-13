@@ -23,7 +23,7 @@ The wipe runs **only** from an explicit logout. A reload, a token refresh or a s
 | `nutricheck-goal-scores` | the daily goal score history, one snapshot per day (mirrored to users/{uid}/goalScores/{date}), F-740 | cleared |
 | `nutricheck-goal-scores-backfilled` | "1" once the previous 13 days were estimated | cleared |
 | `nutricheck-water`, `nutricheck-meditation`, `nutricheck-meditation-goal` | per-day water and meditation, and the mind goal (mirrored to the account) | cleared |
-| `nutricheck-goal-tracker-seen` | which Home goal cards were seen or snoozed, and until when (small map, max 40 goals). Includes the Supplements goal (`supplements`) and the daily due-today nudge (`supp-due-<date>`, a new id each day, so old ones age out of the 40) | cleared |
+| `nutricheck-goal-tracker-seen` | no longer written since F-743 (the "New" badge and the Home carousel are gone); an old copy on a device is harmless and cleared with everything else at logout | cleared |
 | `nutricheck-custom-exercises` | the person's own exercises | cleared |
 | `nutricheck-supplement-ticks` | supplement doses ticked but not yet saved to the account (supplement id, date, time of day only), so today's tick works offline; removed once the save is confirmed | cleared |
 | `mealIdeas`, `missFixes` | cached AI suggestions | cleared |

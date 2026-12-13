@@ -78,8 +78,17 @@ describe("F-735 water card: three rows and nothing else", () => {
     expect(out).toMatch(/goal-day"[^>]*>|relative z-10 flex min-h-11 min-w-11/);
   });
   it("is the same card on Home (not list)", () => {
-    const home = renderToStaticMarkup(<MemoryRouter><GoalCard goal={water()} index={0} total={3} isNew onSnooze={() => {}} /></MemoryRouter>);
-    expect(home).toContain("2.5 L per day"); expect(home).toContain("goal-circles"); expect(home).toContain('aria-roledescription="slide"'); expect(home).toContain("New");
+    const home = renderToStaticMarkup(<MemoryRouter><GoalCard goal={water()} index={0} total={3} /></MemoryRouter>);
+    expect(home).toContain("2.5 L per day"); expect(home).toContain("goal-circles"); expect(home).toContain('aria-roledescription="slide"'); expect(home).not.toMatch(/>New</);
+  });
+  it("F-743: no goal card has a New badge, whichever way it is shown or whatever state it is in", () => {
+    for (const state of ["slipping", "almost", "onTrack", "done", "notStarted", "waiting"]) {
+      const g = { ...water(), state };
+      for (const html of [card(g), renderToStaticMarkup(<MemoryRouter><GoalCard goal={g} index={0} total={1} isNew /></MemoryRouter>)]) {
+        expect(html).not.toContain("new-dot"); expect(html).not.toMatch(/>\s*New\s*</i);
+      }
+    }
+    expect(viewSrc).not.toMatch(/isNew|new-dot/); expect(pageSrc).not.toMatch(/readSeen|fresh|isNew/);
   });
 });
 

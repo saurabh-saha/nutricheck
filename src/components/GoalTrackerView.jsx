@@ -27,12 +27,12 @@ const slide = () => "relative flex flex-col rounded-2xl bg-white p-3.5 pl-4 shad
 
 /**
  * The one goal card (F-735, CTO redesign), the same on Home and the Goals page for every goal.
- *   Row 1: the goal's icon in a tinted circle, its name (the link to the goal), "New" beside it; the state chip in the right corner.
+ *   Row 1: the goal's icon in a tinted circle, its name (the link to the goal); the state chip in the right corner.
  *   Row 2: the goal in the fewest words ("2.5 L per day"); for weight, the small update icon beside it.
  *   Row 3: seven circles (days, or weeks for weight) that fill with progress and tick when done.
  * Everything the visible text no longer says is in the aria-labels. The hide / take controls sit under the card's rows when they apply.
  */
-export function GoalCard({ goal: g, index, total, isNew, onOpen = () => {}, onTake, list = false }) {
+export function GoalCard({ goal: g, index, total, onOpen = () => {}, onTake, list = false }) {
   const s = STATE[g.state];
   const [sheet, setSheet] = useState(false);
   const look = areaLook(g.area);
@@ -48,7 +48,6 @@ export function GoalCard({ goal: g, index, total, isNew, onOpen = () => {}, onTa
           {g.area === "nutrition" && <NutrientBadge k={g.id} size={28} glyph={16} />}
           {g.area !== "supplements" && g.area !== "nutrition" && <span className={`grid h-7 w-7 shrink-0 place-items-center rounded-full ${look.tint}`} aria-hidden data-testid="goal-icon"><Icon size={15} className={look.tone} /></span>}
           <Link to={g.route} onClick={() => onOpen(g)} aria-label={`${g.sentence}${g.avgAria || ""}. ${chip}`} data-testid="goal-text" className="min-w-0 truncate text-[15px] font-bold after:absolute after:inset-0 after:rounded-2xl focus-visible:outline-none focus-visible:after:ring-2 focus-visible:after:ring-blue-500">{g.label}</Link>
-          {isNew && <span className="inline-flex shrink-0 items-center rounded-full bg-blue-600 px-1.5 py-px text-[10px] font-bold text-white" data-testid="new-dot">New</span>}
         </span>
         <span className={`inline-flex shrink-0 items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-semibold ${s.chip}`} data-testid="goal-state">
           {g.state === "done" ? <Check size={11} strokeWidth={3} aria-hidden /> : g.state === "almost" ? <span className="h-1.5 w-1.5 rounded-full ring-2 ring-inset ring-yellow-500" aria-hidden /> : <span className={`h-1.5 w-1.5 rounded-full ${s.dot}`} aria-hidden />}

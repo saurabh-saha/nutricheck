@@ -3,7 +3,7 @@ import { describe, it, expect, vi } from "vitest";
 import { readFileSync } from "node:fs";
 import { cleanSupplement, withTaken } from "../../src/utils/health/supplements.js";
 import { supplementRows, nextDue, titleName, dueCount, adherence, applyPending } from "../../src/utils/health/supplementTracker.js";
-import { supplementCard, supplementDueCard, buildGoalTracker, planDeck, markSeen, snoozeGoal, hiddenUntil, signature } from "../../src/utils/goalTracker.js";
+import { supplementCard, supplementDueCard, buildGoalTracker } from "../../src/utils/goalTracker.js";
 import { setSupplementCache, getSupplementCache, clearSupplementCache, onSupplementCache, isFresh } from "../../src/utils/health/supplementCache.js";
 import { supplementEmailsEnabled, dueForEmail, buildSupplementEmail, runSupplementReminders, dailyCap } from "../../netlify/lib/supplementReminders.mjs";
 import { COPY } from "../../src/utils/health/copy.js";
@@ -76,19 +76,6 @@ describe("the due-today nudge on Home", () => {
     const many = supplementDueCard([daily(), mk("B12", { type: "daily" })], TODAY);
     expect(many.sentence).toBe("2 supplements are due today, tap to log them");
     expect(many.action.label).toBe("All taken");
-  });
-  it("it stays in the deck when seen (until done or snoozed), unlike other cards, and Not now snoozes it", () => {
-    const { goals } = buildGoalTracker({ today: TODAY, supplements: [daily()] });
-    const due = goals.find((g) => g.id === `supp-due-${WED}`);
-    expect(due).toBeTruthy();
-    const now = Date.now();
-    const seen = markSeen({}, due, now);
-    expect(hiddenUntil(due, seen)).toBe(0);
-    expect(planDeck(goals, seen, now + 1000).ids).toContain(due.id);
-    const snoozed = snoozeGoal(seen, due, now);
-    expect(hiddenUntil(due, snoozed)).toBeGreaterThan(now);
-    expect(planDeck(goals, snoozed, now + 1000).ids).not.toContain(due.id);
-    expect(signature(due)).toMatch(/^notStarted:/);
   });
   it("the card view has a Taken button that calls onTake, and the widget and page wire it to the supplement hook", () => {
     const view = read("src/components/GoalTrackerView.jsx");
@@ -180,9 +167,8 @@ describe("adherence maths and the Supplements goal", () => {
     expect(buildGoalTracker({ today: TODAY, supplements: [] }).goals.some((g) => g.area === "supplements")).toBe(false);
     expect(buildGoalTracker({ today: TODAY, supplements: [daily()] }).goals.some((g) => g.id === "supplements")).toBe(true);
   });
-  it("the goal key and its seen/snooze state are in the data inventory", () => {
-    expect(read("docs/device-data.md")).toContain("nutricheck-goal-tracker-seen");
-    expect(read("docs/device-data.md")).toMatch(/supplement-due|due-today/i);
+  it("the retired seen/snooze key is no longer written (F-743) and the inventory says so", () => {
+    expect(read("docs/device-data.md")).toMatch(/goal-tracker-seen.*no longer/i);
   });
 });
 

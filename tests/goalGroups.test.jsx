@@ -28,7 +28,7 @@ afterEach(() => { act(() => root.unmount()); host.remove(); });
 describe("F-728 Goals page groups", () => {
   it("F-734: every group is a collapsed card (accent bar, state icon, 44 px toggle, no cards) with a row of goal chips instead of the names line", async () => {
     await mount();
-    expect([...host.querySelectorAll('[data-testid="goal-group"]')].map((s) => s.dataset.group)).toEqual(["attention", "new", "onTrack", "done"]);
+    expect([...host.querySelectorAll('[data-testid="goal-group"]')].map((s) => s.dataset.group)).toEqual(["attention", "waiting", "onTrack", "done"]);
     for (const s of host.querySelectorAll('[data-testid="goal-group"]')) {
       const t = s.querySelector("button[aria-controls]");
       expect(t.getAttribute("aria-expanded")).toBe("false");
@@ -46,7 +46,7 @@ describe("F-728 Goals page groups", () => {
   });
   it("F-734: the group icons differ per state, and the chevron has a reduced-motion guard", async () => {
     await mount();
-    const icons = ["attention", "new", "onTrack", "done"].map((k) => group(k).querySelector('[data-testid="group-icon"]').className);
+    const icons = ["attention", "waiting", "onTrack", "done"].map((k) => group(k).querySelector('[data-testid="group-icon"]').className);
     expect(new Set(icons).size).toBe(4);
     expect(group("attention").querySelector("[data-testid=group-accent]").className).toMatch(/bg-rose-500/);
     expect(group("onTrack").querySelector("[data-testid=group-accent]").className).toMatch(/bg-emerald-500/);

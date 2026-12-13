@@ -1,11 +1,10 @@
 // How the Goals page dresses each group and goal (F-734): an icon in a tinted circle and an accent colour per state, the area icon per goal.
 // Kept out of the component files so they only export components.
-import { AlertTriangle, CircleDashed, Sparkles, Clock, Hourglass, Check, Trophy, Utensils, Droplet, Dumbbell, Flower2, HeartPulse, Pill, Scale, Target } from "lucide-react";
+import { AlertTriangle, CircleDashed, Clock, Hourglass, Check, Trophy, Utensils, Droplet, Dumbbell, Flower2, HeartPulse, Pill, Scale, Target } from "lucide-react";
 
 export const GROUP_LOOK = {
   attention: { icon: AlertTriangle, bar: "bg-rose-500", tint: "bg-rose-100 text-rose-700 dark:bg-rose-500/20 dark:text-rose-300" },
   almost: { icon: CircleDashed, bar: "bg-amber-500", tint: "bg-amber-100 text-amber-800 dark:bg-amber-500/20 dark:text-amber-300" },
-  new: { icon: Sparkles, bar: "bg-indigo-500", tint: "bg-blue-100 text-blue-700 dark:bg-blue-500/20 dark:text-blue-300" },
   waiting: { icon: Clock, bar: "bg-indigo-500", tint: "bg-indigo-100 text-indigo-700 dark:bg-indigo-500/20 dark:text-indigo-300" },
   notStarted: { icon: Hourglass, bar: "bg-gray-400", tint: "bg-gray-200 text-gray-700 dark:bg-gray-700 dark:text-gray-300" },
   onTrack: { icon: Check, bar: "bg-emerald-500", tint: "bg-emerald-100 text-emerald-700 dark:bg-emerald-500/20 dark:text-emerald-300" },
