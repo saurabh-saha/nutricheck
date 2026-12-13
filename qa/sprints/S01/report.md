@@ -109,3 +109,13 @@ Plain words:
 - The recheck file lists TC-SET-003 as "Delete my data"; SET-003 is the reminder switch.
 - Failure ids F-100..F-102 appear in run 2 and F-100..F-105 in the signed-in run; resolved by writing run 2's as "run-2 F-100" and so on.
 - No `board.md` exists, so the sprint caps could not be checked.
+
+## Post-close changes (13 Dec 2026, CTO review of the local build)
+
+After sprint 1 was closed, the CTO reviewed the app screen by screen and asked for 33 changes (F-700 to F-732, all in `fixes-signed-in.md`). They were built on `claude/fix-s01-signed-in-failures`, tested (1,571 tests, lint at the baseline of 9, build ok), pushed to `qa` and checked live, then pushed to `main` on the CTO's explicit approval.
+
+Main groups: Nutrition (hide suggestions, collapsible meals closed by default, food names read-only in the edit sheet); Body (past days look like Today, exercise + logs on the chosen day, read-only week rows, video badge); History (one shared layout on all six tabs, opens on the chosen day, filters kept in the address, new Weight tab); goals (three states On track / Almost / Slipping with one rule table, judged from the first logged day, averages, shorter cards, slipping goals always shown on Home, groups collapsed on the Goals page, tappable week dots, streak sheets in every area); weight (weekly check-in with a 7-day lock, graph, history, link); profile (explicit Save changes with an impact dialog); app-wide (one back control per page, Back restores scroll).
+
+Not covered by a live signed-in check: the weight log sync to the production database (the production Firestore rules are not in the repo and were not read), the Home carousel dots, and the streak sheet on Body, Hydration and Mind in dark mode. The account-delete test with a throwaway Google account is still the CTO's to run on production.
+
+Incident: the first push to `main` failed to build. Netlify's secrets scan found the value of the secret `GMAIL_USER` (an email address) written in the QA notes. Production kept serving the previous deploy. The address was replaced by role names in the notes, a rule was added to the sprint skill (no emails or secrets under `qa/`), and the production build then passed. The address remains in git history.
