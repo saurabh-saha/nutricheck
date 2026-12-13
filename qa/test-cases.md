@@ -425,10 +425,10 @@ Catalogue size: 497 scenarios (483 active, 14 retired). Priorities count active 
   2. Repeat with only on-track goals, only almost goals, and a new account with nothing logged; at 320, 375 px and desktop, light and dark, with reduced motion.
 - **Expected:**
   - Network: none
-  - UI: a "Goal tracker" heading and ONE card: the ring with the goal score "6.7" with "/10" and "goal score" under it (out of 10, F-742), "THIS WEEK", one line ("Water needs you today"; "Almost there: Training"; "All goals on track. Nice."; "Log today to start your goals"), a legend with a dot and count per state (a zero count is hidden), a chevron at the right; the whole card is a single focusable link (44 px or more, focus ring, pressed feedback) labelled "Goal tracker: 5 of 9 goals on track, 2 almost, 2 slipping. Open goals" that opens /goals; no cards, arrows, dots, "N new" badge, All caught up card or See all goals button on Home; the ring draws in once, not with reduced motion; the Goals page keeps its own hero (not a link) and every goal card
+  - UI: a "Goal tracker" heading and ONE card: the ring with the goal score "6.7" with "/10" and "goal score" under it (out of 10, F-742), "THIS WEEK", up to 2 advice lines ("Drink water regularly", "Exercise", "Take a few minutes for your mind"... one per slipping goal, worst first, a muted "+N more"; with nothing slipping "Almost there:" and the same phrases; "All goals on track. Nice."; "Log today to start your goals"), NO legend (the legend of counts is only on the Goals page hero), the muted "Last week" line, a chevron at the right; the whole card is a single focusable link (44 px or more, focus ring, pressed feedback) labelled like "Goal score 6.1 out of 10. To do: drink water regularly, take a few minutes for your mind and 1 more. Open goals" that opens /goals; no cards, arrows, dots, "N new" badge, All caught up card or See all goals button on Home; the ring draws in once, not with reduced motion; the Goals page keeps its own hero (not a link) and every goal card
 - **Source:** `src/widgets/GoalTrackerWidget.jsx`, `src/components/GoalHero.jsx`
 - **Status:** not run
-- **Last result:** not run (added 2026-12-13, CTO decision after release, F-738: Home shows the summary ring only)
+- **Last result:** not run (added 2026-12-13, CTO decision after release, F-738: Home shows the summary ring only) Updated 2026-12-14 (CTO: advice lines, legend only on Goals, F-762)
 
 ### TC-HOME-026 · Finishing onboarding creates a starting workout plan
 - **Type:** e2e

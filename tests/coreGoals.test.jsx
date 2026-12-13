@@ -3,7 +3,7 @@ import { describe, it, expect } from "vitest";
 import { renderToStaticMarkup } from "react-dom/server";
 import { MemoryRouter } from "react-router-dom";
 import GoalHero from "../src/components/GoalHero.jsx";
-import { buildGoalTracker, goalScore, heroSentence, heroLabel, scoreBreakdown, groupGoalsForPage } from "../src/utils/goalTracker.js";
+import { buildGoalTracker, goalScore, heroLines, heroLabel, scoreBreakdown, groupGoalsForPage } from "../src/utils/goalTracker.js";
 import { GOAL_WEIGHT_PATH } from "../src/routes.js";
 import { makeSnapshot } from "../src/utils/goalScoreLog.js";
 
@@ -49,7 +49,7 @@ describe("F-751 the nine core goals", () => {
   it("hero: a new person sees 0 out of 10, the sentence 'Log today to start your goals', and a grey 'not started' legend item", () => {
     const { summary } = fresh();
     expect(heroLabel(summary)).toBe("Goal score 0 out of 10: 0 on track, 9 not started");
-    expect(heroSentence(summary)).toBe("Log today to start your goals");
+    expect(heroLines(summary).lines).toEqual(["Log today to start your goals"]);
     const html = renderToStaticMarkup(<MemoryRouter><GoalHero summary={summary} /></MemoryRouter>);
     expect(html).toMatch(/hero-number"[^>]*>0</); expect(html).toContain("hero-of-ten"); expect(html).toMatch(/9 not started/);
     const some = renderToStaticMarkup(<MemoryRouter><GoalHero summary={fresh({ water: { days: { [key(1)]: { ml: 2500 }, [key(2)]: { ml: 2500 } }, goal: 2500 } }).summary} /></MemoryRouter>);

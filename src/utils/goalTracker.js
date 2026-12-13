@@ -565,17 +565,13 @@ export const outOf10Text = (score, total) => (total > 0 ? String(scoreOutOf10(sc
 export const scoreText = (n) => (Number.isInteger(n) ? String(n) : (Math.round(n * 10) / 10).toFixed(1));
 
 /** The headline and counts: "3 of 4 goals on track this week", plus the one to watch. */
-/** The area names the hero sentence uses (F-750): the goal's area as the person knows it. One source. */
-export const AREA_NAME = { hydration: "Water", body: "Body", mind: "Mind", nutrition: "Food", weight: "Weight", supplements: "Supplements", health: "Health" };
-/** Distinct area names of the goals in a state, in the order of `goals` (most behind first). */
-export const areaNames = (goals, state) => [...new Set((goals || []).filter((g) => g.state === state).map((g) => AREA_NAME[g.area] || g.label))];
-/** "Water", "Water and Body", "Water, Body and Mind", "Water, Body and 2 more". */
-export function joinAreas(names) {
-  if (names.length <= 1) return names[0] || "";
-  if (names.length === 2) return `${names[0]} and ${names[1]}`;
-  if (names.length === 3) return `${names[0]}, ${names[1]} and ${names[2]}`;
-  return `${names[0]}, ${names[1]} and ${names.length - 2} more`;
-}
+/** What to do for a goal that needs attention (F-762, CTO: "say drink water regularly / exercise"): one imperative phrase per goal id, one source. */
+export const ACTION_TEXT = {
+  water: "Drink water regularly", training: "Exercise", mind: "Take a few minutes for your mind", calories: "Stay under your calorie limit",
+  sugar: "Cut back on sugar", saturatedFat: "Go easy on saturated fat", omega3: "Eat omega-3 rich foods", supplements: "Take your supplements", weight: "Update your weight this week",
+};
+/** The phrase for one goal; a lab-result goal (or any other) reads "Work on <goal name>". */
+export const actionFor = (g) => ACTION_TEXT[g?.id] || `Work on ${String(g?.label || "this goal").toLowerCase()}`;
 
 export function summarize(goals) {
   const total = goals.length;
@@ -586,7 +582,7 @@ export function summarize(goals) {
   if (!total) return { total, scored: 0, counts, good, headline: "", sub: "", worst: null };
   const headline = counts.notStarted + counts.waiting === total ? (total === 1 ? "1 goal to get going" : `${total} goals to get going`) : `${good} of ${total} ${total === 1 ? "goal" : "goals"} on track this week`;
   const sub = worst ? `${worst.label} is the one slipping this week.` : counts.notStarted + counts.waiting === total ? "Log today and this fills in." : good === total ? "Everything is where it should be. Keep it up." : counts.almost ? `Nothing is slipping. ${counts.almost === 1 ? "One is" : `${counts.almost} are`} almost there.` : "Nothing is slipping. A few are still waiting on data.";
-  return { total, scored: goalScore(goals).total, counts, good, score: goalScore(goals).score, headline, sub, worst, slippingAreas: areaNames(goals, "slipping"), almostAreas: areaNames(goals, "almost"), almostNames: goals.filter((g) => g.state === "almost").map((g) => g.label) };
+  return { total, scored: goalScore(goals).total, counts, good, score: goalScore(goals).score, headline, sub, worst, slippingGoals: goals.filter((g) => g.state === "slipping").map((g) => ({ id: g.id, label: g.label })), almostGoals: goals.filter((g) => g.state === "almost").map((g) => ({ id: g.id, label: g.label })) };
 }
 
 /** The tiny value on a goal chip (F-734): "1/7" from "1 of 7 days", "0/4" from "0 of 4 done"; the weight shows its kg; otherwise nothing. */
@@ -597,27 +593,29 @@ export function chipMini(g) {
   return "";
 }
 
-/** The text a screen reader gets for the hero: "Goal score 6 of 9: 5 on track, 2 almost, 2 slipping". */
-export function heroLabel(summary) {
+/**
+ * The advice under THIS WEEK (F-762): at most 2 lines, one imperative phrase per goal that needs attention, most severe first ("Drink water regularly", "Exercise"), and `more` goals
+ * beyond them ("+1 more"). Nothing slipping but some almost: the same phrases with `prefix` "Almost there:". All on track: "All goals on track. Nice."; nothing started: "Log today to start your goals".
+ */
+export function heroLines(summary) {
   const c = summary?.counts || {};
+  const pick = (list, prefix) => ({ lines: list.slice(0, 2).map(actionFor), more: Math.max(0, list.length - 2), prefix });
+  if (summary?.slippingGoals?.length) return pick(summary.slippingGoals, "");
+  if (c.almost && summary?.almostGoals?.length) return pick(summary.almostGoals, "Almost there:");
+  const msg = summary?.total && c.notStarted + c.waiting === summary.total ? "Log today to start your goals" : c.notStarted + c.waiting > 0 ? "Nothing is slipping. Keep going" : "All goals on track. Nice.";
+  return { lines: [msg], more: 0, prefix: "", message: true };
+}
+
+/** The text a screen reader gets for the hero: "Goal score 6.7 out of 10. To do: drink water regularly, exercise". The Goals variant also reads the counts (its legend is visual). */
+export function heroLabel(summary, variant = "goals") {
+  if (!((summary?.scored ?? summary?.total) > 0)) return "No score yet";
+  const c = summary.counts || {};
   const good = (c.onTrack || 0) + (c.done || 0);
   const bits = [`${good} on track`, c.almost ? `${c.almost} almost` : "", c.slipping ? `${c.slipping} slipping` : ""].filter(Boolean);
   const ns = c.notStarted ? `, ${c.notStarted} not started` : "";
-  return (summary?.scored ?? summary?.total) > 0 ? `Goal score ${outOf10Text(summary.score ?? 0, summary.scored ?? summary.total)} out of 10: ${bits.join(", ")}${ns}` : "No score yet";
-}
-
-/** One friendly sentence for the hero (F-738), naming the worst slipping goal, else the almost ones. */
-export function heroSentence(summary) {
-  const c = summary?.counts || {};
-  const slipping = summary?.slippingAreas?.length ? summary.slippingAreas : summary?.worst ? [summary.worst.label] : [];
-  if (slipping.length) return `${joinAreas(slipping)} ${slipping.length === 1 ? "needs" : "need"} you today`;
-  if (c.almost) {
-    const names = summary.almostAreas?.length ? summary.almostAreas : (summary.almostNames || []);
-    return names.length ? `Almost there: ${joinAreas(names)}` : `Almost there: ${c.almost} ${c.almost === 1 ? "goal" : "goals"}`;
-  }
-  if (summary?.total && c.notStarted + c.waiting === summary.total) return "Log today to start your goals";
-  if (c.notStarted + c.waiting > 0) return "Nothing is slipping. Keep going";
-  return "All goals on track. Nice.";
+  const h = heroLines(summary);
+  const todo = h.message ? "" : `. To do: ${h.lines.map((l) => l.charAt(0).toLowerCase() + l.slice(1)).join(", ")}${h.more ? ` and ${h.more} more` : ""}`;
+  return `Goal score ${outOf10Text(summary.score ?? 0, summary.scored ?? summary.total)} out of 10${variant === "goals" ? `: ${bits.join(", ")}${ns}` : ""}${todo}`;
 }
 
 export const GROUPS = [

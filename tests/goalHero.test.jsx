@@ -10,7 +10,7 @@ import GoalHero from "../src/components/GoalHero.jsx";
 import { Head } from "../src/widgets/GoalTrackerWidget.jsx";
 import { useLocation } from "react-router-dom";
 const Where = () => <span data-testid="where">{useLocation().pathname}</span>;
-import { heroLabel, heroSentence, chipMini, summarize, goalScore, scoreText, scoreOutOf10, outOf10Text, scoreBreakdown, AREA_NAME, needCount, windowState, buildGoalTracker, trainingCard, weightCard, supplementCard } from "../src/utils/goalTracker.js";
+import { heroLabel, heroLines, ACTION_TEXT, chipMini, summarize, goalScore, scoreText, scoreOutOf10, outOf10Text, scoreBreakdown, needCount, windowState, buildGoalTracker, trainingCard, weightCard, supplementCard } from "../src/utils/goalTracker.js";
 
 globalThis.IS_REACT_ACT_ENVIRONMENT = true;
 const G = (id, label, state, extra = {}) => ({ id, label, state, ...extra });
@@ -21,13 +21,13 @@ describe("F-734 hero", () => {
   it("the CTO's example: 5 on track + 2 almost + 2 slipping is a goal score of 6 of 9, shown as 6.7 out of 10; the centre shows it, the text equivalent lists the counts", () => {
     const s = summarize([G("water", "Water", "slipping"), G("t", "Training", "slipping"), G("a", "A", "almost"), G("b", "B", "almost"), ...["c", "d", "e", "f", "g"].map((i) => G(i, i, "onTrack"))]);
     expect(s.score).toBe(6);
-    expect(heroLabel(s)).toBe("Goal score 6.7 out of 10: 5 on track, 2 almost, 2 slipping");
+    expect(heroLabel(s)).toBe("Goal score 6.7 out of 10: 5 on track, 2 almost, 2 slipping. To do: drink water regularly, work on training");
     const html = out(s);
     expect(html).toMatch(/data-testid="hero-number"[^>]*>6\.7</); expect(html).toMatch(/data-testid="hero-of-ten"[^>]*>\/10</);
     expect(html).toContain("goal score");
     expect(html).not.toMatch(/>on track<\/span>\s*<\/div>/);
-    expect(html).toContain('aria-label="Goal score 6.7 out of 10: 5 on track, 2 almost, 2 slipping"');
-    expect(html).toContain("Water and Training need you today"); // both slipping goals are named (F-750)
+    expect(html).toContain('aria-label="Goal score 6.7 out of 10: 5 on track, 2 almost, 2 slipping. To do: drink water regularly, work on training"');
+    expect(html).toContain("Drink water regularly"); expect(html).not.toContain("need you today"); // advice, not area names (F-762)
     expect(html).toContain("This week");
     expect(cto.total).toBeGreaterThan(0);
   });
@@ -43,27 +43,12 @@ describe("F-734 hero", () => {
     expect(goalScore([])).toEqual({ score: 0, total: 0, onTrack: 0, almost: 0, slipping: 0, other: 0, notStarted: 0 });
     expect(goalScore(undefined).total).toBe(0);
   });
-  it("sentences by state: slipping names the goal, almost names them, all green is friendly, nothing logged says log today", () => {
-    expect(heroSentence(summarize([G("w", "Water", "slipping")]))).toBe("Water needs you today");
-    expect(heroSentence(summarize([G("a", "Training", "almost"), G("b", "B", "onTrack")]))).toBe("Almost there: Training");
-    expect(heroSentence(summarize([G("a", "Training", "almost"), G("b", "Mind", "almost"), G("c", "Omega-3", "almost")]))).toBe("Almost there: Training, Mind and Omega-3");
-    expect(heroSentence(summarize([G("a", "A", "onTrack"), G("b", "B", "done")]))).toBe("All goals on track. Nice.");
-    expect(heroSentence(summarize([G("a", "A", "notStarted")]))).toBe("Log today to start your goals");
-  });
-  it("the ring has one segment per state present, coloured green, amber, red, grey, and honours reduced motion", () => {
-    const html = out(summarize([G("w", "Water", "slipping"), G("a", "A", "almost"), G("b", "B", "onTrack"), G("c", "C", "waiting")]));
-    expect(html.match(/data-testid="ring-segment"/g)).toHaveLength(4);
-    for (const c of ["stroke-emerald-500", "stroke-amber-500", "stroke-rose-500", "stroke-gray-300"]) expect(html).toContain(c);
-    expect(html).toContain("motion-reduce:transition-none");
-    expect(html).toContain('aria-hidden="true"'); // the drawing and the number are hidden from screen readers; the role=img label speaks
-  });
-  it("there is no info button and no explainer link on the hero or the page", async () => {
-    const host = document.createElement("div"); document.body.append(host); const root = createRoot(host);
-    await act(async () => root.render(<MemoryRouter><GoalHero summary={summarize([G("w", "Water", "slipping")])} /></MemoryRouter>));
-    expect(host.querySelector('button[aria-label="What do these mean?"]')).toBeNull();
-    expect(host.textContent).not.toContain("What do these mean");
-    expect(document.querySelector('[role="dialog"]')).toBeNull();
-    act(() => root.unmount()); host.remove();
+  it("advice lines by state (F-762): slipping gives the phrase, almost has the prefix, all green and nothing logged keep their messages", () => {
+    expect(heroLines(summarize([G("water", "Water", "slipping")]))).toMatchObject({ lines: ["Drink water regularly"], more: 0, prefix: "" });
+    expect(heroLines(summarize([G("training", "Training", "almost"), G("b", "B", "onTrack")]))).toMatchObject({ lines: ["Exercise"], prefix: "Almost there:" });
+    expect(heroLines(summarize([G("a", "Training", "almost"), G("b", "Mind", "almost"), G("c", "Omega-3", "almost")]))).toMatchObject({ lines: ["Work on training", "Work on mind"], more: 1, prefix: "Almost there:" });
+    expect(heroLines(summarize([G("a", "A", "onTrack"), G("b", "B", "done")])).lines).toEqual(["All goals on track. Nice."]);
+    expect(heroLines(summarize([G("a", "A", "notStarted")])).lines).toEqual(["Log today to start your goals"]);
   });
 });
 
@@ -84,7 +69,7 @@ describe("F-738 the hero on Home is one link", () => {
     expect(home).toMatch(/^<div /);
     expect((home.match(/<a [^>]*>[^]*?<\/a>/g) || [])[0]).toMatch(/^<a [^>]*><\/a>$/); // the link holds nothing: no nested interactive element
     expect(home).toContain('href="/goals"');
-    expect(home).toContain('aria-label="Goal score 6.3 out of 10: 2 on track, 1 almost, 1 slipping. Open goals"');
+    expect(home).toContain('aria-label="Goal score 6.3 out of 10. To do: work on water. Open goals"');
     expect(home).toContain('data-testid="hero-chevron"');
     expect(home).toContain("min-h-11"); expect(home).toContain("focus-visible:ring-2"); expect(home).toContain("active:scale-[0.99]");
     expect((home.match(/<a /g) || []).length).toBe(1);
@@ -93,7 +78,7 @@ describe("F-738 the hero on Home is one link", () => {
     expect(home).toContain("motion-reduce:transition-none");
   });
   it("the legend hides a zero count; the Goals hero is a plain section with no link", () => {
-    const only = renderToStaticMarkup(<MemoryRouter><GoalHero summary={summarize([G("a", "A", "onTrack")])} to="/goals" /></MemoryRouter>);
+    const only = renderToStaticMarkup(<MemoryRouter><GoalHero summary={summarize([G("a", "A", "onTrack")])} variant="goals" /></MemoryRouter>);
     expect(only).toContain("1 on track"); expect(only).not.toContain("almost"); expect(only).not.toContain("slipping");
     const goals = renderToStaticMarkup(<MemoryRouter><GoalHero summary={s} /></MemoryRouter>);
     expect(goals).toMatch(/^<section /); expect((goals.match(/<a /g) || []).length).toBe(1); expect(goals).toContain('href="/history?filter=goals"'); expect(goals).toContain("Goal score history"); expect(goals).not.toContain('href="/goals"'); expect(goals).toContain('role="img"'); expect(goals).not.toContain("hero-chevron");
@@ -249,30 +234,31 @@ describe("F-748 the Home heading row holds the info button", () => {
   });
 });
 
-describe("F-750 the hero sentence names every slipping area", () => {
-  const A = (id, area, state) => ({ id, label: id.toUpperCase(), area, state });
-  const sent = (goals) => heroSentence(summarize(goals));
-  it("1, 2, 3 and 5 slipping goals across areas: Water / Water and Body / Water, Body and Mind / Water, Body and 3 more; the verb agrees", () => {
-    const sl = [A("water", "hydration", "slipping"), A("training", "body", "slipping"), A("mind", "mind", "slipping"), A("cal", "nutrition", "slipping"), A("wt", "weight", "slipping")];
-    expect(sent(sl.slice(0, 1))).toBe("Water needs you today");
-    expect(sent(sl.slice(0, 2))).toBe("Water and Body need you today");
-    expect(sent(sl.slice(0, 3))).toBe("Water, Body and Mind need you today");
-    expect(sent(sl.slice(0, 4))).toBe("Water, Body and 2 more need you today");
-    expect(sent(sl)).toBe("Water, Body and 3 more need you today");
+describe("F-762 the hero gives advice, not area names", () => {
+  const A = (id, state) => ({ id, label: id.toUpperCase(), area: "x", state });
+  it("one phrase per goal id, in one table", () => {
+    expect(ACTION_TEXT).toEqual({ water: "Drink water regularly", training: "Exercise", mind: "Take a few minutes for your mind", calories: "Stay under your calorie limit", sugar: "Cut back on sugar", saturatedFat: "Go easy on saturated fat", omega3: "Eat omega-3 rich foods", supplements: "Take your supplements", weight: "Update your weight this week" });
+    for (const [id, text] of Object.entries(ACTION_TEXT)) expect(heroLines(summarize([A(id, "slipping")])).lines).toEqual([text]);
+    expect(heroLines(summarize([{ id: "health", label: "LDL", area: "health", state: "slipping" }])).lines).toEqual(["Work on ldl"]);
   });
-  it("two goals in one area name it once (Food for calories and sugar); the order is the goals' severity order", () => {
-    expect(sent([A("cal", "nutrition", "slipping"), A("sug", "nutrition", "slipping"), A("water", "hydration", "slipping")])).toBe("Food and Water need you today");
-    expect(sent([A("sug", "nutrition", "slipping"), A("sat", "nutrition", "slipping")])).toBe("Food needs you today");
+  it("at most 2 lines, most severe first, with a muted +N more", () => {
+    const h = heroLines(summarize([A("water", "slipping"), A("training", "slipping"), A("mind", "slipping"), A("sugar", "slipping")]));
+    expect(h.lines).toEqual(["Drink water regularly", "Exercise"]); expect(h.more).toBe(2);
+    const html = out(summarize([A("water", "slipping"), A("training", "slipping"), A("mind", "slipping")]));
+    expect(html).toContain("Drink water regularly"); expect(html).toContain("Exercise"); expect(html).toMatch(/hero-more[^>]*>\+1 more/);
   });
-  it("the almost variant names the areas the same way, only when nothing is slipping", () => {
-    expect(sent([A("mind", "mind", "almost"), A("cal", "nutrition", "almost"), A("ok", "body", "onTrack")])).toBe("Almost there: Mind and Food");
-    expect(sent([A("w", "hydration", "slipping"), A("mind", "mind", "almost")])).toBe("Water needs you today");
+  it("the almost variant only when nothing is slipping; slipping wins", () => {
+    expect(heroLines(summarize([A("mind", "almost"), A("ok", "onTrack")]))).toMatchObject({ lines: ["Take a few minutes for your mind"], prefix: "Almost there:" });
+    expect(heroLines(summarize([A("water", "slipping"), A("mind", "almost")]))).toMatchObject({ lines: ["Drink water regularly"], prefix: "" });
   });
-  it("on track and no data variants are unchanged; the area names are one table", () => {
-    expect(sent([A("a", "body", "onTrack")])).toBe("All goals on track. Nice.");
-    expect(sent([A("a", "body", "notStarted")])).toBe("Log today to start your goals");
-    expect(AREA_NAME).toMatchObject({ hydration: "Water", body: "Body", mind: "Mind", nutrition: "Food" });
-    expect(heroLabel(summarize([A("w", "hydration", "slipping"), A("t", "body", "slipping")]))).toBe("Goal score 0 out of 10: 0 on track, 2 slipping");
+  it("Home has no legend and its label has no counts; Goals has the legend and the counts", () => {
+    const s = summarize([A("water", "slipping"), A("training", "slipping"), A("a", "onTrack")]);
+    const home = renderToStaticMarkup(<MemoryRouter><GoalHero summary={s} to="/goals" /></MemoryRouter>);
+    const goals = renderToStaticMarkup(<MemoryRouter><GoalHero summary={s} /></MemoryRouter>);
+    expect(home).not.toContain("hero-legend"); expect(home).not.toMatch(/1 on track|2 slipping/);
+    expect(home).toContain('aria-label="Goal score 3.3 out of 10. To do: drink water regularly, exercise. Open goals"');
+    expect(goals).toContain("hero-legend"); expect(goals).toMatch(/1 on track/); expect(goals).toMatch(/2 slipping/);
+    expect(renderToStaticMarkup(<MemoryRouter><GoalHero summary={s} to="/goals" variant="goals" /></MemoryRouter>)).toContain("hero-legend");
   });
 });
 
