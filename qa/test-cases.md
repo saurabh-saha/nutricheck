@@ -23,7 +23,7 @@ Conventions used below (to keep scenarios short):
 | health | 15 | 0 | 0 | 3 | 8 | 4 | 2026-12-12 (S01) |
 | goals | 24 | 0 | 0 | 8 | 12 | 4 | 2026-12-12 (S01) |
 | history | 20 | 2 | 0 | 5 | 12 | 3 | 2026-12-12 (S01) |
-| profile | 11 | 1 | 0 | 5 | 4 | 2 | 2026-12-12 (S01) |
+| profile | 12 | 1 | 0 | 6 | 4 | 2 | 2026-12-12 (S01) |
 | settings | 6 | 0 | 0 | 0 | 2 | 4 | 2026-12-12 (S01) |
 | auth | 10 | 0 | 1 | 2 | 6 | 1 | 2026-12-12 (S01) |
 | pwa | 10 | 0 | 0 | 1 | 3 | 6 | 2026-12-12 (S01) |
@@ -38,9 +38,9 @@ Conventions used below (to keep scenarios short):
 | a11y | 10 | 0 | 0 | 0 | 6 | 4 | untested (new in S01) |
 | sec | 13 | 0 | 2 | 8 | 2 | 1 | untested (new in S01) |
 | inp | 12 | 0 | 0 | 3 | 7 | 2 | untested (new in S01) |
-| **total** | 476 | 12 | 31 | 169 | 196 | 79 | 2026-12-12 (S01) |
+| **total** | 477 | 12 | 31 | 170 | 196 | 79 | 2026-12-12 (S01) |
 
-Catalogue size: 488 scenarios (476 active, 12 retired). Priorities count active scenarios only.
+Catalogue size: 489 scenarios (477 active, 12 retired). Priorities count active scenarios only.
 
 ## home
 
@@ -3400,6 +3400,23 @@ Catalogue size: 488 scenarios (476 active, 12 retired). Priorities count active 
   - Saved: `nutricheck-weight` holds `{date: {kg, createdAt}}`; the profile weight always equals the latest remaining check-in; the second weigh-in of a day replaces that day's value.
   - UI: "N check-ins", one card per day with the value and "Down 0.5 kg" / "Up ..." / "First check-in", pencil and trash (confirm), a bad or future value shows the reason; the You card says "Updated today" after a weigh-in; Download my data includes the weight check-ins and Delete my account erases them (F-726, 2026-12-13).
 - **Source:** `src/components/WeightHistory.jsx`, `src/utils/weightStore.js`, `src/utils/weightLog.js`
+- **Status:** not run
+- **Last result:** not run (added 2026-12-13)
+
+### TC-PROF-013 · You card: edits are drafts until Save changes
+- **Type:** e2e
+- **Priority:** P1
+- **Account:** guest or signed in
+- **Preconditions:** a saved profile (weight, height, age, sex)
+- **Steps:**
+  1. Open Your goals; change Height and tap Male without leaving the box.
+  2. Press Esc (or Cancel). Change Weight by more than 3 kg and press Enter.
+  3. Type a height of 90. Then enter a valid value, tap Save changes, Apply.
+  4. With edits pending, tap a tab bar link.
+- **Expected:**
+  - Network: nothing is written until Apply (or a direct save when no derived number changes); then profile and `users/{uid}/weight/{today}` are written.
+  - UI: an action row slides in with Save changes and Cancel, "Not saved yet" by the card title and on each changed field, sex is a pending selection; Esc and Cancel put every field back; one combined dialog with before/after numbers (weight jump over 3 kg adds "Is this right?"); an invalid value shows the reason and disables Save changes; blur does nothing; leaving asks "Discard changes?"; after saving the weight says "Updated today" (F-727, 2026-12-13, CTO decision after S01 close; replaces the F-707 blur trigger).
+- **Source:** `src/components/ProfileFields.jsx`
 - **Status:** not run
 - **Last result:** not run (added 2026-12-13)
 

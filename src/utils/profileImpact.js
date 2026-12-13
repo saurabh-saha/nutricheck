@@ -76,3 +76,24 @@ export function impactText(field, from, to, impact) {
   lines.push("Past days are compared with your current goals, so they will show against the new numbers.");
   return lines;
 }
+
+export const BIG_WEIGHT_JUMP_KG = 3;
+
+/** One dialog for several changed fields (F-727): what each is, what they do together, and "Is this right?" for a weight jump over 3 kg. */
+export function combinedImpactText(changes, impact) {
+  const parts = changes.map((c) => (c.field === "sex" ? `sex ${c.from} to ${c.to}` : `${c.field} ${c.from} to ${c.to} ${c.field === "weight" ? "kg" : c.field === "height" ? "cm" : "years"}`));
+  const d = impact.calorieNeedDelta;
+  const lines = [`You are changing ${parts.join(", ")}.`];
+  if (Math.abs(d) >= 1) lines.push(`Together this ${d > 0 ? "raises" : "lowers"} your estimated daily calorie need by about ${Math.abs(d).toLocaleString()} kcal.`);
+  const w = changes.find((c) => c.field === "weight");
+  if (w) lines.push("Your weight is saved as today's check-in.");
+  lines.push("Past days are compared with your current goals, so they will show against the new numbers.");
+  return lines;
+}
+
+/** "Is this right?" line when a new weight is more than 3 kg from the last one, else "". */
+export function weightJumpLine(from, to) {
+  const d = Number(to) - Number(from);
+  if (!(Number(from) > 0) || Math.abs(d) <= BIG_WEIGHT_JUMP_KG) return "";
+  return `Is this right? ${to} kg is ${Math.round(Math.abs(d) * 10) / 10} kg ${d > 0 ? "more" : "less"} than your last weigh-in (${from} kg).`;
+}
