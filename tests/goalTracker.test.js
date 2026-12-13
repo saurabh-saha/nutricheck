@@ -157,20 +157,39 @@ describe("stale weight", () => {
   });
 });
 
-describe("trainingCard", () => {
-  it("done when all sessions are done", () => {
-    expect(trainingCard({ perWeek: 4, doneDays: 4, today: WED })).toMatchObject({ state: "done", sentence: "4 of 4 sessions done this week" });
+describe("trainingCard (F-761: the rolling last 7 days)", () => {
+  const st = (perWeek, last7, extra = {}) => trainingCard({ perWeek, last7, ever: true, today: MON, ...extra }).state;
+  it("4 a week: 0 and 1 session in the last 7 days slipping, 2 almost, 3 and 4 on track", () => {
+    expect([0, 1, 2, 3, 4].map((n) => st(4, n))).toEqual(["slipping", "slipping", "almost", "onTrack", "onTrack"]);
   });
-  it("on track when at or above the pace, slipping below it", () => {
-    expect(trainingCard({ perWeek: 4, doneDays: 2, today: WED }).state).toBe("onTrack"); // expected floor(4*3/7)=1
-    expect(trainingCard({ perWeek: 4, doneDays: 1, today: SUN }).state).toBe("slipping"); // expected 4
-    expect(trainingCard({ perWeek: 4, doneDays: 0, today: WED }).state).toBe("almost"); // 1 behind the pace of 1, and all 4 still fit in 5 days (F-723)
+  it("the other weekly targets: 3 a week (on 3, almost 2), 2 a week (on 2, almost 1), 5 a week (on 4, almost 3), 1 a week", () => {
+    expect([0, 1, 2, 3].map((n) => st(3, n))).toEqual(["slipping", "slipping", "almost", "onTrack"]);
+    expect([0, 1, 2].map((n) => st(2, n))).toEqual(["slipping", "almost", "onTrack"]);
+    expect([2, 3, 4, 5].map((n) => st(5, n))).toEqual(["slipping", "almost", "onTrack", "onTrack"]);
+    expect([0, 1].map((n) => st(1, n))).toEqual(["slipping", "onTrack"]);
   });
-  it("Monday with nothing yet is not started, not slipping", () => {
-    expect(trainingCard({ perWeek: 4, doneDays: 0, today: MON }).state).toBe("notStarted");
+  it("the Monday case from the CTO's screenshot: one session last Thursday, today Monday, 4 a week = slipping, never Not started", () => {
+    expect(trainingCard({ perWeek: 4, last7: 1, ever: true, today: new Date(2026, 11, 14, 12) })).toMatchObject({ state: "slipping", nudge: "" });
+  });
+  it("never Not started once a session was logged: a session 10 days ago and none since is slipping", () => {
+    expect(trainingCard({ perWeek: 4, last7: 0, ever: true, planAgeDays: 40, today: MON }).state).toBe("slipping");
+    expect(trainingCard({ perWeek: 4, last7: 0, ever: true, planAgeDays: 2, today: MON }).state).toBe("slipping");
+  });
+  it("no session ever: a plan under 7 days old (or of unknown age) is Not started, an older plan is Slipping", () => {
+    expect(trainingCard({ perWeek: 4, last7: 0, ever: false, planAgeDays: 2, today: MON }).state).toBe("notStarted");
+    expect(trainingCard({ perWeek: 4, last7: 0, ever: false, planAgeDays: null, today: MON }).state).toBe("notStarted");
+    expect(trainingCard({ perWeek: 4, last7: 0, ever: false, planAgeDays: 7, today: MON }).state).toBe("slipping");
+    expect(trainingCard({ perWeek: 4, last7: 0, ever: false, planAgeDays: 30, today: MON }).state).toBe("slipping");
+  });
+  it("the evidence line has the same needed-of-target shape as the other rows; the card has no nudge and no Waiting state", () => {
+    const c = trainingCard({ perWeek: 4, last7: 1, ever: true, today: MON });
+    expect(c.evidence).toBe("1 session in the last 7 days · on track needs 3 of 4");
+    expect(trainingCard({ perWeek: 4, last7: 2, ever: true, today: MON }).evidence).toBe("2 sessions in the last 7 days · on track needs 3 of 4");
+    for (const n of [0, 1, 2, 3, 4]) expect(trainingCard({ perWeek: 4, last7: n, ever: n > 0, planAgeDays: 1, today: MON })).toMatchObject({ nudge: "" });
+    expect(["waiting"]).not.toContain(st(4, 0));
   });
   it("no plan is no card", () => {
-    expect(trainingCard({ perWeek: 0, doneDays: 3, today: WED })).toBeNull();
+    expect(trainingCard({ perWeek: 0, last7: 3, today: WED })).toBeNull();
   });
 });
 
@@ -361,13 +380,12 @@ describe("F-715 short card text", () => {
     expect(r.goals.find((g) => g.id === "water")).toMatchObject({ title: "2.5 L a day", result: "1 of 7 days · today 750 ml", nudge: "" });
     expect(r.goals.find((g) => g.id === "mind")).toMatchObject({ title: "10 min a day", result: "6 of 7 days · 6-day streak", nudge: "" });
     expect(r.goals.find((g) => g.id === "weight")).toMatchObject({ title: "Goal 65 kg", result: "68.2 kg now, 3.2 kg to go" });
-    expect(r.goals.find((g) => g.id === "training")).toMatchObject({ title: "4 sessions a week", result: "2 of 4 done" });
+    expect(r.goals.find((g) => g.id === "training")).toMatchObject({ title: "4 sessions a week", result: "2 in the last 7 days" });
     for (const g of r.goals) { expect(`${g.title} ${g.result}`).not.toMatch(none); }
   });
-  it("a slipping training card keeps the one nudge that adds an action", () => {
-    expect(trainingCard({ perWeek: 4, doneDays: 1, today: SUN })).toMatchObject({ state: "slipping", nudge: "3 sessions left, only 1 day to go" });
-    expect(trainingCard({ perWeek: 3, doneDays: 0, today: new Date(2026, 11, 11, 12) })).toMatchObject({ state: "slipping", nudge: "3 sessions to fit in before Sunday" });
-    expect(trainingCard({ perWeek: 4, doneDays: 4, today: SUN })).toMatchObject({ state: "done", nudge: "" });
+  it("training cards carry no nudge (F-761)", () => {
+    expect(trainingCard({ perWeek: 4, last7: 1, ever: true, today: SUN })).toMatchObject({ state: "slipping", nudge: "" });
+    expect(trainingCard({ perWeek: 4, last7: 4, ever: true, today: SUN })).toMatchObject({ state: "onTrack", nudge: "" });
   });
 });
 
@@ -471,14 +489,10 @@ describe("F-722/F-723 states: on track, almost, slipping", () => {
     const ok = buildGoalTracker({ today: WED, profile: {}, intake: { calories: 1606 }, history: h.map((x) => ({ ...x, nutrition: { calories: 1000 } })), water: null, mind: null }).goals.find((x) => x.id === "calories");
     expect(ok).toMatchObject({ state: "onTrack", reason: "" });
   });
-  it("training: on track at the pace, almost when one behind and it still fits, slipping when two behind or it cannot fit", () => {
-    const FRI = new Date(2026, 11, 11, 12);
-    expect(trainingCard({ perWeek: 4, doneDays: 3, today: SUN })).toMatchObject({ state: "almost", nudge: "Almost there: 1 session to fit in today" }); // the CTO's card
-    expect(trainingCard({ perWeek: 4, doneDays: 2, today: SUN }).state).toBe("slipping"); // 2 left, 1 day
-    expect(trainingCard({ perWeek: 4, doneDays: 4, today: SUN }).state).toBe("done");
-    expect(trainingCard({ perWeek: 4, doneDays: 2, today: FRI }).state).toBe("onTrack"); // pace floor(4*5/7)=2
-    expect(trainingCard({ perWeek: 4, doneDays: 1, today: FRI })).toMatchObject({ state: "almost", nudge: "Almost there: 3 sessions to fit in before Sunday" }); // 1 behind, 3 left in 3 days
-    expect(trainingCard({ perWeek: 4, doneDays: 0, today: FRI }).state).toBe("slipping"); // 2 behind
+  it("training: on track at ceil(0.7 T) sessions in the last 7 days, almost at ceil(0.5 T), slipping below (F-761)", () => {
+    expect(trainingCard({ perWeek: 4, last7: 3, ever: true, today: SUN }).state).toBe("onTrack");
+    expect(trainingCard({ perWeek: 4, last7: 2, ever: true, today: SUN }).state).toBe("almost");
+    expect(trainingCard({ perWeek: 4, last7: 1, ever: true, today: SUN }).state).toBe("slipping");
   });
 });
 

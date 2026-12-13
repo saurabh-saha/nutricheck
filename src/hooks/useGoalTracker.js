@@ -72,6 +72,13 @@ export function useGoalTracker() {
       mind: { days: mind.days, goal: mind.goal ?? meditationGoalOf(null) },
       perWeek: hasPlan ? plannerAnswers(profile).perWeek : 0,
       sessionDays: workoutDaysInWeek(exercises, today),
+      trainingStats: (() => { // F-761: sessions in the rolling last 7 days, whether any was ever logged, and how old the plan is
+        const todayKey = dayKey(today), from = dayKey(new Date(today.getFullYear(), today.getMonth(), today.getDate() - 6));
+        const dates = new Set(exercises.filter((e) => e.date && e.date <= todayKey).map((e) => e.date));
+        const start = profile?.gym?.start;
+        const age = start && /^\d{4}-\d{2}-\d{2}$/.test(start) ? Math.round((new Date(today.getFullYear(), today.getMonth(), today.getDate()) - new Date(Number(start.slice(0, 4)), Number(start.slice(5, 7)) - 1, Number(start.slice(8, 10)))) / 864e5) : null;
+        return { last7: [...dates].filter((d) => d >= from).length, ever: dates.size > 0, planAgeDays: age };
+      })(),
       trainingDays: hasPlan ? trainingDayRows({ profile, exercises, today }) : null,
       healthRows: healthOn ? goalRows(health.reports, health.markers, healthGoals.saved) : [],
       targets: t ? { sugar: t.sugar.amount, saturatedFat: t.saturatedFat.amount, omega3: t.omega3.amount } : null,

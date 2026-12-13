@@ -15,8 +15,9 @@
 //   Limit goals (calories, saturated fat, sugar: "under X"): on track = average at or under the limit AND at least half the days under;
 //       almost = average at or under but fewer than half the days under, OR average over by up to 10%; slipping = average over by more than
 //       10%, OR under the limit on fewer than a third of the days. Judged on finished days only (today is judged tomorrow).
-//   Weekly count (training): on track = done is at least the pace for today; almost = exactly one behind and the rest still fit in the days
-//       left (today included); slipping = two or more behind, or the rest cannot fit before Sunday.
+//   Weekly count (training, F-761): judged on the ROLLING last 7 days (today and the 6 before) against T sessions a week: on track >= ceil(0.7 T)
+//       (4 a week: 3 or more), almost >= ceil(0.5 T) (4 a week: 2), slipping below. Never Not started once any session was logged; with none ever, a
+//       plan under 7 days old is Not started, an older one Slipping. No nudge. The card and its 7 circles judge the same days.
 //   Supplements: the target bands on ticked scheduled doses (worst supplement wins). Waiting only with no finished dose (F-729). One dose taken on
 //       time is on track (F-725); one missed dose alone is Almost, never Slipping.
 //   Weight and lab results: unchanged (weight more than 0.3 kg the wrong way = slipping; a lab trend better / worse).
@@ -273,25 +274,24 @@ export function weightCard(args) {
   return { ...c, evidence };
 }
 
-/** Training: sessions (days with a workout) this Monday to Sunday against the plan's days a week. */
-export function trainingCard({ perWeek, doneDays, today, dayRows = null, route = ROUTES.bodyGoals, logTo = ROUTES.body }) {
+/**
+ * Training (F-761, CTO rule: "training on the last 7 days"): the sessions (days with a workout) in the ROLLING last 7 days, today and the 6 before, `last7`, against the plan's
+ * days a week T. on track = last7 >= ceil(0.7 T) (4 a week: 3; 3: 3; 2: 2; 5: 4), almost = last7 >= ceil(0.5 T) (4: 2; 3: 2; 5: 3), else slipping (4 a week: 0 or 1).
+ * Never Not started once a session was ever logged (`ever`); with none ever, a plan younger than 7 days (or of unknown age) is Not started and an older plan is Slipping.
+ * No "waiting" state and no nudge. The card and its seven circles now judge the same 7 days. `planAgeDays`: days since the plan was saved, null when unknown.
+ */
+export function trainingCard({ perWeek, last7, ever, planAgeDays = null, today, dayRows = null, route = ROUTES.bodyGoals, logTo = ROUTES.body }) {
   const n = Math.round(num(perWeek));
   if (n <= 0) return null;
-  const done = Math.max(0, Math.round(num(doneDays)));
-  const elapsed = ((today.getDay() + 6) % 7) + 1; // Monday = 1 ... Sunday = 7
-  const expected = Math.floor((n * elapsed) / 7);
-  const left = Math.max(0, n - done);
-  const daysLeft = 8 - elapsed; // today included
-  let state = "onTrack";
-  if (done >= n) state = "done";
-  else if (done === 0 && elapsed <= 2) state = "notStarted";
-  else if (done < expected) state = expected - done === 1 && left <= daysLeft ? "almost" : "slipping";
-  else if (left > daysLeft) state = "slipping";
-  const nudge = state === "almost" ? `Almost there: ${plural(left, "session")} to fit in ${daysLeft === 1 ? "today" : "before Sunday"}`
-    : state === "slipping" ? (left > daysLeft ? `${plural(left, "session")} left, only ${plural(daysLeft, "day")} to go` : `${plural(left, "session")} to fit in before Sunday`)
-    : state === "onTrack" ? `${plural(left, "session")} to go this week` : "";
-  const evidence = `${done} of ${n} ${n === 1 ? "session" : "sessions"} done · on track needs ${expected} of ${n}`;
-  return { id: "training", area: "body", label: "Training", evidence, state, title: `${plural(n, "session")} a week`, goalLine: `${plural(n, "session")} a week`, circles: { type: "days", items: trainingCircles(dayRows || lastDates(today).map((date) => ({ date, today: date === ymd(today), unknown: true })), { to: ROUTES.body }) }, result: `${done} of ${n} done`, sentence: `${done} of ${plural(n, "session")} done this week`, nudge, visual: { type: "steps", total: n, done: Math.min(done, n), expected }, route, logTo, severity: state === "slipping" ? (expected - done) / n + 0.01 : state === "almost" ? 0.005 : 0 };
+  const done = Math.max(0, Math.round(num(last7)));
+  const needOn = Math.ceil(0.7 * n), needAlmost = Math.ceil(0.5 * n);
+  const sawAny = ever === undefined || ever === null ? done > 0 : Boolean(ever) || done > 0;
+  let state = done >= needOn ? "onTrack" : done >= needAlmost ? "almost" : "slipping";
+  if (!sawAny) state = planAgeDays !== null && planAgeDays >= 7 ? "slipping" : "notStarted";
+  const evidence = `${done} ${done === 1 ? "session" : "sessions"} in the last 7 days · on track needs ${needOn} of ${n}`;
+  const nudge = "";
+  const expected = needOn;
+  return { id: "training", area: "body", label: "Training", evidence, state, title: `${plural(n, "session")} a week`, goalLine: `${plural(n, "session")} a week`, circles: { type: "days", items: trainingCircles(dayRows || lastDates(today).map((date) => ({ date, today: date === ymd(today), unknown: true })), { to: ROUTES.body }) }, result: `${done} in the last 7 days`, sentence: `${plural(done, "session")} in the last 7 days, ${plural(n, "session")} a week planned`, nudge, visual: { type: "steps", total: n, done: Math.min(done, n), expected }, route, logTo, severity: state === "slipping" ? (needOn - done) / n + 0.01 : state === "almost" ? 0.005 : 0 };
 }
 
 /** One lab result goal (the furthest from its goal), from goalRows(); null with no goals. rows: [{ key, marker, goal, progress, gap }]. */
@@ -398,7 +398,7 @@ const hasAny = (days, field, dates) => dates.some((d) => num(days?.[d]?.[field])
 /**
  * Everything on one call. All inputs are plain data (see the widget for where each comes from); missing inputs mean "no such goal".
  *   today, profile ({ weight, goalWeight, startWeight, weightUpdatedAt, waterGoal, meditationGoal }), intake ({ calories }) or null,
- *   history (food log entries), water: { days, goal } , mind: { days, goal }, perWeek, sessionDays (this week), healthRows,
+ *   history (food log entries), water: { days, goal } , mind: { days, goal }, perWeek, sessionDays (legacy), trainingStats { last7, ever, planAgeDays } (F-761), healthRows,
  *   targets: { sugar, saturatedFat, omega3 } (grams), now (ms, for "days since" weigh-in).
  * -> { goals (sorted, every one, each with its `sig`), summary }. The Home carousel decides which to show: see planDeck.
  */
@@ -414,7 +414,7 @@ function setupCard({ id, area, label, text, route, circles }) {
 export const CORE_ORDER = ["water", "training", "mind", "calories", "weight", "supplements", "sugar", "saturatedFat", "omega3"];
 
 export function buildGoalTracker(input = {}) {
-  const { today = new Date(), trainingDays = null, profile = null, intake = null, history = [], water = null, mind = null, perWeek = 0, sessionDays = 0, healthRows = [], targets = null, supplements = [], weightLog = {}, core = false } = input;
+  const { today = new Date(), trainingDays = null, profile = null, intake = null, history = [], water = null, mind = null, perWeek = 0, sessionDays = 0, trainingStats = null, healthRows = [], targets = null, supplements = [], weightLog = {}, core = false } = input;
   const dates = lastDates(today, 14);
   const cards = [];
 
@@ -438,7 +438,7 @@ export function buildGoalTracker(input = {}) {
   if (supp) cards.push(supp);
   else if (core) cards.push(setupCard({ id: "supplements", area: "supplements", label: "Supplements", text: "Add a supplement", route: ROUTES.health, circles: { type: "weeks", items: supplementWeekCircles(supplementWeekRows([], today)) } }));
 
-  if (num(perWeek) > 0) { const c = trainingCard({ perWeek, doneDays: sessionDays, today, dayRows: trainingDays }); if (c) cards.push(c); }
+  if (num(perWeek) > 0) { const c = trainingCard({ perWeek, last7: trainingStats?.last7 ?? sessionDays, ever: trainingStats?.ever, planAgeDays: trainingStats?.planAgeDays ?? null, today, dayRows: trainingDays }); if (c) cards.push(c); }
   else if (core) cards.push(setupCard({ id: "training", area: "body", label: "Training", text: "Set a training plan", route: ROUTES.bodyGoals, circles: { type: "days", items: trainingCircles(lastDates(today).map((date) => ({ date, unknown: true })), { to: ROUTES.body }) } }));
 
   if (water && num(water.goal) > 0 && (core || num(profile?.waterGoal) > 0 || hasAny(water.days, "ml", dates))) {

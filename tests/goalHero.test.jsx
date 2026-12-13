@@ -208,8 +208,8 @@ describe("F-747 uniform rows with the evidence line", () => {
     expect(t.needed).toBe(3); expect(t.judged).toBe(6); expect(t.under).toBe(5);
   });
   it("training, supplements and weight use the same shape or a plain weekly line", () => {
-    const tr = trainingCard({ perWeek: 4, doneDays: 2, today: TODAY });
-    expect(tr.evidence).toBe("2 of 4 sessions done · on track needs 1 of 4");
+    const tr = trainingCard({ perWeek: 4, last7: 2, ever: true, today: TODAY });
+    expect(tr.evidence).toBe("2 sessions in the last 7 days · on track needs 3 of 4");
     expect(weightCard({ weight: 68.5, goalWeight: 65, startWeight: 70, updatedDaysAgo: 2, lastDate: key(2), today: TODAY }).evidence).toBe("Weighed in this week");
     expect(weightCard({ weight: 68.5, goalWeight: 65, startWeight: 70, updatedDaysAgo: 9, lastDate: key(9), today: TODAY }).evidence).toBe("Last weigh-in 9 days ago");
     const sp = { id: "d", name: "vitamin d3", schedule: { type: "daily", days: [] }, taken: { [key(1)]: true } };
