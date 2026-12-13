@@ -27,22 +27,23 @@ describe("LogRow", () => {
 
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-describe("nutrition goals page rows", () => {
-  it("Hydration and Mind cards each end with the same row: Add water -> /hydration, Add meditation -> /mind, each with its History", () => {
-    const src = readFileSync(join(globalThis.process.cwd(), "src/pages/ProfileNutrition.jsx"), "utf8");
-    expect(src).toContain('<LogRow add={{ to: ROUTES.hydration, label: "Add water" }} history="hydration" />');
-    expect(src).toContain('<LogRow add={{ to: ROUTES.mind, label: "Add meditation" }} history="mind" />');
-    expect(html({ add: { to: "/hydration", label: "Add water" }, history: "hydration" })).toContain('href="/history?filter=hydration"');
-    expect(html({ add: { to: "/mind", label: "Add meditation" }, history: "mind" })).toContain('href="/history?filter=mind"');
-  });
-});
-
-describe("nutrition goals page", () => {
-  it("has one Add nutrition row, at the bottom of Daily targets (each card has its own row; no page-level row under the title)", () => {
-    const src = readFileSync(join(globalThis.process.cwd(), "src/pages/ProfileNutrition.jsx"), "utf8");
-    const rows = src.match(/<LogRow add=\{\{ to: ROUTES\.nutrition, label: "Add nutrition" \}\} history="nutrition" \/>/g) || [];
-    expect(rows).toHaveLength(1);
+describe("F-708: the nutrition goals page has no add buttons, only History", () => {
+  const src = readFileSync(join(globalThis.process.cwd(), "src/pages/ProfileNutrition.jsx"), "utf8");
+  it("every row on the goals page is History only (Nutrition, Hydration, Mind), none passes an add button", () => {
+    expect(src.match(/<LogRow/g)).toHaveLength(3);
+    for (const h of ["nutrition", "hydration", "mind"]) expect(src).toContain(`<LogRow history="${h}" />`);
+    expect(src).not.toMatch(/<LogRow add=/);
+    expect(src).not.toMatch(/label: "Add /);
     expect(src.indexOf('id="targets"')).toBeLessThan(src.indexOf("<LogRow"));
-    expect(src.match(/<LogRow/g)).toHaveLength(3); // nutrition, hydration, mind
+  });
+  it("a row without an add button renders just History, linking to that area's history, with no empty gap element", () => {
+    for (const [h, href] of [["nutrition", "/history"], ["hydration", "/history?filter=hydration"], ["mind", "/history?filter=mind"]]) {
+      const out = html({ history: h });
+      expect(out).toContain(`href="${href}"`);
+      expect(out).toContain("History");
+      expect(out).not.toMatch(/Add /);
+      expect(out.match(/<a /g)).toHaveLength(1);
+      expect(out.match(/shrink-0/g)).toHaveLength(1);
+    }
   });
 });
