@@ -183,8 +183,9 @@ describe("trainingCard (F-761: the rolling last 7 days)", () => {
   });
   it("the evidence line has the same needed-of-target shape as the other rows; the card has no nudge and no Waiting state", () => {
     const c = trainingCard({ perWeek: 4, last7: 1, ever: true, today: MON });
-    expect(c.evidence).toBe("1 session in the last 7 days · on track needs 3 of 4");
-    expect(trainingCard({ perWeek: 4, last7: 2, ever: true, today: MON }).evidence).toBe("2 sessions in the last 7 days · on track needs 3 of 4");
+    expect(c.evidence).toBe("You trained once in the last 7 days. To be on track, train at least 3 times.");
+    expect(trainingCard({ perWeek: 4, last7: 2, ever: true, today: MON }).evidence).toBe("You trained twice in the last 7 days. To be on track, train at least 3 times.");
+    expect(trainingCard({ perWeek: 4, last7: 0, ever: true, today: MON }).evidence).toBe("You have not trained in the last 7 days. To be on track, train at least 3 times.");
     for (const n of [0, 1, 2, 3, 4]) expect(trainingCard({ perWeek: 4, last7: n, ever: n > 0, planAgeDays: 1, today: MON })).toMatchObject({ nudge: "" });
     expect(["waiting"]).not.toContain(st(4, 0));
   });
@@ -332,7 +333,7 @@ describe("F-714 calories as a limit (F-729: judged from the first finished day)"
     expect(cal([1800])).toMatchObject({ state: "almost", nudge: "" }); // one missed day: almost, never slipping
     expect(cal([1800, 1500])).toMatchObject({ state: "almost", result: "1 of 2 days", nudge: "" }); // average 1650 is 2.7% over, half under
     expect(cal([2000, 2100])).toMatchObject({ state: "slipping" }); // two missed of two
-    expect(cal([1800, 1900, 1500])).toMatchObject({ state: "almost", title: "Under 1,606 kcal a day", result: "1 of 3 days", nudge: "" });
+    expect(cal([1800, 1900, 1500])).toMatchObject({ state: "slipping", title: "Under 1,606 kcal a day", result: "1 of 3 days", nudge: "" });
   });
   it("nothing logged: not started, with the one nudge; the old 'Log N more days' text is gone", () => {
     expect(buildGoalTracker({ today: WED, profile: {}, intake: { calories: 1606 }, history: [{ date: back(20), nutrition: { calories: 1500 } }], water: null, mind: null }).goals.find((x) => x.id === "calories")).toBeUndefined();
@@ -342,7 +343,7 @@ describe("F-714 calories as a limit (F-729: judged from the first finished day)"
   it("saturated fat and sugar: the CTO's cases. 1 of 2 days under with an average at the limit is on track; 2 of 2 at 91% is on track", () => {
     const h = [{ date: day(1), nutrition: { calories: 1500, saturatedFat: 20, sugar: 38 } }, { date: day(2), nutrition: { calories: 1500, saturatedFat: 14, sugar: 34 } }];
     const r = buildGoalTracker({ today: WED, profile: {}, intake: { calories: 1600 }, history: h, targets: { saturatedFat: 18, sugar: 40 }, water: null, mind: null });
-    expect(r.goals.find((x) => x.id === "saturatedFat")).toMatchObject({ state: "onTrack", result: expect.stringContaining("1 of 2 days"), nudge: "" });
+    expect(r.goals.find((x) => x.id === "saturatedFat")).toMatchObject({ state: "almost", result: expect.stringContaining("1 of 2 days"), nudge: "" });
     expect(r.goals.find((x) => x.id === "sugar")).toMatchObject({ state: "onTrack", result: expect.stringContaining("2 of 2 days") });
   });
   it("ratio boundary: 5 of 7 is on track, 4 of 7 slips", () => {
@@ -458,18 +459,18 @@ describe("F-722/F-723 states: on track, almost, slipping", () => {
     expect(reach(1, 6).state).toBe("slipping"); // water 1 of 7
   });
   it("limit goals: on track = average at or under the limit AND at least half the days under", () => {
-    expect(limit([900, 900, 1100, 1100]).state).toBe("onTrack"); // exactly half under, average exactly the limit
-    expect(limit([700, 700, 1200, 1200, 800, 900, 1100]).state).toBe("onTrack"); // 4 of 7 under (57%), average 942: the CTO's calories card
+    expect(limit([900, 900, 900, 1100]).state).toBe("onTrack"); // 3 of 4 under (70% of 4 rounded up is 3), average under the limit
+    expect(limit([700, 700, 1200, 1200, 800, 900, 1100]).state).toBe("almost"); // 4 of 7 under: on track needs 5 (F-763), average 942
   });
   it("limit goals: average under but fewer than half the days under is almost (3 of 7 = 43%), until fewer than a third", () => {
-    expect(limit([100, 100, 100, 1100, 1100, 1100, 1100]).state).toBe("almost"); // 3 of 7 under, average 671
-    expect(limit([0, 0, 1100, 1100, 1100, 1100]).state).toBe("almost"); // exactly a third under
-    expect(limit([0, 0, 1100, 1100, 1100, 1100, 1100]).state).toBe("slipping"); // 2 of 7 (29%), even with the average under
+    expect(limit([100, 100, 100, 100, 1100, 1100, 1100]).state).toBe("almost"); // 4 of 7 under, average 671
+    expect(limit([0, 0, 0, 1100, 1100, 1100]).state).toBe("almost"); // 3 of 6 under: almost needs ceil(0.5 x 6) = 3
+    expect(limit([0, 0, 0, 1100, 1100, 1100, 1100]).state).toBe("slipping"); // 3 of 7: slipping at 3 or fewer, even with the average under
   });
   it("limit goals: average over by up to 10% is almost (needs a third of days under), by more is slipping", () => {
-    expect(limit([500, 1300, 1400]).state).toBe("almost"); // 6.7% over
-    expect(limit([800, 1200, 1300]).state).toBe("almost"); // exactly 10% over
-    expect(limit([800, 1200, 1400]).state).toBe("slipping"); // 13% over
+    expect(limit([500, 600, 1500, 1800]).state).toBe("almost"); // exactly 10% over, 2 of 4 under
+    expect(limit([500, 700, 1300, 1800]).state).toBe("almost"); // 6% over, 2 of 4 under
+    expect(limit([800, 900, 1600, 1500]).state).toBe("slipping"); // 20% over
   });
   it("limit goals: one huge day among good ones makes the average over: slipping", () => {
     expect(limit([900, 900, 900, 900, 900, 900, 5000]).state).toBe("slipping");
@@ -484,7 +485,7 @@ describe("F-722/F-723 states: on track, almost, slipping", () => {
   it("the reason says why the chip is not green", () => {
     const h = [1, 2, 3, 4, 5, 6].map((n) => ({ date: dd(n), nutrition: { calories: n <= 3 ? 1500 : 1800 } }));
     const c = buildGoalTracker({ today: WED, profile: {}, intake: { calories: 1606 }, history: h, water: null, mind: null }).goals.find((x) => x.id === "calories");
-    expect(c).toMatchObject({ state: "almost" });
+    expect(c).toMatchObject({ state: "almost" }); // 3 of 6 days under: almost needs ceil(0.5 x 6) = 3 (F-763)
     expect(c.reason).toBe("Average 1,650 kcal, over your limit; over it on 3 of 6 days");
     const ok = buildGoalTracker({ today: WED, profile: {}, intake: { calories: 1606 }, history: h.map((x) => ({ ...x, nutrition: { calories: 1000 } })), water: null, mind: null }).goals.find((x) => x.id === "calories");
     expect(ok).toMatchObject({ state: "onTrack", reason: "" });

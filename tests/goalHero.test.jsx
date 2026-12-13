@@ -172,11 +172,11 @@ describe("F-747 uniform rows with the evidence line", () => {
   const key = (n) => { const d = new Date(2026, 11, 9 - n, 12); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`; };
   const waterDays = Object.fromEntries([1, 2, 3, 4, 5, 6].map((n) => [key(n), { ml: n === 1 ? 2500 : 900 }]));
   const get = (extra = {}) => buildGoalTracker({ today: TODAY, profile: { weight: 68, startWeight: 70, goalWeight: 65 }, intake: { calories: 1606 }, history: [], water: { goal: 2500, days: waterDays }, mind: null, ...extra }).goals;
-  it("target goal: 'Reached on 1 of 6 days · on track needs 5 of 6' (70% of 6 days rounded up), the same numbers that set the Slipping chip", () => {
+  it("target goal in plain English: the same numbers that set the Slipping chip (F-763)", () => {
     const g = get().find((x) => x.id === "water");
     expect(g.state).toBe("slipping");
-    expect(g.evidence).toBe("Reached on 1 of 6 days · on track needs 5 of 6");
-    expect(g.reason).toContain("on track needs 5 of 6"); // the older reason line uses the same count
+    expect(g.evidence).toBe("You did this on 1 of the last 7 days. To be on track, do it on at least 5.");
+    expect(g.reason).toBe(g.evidence); // the reason line uses the same sentence
   });
   it("needed of judged for every size: 4 of 5, 3 of 4, 5 of 6, 7 of 10; the state is on track exactly when reached >= needed", () => {
     for (const [judged, needed] of [[1, 1], [2, 2], [3, 3], [4, 3], [5, 4], [6, 5], [7, 5], [10, 7]]) expect(needCount(judged, 0.7)).toBe(needed);
@@ -186,19 +186,19 @@ describe("F-747 uniform rows with the evidence line", () => {
       expect((t.state === "onTrack"), `${met} of 6`).toBe(met >= t.needed);
     }
   });
-  it("limit goal: 'Under the limit on X of Y days · on track needs Z of Y' with the half-the-days rule", () => {
+  it("limit goal: 5 of 7 days under the limit is on track (70% of 7, rounded up)", () => {
     const hist = [1, 2, 3, 4, 5, 6].map((n) => ({ date: key(n), calories: n === 1 ? 1800 : 1400 }));
     const days = hist.map((h) => ({ date: h.date, today: false, status: h.calories <= 1606 ? "met" : "missed", value: h.calories }));
     const t = windowState([...days, { date: key(0), today: true, status: "pending", value: 0 }].reverse().reverse(), true, "limit", 1606);
-    expect(t.needed).toBe(3); expect(t.judged).toBe(6); expect(t.under).toBe(5);
+    expect(t.needed).toBe(5); expect(t.judged).toBe(6); expect(t.under).toBe(5); expect(t.win).toBe(7); expect(t.state).toBe("onTrack");
   });
   it("training, supplements and weight use the same shape or a plain weekly line", () => {
     const tr = trainingCard({ perWeek: 4, last7: 2, ever: true, today: TODAY });
-    expect(tr.evidence).toBe("2 sessions in the last 7 days · on track needs 3 of 4");
-    expect(weightCard({ weight: 68.5, goalWeight: 65, startWeight: 70, updatedDaysAgo: 2, lastDate: key(2), today: TODAY }).evidence).toBe("Weighed in this week");
-    expect(weightCard({ weight: 68.5, goalWeight: 65, startWeight: 70, updatedDaysAgo: 9, lastDate: key(9), today: TODAY }).evidence).toBe("Last weigh-in 9 days ago");
+    expect(tr.evidence).toBe("You trained twice in the last 7 days. To be on track, train at least 3 times.");
+    expect(weightCard({ weight: 68.5, goalWeight: 65, startWeight: 70, updatedDaysAgo: 2, lastDate: key(2), today: TODAY }).evidence).toBe("You weighed in this week.");
+    expect(weightCard({ weight: 68.5, goalWeight: 65, startWeight: 70, updatedDaysAgo: 9, lastDate: key(9), today: TODAY }).evidence).toBe("Weigh in this week to stay on track.");
     const sp = { id: "d", name: "vitamin d3", schedule: { type: "daily", days: [] }, taken: { [key(1)]: true } };
-    expect(supplementCard([sp], TODAY).evidence).toMatch(/^Taken \d+ of \d+ doses · on track needs \d+ of \d+$/);
+    expect(supplementCard([sp], TODAY).evidence).toMatch(/^You (took your supplements as scheduled\.|missed a dose\. Take them as scheduled to be on track\.)$/);
   });
   it("every row of the sheet has the same layout (icon, name, chip, points, one evidence line), on track rows too, with no link and no reason block", () => {
     const goals = get();
