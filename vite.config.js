@@ -3,6 +3,9 @@ import react from '@vitejs/plugin-react'
 import { VitePWA } from 'vite-plugin-pwa'
 
 export default defineConfig({
+  // `npm run release:*` (scripts/release.mjs) builds with NO .env file: the local .env points at the QA Firebase project for development,
+  // and Vite would bake it into a production bundle. With RELEASE_BUILD set, only Netlify's own variables and the code defaults apply.
+  envDir: process.env.RELEASE_BUILD ? 'scripts/release-env' : undefined,
   // `npm run dev` has no Netlify functions, so the AI would always fail locally. Send those requests to the QA site
   // (the server already allows localhost origins).
   server: {

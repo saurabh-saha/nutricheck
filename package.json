@@ -9,8 +9,8 @@
     "lint": "eslint .",
     "preview": "vite preview",
     "test": "vitest",
-    "release:qa": "netlify deploy --build --context branch:qa --alias qa --site f898f062-789b-4b79-ba01-585445dac5ab --message \"release qa\"",
-    "release:prod": "netlify deploy --build --prod --context production --site f898f062-789b-4b79-ba01-585445dac5ab --message \"release production\""
+    "release:qa": "node scripts/release.mjs qa",
+    "release:prod": "node scripts/release.mjs prod"
   },
   "dependencies": {
     "@netlify/blobs": "^11.1.9",
