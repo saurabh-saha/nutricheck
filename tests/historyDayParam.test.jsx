@@ -101,3 +101,37 @@ describe("every page with a History link and a day chip passes its chosen day", 
     expect(read(f)).toContain(call);
   });
 });
+
+describe("F-712: area, day and search survive a reload (the URL is the state)", () => {
+  const search = () => host.querySelector('input[type="search"]');
+  it("mounting on /history?filter=body&day=...&q=... restores all three", async () => {
+    await open("/history?filter=body&day=2026-12-08&q=push");
+    expect(host.querySelector('[aria-haspopup="listbox"]').textContent).toMatch(/Body/);
+    expect(pill()).toMatch(/Tue.*(8 Dec|Dec 8)/);
+    expect(search().value).toBe("push");
+    expect(days()).toHaveLength(1);
+    expect(host.textContent).toMatch(/Push-ups/);
+  });
+  it.each([["nutrition", "/history?q=dal", "dal"], ["body", "/history?filter=body&q=squat", "squat"], ["hydration", "/history?filter=hydration&q=250", "250"], ["mind", "/history?filter=mind&q=25", "25"]])("%s: the search text comes back from ?q=", async (_n, url, text) => {
+    await open(url);
+    expect(search().value).toBe(text);
+    expect(days()).toHaveLength(1);
+  });
+  it("typing writes ?q= in place; clearing removes it; the day pill's clear removes ?day=", async () => {
+    await open("/history?filter=mind&day=2026-12-08");
+    await type(search(), "10");
+    expect(loc.search).toBe("?filter=mind&day=2026-12-08&q=10");
+    await type(search(), "");
+    expect(loc.search).toBe("?filter=mind&day=2026-12-08");
+    await act(async () => { host.querySelector('button[aria-label="Show all dates"]').click(); });
+    expect(loc.search).toBe("?filter=mind");
+  });
+  it("bad values are ignored: unknown area, bad day; a very long q is cut", async () => {
+    await open("/history?filter=nonsense&day=zzz");
+    expect(host.querySelector('[aria-haspopup="listbox"]').textContent).toMatch(/Nutrition/);
+    expect(pill()).toMatch(/All dates/);
+    act(() => root.unmount()); root = createRoot(host);
+    await open(`/history?filter=mind&q=${"x".repeat(200)}`);
+    expect(search().value).toHaveLength(80);
+  });
+});

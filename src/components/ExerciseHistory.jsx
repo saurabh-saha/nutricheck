@@ -15,7 +15,7 @@ import { loadCustomExercises } from "../utils/customExercise"
 import { CATEGORIES, INTENSITIES, DEFAULT_WEIGHT_KG, caloriesBurned, describeAmount, exerciseById, setsOf } from "../utils/exercises"
 import { groupLogs } from "../utils/workoutStats"
 import { HistoryToolbar, HistoryDayCard, NoDay } from "./HistoryParts"
-import { useHistoryDay } from "../hooks/useHistoryDay";
+import { useHistoryDay, useHistoryQuery } from "../hooks/useHistoryDay";
 
 const PAGE_SIZE = 50
 const labelOf = (key) => CATEGORIES.find((c) => c.key === key)?.label ?? key
@@ -87,7 +87,7 @@ export default function ExerciseHistory({ switcher }) {
   const [entries, setEntries] = useState([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState("")
-  const [query, setQuery] = useState("")
+  const [query, setQuery] = useHistoryQuery()
   const [day, setDay] = useHistoryDay()
   const [visible, setVisible] = useState(PAGE_SIZE)
   const [editing, setEditing] = useState(null)

@@ -23,7 +23,7 @@ import SupplementHistory from "../components/health/SupplementHistory";
 import { Skeleton } from "../components/ui/skeleton";
 import { HistorySkeleton } from "../components/skeletons";
 import { HistoryToolbar, HistoryDayCard, NoDay } from "../components/HistoryParts";
-import { useHistoryDay } from "../hooks/useHistoryDay";
+import { useHistoryDay, useHistoryQuery } from "../hooks/useHistoryDay";
 
 import { EXTRA_KEYS, EXTRA_INFO, extraOf } from "../utils/nutrientExtras";
 
@@ -92,7 +92,7 @@ function FoodHistory({ switcher }) {
   const [entries, setEntries] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
-  const [query, setQuery] = useState("");
+  const [query, setQuery] = useHistoryQuery();
   const [day, setDay] = useHistoryDay(); // YYYY-MM-DD from ?day=, or null for all dates
   const [visible, setVisible] = useState(PAGE_SIZE);
   const [editingId, setEditingId] = useState(null);

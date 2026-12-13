@@ -6,7 +6,7 @@ import Layout from "./Layout";
 import { HistorySkeleton } from "./skeletons";
 import { auth } from "../utils/firebaseConfig";
 import { HistoryToolbar, HistoryDayCard, HistoryRow, RowIcon, ShowMore, EmptyText, NoDay } from "./HistoryParts";
-import { useHistoryDay } from "../hooks/useHistoryDay";
+import { useHistoryDay, useHistoryQuery } from "../hooks/useHistoryDay";
 import { matchesQuery } from "../utils/historyFilter";
 
 const PAGE_SIZE = 30;
@@ -48,7 +48,7 @@ export default function HabitHistory({ switcher, cfg }) {
   const [busy, setBusy] = useState(null);
   const [visible, setVisible] = useState(PAGE_SIZE);
   const [day, setDay] = useHistoryDay();
-  const [query, setQuery] = useState("");
+  const [query, setQuery] = useHistoryQuery();
 
   useEffect(() => onAuthStateChanged(auth, async () => {
     setLoading(true);

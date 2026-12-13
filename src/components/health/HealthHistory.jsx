@@ -3,7 +3,7 @@ import { useMemo, useState } from "react";
 import { HeartPulse } from "lucide-react";
 import Layout from "../Layout";
 import { HistoryToolbar, HistoryDayCard, HistoryRow, RowIcon, ShowMore, NoDay } from "../HistoryParts";
-import { useHistoryDay } from "../../hooks/useHistoryDay";
+import { useHistoryDay, useHistoryQuery } from "../../hooks/useHistoryDay";
 import { matchesQuery } from "../../utils/historyFilter";
 import GuestBanner from "../GuestBanner";
 import { HistorySkeleton } from "../skeletons";
@@ -22,7 +22,7 @@ export default function HealthHistory({ switcher }) {
   const [open, setOpen] = useState(null);
   const [saving, setSaving] = useState(false);
   const [day, setDay] = useHistoryDay();
-  const [query, setQuery] = useState("");
+  const [query, setQuery] = useHistoryQuery();
   const [visible, setVisible] = useState(30);
   const shown = useMemo(() => (reports || []).filter((r) => (!day || r.date === day) && matchesQuery(query, r.date, [r.lab || "", `${r.markers.length} results`])), [reports, day, query]);
   const days = useMemo(() => {

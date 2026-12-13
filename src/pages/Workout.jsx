@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react"
+import { useCallback, useMemo, useState } from "react"
 import { useAuthState } from "react-firebase-hooks/auth"
 import { Plus, CalendarClock, Undo2 } from "lucide-react"
 import Layout from "../components/Layout"
@@ -11,7 +11,7 @@ import TodayPlan from "../components/TodayPlan"
 import { useHowTo } from "../hooks/useHowTo"
 import { WorkoutWeekChart } from "../components/WorkoutInsights"
 import AddExerciseDialog from "../components/AddExerciseDialog"
-import { Link } from "react-router-dom"
+import { Link, useSearchParams } from "react-router-dom"
 import GuestBanner from "../components/GuestBanner"
 import { Skeleton } from "../components/ui/skeleton"
 import { SummarySkeleton, ExerciseListSkeleton, WeekChartSkeleton } from "../components/skeletons"
@@ -38,7 +38,11 @@ export default function Workout() {
   const [open, setOpen] = useState(false)
   const [prefill, setPrefill] = useState(null)
   const [group, setGroup] = useState(null)
-  const [part, setPart] = useState("all") // the body part the chart and lifts below show
+  // The body part the chart and lifts below show: kept in the URL (?part=chest, omitted for all) so a reload or Back keeps it; anything unknown is "all".
+  const [searchParams, setSearchParams] = useSearchParams()
+  const partParam = searchParams.get("part")
+  const part = partParam && (PARTS.includes(partParam) || partParam === "core") ? partParam : "all"
+  const setPart = useCallback((v) => setSearchParams((p) => { const n = new URLSearchParams(p); if (v && v !== "all") n.set("part", v); else n.delete("part"); return n }, { replace: true }), [setSearchParams])
   const { loaded, profile, exercises, dayExercises, weightKg, added } = useExerciseDay({ date })
 
   // The plan from the profile (as you edited it, or the suggestion): today's workout comes from it.

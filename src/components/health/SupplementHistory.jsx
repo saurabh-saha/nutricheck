@@ -3,7 +3,7 @@ import { Link } from "react-router-dom";
 import { Pill } from "lucide-react";
 import Layout from "../Layout";
 import { HistoryToolbar, HistoryDayCard, HistoryRow, RowIcon, ShowMore, EmptyText, NoDay } from "../HistoryParts";
-import { useHistoryDay } from "../../hooks/useHistoryDay";
+import { useHistoryDay, useHistoryQuery } from "../../hooks/useHistoryDay";
 import { matchesQuery } from "../../utils/historyFilter";
 import GuestBanner from "../GuestBanner";
 import { HistorySkeleton } from "../skeletons";
@@ -21,7 +21,7 @@ const clock = (hhmm) => (hhmm ? `${Number(hhmm.slice(0, 2))}:${hhmm.slice(3)}` :
 /** History > Supplements: every dose taken, newest first, grouped by day. Name, dose, time, a "Scheduled" or "Extra" tag; delete a dose with a confirm. */
 export default function SupplementHistory({ switcher }) {
   const sup = useSupplements(true);
-  const [query, setQuery] = useState("");
+  const [query, setQuery] = useHistoryQuery();
   const [day, setDay] = useHistoryDay();
   const [visible, setVisible] = useState(30);
   const signedIn = Boolean(auth.currentUser);

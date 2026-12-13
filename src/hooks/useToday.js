@@ -1,4 +1,6 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
+import { useSearchParams } from "react-router-dom";
+import { validHistoryDay } from "../routes";
 import { getTodayDate } from "../utils/nutritionTracker";
 
 /** Today's date (YYYY-MM-DD), kept current: it moves on at midnight and when the tab or app comes back to the front. */
@@ -22,16 +24,18 @@ export function useToday() {
 }
 
 /**
- * The day a page shows: today until the person picks another. While it is on today it moves on with the calendar,
- * so a page left open past midnight shows the new day (and adds to it), not "Yesterday".
+ * The day a page shows: today until the person picks another. A picked day lives in the page URL (?day=YYYY-MM-DD, replace not push), so it
+ * survives Back, History/Goal/Food and back, and a reload; today is never written (plain URLs stay clean), and it moves on with the
+ * calendar. An invalid or future ?day= is ignored (today). A link without ?day= (the bottom nav) opens on today.
  */
 export function useSelectedDay() {
   const today = useToday();
-  const [date, setDateState] = useState(today);
-  const followToday = useRef(true);
-  const todayRef = useRef(today);
-  todayRef.current = today;
-  const setDate = useCallback((d) => { followToday.current = d === todayRef.current; setDateState(d); }, []);
-  useEffect(() => { if (followToday.current) setDateState(today); }, [today]);
+  const [params, setParams] = useSearchParams();
+  const date = validHistoryDay(params.get("day"), today) || today;
+  const setDate = useCallback((d) => setParams((p) => {
+    const n = new URLSearchParams(p);
+    if (d && d !== getTodayDate()) n.set("day", d); else n.delete("day");
+    return n;
+  }, { replace: true }), [setParams]);
   return [date, setDate];
 }
