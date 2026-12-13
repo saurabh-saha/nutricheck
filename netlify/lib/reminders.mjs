@@ -4,6 +4,7 @@ import { criticalMisses } from '../../src/utils/misses.js';
 import { ideasInput, usualDishes, eatenOf } from '../../src/utils/mealPlan.js';
 import { unitInfo, isMeasure } from '../../src/utils/units.js';
 import { decideSend, dayOf, daysBetween } from './cadence.mjs';
+import { unsubscribeUrl as makeUnsubscribeUrl } from './unsubscribe.mjs';
 
 export const TIME_ZONE = 'Asia/Kolkata';
 export const DEFAULT_CALORIES = 2000;
@@ -29,8 +30,8 @@ export const zonedParts = (date, timeZone = TIME_ZONE) => {
 export const BUCKETS = {
   morning: {
     hour: 10,
-    // Nothing logged yesterday.
-    shouldSend: ({ entries }) => entries.length === 0,
+    // Nothing logged yesterday, and nothing yet today (someone who already logged breakfast does not need "log your first meal").
+    shouldSend: ({ entries, todayEntries = [] }) => entries.length === 0 && todayEntries.length === 0,
     dayOffset: -1,
   },
   evening: {
@@ -103,7 +104,7 @@ const section = (title, body, { bg = '#ffffff', border = '#e2e8f0' } = {}) => `
  * Builds { subject, html } for one person.
  * history: all their logged entries; ideas / fixes / tip: AI extras (optional).
  */
-export function buildEmail({ bucket, name, today, hour, history, intake: rawIntake, ideas = [], fixes = [], tip = null, lapse = null }) {
+export function buildEmail({ bucket, name, today, hour, history, intake: rawIntake, ideas = [], fixes = [], tip = null, lapse = null, unsubscribeUrl = null }) {
   const intake = { ...DEFAULT_INTAKE, ...(rawIntake || {}) };
   const todayEntries = history.filter((e) => e.date === today);
   const eaten = eatenOf(todayEntries);
@@ -127,7 +128,7 @@ export function buildEmail({ bucket, name, today, hour, history, intake: rawInta
     intro = `You've logged <b>${fmt(eaten.calories)} kcal</b> today, with <b>${fmt(left)} kcal</b> still to go. Here's how the day looks and what would round it off.`;
   } else if (bucket === 'evening') {
     subject = ideas.length ? `Nothing logged today? ${ideas.length} easy ideas for ${mealLabel}` : 'Nothing logged today yet';
-    intro = 'Nothing\'s logged for today yet. Add what you ate in a few seconds (just type it, like "2 rotis and dal"), or pick an idea below.';
+    intro = `Nothing's logged for today yet. Add what you ate in a few seconds (just type it, like "2 rotis and dal")${ideas.length ? ', or pick an idea below' : ''}.`;
   } else if (lapse && lapse.days == null) {
     subject = 'Log your first meal in 10 seconds';
     intro = 'Just type what you ate, like "2 rotis and dal", and NutriCheck works out the calories and protein for you. No weighing, no searching.';
@@ -199,12 +200,23 @@ export function buildEmail({ bucket, name, today, hour, history, intake: rawInta
     </div>
     <p style="margin:24px 0 0;font-size:12px;color:#94a3b8;text-align:center;line-height:1.5;">
       ${lapse ? "We'll only email now and then, and less often the longer you're away.<br/>" : ''}
-      Don't want these? <a href="${APP_URL}/settings" style="color:#64748b;">Turn off reminders in Settings</a>.<br/>
+      Don't want these? ${unsubscribeUrl
+    ? `<a href="${esc(unsubscribeUrl)}" style="color:#64748b;">Unsubscribe with one click</a> (you can turn reminders back on in Settings).`
+    : `<a href="${APP_URL}/settings" style="color:#64748b;">Turn off reminders in Settings</a>.`}<br/>
       NutriCheck gives estimates, not medical advice.
     </p>
   </div>
 </div>`;
-  return { subject, html };
+  // The plain-text alternative: the same message without the layout.
+  const strip = (h) => String(h).replace(/<br\s*\/?>/gi, ' ').replace(/<[^>]+>/g, '').replace(/&amp;/g, '&').replace(/&#39;/g, "'").replace(/&quot;/g, '"').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/\s+/g, ' ').trim();
+  const text = [
+    strip(hi), '', strip(intro),
+    ...(ideas.length ? ['', `Ideas for ${mealLabel}:`, ...ideas.map((i) => `- ${i.name}: ${strip(amount(i.quantity, i.unit))}, ${fmt(i.nutrition?.calories)} kcal`)] : []),
+    '', `Tip: ${tipText}`, '', `Open NutriCheck: ${link(bucket, 'button')}`, '',
+    unsubscribeUrl ? `Unsubscribe with one click: ${unsubscribeUrl}` : `Turn off reminders: ${APP_URL}/settings`,
+    'NutriCheck gives estimates, not medical advice.',
+  ].join('\n');
+  return { subject, html, text, unsubscribeUrl };
 }
 
 // ---------- per-person data + AI extras ----------
@@ -215,9 +227,9 @@ export const loadHistory = async (db, uid) =>
  * The email for one person. With `advice` ({ mealIdeas, missFixes, personalTip }
  * from netlify/lib/advice.mjs) it adds meal ideas, fixes and an AI tip.
  */
-export async function emailFor({ user, history, bucket, today, hour, advice = null, lapse = null }) {
+export async function emailFor({ user, history, bucket, today, hour, advice = null, lapse = null, uid = null }) {
   const intake = { ...DEFAULT_INTAKE, ...(user.recommendedIntake || {}) };
-  const base = { bucket, name: user.authInfo?.displayName, today, hour, history, intake: user.recommendedIntake, lapse };
+  const base = { bucket, name: user.authInfo?.displayName, today, hour, history, intake: user.recommendedIntake, lapse, unsubscribeUrl: uid ? makeUnsubscribeUrl(uid) : null };
   if (!advice) return buildEmail(base);
 
   // Same inputs as the app's MealIdeas / MissesCard, so the answers are shared from the cache.
@@ -319,7 +331,8 @@ export async function runReminders({ db, send, advice = null, now = new Date(), 
       if (seenEmails.has(key)) continue;
       const history = await loadHistory(db, userDoc.id);
       const entries = history.filter((e) => e.date === day);
-      if (!bucket.shouldSend({ entries, targetCalories: user.recommendedIntake?.calories })) continue;
+      const todayEntries = history.filter((e) => e.date === today);
+      if (!bucket.shouldSend({ entries, todayEntries, targetCalories: user.recommendedIntake?.calories })) continue;
 
       // Active people keep the normal reminders. Quiet ones go on the slow ladder.
       const engaged = await lastEngagementDay(db, userDoc.id, user, history, today);
@@ -359,8 +372,8 @@ export async function runReminders({ db, send, advice = null, now = new Date(), 
             continue;
           }
           const useAI = advice && Date.now() < aiUntil ? advice : null;
-          const { subject, html } = await emailFor({ user: r.user, history: r.history, bucket: bucketName, today, hour, advice: useAI, lapse: r.lapse });
-          await send(r.email, subject, html);
+          const { subject, html, text, unsubscribeUrl } = await emailFor({ user: r.user, history: r.history, bucket: bucketName, today, hour, advice: useAI, lapse: r.lapse, uid: r.uid });
+          await send(r.email, subject, html, { text, unsubscribeUrl });
           sent++;
           if (r.cadence) await saveCadence(db, r.uid, r.cadence);
         } catch (err) {

@@ -51,8 +51,8 @@ export default async (req) => {
     const [userSnap, history] = await Promise.all([db.collection('users').doc(claims.sub).get(), loadHistory(db, claims.sub)]);
     const user = { authInfo: { displayName: claims.name }, ...(userSnap.data() || {}) };
     // The real hour for the evening email decides "ideas for dinner"; the morning one plans breakfast.
-    const { subject, html } = await emailFor({ user, history, bucket, today, hour: bucket === 'morning' ? 10 : Math.max(hour, 18), advice });
-    await send(claims.email, `[Test] ${subject}`, html);
+    const { subject, html, text, unsubscribeUrl } = await emailFor({ user, history, bucket, today, hour: bucket === 'morning' ? 10 : Math.max(hour, 18), advice, uid: claims.sub });
+    await send(claims.email, `[Test] ${subject}`, html, { text, unsubscribeUrl });
 
     // Admin only (checked above): also a dry run of who would get the morning/evening reminders right now (counts only).
     const [morning, evening] = await Promise.all([
