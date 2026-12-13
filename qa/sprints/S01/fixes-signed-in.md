@@ -136,3 +136,16 @@ Source: `qa/runs/2026-12-13-persona-run.md`.
 **Fix (cd3bbe8):** a unit that was typed in the search (parsed from the text) now counts as the person's choice (`amountTouched`), so the card keeps 250 g and its calories come from the per-100 g data (290 kcal per 100 g x 2.5 = 725). With no unit typed, the item's default unit is still used. Paths checked: typed query with unit, `?q=&qty=&unit=` link (already set `unitExplicit`, tested), Recent and Favourite cards (use `adoptAmount`, keep their own logged unit), the multi-food line (each row keeps the unit the AI parsed from the line; guarded below) and the edit sheet (rescale from the entry's own unit; guarded below).
 **Guard:** `amountLooksWrong()` in `units.js`: more than 5000 g or 5000 ml, or more than 10,000 kcal for one entry, shows "That amount looks wrong. Check the number and the unit." The Add button is disabled in the Add food sheet, the home pick and the multi-food Add are refused with the same message, and the edit sheet cannot Save.
 **Tests:** `tests/pickKeepsTypedUnit.test.jsx` (9): 250 g paneer = 725 kcal and "250 g", 200 g dal = 240, 500 ml milk = 300, 2 bowls dal unchanged = 432, no unit typed = 1 bowl default = 580, campaign-link shape, and the guard.
+
+## F-700: CTO request after S01 close: "Needs attention" can be hidden
+
+The Nutrition "Needs attention" card had no way to dismiss it.
+
+- Every easy-fix suggestion has a small X ("Hide this suggestion", 44x44 px) beside Add: hides that suggestion for 7 days (keyed by food name + meal).
+- Every low/high nutrient row has an X ("Hide this alert"): hides that nutrient's alert for 3 days, and the easy fixes with it. Fixes the AI does not tag with a nutrient go with the last alert, so they never show under a card with no alerts.
+- Lab-report suggestions ("For your lab report") get the same 7-day hide.
+- When everything is hidden the amber card disappears; only a small "N hidden. Show again" line stays, so the person can restore (it also shows at the bottom of the card while anything is hidden).
+- Stored per device in localStorage (`missHides`, via `safeSetItem`), the same for guests and signed-in people. Expired entries are ignored and cleaned on read/write.
+- Hiding changes only what the card shows. The totals and the Home numbers do not read it. `MissesCard` is used only on the Nutrition page (Home has no copy of it).
+- Code: `src/utils/missHides.js`, `src/components/MissesCard.jsx`. Tests: `tests/missHides.test.js` (6), `tests/missesCardHide.test.jsx` (4).
+- Not checked in the browser (the dev server has no AI function, so there are no easy fixes to see); the component test is the proof.
