@@ -574,7 +574,7 @@ Reverses the F-751 decision. `goalScore`: total = every goal shown (nine core pl
 
 ## F-759: no "estimated" label on backfilled days (CTO: "remove estimated")
 
-Removed the grey ESTIMATED badge from the History Goals day cards and the "(estimated)" / "some estimated" text from the hero comparison and the info sheet line (F-758). The stored `backfilled` flag (and `lastWeekScore().estimated`) stay in the data, unused by the screens, in case they are needed later; no schema change, no migration. Backfilled and live days now look the same. Tests: `goalScores` and `weekScore` assert no "estimated" text or testid for a backfilled snapshot. Catalogue: the History scenario (TC-GOAL-023 area) and the F-758 wording updated.
+Removed the grey ESTIMATED badge from the History Goals day cards and the "(estimated)" / "some estimated" text from the hero comparison and the info sheet line (F-758). The stored `backfilled` flag (and `lastWeekScore().estimated`) stay in the data, unused by the screens, in case they are needed later; no schema change, no migration. Backfilled and live days now look the same. Tests: `goalScores` and `weekScore` assert no "estimated" text or testid for a backfilled snapshot. Catalogue: the History Goals scenario (TC-HIST-023) and the F-758 wording updated.
 
 ## F-759b: only recorded days in History (CTO: "remove any estimated dates also")
 

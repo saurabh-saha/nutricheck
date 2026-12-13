@@ -3467,7 +3467,7 @@ Catalogue size: 497 scenarios (483 active, 14 retired). Priorities count active 
   - UI: a small 44 px Update weight icon button beside the goal line (F-735, CTO redesign after release, 2026-12-13; it replaced the full-width button); after a check-in it is disabled and its title and aria-label read "Next check-in on Mon 21 Dec", the Weight box on Your goals is disabled with the same text, the weight nudge and Update weight links are hidden; day 7 unlocks it; one status line only ("Keep it up", "Time for your weekly check-in", "Weekly check-in is due: 9 days since your last weigh-in", "Check-in overdue: 3 weeks since your last weigh-in"); a change over 3 kg asks "Is this right?"; 5 kg is refused with the reason; the chart is compact (about 96 px) for one or two check-ins and the Goal label sits clear of the line and dots (F-730, CTO decision after S01 close, 2026-12-13).
 - **Source:** `src/components/WeightEntrySheet.jsx`, `src/utils/weightLog.js` (`lockInfo`), `src/utils/weightStore.js`
 - **Status:** not run
-- **Last result:** not run (added 2026-12-13) Updated 2026-12-14 (CTO: Goals history same as others, F-760): the Goals tab uses the shared History layout (toolbar, one card per day with the date left and the score out of 10 right, one row per goal with its state, Show more, the shared empty and no-day texts); no chart, no Weekly box (one muted "Last week" line under the switcher), no expanders; "Clear goal history" moved to Settings > Your data.
+- **Last result:** not run (added 2026-12-13)
 
 ### TC-GOAL-024 · Every goal card is the same three rows: icon and name with the state chip, the goal in few words, seven fill circles
 - **Type:** e2e
@@ -3531,7 +3531,7 @@ Catalogue size: 497 scenarios (483 active, 14 retired). Priorities count active 
   - UI: a Goals tab with the shared toolbar (switcher, "N days", date pill, search), a 30-day chart with a text summary and the latest value labelled, then newest-first day cards (date, score, the slipping or changed goals, a 44 px toggle for every goal with its chip, closed by default), Show more, the empty text "Your daily goal scores appear here" with a link to Goals, a Clear goal history action with a confirm; no edit or delete per day; guest days merge into the account on sign-in (newest updatedAt wins); the data download contains the goalScores collection and account deletion removes it
 - **Source:** `src/components/GoalHistory.jsx`, `src/utils/goalScoreStore.js`, `src/utils/goalScoreLog.js`, `src/utils/goalTracker.js` (`goalScore`)
 - **Status:** not run
-- **Last result:** not run (added 2026-12-13, CTO request after release, F-740)
+- **Last result:** not run (added 2026-12-13, CTO request after release, F-740) Updated 2026-12-14 (CTO: Goals history same as others, F-760): the Goals tab uses the shared History layout (toolbar, one card per day with the date left and the score out of 10 right, one row per goal with its state, Show more, the shared empty and no-day texts); no chart, no Weekly box (one muted "Last week" line under the switcher), no expanders; "Clear goal history" moved to Settings > Your data.
 
 ## profile
 
