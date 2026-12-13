@@ -33,7 +33,7 @@ export default function Header() {
               <Logo size={40} />
               <span className="min-w-0 leading-tight">
                 <span className="block text-xl font-extrabold tracking-tight md:text-2xl">Nutri<span className="bg-gradient-to-r from-blue-500 to-emerald-400 bg-clip-text text-transparent">Check</span></span>
-                <span className={`${pathname === "/" ? "block" : "hidden md:block"} truncate text-[11px] text-gray-500 md:text-xs dark:text-gray-400`}>Food, workouts &amp; habits in one place</span>
+                <span className="block truncate text-[11px] text-gray-500 md:text-xs dark:text-gray-400" data-testid="tagline">Food, workouts &amp; habits in one place</span>
               </span>
             </Link>
           </div>
