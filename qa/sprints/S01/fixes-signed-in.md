@@ -238,3 +238,30 @@ Not touched: the "All exercises" step back inside the Add exercise sheet and "Ba
 **Header Back with no history** (direct open, reload, a redirect landing; `history.state.idx` is 0) used to go Home. It now goes to the page's logical parent (`parentRoute` in `routes.js`): Food and Goals to `/profile`, Health goals to `/health`, Body goals to `/body`, Admin videos to `/admin`, Profile with `from=goal` to `/nutrition/goals#weight`, everything else Home. With history it still does `navigate(-1)`. It never leaves the app or does nothing.
 
 Spacing: the title block is now just the heading (the link had `mb-1`), so no gap is left. Catalogue: TC-FOOD-003 and TC-PROF-004 retired ("duplicate back removed by CTO", 2026-12-13); TC-FOOD-001, TC-GOAL-008 and TC-PWA-004 reworded (PWA-004 gets a direct-open Food step); counts 469 active, 12 retired. Tests: `tests/headerBack.test.jsx` (10: `parentRoute`, Back with history returns to the origin, without history goes to the parent for Food, Health goals, Profile from goal weight and Hydration, no `ChevronLeft` back link in any page file), `tests/foodPageBack.test.jsx` (Food page has exactly one back control and its title block has no extra element). Not checked at 320/375 px in a browser.
+
+## F-710: CTO report after S01 close: History > Mind was not like the others, and the Health tab's icon moved
+
+**Side-by-side audit** (browser, 375 px, with data; rendered positions measured for each tab):
+
+| | Food | Body | Hydration | Mind (before) | Health (before) | Supplements (before) |
+|---|---|---|---|---|---|---|
+| Title badge colour | slate | slate | slate | slate | **rose** | **teal** |
+| Switcher position | row 2, left (16 px) | row 2, left | row 2, left | row 2, left | **row 1, right (241 px)** | **row 1, right (197 px)** |
+| Title row height / title y | 44 px / 99 | 44 / 99 | **36 / 95** | **36 / 95** | 36 / 99 | 36 / 99 |
+| Count text beside switcher | "N entries" | "N exercises" | "N days" | "N days" | none | none |
+| Day chip ("All dates") | yes | yes | **no** | **no** | no | no |
+| Search box | yes | yes | no | no | no | yes |
+| Day cards with total | yes | yes | yes (ml / goal, bar) | yes (min / goal, bar, **plus "Done" or "Not met" word**) | one list of reports | by day |
+| Empty text | "No ... yet" | "No exercise logged yet. Add some from the Workout page." | "... Add some from **Home**" (link) | "... Log a session from Meditate." (**no link**) | link to Health | link |
+| Delete confirm | yes | yes | "Remove 500 ml logged at ..." | "Remove 10 min logged at ..." | yes | yes |
+| Show more (30 or 50) | yes | yes | yes | yes | no | no |
+
+**Cause of the Health "icon shifts right":** Health and Supplements put the area switcher on the title row, pushed to the right (`justify-between`), where the other four tabs put it on a second row at the left. Choosing Health therefore moved the switcher from the left edge to the right edge (and the title badge changed colour from slate to rose, Supplements to teal; making them slate follows the `AreaBadge` note "one colour whichever area is showing", and the one test that expected the teal pill in the Supplements title now expects the shared header; the pill stays in the switcher). It was not a scrolling or a pill-width effect (the switcher is a pill with a dropdown, not a scrolling row).
+
+**Fix.** One shared `HistoryHeader.jsx` (title row of the same 44 px height with an optional day chip on the right, then the switcher and a count) used by all six tabs. Measured after the change: on every tab the badge is at x 16, y 97, the title at 60, 99, the switcher at 16, 145, and nothing scrolls sideways. Health now shows "N reports" and Supplements "N doses" beside the switcher.
+
+**Mind (and Hydration) aligned with Food and Body:** a day chip ("All dates") filters to one day, with "Nothing logged on this day." and a count that follows; the empty state links to the page where it is logged (Mind: "Log a session from Mind", linking to `/mind`); the extra "Done" / "Not met" word is gone from Mind's day card (the same bar and total as Hydration; the colour still turns green when the goal is met). Mind keeps its own wording and units (min).
+
+**Fixed for the other tabs because it was the same inconsistency:** Hydration also got the day chip; its empty-state link went from Home to Hydration; Health and Supplements use the slate History badge and the shared header position. Not changed: Health and Supplements have no Show more or day chip (their lists are short and they have their own search or window text).
+
+Tests: `tests/habitHistoryParity.test.jsx` (17: for Mind and Hydration the same checks: empty state with a link, shared header with count and day chip, a card per day with its total, day filter and clear, Show more, edit saves, delete asks first and Cancel keeps it; and all six tabs use `<HistoryHeader>` with no title of their own).

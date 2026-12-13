@@ -2,7 +2,7 @@ import { Link } from "react-router-dom";
 import { useState } from "react";
 import { Trash2, ChevronRight } from "lucide-react";
 import Layout from "../Layout";
-import AreaBadge from "../AreaBadge";
+import HistoryHeader from "../HistoryHeader";
 import GuestBanner from "../GuestBanner";
 import { HistorySkeleton } from "../skeletons";
 import ReportReview from "./ReportReview";
@@ -59,10 +59,7 @@ export default function HealthHistory({ switcher }) {
   return (
     <Layout>
       <div className="space-y-4 pb-24">
-        <div className="flex items-center justify-between gap-3">
-          <div className="flex min-w-0 items-center gap-2"><AreaBadge area="health" /><h1 className="text-2xl font-bold">History</h1></div>
-          {switcher}
-        </div>
+        <HistoryHeader switcher={switcher} summary={loaded && signedIn && consented ? <span className="text-sm text-gray-500 dark:text-gray-400">{reports.length} {reports.length === 1 ? "report" : "reports"}</span> : null} />
         {body}
       </div>
       {open && <ReportReview key={open.id} open draft={open} saving={saving} onClose={() => setOpen(null)} onSave={save} />}

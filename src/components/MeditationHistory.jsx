@@ -1,3 +1,4 @@
+import { Link } from "react-router-dom";
 import { useEffect, useMemo, useState } from "react";
 import { onAuthStateChanged } from "firebase/auth";
 import { Pencil, Trash2, Check, X, Flower2 } from "lucide-react";
@@ -7,7 +8,8 @@ import { HistorySkeleton } from "./skeletons";
 import { auth } from "../utils/firebaseConfig";
 import { getMeditationDays, saveMeditationDay, getMeditationGoal } from "../utils/meditation";
 import { meditationGoalOf, fmtMinutes, meditationPct, editLog, removeLog, fmtTime, goalMet } from "../utils/meditationMath";
-import AreaBadge from "./AreaBadge";
+import HistoryHeader from "./HistoryHeader";
+import DayChip from "./DayChip";
 
 const PAGE_SIZE = 30;
 
@@ -59,11 +61,8 @@ function DayCard({ date, day, goal, busy, onChange }) {
             <span className="font-medium">{formatDay(date)}</span>
             <span className="text-sm text-gray-500 dark:text-gray-400"><b className="text-gray-800 dark:text-gray-100">{fmtMinutes(day.minutes)}</b> / {fmtMinutes(goal)}</span>
           </div>
-          <div className="mt-1.5 flex items-center gap-2">
-            <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-gray-200 dark:bg-gray-700">
-              <div className={`h-full rounded-full ${done ? "bg-emerald-500" : "bg-violet-500"}`} style={{ width: `${meditationPct(day.minutes, goal)}%` }} />
-            </div>
-            <span className={`text-xs font-medium ${done ? "text-emerald-600 dark:text-emerald-400" : "text-gray-500 dark:text-gray-400"}`}>{done ? "Done" : "Not met"}</span>
+          <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-gray-200 dark:bg-gray-700">
+            <div className={`h-full rounded-full ${done ? "bg-emerald-500" : "bg-violet-500"}`} style={{ width: `${meditationPct(day.minutes, goal)}%` }} />
           </div>
         </div>
       </header>
@@ -88,6 +87,7 @@ export default function MeditationHistory({ switcher }) {
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(null);
   const [visible, setVisible] = useState(PAGE_SIZE);
+  const [day, setDay] = useState(null); // one day, or all
 
   useEffect(() => onAuthStateChanged(auth, async () => {
     setLoading(true);
@@ -96,7 +96,8 @@ export default function MeditationHistory({ switcher }) {
     setLoading(false);
   }), []);
 
-  const list = useMemo(() => Object.entries(days).filter(([, day]) => day.minutes > 0).sort(([a], [b]) => b.localeCompare(a)), [days]);
+  const all = useMemo(() => Object.entries(days).filter(([, d]) => d.minutes > 0).sort(([a], [b]) => b.localeCompare(a)), [days]);
+  const list = useMemo(() => (day ? all.filter(([date]) => date === day) : all), [all, day]);
 
   const save = async (date, day) => {
     setBusy(date);
@@ -108,21 +109,11 @@ export default function MeditationHistory({ switcher }) {
   return (
     <Layout>
       <div className="space-y-4">
-        <div>
-          <div className="flex items-center justify-between gap-2">
-            <div className="flex min-w-0 items-center gap-2">
-              <AreaBadge area="history" />
-              <h1 className="text-2xl font-bold">History</h1>
-            </div>
-          </div>
-          <div className="mt-2 flex items-center gap-3">
-            {switcher}
-            {loading ? <Skeleton className="h-3 w-16" /> : <span className="text-sm text-gray-500 dark:text-gray-400">{list.length} {list.length === 1 ? "day" : "days"}</span>}
-          </div>
-        </div>
+        <HistoryHeader switcher={switcher} right={<DayChip value={day} onChange={(v) => { setDay(v); setVisible(PAGE_SIZE); }} />} summary={loading ? <Skeleton className="h-3 w-16" /> : <span className="text-sm text-gray-500 dark:text-gray-400">{list.length} {list.length === 1 ? "day" : "days"}</span>} />
 
         {loading ? <HistorySkeleton rows={1} groups={4} />
-          : list.length === 0 ? <p className="text-gray-500 dark:text-gray-400">No meditation yet. Log a session from Meditate.</p>
+          : all.length === 0 ? <p className="text-gray-500 dark:text-gray-400">No meditation logged yet. Log a session from <Link to="/mind" className="font-medium text-blue-600 dark:text-blue-400">Mind</Link>.</p>
+          : list.length === 0 ? <p className="text-gray-500 dark:text-gray-400">Nothing logged on this day.</p>
           : (
             <>
               <div className="space-y-3">

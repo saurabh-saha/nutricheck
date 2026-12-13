@@ -2,7 +2,7 @@ import { useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import { Search, Trash2 } from "lucide-react";
 import Layout from "../Layout";
-import AreaBadge from "../AreaBadge";
+import HistoryHeader from "../HistoryHeader";
 import GuestBanner from "../GuestBanner";
 import { HistorySkeleton } from "../skeletons";
 import { useSupplements } from "../../hooks/useSupplements";
@@ -65,10 +65,7 @@ export default function SupplementHistory({ switcher }) {
   return (
     <Layout>
       <div className="space-y-4 pb-24">
-        <div className="flex items-center justify-between gap-3">
-          <div className="flex min-w-0 items-center gap-2"><AreaBadge area="supplements" /><h1 className="text-2xl font-bold">History</h1></div>
-          {switcher}
-        </div>
+        <HistoryHeader switcher={switcher} summary={sup.loaded && signedIn && !sup.failed ? <span className="text-sm text-gray-500 dark:text-gray-400">{all.length} {all.length === 1 ? "dose" : "doses"}</span> : null} />
         {body}
       </div>
     </Layout>

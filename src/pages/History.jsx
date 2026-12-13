@@ -22,7 +22,7 @@ import HealthHistory from "../components/health/HealthHistory";
 import SupplementHistory from "../components/health/SupplementHistory";
 import { Skeleton } from "../components/ui/skeleton";
 import { HistorySkeleton } from "../components/skeletons";
-import AreaBadge from "../components/AreaBadge";
+import HistoryHeader from "../components/HistoryHeader";
 import { EXTRA_KEYS, EXTRA_INFO, extraOf } from "../utils/nutrientExtras";
 
 const PAGE_SIZE = 50;
@@ -195,19 +195,7 @@ function FoodHistory({ switcher }) {
   return (
     <Layout>
       <div className="space-y-4">
-        <div>
-          <div className="flex items-center justify-between gap-2">
-            <div className="flex min-w-0 items-center gap-2">
-              <AreaBadge area="history" />
-              <h1 className="text-2xl font-bold">History</h1>
-            </div>
-            <DayChip value={day} onChange={(v) => { setDay(v); setVisible(PAGE_SIZE); }} />
-          </div>
-          <div className="mt-2 flex items-center gap-3">
-            {switcher}
-            {loading ? <Skeleton className="h-3 w-16" /> : <span className="text-sm text-gray-500 dark:text-gray-400">{filtered.length} {filtered.length === 1 ? "entry" : "entries"}</span>}
-          </div>
-        </div>
+        <HistoryHeader switcher={switcher} right={<DayChip value={day} onChange={(v) => { setDay(v); setVisible(PAGE_SIZE); }} />} summary={loading ? <Skeleton className="h-3 w-16" /> : <span className="text-sm text-gray-500 dark:text-gray-400">{filtered.length} {filtered.length === 1 ? "entry" : "entries"}</span>} />
 
         {!authLoading && !user && <GuestBanner />}
 

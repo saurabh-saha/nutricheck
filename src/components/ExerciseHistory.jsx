@@ -16,7 +16,7 @@ import { getExerciseEntries, updateExercise, deleteExercise } from "../utils/exe
 import { loadCustomExercises } from "../utils/customExercise"
 import { CATEGORIES, INTENSITIES, DEFAULT_WEIGHT_KG, caloriesBurned, describeAmount, exerciseById, setsOf } from "../utils/exercises"
 import { groupLogs } from "../utils/workoutStats"
-import AreaBadge from "./AreaBadge";
+import HistoryHeader from "./HistoryHeader";
 
 const PAGE_SIZE = 50
 const labelOf = (key) => CATEGORIES.find((c) => c.key === key)?.label ?? key
@@ -170,19 +170,7 @@ export default function ExerciseHistory({ switcher }) {
   return (
     <Layout>
       <div className="space-y-4">
-        <div>
-          <div className="flex items-center justify-between gap-2">
-            <div className="flex min-w-0 items-center gap-2">
-              <AreaBadge area="history" />
-              <h1 className="text-2xl font-bold">History</h1>
-            </div>
-            <DayChip value={day} onChange={(v) => { setDay(v); setVisible(PAGE_SIZE) }} />
-          </div>
-          <div className="mt-2 flex items-center gap-3">
-            {switcher}
-            {loading ? <Skeleton className="h-3 w-16" /> : <span className="text-sm text-gray-500 dark:text-gray-400">{filtered.length} {filtered.length === 1 ? "exercise" : "exercises"}</span>}
-          </div>
-        </div>
+        <HistoryHeader switcher={switcher} right={<DayChip value={day} onChange={(v) => { setDay(v); setVisible(PAGE_SIZE) }} />} summary={loading ? <Skeleton className="h-3 w-16" /> : <span className="text-sm text-gray-500 dark:text-gray-400">{filtered.length} {filtered.length === 1 ? "exercise" : "exercises"}</span>} />
 
         {!authLoading && !user && <GuestBanner />}
 
