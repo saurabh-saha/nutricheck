@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 /* global process */
 import { describe, it, expect } from "vitest";
 import { STATE_LINES, STATE_LABEL, averageOf, valueSinceFirst, groupGoalsForPage, unsnoozeGoal, nextCheck, isWeightStale, agoWords, signature, cleanSeen, isNewGoal, hiddenUntil, markSeen, snoozeGoal, planDeck, deckBadge, DAY_MS, dayStatus, windowDays, windowState, streakOf, weightCard, trainingCard, healthCard, sortGoals, summarize, buildGoalTracker, lastDates, ymd } from "../src/utils/goalTracker.js";
@@ -62,11 +63,16 @@ describe("windows and states", () => {
     expect(windowState(water({})).state).toBe("notStarted");
     const sugar = windowDays({ today: WED, kind: "limit", target: 40, valueOf: (d) => (d === back(1) ? { value: 20, partial: false } : null) });
     expect(sugar.filter((d) => d.status === "unknown")).toHaveLength(6);
-    expect(windowState(sugar, true).state).toBe("waiting"); // one finished day only
+    expect(windowState(sugar, true).state).toBe("onTrack"); // one finished day, met: judged at once (F-729)
   });
-  it("a single finished day is waiting for data, not a verdict", () => {
-    const days = windowDays({ today: WED, kind: "limit", target: 40, valueOf: (d) => (d === back(1) ? 10 : null) });
-    expect(windowState(days, true).state).toBe("waiting");
+  it("F-729: a single finished day is judged: met is on track, missed is almost (never slipping); no finished day is waiting", () => {
+    const one = (kind, v, target) => windowState(windowDays({ today: WED, kind, target, valueOf: (d) => (d === back(1) ? v : null) }), true, kind, target);
+    expect(one("limit", 10, 40).state).toBe("onTrack");
+    expect(one("limit", 90, 40).state).toBe("almost"); // far over, but one day is not an alarm
+    expect(one("goal", 2000, 2000).state).toBe("onTrack");
+    expect(one("goal", 100, 2000).state).toBe("almost");
+    const none = windowDays({ today: WED, kind: "limit", target: 40, valueOf: (d) => (d === ymd(WED) ? 10 : null) }); // only today: nothing finished
+    expect(windowState(none, true, "limit", 40).state).toBe("waiting");
   });
 });
 
@@ -376,7 +382,7 @@ describe("days before the first log are not misses", () => {
 });
 
 // F-714 (CTO decision after S01 close): calories is a plain limit; judged only after MIN_TRACKED_DAYS tracked days.
-describe("F-714 calories as a limit, with a minimum of tracked days", () => {
+describe("F-714 calories as a limit (F-729: judged from the first finished day)", () => {
   const day = (n) => back(n);
   const hist = (kcals) => kcals.map((k, i) => ({ date: day(i + 1), nutrition: { calories: k } })); // day(1) = yesterday ...
   const cal = (kcals, extra = {}) => buildGoalTracker({ today: WED, profile: {}, intake: { calories: 1606 }, history: hist(kcals), water: null, mind: null, ...extra }).goals.find((x) => x.id === "calories");
@@ -399,15 +405,23 @@ describe("F-714 calories as a limit, with a minimum of tracked days", () => {
     expect(c.visual.days.filter((d) => d.status === "unknown")).toHaveLength(4);
     expect(c.state).toBe("onTrack");
   });
-  it("two tracked days are waiting even when one is over; three are judged", () => {
-    expect(cal([1800, 1500])).toMatchObject({ state: "waiting", nudge: "Log 1 more day to see how you are doing" });
-    expect(cal([1800])).toMatchObject({ state: "waiting", nudge: "Log 2 more days to see how you are doing" });
+  it("F-729: one, two or three tracked days are all judged; the nudge stays empty", () => {
+    expect(cal([1500])).toMatchObject({ state: "onTrack", nudge: "" });
+    expect(cal([1800])).toMatchObject({ state: "almost", nudge: "" }); // one missed day: almost, never slipping
+    expect(cal([1800, 1500])).toMatchObject({ state: "almost", result: "1 of 2 days", nudge: "" }); // average 1650 is 2.7% over, half under
+    expect(cal([2000, 2100])).toMatchObject({ state: "slipping" }); // two missed of two
     expect(cal([1800, 1900, 1500])).toMatchObject({ state: "almost", title: "Under 1,606 kcal a day", result: "1 of 3 days", nudge: "" });
   });
-  it("saturated fat (the same limit kind) waits for 3 tracked days too", () => {
-    const h = [{ date: day(1), nutrition: { calories: 1500, saturatedFat: 25 } }, { date: day(2), nutrition: { calories: 1500, saturatedFat: 10 } }];
-    const r = buildGoalTracker({ today: WED, profile: {}, intake: { calories: 1600 }, history: h, targets: { saturatedFat: 18 }, water: null, mind: null });
-    expect(r.goals.find((x) => x.id === "saturatedFat").state).toBe("waiting");
+  it("nothing logged: not started, with the one nudge; the old 'Log N more days' text is gone", () => {
+    expect(buildGoalTracker({ today: WED, profile: {}, intake: { calories: 1606 }, history: [{ date: back(20), nutrition: { calories: 1500 } }], water: null, mind: null }).goals.find((x) => x.id === "calories")).toBeUndefined();
+    const src = readFileSync(`${process.cwd()}/src/utils/goalTracker.js`, "utf8");
+    expect(src).not.toMatch(/MIN_TRACKED_DAYS|more \$\{more/);
+  });
+  it("saturated fat and sugar: the CTO's cases. 1 of 2 days under with an average at the limit is on track; 2 of 2 at 91% is on track", () => {
+    const h = [{ date: day(1), nutrition: { calories: 1500, saturatedFat: 20, sugar: 38 } }, { date: day(2), nutrition: { calories: 1500, saturatedFat: 14, sugar: 34 } }];
+    const r = buildGoalTracker({ today: WED, profile: {}, intake: { calories: 1600 }, history: h, targets: { saturatedFat: 18, sugar: 40 }, water: null, mind: null });
+    expect(r.goals.find((x) => x.id === "saturatedFat")).toMatchObject({ state: "onTrack", result: expect.stringContaining("1 of 2 days"), nudge: "" });
+    expect(r.goals.find((x) => x.id === "sugar")).toMatchObject({ state: "onTrack", result: expect.stringContaining("2 of 2 days") });
   });
   it("ratio boundary: 5 of 7 is on track, 4 of 7 slips", () => {
     const five = cal([1500, 1500, 1500, 1500, 1500, 1900, 1900], { today: WED });
@@ -430,12 +444,12 @@ describe("F-715 short card text", () => {
     expect(r.goals.find((g) => g.id === "omega3")).toMatchObject({ title: "1.6 g a day", result: "2 of 3 days" });
     expect(sat.sentence).toMatch(/kept under it 2 of the last 3 tracked days/); // the full sentence stays for aria
   });
-  it("calories: 'Under 1,606 kcal a day' / '5 of 7 days'; no repeating nudge, a waiting one only when it asks for something", () => {
+  it("calories: 'Under 1,606 kcal a day' / '5 of 7 days'; no repeating nudge, nothing to repeat", () => {
     const h = [0, 1, 2, 3, 4, 5, 6].map((n) => ({ date: day(n), nutrition: { calories: n > 5 ? 1900 : 1500 } })); // today counts as pending
     const c = buildGoalTracker({ ...base, intake: { calories: 1606 }, history: h, water: null, mind: null }).goals.find((g) => g.id === "calories");
     expect(c).toMatchObject({ state: "onTrack", title: "Under 1,606 kcal a day", result: "5 of 7 days", nudge: "" });
     const w = buildGoalTracker({ ...base, intake: { calories: 1606 }, history: h.filter((x) => [day(1), day(2)].includes(x.date)), water: null, mind: null }).goals.find((g) => g.id === "calories");
-    expect(w).toMatchObject({ state: "waiting", result: "2 of 2 days", nudge: "Log 1 more day to see how you are doing" });
+    expect(w).toMatchObject({ state: "onTrack", result: "2 of 2 days", nudge: "" });
   });
   it("water, mind, weight, training and supplements keep a short natural line", () => {
     const water = { days: { [day(0)]: { ml: 750 }, [day(1)]: { ml: 2500 }, [day(2)]: { ml: 900 }, [day(3)]: { ml: 800 } }, goal: 2500 };
@@ -546,7 +560,10 @@ describe("F-722/F-723 states: on track, almost, slipping", () => {
     expect(reach(7, 3).state).toBe("onTrack"); // 70%
     expect(reach(7, 4).state).toBe("almost"); // 63.6%
     expect(reach(2, 1).state).toBe("almost"); // 66.7%
-    expect(reach(1, 1).state).toBe("waiting"); // 2 days: waiting
+    expect(reach(1, 1).state).toBe("almost"); // 2 days, 50%: judged (F-729)
+    expect(reach(1, 0).state).toBe("onTrack"); expect(reach(2, 0).state).toBe("onTrack");
+    expect(reach(0, 1).state).toBe("almost"); // one missed day alone is never slipping
+    expect(reach(0, 2).state).toBe("slipping"); // two missed of two
     expect(reach(3, 3).state).toBe("almost"); // exactly 50%
     expect(reach(1, 2).state).toBe("slipping"); // 33%
     expect(reach(49, 51).state).toBe("slipping"); // 49%
@@ -569,11 +586,12 @@ describe("F-722/F-723 states: on track, almost, slipping", () => {
   it("limit goals: one huge day among good ones makes the average over: slipping", () => {
     expect(limit([900, 900, 900, 900, 900, 900, 5000]).state).toBe("slipping");
   });
-  it("limit goals: unknown days and today are left out; fewer than 3 finished days wait", () => {
+  it("limit goals: unknown days and today are left out; one finished day is judged (F-729)", () => {
     const days = mkDays([["met", 900], ["unknown", null], ["met", 800], ["met", 700]]);
     expect(windowState(days, true, "limit", 1000).state).toBe("onTrack");
     expect(windowState([...days, { date: dd(0), today: true, status: "missed", value: 5000 }], true, "limit", 1000).state).toBe("onTrack");
-    expect(windowState(mkDays([["met", 900], ["unknown", null], ["missed", 2000]]), true, "limit", 1000).state).toBe("waiting");
+    expect(windowState(mkDays([["met", 900], ["unknown", null], ["missed", 2000]]), true, "limit", 1000).state).toBe("slipping"); // two finished days, avg 1450
+    expect(windowState(mkDays([["unknown", null], ["missed", 2000]]), true, "limit", 1000).state).toBe("almost"); // one finished day
   });
   it("the reason says why the chip is not green", () => {
     const h = [1, 2, 3, 4, 5, 6].map((n) => ({ date: dd(n), nutrition: { calories: n <= 3 ? 1500 : 1800 } }));
@@ -622,7 +640,7 @@ describe("F-723 almost: order, counts, deck, groups", () => {
     expect(all).toMatch(/below 50%/);
     expect(all).toMatch(/up to 10%/);
     expect(all).toMatch(/fewer than a third/);
-    expect(all).toMatch(/3 logged days/);
+    expect(all).toMatch(/first finished day/);
     expect(STATE_LINES.length).toBeLessThanOrEqual(7);
   });
 });

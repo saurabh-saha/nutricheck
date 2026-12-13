@@ -17,10 +17,11 @@
 //       10%, OR under the limit on fewer than a third of the days. Judged on finished days only (today is judged tomorrow).
 //   Weekly count (training): on track = done is at least the pace for today; almost = exactly one behind and the rest still fit in the days
 //       left (today included); slipping = two or more behind, or the rest cannot fit before Sunday.
-//   Supplements: the target bands on ticked scheduled doses (worst supplement wins). Waiting until 2 finished doses, EXCEPT one finished dose taken on
-//       time, which is on track (F-725); one missed dose stays waiting (a single miss is not an alarm), as do none finished.
+//   Supplements: the target bands on ticked scheduled doses (worst supplement wins). Waiting only with no finished dose (F-729). One dose taken on
+//       time is on track (F-725); one missed dose alone is Almost, never Slipping.
 //   Weight and lab results: unchanged (weight more than 0.3 kg the wrong way = slipping; a lab trend better / worse).
-//   Every daily goal needs MIN_TRACKED_DAYS finished days with a number before it is judged.
+//   Every daily goal is judged from its first finished day (F-729, CTO decision after S01 close, reverses the 3-day wait of F-714). With exactly ONE
+//   finished day a missed day is Almost, never Slipping (one bad day is not an alarm); a met day is On track. Waiting is only for "nothing finished yet".
 // Today never counts against a daily goal: it is not over yet. It only counts once it is met (or a limit is broken).
 //
 // GOAL KINDS for a daily number: "goal" (reach it: water, minutes, omega-3) and "limit" (stay at or under it: calories, sugar, saturated fat).
@@ -29,7 +30,6 @@
 // CARD TEXT (F-715): each card has a short `title` (the goal in a few words: "Under 1,606 kcal a day") and a short `result` ("5 of 7 days"); the
 // area name is the card's header label, so it is not repeated. `sentence` keeps the full plain sentence for screen readers (aria-label). `nudge`
 // is "" unless it adds an action or a new fact ("Log 1 more day to see how you are doing"): it never repeats the numbers.
-// A daily goal is judged only after MIN_TRACKED_DAYS finished days with a number: before that it is "waiting" (F-714).
 import { dayExtra } from "./nutrientExtras.js";
 import { fmtWater } from "./waterMath.js";
 import { fmtMinutes } from "./meditationMath.js";
@@ -43,7 +43,6 @@ export const RULES = {
   target: { onTrack: 0.7, almost: 0.5 }, // share of logged days reached
   limit: { underOnTrack: 0.5, overMargin: 0.1, underSlipping: 1 / 3 }, // share of days under; how far over the limit the average may be and still be "almost"
 };
-export const MIN_TRACKED_DAYS = 3; // finished days with a number before a daily goal can be on track or slipping
 export const DUE_DAYS = 7; // a weight check-in is due after this many days (almost), overdue after OVERDUE_DAYS (slipping)
 export const OVERDUE_DAYS = 14;
 export const WRONG_WAY_KG = 0.3; // weight further from the goal than this since the start counts as slipping
@@ -112,7 +111,7 @@ export const tally = (days) => {
 
 /**
  * The state of a daily goal from its seven days. `active` = anything at all was logged in the window.
- * Fewer than MIN_TRACKED_DAYS finished days: waiting (or not started when nothing was logged). Otherwise met / finished against 70%.
+ * No finished day yet: waiting (or not started when nothing was logged). From one finished day on the bands apply; one day alone never reads slipping (F-729).
  */
 export function windowState(days, active = days.some((d) => num(d.value) > 0), kind = "goal", target = 0) {
   const t = tally(days);
@@ -122,19 +121,21 @@ export function windowState(days, active = days.some((d) => num(d.value) > 0), k
     const avgVal = fin.length ? fin.reduce((s, d) => s + num(d.value), 0) / fin.length : 0;
     const ext = { ...t, judged: fin.length, under, avgVal };
     if (!active) return { state: "notStarted", ...ext };
-    if (fin.length < MIN_TRACKED_DAYS) return { state: "waiting", ...ext };
+    if (fin.length < 1) return { state: "waiting", ...ext };
     const { overMargin } = RULES.limit;
     const avgOk = avgVal <= target;
     let state = "almost";
     if (avgVal > target * (1 + overMargin) || under * 3 < fin.length) state = "slipping";
     else if (avgOk && under * 2 >= fin.length) state = "onTrack";
+    if (fin.length === 1 && state === "slipping") state = "almost";
     return { state, ...ext };
   }
   const ext = { ...t, judged: t.considered };
   if (!active) return { state: "notStarted", ...ext };
-  if (t.considered < MIN_TRACKED_DAYS) return { state: "waiting", ...ext };
+  if (t.considered < 1) return { state: "waiting", ...ext };
   const pct = t.met * 100;
-  return { state: pct >= t.considered * RULES.target.onTrack * 100 ? "onTrack" : pct >= t.considered * RULES.target.almost * 100 ? "almost" : "slipping", ...ext };
+  const state = pct >= t.considered * RULES.target.onTrack * 100 ? "onTrack" : pct >= t.considered * RULES.target.almost * 100 ? "almost" : "slipping";
+  return { state: t.considered === 1 && state === "slipping" ? "almost" : state, ...ext };
 }
 
 /** Days in a row met, counting back from today (today not met yet does not break it). valueOf(date) as in windowDays. */
@@ -200,8 +201,8 @@ function dailyCard({ id, area, label, kind, target, valueOf, today, route, logTo
   const todayDay = days.at(-1);
   const sentence = words({ days, t, today: todayDay, streak });
   let nudge = "";
-  if (t.state === "notStarted") nudge = "Nothing logged this week. Log today to start";
-  else if (t.state === "waiting") { const more = Math.max(1, MIN_TRACKED_DAYS - t.judged); nudge = `Log ${more} more ${more === 1 ? "day" : "days"} to see how you are doing`; }
+  if (t.state === "notStarted") nudge = "Log today to start this goal";
+  else if (t.state === "waiting") nudge = "Today counts tomorrow";
   // slipping, almost and on track have no nudge: the title, the result and the dots show it; the one-line REASON says why the chip is not green
   const a = fmtAvg ? averageOf(days) : null;
   let reason = "";
@@ -299,9 +300,9 @@ export function supplementCard(supps, today, { route = ROUTES.nutrition, logTo =
   const list = (supps || []).filter((x) => x && x.schedule);
   if (!list.length) return null;
   const date = ymd(today);
-  const rows = list.map((sp) => { const a = adherence(sp, date); return { sp, a, rate: a.scheduled ? a.taken / a.scheduled : null, single: a.scheduled === 1 && a.taken === 1, waiting: a.scheduled < 2 && !(a.scheduled === 1 && a.taken === 1) }; });
+  const rows = list.map((sp) => { const a = adherence(sp, date); return { sp, a, rate: a.scheduled ? a.taken / a.scheduled : null, single: a.scheduled === 1 && a.taken === 1, waiting: a.scheduled < 1 }; });
   const judged = rows.filter((r) => !r.waiting);
-  const band = (r) => (r.rate * 100 >= RULES.target.onTrack * 100 ? "onTrack" : r.rate * 100 >= RULES.target.almost * 100 ? "almost" : "slipping");
+  const band = (r) => (r.rate * 100 >= RULES.target.onTrack * 100 ? "onTrack" : r.rate * 100 >= RULES.target.almost * 100 || r.a.scheduled === 1 ? "almost" : "slipping"); // one missed dose alone is Almost
   const slip = judged.filter((r) => band(r) === "slipping").sort((x, y) => x.rate - y.rate);
   const near = judged.filter((r) => band(r) === "almost").sort((x, y) => x.rate - y.rate);
   const state = !judged.length ? "waiting" : slip.length ? "slipping" : near.length ? "almost" : "onTrack";
@@ -435,8 +436,8 @@ export function buildGoalTracker(input = {}) {
         result: ({ t: tt, avg }) => `${tt.met} of ${tt.met + tt.missed + tt.pending} days${avg ? ` · avg ${avg}` : ""}`,
         words: ({ t: tt }) => {
           const tracked = tt.met + tt.missed + tt.pending;
-          if (kind === "limit") return tt.considered < MIN_TRACKED_DAYS ? `${label}: under ${fmtG(target)} a day, tracked on ${plural(known, "day")} so far` : `${label}: under ${fmtG(target)} a day, you kept under it ${tt.met} of the last ${tracked} tracked days`;
-          return tt.considered < MIN_TRACKED_DAYS ? `${label}: ${fmtG(target)} a day, tracked on ${plural(known, "day")} so far` : `${label}: ${fmtG(target)} a day, reached on ${tt.met} of the last ${tracked} tracked days`;
+          if (kind === "limit") return tt.considered < 1 ? `${label}: under ${fmtG(target)} a day, tracked on ${plural(known, "day")} so far` : `${label}: under ${fmtG(target)} a day, you kept under it ${tt.met} of the last ${tracked} tracked days`;
+          return tt.considered < 1 ? `${label}: ${fmtG(target)} a day, tracked on ${plural(known, "day")} so far` : `${label}: ${fmtG(target)} a day, reached on ${tt.met} of the last ${tracked} tracked days`;
         } }) });
     }
   }
@@ -462,7 +463,7 @@ export const STATE_LINES = (() => {
   ["Goals to reach (water, omega-3, minutes, supplements)", `On track on ${pctText(t.onTrack)} or more of your logged days, almost on ${pctText(t.almost)} to ${pctText(t.onTrack - 0.01)}, slipping below ${pctText(t.almost)}.`],
   ["Limits (calories, saturated fat, sugar)", `On track when your average is at or under the limit and at least half your days are under it. Almost when the average is over by up to ${pctText(l.overMargin)}, or fewer than half your days are under. Slipping when the average is over by more than ${pctText(l.overMargin)}, or you are under on fewer than a third of your days.`],
   ["Training", "On track when you are at this day's pace. Almost when you are one session behind and the rest still fit before Sunday. Slipping when you are two behind or the rest no longer fit."],
-  ["First days", `A daily goal needs ${MIN_TRACKED_DAYS} logged days before it is judged. Today counts tomorrow.`],
+  ["First days", "A daily goal is judged from your first finished day. With only one day logged, a missed day reads Almost, never Slipping. Today counts tomorrow."],
   ];
 })();
 

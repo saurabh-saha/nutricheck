@@ -139,9 +139,9 @@ describe("adherence maths and the Supplements goal", () => {
     const fresh = { ...daily(), createdAt: new Date("2026-12-07T10:00:00").getTime() };
     expect(adherence(fresh, WED)).toMatchObject({ scheduled: 2, countedWeeks: 1 }); // Mon, Tue only
   });
-  it("states: waiting with fewer than 2 finished doses, on track at 70% or more, slipping below", () => {
+  it("states: a first missed dose is almost (F-729), on track at 70% or more, slipping below", () => {
     const fresh = { ...daily(), createdAt: new Date("2026-12-08T10:00:00").getTime() };
-    expect(supplementCard([fresh], TODAY).state).toBe("waiting");
+    expect(supplementCard([fresh], TODAY).state).toBe("almost"); // fewer than 2 finished doses: judged, one miss is never slipping
     const good = daily(ticks(every(addDays(WED, -27), addDays(WED, -1))));
     expect(supplementCard([good], TODAY)).toMatchObject({ state: "onTrack", sentence: "Vit d: taken on time 4 of 4 weeks".replace("Vit d", "Vitamin d") });
     const half = daily(ticks(every(addDays(WED, -27), addDays(WED, -1)).filter((_, i) => i % 2 === 0)));
@@ -153,13 +153,13 @@ describe("adherence maths and the Supplements goal", () => {
     expect(supplementCard([third], TODAY).state).toBe("slipping");
     expect(supplementCard([], TODAY)).toBeNull();
   });
-  it("F-725: one finished dose taken on time is on track; one missed stays waiting; none is waiting; two or more use the bands", () => {
+  it("F-725: one finished dose taken on time is on track; one missed is almost; none finished is waiting; two or more use the bands", () => {
     const created = (d) => new Date(`${d}T10:00:00`).getTime();
     const one = (taken) => ({ ...daily(taken ? ticks([addDays(WED, -1)]) : undefined), createdAt: created(addDays(WED, -1)) });
     const ok = supplementCard([one(true)], TODAY);
     expect(ok).toMatchObject({ state: "onTrack", result: "On time 1 of 1 week", nudge: "Keeping to your schedule" });
     expect(ok.reason).toBe("");
-    expect(supplementCard([one(false)], TODAY)).toMatchObject({ state: "waiting", nudge: "A couple of weeks of ticks fills this in" });
+    expect(supplementCard([one(false)], TODAY).state).toBe("almost");
     expect(supplementCard([{ ...daily(), createdAt: created(WED) }], TODAY).state).toBe("waiting"); // nothing finished yet
     const two = (a, b) => ({ ...daily(ticks([a, b].filter(Boolean))), createdAt: created(addDays(WED, -2)) });
     expect(supplementCard([two(addDays(WED, -2), addDays(WED, -1))], TODAY).state).toBe("onTrack");
