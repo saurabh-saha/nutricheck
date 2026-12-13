@@ -26,7 +26,7 @@ All 12 majors are fixed (F-021 by keeping the behaviour and correcting the scena
 | F-004 | minor | fixed | 0c2265e | `hooks/useToday.js`, `Home.jsx` | none (needs a browser clock) | Same hook as F-015, verified there; Home itself was not re-checked past midnight. |
 | F-005 | minor | fixed | 82712d9, 0ef156d | `GoalTrackerView.jsx`, `goalTracker.js` (comment), `qa/test-cases.md` | existing `goalTracker.test.js` (behaviour unchanged) | Buttons read "Hide for a day" (slipping) / "Hide for 7 days"; list line "Hidden from Home until <date>". |
 | F-006 | major | fixed | 8622f39 | `hooks/useGoals.js` | `goalFixes.test.js` | Onboarding-style profile (lose, 1,496 saved, no `targets`): `/nutrition/goals` shows 1496, no pending Save bar. Remaining wrinkle: the hint under Calories still says "Your plan suggests 1452 kcal" because onboarding uses a flat 500 kcal cut and Goals a 0.5 kg/week pace (550). |
-| F-007 | major | fixed | c3359fb | `FoodEditSheet.jsx`, `utils/entryScale.js`, `nutritionTracker.js` (`updateEntry`), `NutritionTracker.jsx` | `renameFood.test.js` | Same code path as F-035. Rename calls the AI with the new name. |
+| F-007 | major | fixed | c3359fb | `FoodEditSheet.jsx`, `utils/entryScale.js`, `nutritionTracker.js` (`updateEntry`), `NutritionTracker.jsx` | `renameFood.test.js` | Same code path as F-035. Rename calls the AI with the new name. Superseded by F-702 (2026-12-13): rename removed, the food name is read-only. |
 | F-008 | minor | fixed | 4d38d9b | `DishInput.jsx` | none (network) | Type "roti", pick "Roti": no second `foods?q=Roti` request. |
 | F-009 | minor | fixed | 6317356 | `DishComposer.jsx`, `utils/imageCheck.js`, `gemini.jsx` | none (needs a decoder) | A `plate.heic` file the browser cannot decode: toast "Couldn't read that photo. Use a JPEG or PNG picture.", nothing attached. |
 | F-010 | minor | fixed | 6317356 | `DishInput.jsx` | none (UI flow) | Gemini stubbed to `200 {result:{name:"x"}}`: toast "No match found". Invalid-JSON body takes the same path (not run separately). |
@@ -54,7 +54,7 @@ All 12 majors are fixed (F-021 by keeping the behaviour and correcting the scena
 | F-032 | cosmetic | fixed | 3843c00 | `utils/nutritionHistory.jsx` | `goalFixes.test.js` | Maintain profile 1996 kcal: carbs 248 in onboarding and Goals; "lose" still 1496/75/50/187/21. |
 | F-033 | minor | fixed | 5df875a | `utils/fuzzy.js`, `History.jsx` | `fuzzy.test.js` | History search: "dl" 1 match, "दाल" 1, "कटोरी" 1, "2026-11" 2, "zzzz" none. |
 | F-034 | minor | fixed | 1aad44c | `WaterHistory.jsx`, `MeditationHistory.jsx` | none | Edit a drink to 0, Save: confirm "Remove 250 ml logged at …?"; Cancel keeps 250 ml. The OK path was not clicked. |
-| F-035 | major | fixed | c3359fb | same as F-007 | `renameFood.test.js` | Roti renamed "dal" (AI stubbed): one gemini request for "dal"; same id now has dal's per-100 g data and 120 kcal for 2 pieces. Failed lookup (400): entry unchanged, toast "Couldn't look up that food", sheet stays open. |
+| F-035 | major | fixed | c3359fb | same as F-007 | `renameFood.test.js` | Roti renamed "dal" (AI stubbed): one gemini request for "dal"; same id now has dal's per-100 g data and 120 kcal for 2 pieces. Failed lookup (400): entry unchanged, toast "Couldn't look up that food", sheet stays open. Superseded by F-702 (2026-12-13): rename removed, the food name is read-only. |
 | F-036 | major | fixed | 8622f39 | `hooks/useGoals.js` | `goalFixes.test.js` | Maintain profile, weight 70 -> 75, Save: goal stays `maintain`, 2,065 kcal (maintenance for 75 kg); 70.5 gives 2,003 kcal, not a loss plan. |
 | F-037 | major | fixed | 3843c00, ec296d7 | `GoalParts.jsx` (NumberTile), `hooks/useGoals.js`, `Profile.jsx` | `goalFixes.test.js` | Weight 500, 0, -5: message "Enter 20–300 kg", no Save bar; 70.5 allowed; age 8 "NutriCheck is for ages 13 and up"; height 17 "Enter 100–250 cm". |
 | F-038 | minor | fixed | 1da63aa | `ProfileMenu.jsx` | none | Guest menu: Profile, Settings, Login with Google. |
@@ -65,7 +65,7 @@ All 12 majors are fixed (F-021 by keeping the behaviour and correcting the scena
 1. **Goals page** now shows the targets as saved instead of recomputing them from the plan on every load (F-006, F-030). A profile saved by an older build whose targets differ from the plan keeps the existing "Save" prompt.
 2. **Weight edit while maintaining** keeps you on maintenance; the goal weight follows the weight until you set one yourself (F-036).
 3. **Leaving the Goals or Profile page with unsaved changes** now asks first (F-031).
-4. **Renaming a logged food** now costs one AI lookup and replaces its calories and nutrients (F-007, F-035). It needs a connection; offline it refuses and changes nothing.
+4. **Renaming a logged food** now costs one AI lookup and replaces its calories and nutrients (F-007, F-035). It needs a connection; offline it refuses and changes nothing. (Superseded by F-702, 2026-12-13: the name can no longer be changed.)
 5. **Body values outside 13–100 years, 100–250 cm, 20–300 kg** are refused on the Profile page with a message (F-037).
 6. **Water reads 2.25 L / 2.75 L** instead of 2.3 / 2.8 (F-022, F-025).
 7. **A page left open past midnight** moves to the new day, and Home rolls over when the tab returns (F-004, F-015).

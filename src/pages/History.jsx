@@ -158,10 +158,11 @@ function FoodHistory({ switcher }) {
       setError("");
     } catch (err) {
       console.error("Failed to update entry:", err);
-      setError("Couldn't save that change. Please try again.");
-    } finally {
       setBusyId(null);
+      return false; // the sheet shows the reason and a Try again
     }
+    setBusyId(null);
+    return true;
   };
 
   const handleToggleFavorite = async (entry) => {

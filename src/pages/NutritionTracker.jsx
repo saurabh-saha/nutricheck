@@ -135,9 +135,11 @@ export default function NutritionTracker() {
       setEditing(null)
     } catch (err) {
       console.error("Couldn't save that change:", err)
-      toast({ title: "Couldn't save that", description: "Please try again.", variant: "destructive" })
+      setSavingEdit(false)
+      return false // the sheet shows the reason and a Try again
     }
     setSavingEdit(false)
+    return true
   }
 
   // Delete from the edit sheet (the sheet asked first).

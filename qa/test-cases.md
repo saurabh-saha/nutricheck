@@ -15,14 +15,14 @@ Conventions used below (to keep scenarios short):
 | Area | Active scenarios | Retired | P0 | P1 | P2 | P3 | Last run |
 |---|---|---|---|---|---|---|---|
 | home | 22 | 0 | 2 | 5 | 10 | 5 | 2026-12-12 (S01) |
-| nutrition | 65 | 0 | 4 | 21 | 32 | 8 | 2026-12-12 (S01) |
+| nutrition | 62 | 3 | 4 | 19 | 31 | 8 | 2026-12-12 (S01) |
 | food | 7 | 0 | 0 | 2 | 3 | 2 | 2026-12-12 (S01) |
 | body | 37 | 0 | 2 | 6 | 20 | 9 | 2026-12-12 (S01) |
 | hydration | 17 | 0 | 1 | 5 | 6 | 5 | 2026-12-12 (S01) |
 | mind | 10 | 0 | 1 | 3 | 3 | 3 | 2026-12-12 (S01) |
 | health | 15 | 0 | 0 | 3 | 8 | 4 | 2026-12-12 (S01) |
 | goals | 22 | 0 | 0 | 8 | 10 | 4 | 2026-12-12 (S01) |
-| history | 20 | 0 | 0 | 7 | 10 | 3 | 2026-12-12 (S01) |
+| history | 18 | 2 | 0 | 5 | 10 | 3 | 2026-12-12 (S01) |
 | profile | 12 | 0 | 0 | 5 | 4 | 3 | 2026-12-12 (S01) |
 | settings | 6 | 0 | 0 | 0 | 2 | 4 | 2026-12-12 (S01) |
 | auth | 10 | 0 | 1 | 2 | 6 | 1 | 2026-12-12 (S01) |
@@ -38,9 +38,9 @@ Conventions used below (to keep scenarios short):
 | a11y | 10 | 0 | 0 | 0 | 6 | 4 | untested (new in S01) |
 | sec | 13 | 0 | 2 | 8 | 2 | 1 | untested (new in S01) |
 | inp | 12 | 0 | 0 | 3 | 7 | 2 | untested (new in S01) |
-| **total** | 477 | 4 | 31 | 174 | 191 | 81 | 2026-12-12 (S01) |
+| **total** | 472 | 9 | 31 | 169 | 190 | 81 | 2026-12-12 (S01) |
 
-Catalogue size: 481 scenarios (477 active, 4 retired). Priorities count active scenarios only.
+Catalogue size: 481 scenarios (472 active, 9 retired). Priorities count active scenarios only.
 
 ## home
 
@@ -398,7 +398,7 @@ Catalogue size: 481 scenarios (477 active, 4 retired). Priorities count active s
   - Saved: the same entry id in `nutricheck-guest-entries` has the new name *and* the looked-up calories/macros (dal's, not roti's rescaled), and per100g/unitGrams for dal.
   - UI: the row, meal total, ring, macro bars, week chart and Home tile all show dal's values; while the lookup runs Save shows progress; if the lookup fails the entry is left unchanged with an error toast (no half-saved rename keeping the old calories).
 - **Source:** `src/pages/NutritionTracker.jsx:125` (saveEdit), `src/components/FoodEditSheet.jsx:51` (submit only rescales the old nutrition). S01 walk-through: renaming "2 piece of Masala roti" to "Dal" kept 440 kcal and sent no request.
-- **Status:** fail
+- **Status:** retired (rename removed by CTO decision after S01, 2026-12-13: the food edit sheet no longer changes the food's name; to change the food, delete the entry and add a new one. See F-702)
 - **Last result:** fail (2026-12-12.md)
 
 ### TC-NUT-002 · Search a dish with AI and see three matches
@@ -1292,7 +1292,7 @@ Catalogue size: 481 scenarios (477 active, 4 retired). Priorities count active s
   - Saved: the entry keeps the old name and old nutrition, or is saved with the new name only when its numbers came from the lookup; never the new name with the old dish's calories (run 2026-12-12 saved "1 plate of 1 bowl dal" with poha's 250 kcal)
   - UI: a message says the new food could not be looked up, with a way to keep the old one or try again; the sheet stays open; totals do not change until the lookup answers
 - **Source:** `src/components/FoodEditSheet.jsx:51`. Origin: S01 run 2026-12-12, F-007, F-035
-- **Status:** untested
+- **Status:** retired (rename removed by CTO decision after S01, 2026-12-13: the food edit sheet no longer changes the food's name; to change the food, delete the entry and add a new one. See F-702)
 - **Last result:** —
 
 ### TC-NUT-061 · After a rename, favourites, recent and the History row follow the new food
@@ -1309,7 +1309,7 @@ Catalogue size: 481 scenarios (477 active, 4 retired). Priorities count active s
   - Saved: `nutricheck-guest-favorites` has no entry that still maps "roti" to dal's numbers; the new entry carries dal's numbers
   - UI: Recent and favourites show the new name with the new calories; the star is on the renamed food or cleanly removed; History, Nutrition and Home show one calorie value for the entry
 - **Source:** `src/components/FoodEditSheet.jsx`, `src/components/DishInput.jsx:361`. Origin: S01 run 2026-12-12, F-007, F-016
-- **Status:** untested
+- **Status:** retired (rename removed by CTO decision after S01, 2026-12-13: the food edit sheet no longer changes the food's name; to change the food, delete the entry and add a new one. See F-702)
 - **Last result:** —
 
 ### TC-NUT-062 · The late dropdown never steals a tap, at 375 px, 768 px and 1024 px
@@ -3242,7 +3242,7 @@ Catalogue size: 481 scenarios (477 active, 4 retired). Priorities count active s
   - Saved: the same entry id has the new name and dal's calories/macros, per100g and unitGrams (not roti's rescaled).
   - UI: the row and the day total show dal's kcal; Nutrition and Home follow; if the lookup fails the entry is unchanged and an error is shown. Same rule as TC-NUT-001, through History's own save path.
 - **Source:** `src/pages/History.jsx:149` (handleSave saves the sheet's rescaled old nutrition), `src/components/FoodEditSheet.jsx:51`
-- **Status:** fail
+- **Status:** retired (rename removed by CTO decision after S01, 2026-12-13: the food edit sheet no longer changes the food's name; to change the food, delete the entry and add a new one. See F-702)
 - **Last result:** fail (2026-12-12.md)
 
 ### TC-HIST-018 · Renaming in History when the lookup fails or is offline keeps the entry consistent
@@ -3258,7 +3258,7 @@ Catalogue size: 481 scenarios (477 active, 4 retired). Priorities count active s
   - Saved: entry unchanged or saved with numbers from the lookup
   - UI: same rule as TC-NUT-060 on the History edit sheet; row and day total never show "2 piece of dal" with roti's 240 kcal
 - **Source:** `src/components/FoodEditSheet.jsx:51`, `src/pages/History.jsx`. Origin: S01 run 2026-12-12, F-035
-- **Status:** untested
+- **Status:** retired (rename removed by CTO decision after S01, 2026-12-13: the food edit sheet no longer changes the food's name; to change the food, delete the entry and add a new one. See F-702)
 - **Last result:** —
 
 ### TC-HIST-019 · History search finds Hindi names, typos and months
