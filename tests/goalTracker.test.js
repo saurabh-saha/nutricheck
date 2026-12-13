@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { valueSinceFirst, groupGoalsForPage, unsnoozeGoal, nextCheck, isWeightStale, agoWords, signature, cleanSeen, isNewGoal, hiddenUntil, markSeen, snoozeGoal, planDeck, deckBadge, DAY_MS, dayStatus, windowDays, windowState, streakOf, weightCard, trainingCard, healthCard, sortGoals, summarize, buildGoalTracker, lastDates, ymd } from "../src/utils/goalTracker.js";
+import { averageOf, valueSinceFirst, groupGoalsForPage, unsnoozeGoal, nextCheck, isWeightStale, agoWords, signature, cleanSeen, isNewGoal, hiddenUntil, markSeen, snoozeGoal, planDeck, deckBadge, DAY_MS, dayStatus, windowDays, windowState, streakOf, weightCard, trainingCard, healthCard, sortGoals, summarize, buildGoalTracker, lastDates, ymd } from "../src/utils/goalTracker.js";
 
 const WED = new Date(2026, 11, 9, 12); // Wednesday 9 Dec 2026
 const MON = new Date(2026, 11, 7, 12);
@@ -463,5 +463,53 @@ describe("F-716 Home deck: only goals that need attention", () => {
     const store = markSeen({}, was, NOW);
     expect(planDeck([was], store, NOW + 1000).ids).toEqual([]);
     expect(planDeck([now], store, NOW + 1000).ids).toEqual(["water"]);
+  });
+});
+
+// F-719 (CTO, after S01 close): the average of the daily value next to the result, on the Goals page.
+describe("F-719 average on quantity goals", () => {
+  const d = (n) => back(n);
+  const base = { today: WED, profile: { weight: 68.2, startWeight: 70, goalWeight: 65 } };
+  const mk = (extra) => buildGoalTracker({ ...base, intake: { calories: 1606 }, history: [], water: null, mind: null, ...extra });
+  it("water: finished days since the first log, an empty day after it counts as 0, today is left out", () => {
+    const water = { goal: 2500, days: { [d(0)]: { ml: 1500 }, [d(1)]: { ml: 2500 }, [d(2)]: { ml: 900 }, [d(4)]: { ml: 300 } } };
+    const g = mk({ water }).goals.find((x) => x.id === "water");
+    // finished days with data: d4 300, d3 empty = 0, d2 900, d1 2500 -> 925 ml -> 0.9 L over 4 days (d5, d6 before the first log are unknown)
+    expect(g.avg).toMatchObject({ text: "0.9 L", n: 4 });
+    expect(g.resultAvg).toBe("1 of 7 days · avg 0.9 L · today 1.5 L");
+    expect(g.result).toBe("1 of 7 days · today 1.5 L"); // Home keeps its short line
+    expect(g.avg.detail).toBe("Average 0.9 L, 37% of your 2.5 L goal");
+    expect(g.avgAria).toBe(", average 0.9 L over 4 days with data");
+    expect(g.sentence).not.toMatch(/average/);
+  });
+  it("fewer than 2 days with data: no average anywhere", () => {
+    const g = mk({ water: { goal: 2500, days: { [d(1)]: { ml: 2500 }, [d(0)]: { ml: 100 } } } }).goals.find((x) => x.id === "water");
+    expect(g.avg).toBeNull();
+    expect(g.resultAvg).toBe("");
+    expect(g.avgAria).toBe("");
+  });
+  it("calories: unknown (unlogged) days are not zeros; kcal in whole numbers; limit wording", () => {
+    const history = [{ date: d(1), nutrition: { calories: 1400 } }, { date: d(2), nutrition: { calories: 1801 } }, { date: d(4), nutrition: { calories: 1500 } }];
+    const g = mk({ history }).goals.find((x) => x.id === "calories");
+    expect(g.avg).toMatchObject({ text: "1,567 kcal", n: 3 });
+    expect(g.resultAvg).toMatch(/ · avg 1,567 kcal$/);
+    expect(g.avg.detail).toBe("Average 1,567 kcal, 98% of your 1,606 kcal limit");
+  });
+  it("nutrients: g whole for big targets, one decimal for small ones (omega-3)", () => {
+    const history = [1, 2, 3].map((n) => ({ date: d(n), nutrition: { calories: 1500, saturatedFat: 10 + n, omega3: n === 3 ? 1.2 : 2 } }));
+    const r = mk({ history, targets: { saturatedFat: 18, omega3: 1.6 } });
+    expect(r.goals.find((x) => x.id === "saturatedFat").avg.text).toBe("12 g");
+    expect(r.goals.find((x) => x.id === "omega3").avg.text).toBe("1.7 g");
+  });
+  it("mind: whole minutes; averageOf ignores today, unknown and partial days", () => {
+    const mind = { goal: 10, days: { [d(1)]: { minutes: 10 }, [d(2)]: { minutes: 5 }, [d(3)]: { minutes: 6 } } };
+    expect(mk({ mind }).goals.find((x) => x.id === "mind").avg).toMatchObject({ text: "7 min", n: 3 });
+    const days = [{ today: false, status: "met", value: 10 }, { today: false, status: "unknown", value: null }, { today: false, status: "unknown", value: 3 }, { today: true, status: "pending", value: 1 }, { today: false, status: "missed", value: 4 }];
+    expect(averageOf(days)).toEqual({ value: 7, n: 2 });
+    expect(averageOf(days.slice(0, 2))).toBeNull();
+  });
+  it("weight, training and the like have no average", () => {
+    const r = mk({ perWeek: 4, sessionDays: 2 });
+    for (const id of ["weight", "training"]) expect(r.goals.find((x) => x.id === id).avg ?? null).toBeNull();
   });
 });

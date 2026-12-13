@@ -82,3 +82,20 @@ describe("F-717 the See all goals call to action", () => {
     expect(seeAll(html([]))).toHaveLength(1);
   });
 });
+
+describe("F-719 the average shows on the Goals page card, not on the Home card", () => {
+  const g = { id: "water", area: "hydration", label: "Water", state: "slipping", sentence: "Water 2.5 L: reached on 1 of the last 7 days", title: "2.5 L a day", result: "1 of 7 days · today 1.5 L", resultAvg: "1 of 7 days · avg 0.9 L · today 1.5 L", avg: { text: "0.9 L", n: 4, detail: "Average 0.9 L, 37% of your 2.5 L goal" }, avgAria: ", average 0.9 L over 4 days with data", nudge: "", route: "/x", visual: { type: "dots", days: [] } };
+  it("Home card: the short result, no average, but the screen-reader text says how it is made", () => {
+    const out = html([g]);
+    expect(out).toContain("1 of 7 days · today 1.5 L");
+    expect(out).not.toContain("avg 0.9 L");
+    expect(out).toContain("average 0.9 L over 4 days with data");
+  });
+  it("Goals page card: the line with the average, wrapping, and the average against the goal", async () => {
+    const { GoalCard } = await import("../src/components/GoalTrackerView.jsx");
+    const out = renderToStaticMarkup(<MemoryRouter><GoalCard list goal={g} index={0} total={1} isNew={false} onUnsnooze={() => {}} /></MemoryRouter>);
+    expect(out).toContain("1 of 7 days · avg 0.9 L · today 1.5 L");
+    expect(out).toContain("Average 0.9 L, 37% of your 2.5 L goal");
+    expect(out).toContain("average 0.9 L over 4 days with data");
+  });
+});

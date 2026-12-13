@@ -98,9 +98,12 @@ export function GoalCard({ goal: g, index, total, isNew, onOpen = () => {}, onSn
           {g.chip || STATE_LABEL[g.state]}
         </span>
       </div>
-      <Link to={g.route} onClick={() => onOpen(g)} aria-label={g.sentence} data-testid="goal-text" className="mt-1.5 block after:absolute after:inset-0 after:rounded-2xl focus-visible:outline-none focus-visible:after:ring-2 focus-visible:after:ring-blue-500">
+      <Link to={g.route} onClick={() => onOpen(g)} aria-label={`${g.sentence}${g.avgAria || ""}`} data-testid="goal-text" className="mt-1.5 block after:absolute after:inset-0 after:rounded-2xl focus-visible:outline-none focus-visible:after:ring-2 focus-visible:after:ring-blue-500">
         <span className="block truncate text-[15px] font-semibold leading-snug">{g.title || g.sentence}</span>
-        {g.result && <span className="block truncate text-sm text-gray-600 dark:text-gray-300">{g.result}</span>}
+        {g.result && (list && g.resultAvg
+          ? <span className="block text-sm text-gray-600 dark:text-gray-300" data-testid="goal-result">{g.resultAvg}</span>
+          : <span className="block truncate text-sm text-gray-600 dark:text-gray-300" data-testid="goal-result">{g.result}</span>)}
+        {list && g.avg && <span className="block text-xs text-gray-500 dark:text-gray-400" data-testid="goal-avg-detail">{g.avg.detail}</span>}
       </Link>
       <div className="mt-3 flex min-h-[38px] flex-col justify-center"><Visual g={g} /></div>
       {g.nudge && <p className="mt-2 line-clamp-2 text-xs text-gray-500 dark:text-gray-400">{g.nudge}</p>}

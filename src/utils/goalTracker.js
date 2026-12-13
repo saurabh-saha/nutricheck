@@ -118,7 +118,20 @@ const dotsVisual = (days) => ({ type: "dots", days: days.map((d) => ({ date: d.d
 // Severity for ordering inside a state: more finished days missed = worse.
 const missShare = (t) => (t.considered ? t.missed / t.considered : 0);
 
-function dailyCard({ id, area, label, kind, target, valueOf, today, route, logTo, words, active, title, result }) {
+/**
+ * F-719: the average of the daily value over the days the dots cover. Only finished days that have data count (today is still open, a day with no
+ * data is unknown, an undercount is unknown: the same days the dots call met or missed). Water counts a day with nothing logged as 0 only after the
+ * first log (valueSinceFirst), exactly as its dots do. Fewer than 2 such days: no average. -> { value, n } | null
+ */
+export function averageOf(days) {
+  const used = days.filter((d) => !d.today && d.status !== "unknown" && d.value !== null && d.value !== undefined);
+  if (used.length < MIN_AVG_DAYS) return null;
+  return { value: used.reduce((t, d) => t + num(d.value), 0) / used.length, n: used.length };
+}
+export const MIN_AVG_DAYS = 2;
+const pctOf = (v, target) => `${Math.round((v / target) * 100)}%`;
+
+function dailyCard({ id, area, label, kind, target, valueOf, today, route, logTo, words, active, title, result, fmtAvg }) {
   const days = windowDays({ today, kind, target, valueOf });
   const t = windowState(days, active);
   const streak = kind === "goal" ? streakOf({ today, kind, target, valueOf }) : 0;
@@ -128,7 +141,10 @@ function dailyCard({ id, area, label, kind, target, valueOf, today, route, logTo
   if (t.state === "notStarted") nudge = "Nothing logged this week. Log today to start";
   else if (t.state === "waiting") { const more = Math.max(1, MIN_TRACKED_DAYS - t.considered); nudge = `Log ${more} more ${more === 1 ? "day" : "days"} to see how you are doing`; }
   // slipping and on track say nothing more: the title, the result and the dots already show it
-  return { id, area, label, state: t.state, sentence, title: title?.({ days, t, today: todayDay, streak }) || sentence, result: result?.({ days, t, today: todayDay, streak }) || "", nudge, visual: dotsVisual(days), route, logTo, severity: missShare(t), streak };
+  const a = fmtAvg ? averageOf(days) : null;
+  const avgText = a ? fmtAvg(a.value) : "";
+  const avg = a ? { text: avgText, n: a.n, detail: `Average ${avgText}, ${pctOf(a.value, target)} of your ${fmtAvg(target)} ${kind === "limit" ? "limit" : "goal"}` } : null;
+  return { id, area, label, state: t.state, avg, resultAvg: avg ? (result?.({ days, t, today: todayDay, streak, avg: avgText }) || "") : "", avgAria: avg ? `, average ${avgText} over ${a.n} ${a.n === 1 ? "day" : "days"} with data` : "", sentence, title: title?.({ days, t, today: todayDay, streak }) || sentence, result: result?.({ days, t, today: todayDay, streak }) || "", nudge, visual: dotsVisual(days), route, logTo, severity: missShare(t), streak };
 }
 
 /** Weight: where the person started, where they are, where they want to be (works going down or up). */
@@ -283,7 +299,8 @@ export function buildGoalTracker(input = {}) {
     const valueOf = valueSinceFirst(water.days, "ml");
     cards.push(dailyCard({ id: "water", area: "hydration", label: "Water", kind: "goal", target: water.goal, valueOf, today, route: ROUTES.hydration, logTo: ROUTES.hydration, active: hasAny(water.days, "ml", lastDates(today)),
       title: () => `${fmtWater(water.goal)} a day`,
-      result: ({ t: tt, today: td }) => `${tt.met === 0 ? "Not reached yet" : `${tt.met} of ${WINDOW} days`} · today ${fmtWater(td.value)}`,
+      fmtAvg: (v) => `${Math.round(v / 100) / 10} L`,
+      result: ({ t: tt, today: td, avg }) => `${tt.met === 0 ? "Not reached yet" : `${tt.met} of ${WINDOW} days`}${avg ? ` · avg ${avg}` : ""} · today ${fmtWater(td.value)}`,
       words: ({ t: tt, today: td }) => `Water ${fmtWater(water.goal)}: ${tt.met === 0 ? "not reached yet" : `reached on ${tt.met} of the last ${WINDOW} days`}, today ${fmtWater(td.value)}` }));
   }
 
@@ -291,7 +308,8 @@ export function buildGoalTracker(input = {}) {
     const valueOf = valueSinceFirst(mind.days, "minutes");
     cards.push(dailyCard({ id: "mind", area: "mind", label: "Mind", kind: "goal", target: mind.goal, valueOf, today, route: ROUTES.mind, logTo: ROUTES.mind, active: hasAny(mind.days, "minutes", lastDates(today)),
       title: () => `${fmtMinutes(mind.goal)} a day`,
-      result: ({ t: tt, streak }) => `${tt.met} of ${WINDOW} days${streak >= 2 ? ` · ${streak}-day streak` : ""}`,
+      fmtAvg: (v) => `${Math.round(v)} min`,
+      result: ({ t: tt, streak, avg }) => `${tt.met} of ${WINDOW} days${avg ? ` · avg ${avg}` : ""}${streak >= 2 ? ` · ${streak}-day streak` : ""}`,
       words: ({ t: tt, streak }) => `Mind ${fmtMinutes(mind.goal)} a day: ${tt.met} of ${WINDOW} days${streak >= 2 ? `, ${streak}-day streak` : ""}` }));
   }
 
@@ -303,7 +321,8 @@ export function buildGoalTracker(input = {}) {
     if (lastDates(today).some((d) => d in by)) {
       cards.push(dailyCard({ id: "calories", area: "nutrition", label: "Calories", kind: "limit", target: goal, valueOf, today, route: `${ROUTES.nutritionGoals}#targets`, logTo: ROUTES.nutrition, active: true,
         title: () => `Under ${goal.toLocaleString()} kcal a day`,
-        result: ({ t: tt }) => `${tt.met} of ${tt.considered + tt.pending} days`,
+        fmtAvg: (v) => `${Math.round(v).toLocaleString()} kcal`,
+        result: ({ t: tt, avg }) => `${tt.met} of ${tt.considered + tt.pending} days${avg ? ` · avg ${avg}` : ""}`,
         words: ({ t: tt }) => `Calories: under ${goal.toLocaleString()} kcal a day, you kept under it ${tt.met} of ${tt.considered + tt.pending} logged days` }));
     }
   }
@@ -322,7 +341,8 @@ export function buildGoalTracker(input = {}) {
       if (!(target > 0) || known === 0) continue; // no estimates yet: nothing honest to say
       cards.push({ minor: true, ...dailyCard({ id: key, area: "nutrition", label, kind, target, valueOf, today, route: `${ROUTES.nutritionGoals}#targets`, logTo: ROUTES.nutrition, active: true,
         title: () => (kind === "limit" ? `Under ${fmtG(target)} a day` : `${fmtG(target)} a day`),
-        result: ({ t: tt }) => `${tt.met} of ${tt.met + tt.missed + tt.pending} days`,
+        fmtAvg: (v) => `${target < 10 ? Math.round(v * 10) / 10 : Math.round(v)} g`,
+        result: ({ t: tt, avg }) => `${tt.met} of ${tt.met + tt.missed + tt.pending} days${avg ? ` · avg ${avg}` : ""}`,
         words: ({ t: tt }) => {
           const tracked = tt.met + tt.missed + tt.pending;
           if (kind === "limit") return tt.considered < MIN_TRACKED_DAYS ? `${label}: under ${fmtG(target)} a day, tracked on ${plural(known, "day")} so far` : `${label}: under ${fmtG(target)} a day, you kept under it ${tt.met} of the last ${tracked} tracked days`;
