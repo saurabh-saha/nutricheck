@@ -14,7 +14,7 @@ Conventions used below (to keep scenarios short):
 
 | Area | Active scenarios | Retired | P0 | P1 | P2 | P3 | Last run |
 |---|---|---|---|---|---|---|---|
-| home | 24 | 1 | 2 | 5 | 12 | 5 | 2026-12-12 (S01) |
+| home | 25 | 1 | 2 | 5 | 13 | 5 | 2026-12-12 (S01) |
 | nutrition | 63 | 3 | 4 | 19 | 32 | 8 | 2026-12-12 (S01) |
 | food | 6 | 1 | 0 | 2 | 3 | 1 | 2026-12-12 (S01) |
 | body | 36 | 1 | 2 | 6 | 19 | 9 | 2026-12-12 (S01) |
@@ -38,9 +38,9 @@ Conventions used below (to keep scenarios short):
 | a11y | 10 | 0 | 0 | 0 | 6 | 4 | untested (new in S01) |
 | sec | 13 | 0 | 2 | 8 | 2 | 1 | untested (new in S01) |
 | inp | 12 | 0 | 0 | 3 | 7 | 2 | untested (new in S01) |
-| **total** | 482 | 14 | 31 | 171 | 199 | 79 | 2026-12-12 (S01) |
+| **total** | 483 | 14 | 31 | 171 | 199 | 79 | 2026-12-12 (S01) |
 
-Catalogue size: 496 scenarios (482 active, 14 retired). Priorities count active scenarios only.
+Catalogue size: 497 scenarios (483 active, 14 retired). Priorities count active scenarios only.
 
 ## home
 
@@ -429,6 +429,22 @@ Catalogue size: 496 scenarios (482 active, 14 retired). Priorities count active 
 - **Source:** `src/widgets/GoalTrackerWidget.jsx`, `src/components/GoalHero.jsx`
 - **Status:** not run
 - **Last result:** not run (added 2026-12-13, CTO decision after release, F-738: Home shows the summary ring only)
+
+### TC-HOME-026 · Finishing onboarding creates a starting workout plan
+- **Type:** e2e
+- **Priority:** P2
+- **Account:** guest, and signed in (new test account)
+- **Preconditions:** a brand-new person with no workout plan; once more with an existing plan, and once after deleting the starting plan
+- **Steps:**
+  1. Complete onboarding to "Your other targets".
+  2. Tap "Change plan"; then open Body.
+  3. In the plan page choose "I don't want a gym plan" and save; repeat onboarding.
+- **Expected:**
+  - UI: the workout row reads "Workout plan: 3 sessions a week (Mon, Wed, Fri), beginner. Change plan" (the old "No workout plan yet. Build one" row only when it could not be made, and onboarding still finishes); Body shows the plan labelled "Starting plan · Week 1 of 4" with the normal plan UI; the Training goal starts "Not started" at 3 sessions a week; a person who already had a plan keeps it unchanged and is not given a second; a deleted starting plan is not made again; existing accounts are not backfilled
+  - Saved: profile `workoutsPerWeek: 3`, `gym { level: "new", focus: "balanced", perDay, start, plan }`, `defaultPlan: true`; `defaultPlanDismissed: true` after removal; `defaultPlanPending: true` only when creation failed (Body retries once, quietly)
+- **Source:** `src/utils/defaultPlan.js`, `src/components/Onboarding.jsx`, `src/pages/Workout.jsx`, `src/pages/GymPlanner.jsx`
+- **Status:** not run
+- **Last result:** not run (added 2026-12-13, CTO change after release, F-755)
 
 ### TC-NUT-001 · Editing a food's name looks up the new food
 - **Type:** e2e

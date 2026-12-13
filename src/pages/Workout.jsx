@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useState } from "react"
+import { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import { useAuthState } from "react-firebase-hooks/auth"
 import { Plus, CalendarClock, Undo2 } from "lucide-react"
 import Layout from "../components/Layout"
@@ -23,6 +23,7 @@ import { remainingSets, daySummary, plannedCardKeys } from "../utils/planDisplay
 import { currentPlan, plannerAnswers } from "../utils/currentPlan"
 import { adaptToday } from "../utils/adaptToday"
 import { loadProfile, saveProfile } from "../utils/profile"
+import { defaultPlanFields } from "../utils/defaultPlan"
 import { toast } from "../hooks/use-toast"
 import { scheduleFor, sessionDays, shiftAfterMove, weekdayOf, mondayOf, plannedSchedule, dayOfSession, LONG_DAY } from "../utils/weekSchedule"
 import { workoutDaysInWeek, groupLogs, dayStreak, sessionName, partWeek } from "../utils/workoutStats"
@@ -50,6 +51,15 @@ export default function Workout() {
   // Today's workout from the plan: the one you've started, otherwise the next one not done this week.
   const [locked, setLocked] = useState(null)
   const [note, setNote] = useState(null) // { title, text, confirm?: { label, run } }: a short popup about rescheduling
+  // F-755: onboarding could not save the starting plan (offline, error): try again quietly the first time Body opens with no plan. Only for profiles that asked for one.
+  const retried = useRef(false)
+  useEffect(() => {
+    if (!loaded || retried.current || !profile?.defaultPlanPending) return
+    retried.current = true
+    const fields = defaultPlanFields(profile)
+    if (fields) saveProfile({ ...profile, ...fields }).catch((err) => console.error("Couldn't make the starting plan:", err))
+  }, [loaded, profile])
+
   // Moving a workout to another day this week: the saved move (in the profile), or the one just made.
   const [moved, setMoved] = useState(undefined)
   const shift = moved !== undefined ? moved : profile?.gym?.shift || null

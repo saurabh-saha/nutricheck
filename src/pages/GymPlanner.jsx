@@ -201,6 +201,8 @@ export default function GymPlanner() {
     const same = JSON.stringify(raw.current?.gym?.plan?.sessions) === JSON.stringify(plan?.sessions);
     const start = same && raw.current?.gym?.start ? raw.current.gym.start : getTodayDate();
     const data = { ...(raw.current || {}), workoutsPerWeek: workouts, gym: { level, focus, perDay, start, plan: workouts ? plan : null } };
+    // Removing the plan the app started you with must stay removed (F-755).
+    if (!workouts) data.defaultPlanDismissed = true;
     try {
       await saveProfile(data);
       raw.current = data;

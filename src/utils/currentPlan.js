@@ -50,5 +50,7 @@ export function currentPlan(profile, exercises = [], today = new Date()) {
   }
   if (!stored) return { plan: null, weekLabel: "", deload: false };
   if (block.deload) stored = deloadPlan(stored);
-  return { plan: hydratePlan(stored), weekLabel: block.label || extra, deload: block.deload };
+  // The plan onboarding made (F-755) is called a starting plan until the person edits it.
+  const starting = profile?.defaultPlan && !own?.edited ? "Starting plan · " : "";
+  return { plan: hydratePlan(stored), weekLabel: block.label || extra ? `${starting}${block.label || extra}` : starting.replace(/ · $/, ""), deload: block.deload };
 }

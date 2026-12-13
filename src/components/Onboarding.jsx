@@ -13,6 +13,8 @@ import { fmtMinutes } from "../utils/meditationMath";
 import { ROUTES } from "../routes";
 import { BODY_RANGES, inBodyRange, bodyFieldError } from "../utils/bodyRanges";
 import { safeSetItem } from "../utils/safeStorage.js";
+import { readProfile } from "../utils/firstRun";
+import { defaultPlanFields, planRowText } from "../utils/defaultPlan.js";
 
 const GOALS = [
   { value: "lose", label: "Lose weight", Icon: TrendingDown },
@@ -111,6 +113,7 @@ export default function Onboarding({ onDone, onLogFirstMeal }) {
   const [weight, setWeight] = useState("");
   const [activityLevel, setActivityLevel] = useState(1.375);
   const [intake, setIntake] = useState(null);
+  const [planRow, setPlanRow] = useState(""); // "3 sessions a week (Mon, Wed, Fri), beginner" once the starting plan exists; "" keeps the old "No workout plan yet" row
 
   const RANGES = BODY_RANGES;
   const [badInput, setBadInput] = useState({}); // a number box holding text it can't read ("abc", "e") reports an empty value
@@ -130,12 +133,24 @@ export default function Onboarding({ onDone, onLogFirstMeal }) {
   const finish = async () => {
     const profile = { age: Number(age), sex, height: Number(height), weight: Number(weight), activityLevel, goal, startWeight: Number(weight), weightUpdatedAt: new Date().toISOString() };
     const result = calculatePersonalizedIntake(profile);
-    safeSetItem("userProfile", JSON.stringify(profile));
+    // F-755: a starting workout plan for someone who has none. An existing plan (or one turned off or deleted) is carried over untouched; a failure never blocks.
+    let saved = profile;
+    try {
+      const before = readProfile() || {};
+      const keep = { workoutsPerWeek: before.workoutsPerWeek, gym: before.gym, defaultPlan: before.defaultPlan, defaultPlanDismissed: before.defaultPlanDismissed, defaultPlanPending: before.defaultPlanPending };
+      Object.keys(keep).forEach((k) => keep[k] === undefined && delete keep[k]);
+      const fresh = defaultPlanFields({ ...profile, ...keep });
+      saved = { ...profile, ...keep, ...(fresh || {}) };
+      if (fresh) setPlanRow(planRowText(fresh));
+      else if (keep.gym?.plan?.sessions?.length) setPlanRow(planRowText({ gym: keep.gym }));
+      else if (!keep.defaultPlanDismissed && keep.workoutsPerWeek !== 0) saved = { ...saved, defaultPlanPending: true };
+    } catch (err) { console.error("Couldn't make the starting plan:", err); saved = { ...profile, defaultPlanPending: true }; }
+    safeSetItem("userProfile", JSON.stringify(saved));
     markOnboarding("done");
     if (result) setRecommendedIntake(result);
     track("goal_set", { from: "onboarding", goal });
     if (auth.currentUser) {
-      saveProfileToFirestore(profile, result).catch((err) => console.error("Couldn't save profile:", err));
+      saveProfileToFirestore(saved, result).catch((err) => console.error("Couldn't save profile:", err));
     }
     setIntake(result);
     setStep(3);
@@ -316,7 +331,9 @@ export default function Onboarding({ onDone, onLogFirstMeal }) {
               <ul className="space-y-2 text-sm">
                 <li className="flex items-center gap-3 rounded-lg bg-sky-50 p-3 dark:bg-sky-900/20"><Droplet size={18} className="shrink-0 text-sky-600" /><span><b>{fmtWater(o.waterMl)}</b> of water a day <span className="text-gray-500 dark:text-gray-400">(about {o.glasses} glasses, from your weight)</span></span></li>
                 <li className="flex items-center gap-3 rounded-lg bg-violet-50 p-3 dark:bg-violet-900/20"><Flower2 size={18} className="shrink-0 text-violet-600" /><span><b>{fmtMinutes(o.mindMin)}</b> of mind time a day</span></li>
-                <li className="flex items-center gap-3 rounded-lg bg-orange-50 p-3 dark:bg-orange-900/20"><Dumbbell size={18} className="shrink-0 text-orange-600" /><span>No workout plan yet. <Link to={ROUTES.bodyGoals} onClick={onDone} className="font-medium text-blue-600 underline underline-offset-2">Build one</Link> when you like.</span></li>
+                <li className="flex items-center gap-3 rounded-lg bg-orange-50 p-3 dark:bg-orange-900/20"><Dumbbell size={18} className="shrink-0 text-orange-600" />{planRow
+                  ? <span data-testid="plan-row"><b>Workout plan:</b> {planRow}. <Link to={ROUTES.bodyGoals} onClick={onDone} className="font-medium text-blue-600 underline underline-offset-2">Change plan</Link></span>
+                  : <span>No workout plan yet. <Link to={ROUTES.bodyGoals} onClick={onDone} className="font-medium text-blue-600 underline underline-offset-2">Build one</Link> when you like.</span>}</li>
               </ul>
               <div className="flex flex-col gap-2">
                 <button onClick={onDone} className="w-full px-4 py-2 rounded bg-blue-600 hover:bg-blue-700 text-white">Looks good</button>
