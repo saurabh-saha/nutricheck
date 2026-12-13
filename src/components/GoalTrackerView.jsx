@@ -1,12 +1,13 @@
 import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
-import { Check, ChevronLeft, ChevronRight, ListChecks, Scale, Sparkles, X } from "lucide-react";
+import { Check, ChevronLeft, ChevronRight, ListChecks, Plus, Scale, Sparkles, X } from "lucide-react";
 import { Skeleton, SkeletonRegion } from "./ui/skeleton";
 import { STATE_LABEL, deckBadge } from "../utils/goalTracker";
 import { ROUTES } from "../routes";
+import GoalCircles from "./GoalCircles";
 import { SupplementBadge } from "./AreaBadge";
 import NutrientBadge from "./health/NutrientBadge";
-import WeightChart from "./WeightChart";
+import { areaLook, circleFill } from "../utils/goalLook";
 import WeightEntrySheet from "./WeightEntrySheet";
 
 // The Home goal tracker: a headline, a one-glance bar (one segment per goal), then one card per goal. Pure view: the data comes from
@@ -20,143 +21,74 @@ const STATE = {
   notStarted: { dot: "bg-gray-400 dark:bg-gray-500", fill: "bg-gray-400 dark:bg-gray-500", chip: "bg-gray-100 text-gray-600 dark:bg-gray-700/60 dark:text-gray-300" },
   waiting: { dot: "bg-indigo-400", fill: "bg-indigo-400", chip: "bg-indigo-50 text-indigo-700 dark:bg-indigo-500/15 dark:text-indigo-300" },
 };
-const LETTER = ["S", "M", "T", "W", "T", "F", "S"];
-const dayLetter = (date) => LETTER[new Date(`${date}T12:00:00`).getDay()];
-
-/** Seven days as dots: filled = met, ringed = missed, dashed = no data, today outlined. */
-function Dots({ days, state }) {
-  const word = { met: "met", missed: "missed", pending: "today, not finished", unknown: "no data" };
-  return (
-    <ul className="flex items-start justify-between gap-1" aria-label="Last seven days">
-      {days.map((d) => {
-        const inner = (<>
-          <span className={`grid h-[22px] w-[22px] place-items-center rounded-full text-white transition ${
-            d.status === "met" ? STATE.onTrack.fill
-            : d.status === "missed" ? "bg-rose-100 ring-1 ring-inset ring-rose-300 dark:bg-rose-500/15 dark:ring-rose-400/50"
-            : d.status === "pending" ? "bg-transparent ring-2 ring-inset ring-gray-400 dark:ring-gray-400"
-            : "bg-transparent ring-1 ring-inset ring-dashed ring-gray-300 dark:ring-gray-600"} ${state === "done" && d.status === "met" ? STATE.done.fill : ""}`}>
-            {d.status === "met" && <Check size={13} strokeWidth={3} aria-hidden />}
-          </span>
-          <span className={`text-[10px] leading-none ${d.today ? "font-bold text-gray-900 dark:text-white" : "text-gray-400 dark:text-gray-500"}`}>{dayLetter(d.date)}</span>
-        </>);
-        // F-720: a day that knows where it opens is a link with a 44 px hit area (negative margin keeps the card's layout), above the card's own overlay link.
-        return d.href ? (
-          <li key={d.date} className="flex flex-1 justify-center">
-            <Link to={d.href} aria-label={d.label} data-testid="goal-day" className="relative z-10 -my-1 flex min-h-11 min-w-11 flex-col items-center justify-center gap-1 rounded-xl hover:bg-gray-100 active:scale-90 active:bg-gray-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 dark:hover:bg-gray-800 dark:active:bg-gray-700">{inner}</Link>
-          </li>
-        ) : (
-          <li key={d.date} className="flex flex-1 flex-col items-center gap-1" aria-label={`${d.date}: ${word[d.status]}`}>{inner}</li>
-        );
-      })}
-    </ul>
-  );
-}
-
-/** A journey from start to goal with a marker for where you are. */
-function Journey({ v, state }) {
-  const pos = Math.max(0, Math.min(1, v.pos || 0));
-  return (
-    <div>
-      <div className="relative h-2 rounded-full bg-gray-200 dark:bg-gray-700" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(pos * 100)} aria-label="Progress to goal">
-        <div className={`h-full rounded-full ${STATE[state].fill}`} style={{ width: `${Math.max(pos * 100, 3)}%` }} />
-        <span className="absolute top-1/2 h-4 w-4 -translate-x-1/2 -translate-y-1/2 rounded-full border-[3px] border-white bg-gray-900 shadow dark:border-gray-900 dark:bg-white" style={{ left: `${Math.min(97, Math.max(3, pos * 100))}%` }} aria-hidden />
-      </div>
-      <div className="mt-1.5 flex justify-between text-[11px] tabular-nums text-gray-500 dark:text-gray-400">
-        <span>{v.from ? `Start ${v.from}` : `Now ${v.now}`}</span>
-        <span>Goal {v.to}</span>
-      </div>
-    </div>
-  );
-}
-
-/** The week's sessions as pills, with this week's pace marked. */
-function Steps({ v, state }) {
-  return (
-    <ul className="flex gap-1.5" aria-label={`${v.done} of ${v.total} sessions`}>
-      {Array.from({ length: v.total }, (_, i) => (
-        <li key={i} className={`h-2.5 flex-1 rounded-full ${i < v.done ? STATE[state].fill : i < v.expected ? "bg-rose-200 dark:bg-rose-500/30" : "bg-gray-200 dark:bg-gray-700"}`} />
-      ))}
-    </ul>
-  );
-}
-
-const Visual = ({ g }) => (g.visual.type === "dots" ? <Dots days={g.visual.days} state={g.state} /> : g.visual.type === "bar" ? <Journey v={g.visual} state={g.state} /> : <Steps v={g.visual} state={g.state} />);
-
 const slideList = "relative flex flex-col rounded-2xl bg-white p-3.5 pl-4 shadow-sm ring-1 ring-black/5 dark:bg-gray-900/70 dark:ring-white/10";
 // Width of a slide: the row minus a peek, so the next card shows at the edge; alone it fills the row, so it sits centred between equal insets.
 const PEEK = "basis-[calc(100%-28px)] sm:basis-[60%] lg:basis-[48%]";
-const slide = (solo) => `relative flex h-[236px] shrink-0 ${solo ? "basis-full" : PEEK} snap-start flex-col rounded-2xl bg-white p-3.5 pl-4 shadow-sm ring-1 ring-black/5 dark:bg-gray-900/70 dark:ring-white/10`;
+const slide = (solo) => `relative flex shrink-0 ${solo ? "basis-full" : PEEK} snap-start flex-col rounded-2xl bg-white p-3.5 pl-4 shadow-sm ring-1 ring-black/5 dark:bg-gray-900/70 dark:ring-white/10`;
 
 /**
- * One goal as a slide: name and state, one plain sentence, where you are, a nudge. The card is one link to the goal's page (stretched over it);
- * The hide button and the weight action sit above it. A small "New" tag shows until the person has seen it.
+ * The one goal card (F-735, CTO redesign), the same on Home and the Goals page for every goal.
+ *   Row 1: the goal's icon in a tinted circle, its name (the link to the goal), "New" beside it; the state chip in the right corner.
+ *   Row 2: the goal in the fewest words ("2.5 L per day"); for weight, the small update icon beside it.
+ *   Row 3: seven circles (days, or weeks for weight) that fill with progress and tick when done.
+ * Everything the visible text no longer says is in the aria-labels. The hide / take controls sit under the card's rows when they apply.
  */
 export function GoalCard({ goal: g, index, total, isNew, onOpen = () => {}, onSnooze, onTake, list = false, snoozedUntil = 0, onUnsnooze }) {
   const s = STATE[g.state];
-  const [sheet, setSheet] = useState(null); // "new" | "fix": the weight entry sheet
+  const [sheet, setSheet] = useState(false);
+  const look = areaLook(g.area);
+  const Icon = look.icon;
   const until = snoozedUntil ? new Date(snoozedUntil).toLocaleDateString(undefined, { weekday: "short", day: "numeric", month: "short" }) : "";
+  const chip = g.chip || STATE_LABEL[g.state];
+  const goalLine = g.goalLine || g.title || "";
   return (
     <div {...(list ? {} : { role: "group", "aria-roledescription": "slide", "aria-label": `${index + 1} of ${total}` })} data-goal={g.id} data-state={g.state} className={list ? slideList : slide(false)}>
       <span className={`absolute inset-y-3 left-0 w-1 rounded-r-full ${s.dot}`} aria-hidden />
       <div className="flex items-center justify-between gap-2">
-        <span className="flex min-w-0 items-center gap-1.5 text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400">
-          {g.area === "supplements" && <SupplementBadge size={18} glyph={11} />}
-          {g.area === "nutrition" && <NutrientBadge k={g.id} size={18} glyph={11} />}
-          <span className="truncate">{g.label}</span>
-          {isNew && <span className="inline-flex shrink-0 items-center rounded-full bg-blue-600 px-1.5 py-px text-[10px] font-bold normal-case tracking-normal text-white" data-testid="new-dot">New</span>}
+        <span className="flex min-w-0 items-center gap-2">
+          {g.area === "supplements" && <SupplementBadge size={28} glyph={16} />}
+          {g.area === "nutrition" && <NutrientBadge k={g.id} size={28} glyph={16} />}
+          {g.area !== "supplements" && g.area !== "nutrition" && <span className={`grid h-7 w-7 shrink-0 place-items-center rounded-full ${look.tint}`} aria-hidden data-testid="goal-icon"><Icon size={15} className={look.tone} /></span>}
+          <Link to={g.route} onClick={() => onOpen(g)} aria-label={`${g.sentence}${g.avgAria || ""}. ${chip}`} data-testid="goal-text" className="min-w-0 truncate text-[15px] font-bold after:absolute after:inset-0 after:rounded-2xl focus-visible:outline-none focus-visible:after:ring-2 focus-visible:after:ring-blue-500">{g.label}</Link>
+          {isNew && <span className="inline-flex shrink-0 items-center rounded-full bg-blue-600 px-1.5 py-px text-[10px] font-bold text-white" data-testid="new-dot">New</span>}
         </span>
-        <span className={`inline-flex shrink-0 items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-semibold ${s.chip}`}>
+        <span className={`inline-flex shrink-0 items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-semibold ${s.chip}`} data-testid="goal-state">
           {g.state === "done" ? <Check size={11} strokeWidth={3} aria-hidden /> : g.state === "almost" ? <span className="h-1.5 w-1.5 rounded-full ring-2 ring-inset ring-yellow-500" aria-hidden /> : <span className={`h-1.5 w-1.5 rounded-full ${s.dot}`} aria-hidden />}
-          {g.chip || STATE_LABEL[g.state]}
+          {chip}
         </span>
       </div>
-      <Link to={g.route} onClick={() => onOpen(g)} aria-label={`${g.sentence}${g.avgAria || ""}`} data-testid="goal-text" className="mt-1.5 block after:absolute after:inset-0 after:rounded-2xl focus-visible:outline-none focus-visible:after:ring-2 focus-visible:after:ring-blue-500">
-        <span className="block truncate text-[15px] font-semibold leading-snug">{g.title || g.sentence}</span>
-        {g.result && (list && g.resultAvg
-          ? <span className="block text-sm text-gray-600 dark:text-gray-300" data-testid="goal-result">{g.resultAvg}</span>
-          : <span className="block truncate text-sm text-gray-600 dark:text-gray-300" data-testid="goal-result">{g.result}</span>)}
-        {list && g.avg && <span className="block text-xs text-gray-500 dark:text-gray-400" data-testid="goal-avg-detail">{g.avg.detail}</span>}
-      </Link>
-      <div className="mt-3 flex min-h-[38px] flex-col justify-center"><Visual g={g} /></div>
-      {list && g.chart && <WeightChart chart={g.chart} />}
-      {(g.reason || g.nudge) && <p className="mt-2 line-clamp-2 text-xs text-gray-500 dark:text-gray-400" data-testid="goal-reason">{g.reason || g.nudge}</p>}
-      {list && g.cta && (
-        <div className="relative z-10 mt-3" data-testid="weight-cta">
-          <button type="button" disabled={g.cta.disabled} onClick={() => setSheet("new")} aria-describedby={g.cta.reason ? `wl-${g.id}` : undefined}
-            className="flex min-h-11 w-full items-center justify-center gap-2 rounded-2xl bg-blue-600 px-4 py-2 text-center text-sm font-semibold text-white active:scale-[0.98] disabled:bg-gray-200 disabled:text-gray-500 disabled:active:scale-100 dark:disabled:bg-gray-700 dark:disabled:text-gray-400">
-            <Scale size={16} className="shrink-0" aria-hidden /> <span>{g.cta.label}</span>
-          </button>
-          {g.cta.reason && (
-            <p id={`wl-${g.id}`} className="mt-1.5 flex flex-wrap items-center justify-between gap-x-3 text-xs text-gray-600 dark:text-gray-300" data-testid="weight-lock-reason">
-              <span>{g.cta.reason}</span>
-              {g.cta.fixDate && <button type="button" onClick={() => setSheet("fix")} className="inline-flex min-h-11 items-center font-semibold text-blue-600 dark:text-blue-400">Fix last check-in</button>}
-            </p>
-          )}
-          <WeightEntrySheet open={Boolean(sheet)} onClose={() => setSheet(null)} lastKg={g.chart?.points?.at(-1)?.kg ?? ""} fixDate={sheet === "fix" ? g.cta.fixDate : null} />
-        </div>
-      )}
-      <div className="mt-auto flex items-center justify-between gap-2 pt-1">
-        {g.action?.kind === "take" ? (
-          <button type="button" onClick={() => onTake?.(g)} className="relative z-10 inline-flex min-h-10 min-w-0 items-center gap-1.5 rounded-full bg-emerald-600 px-4 text-xs font-semibold text-white active:scale-95">
-            <Check size={14} className="shrink-0" aria-hidden /> <span className="truncate">{g.action.label}</span>
-          </button>
-        ) : g.action && !(list && g.cta) ? (
-          <Link to={g.action.to} onClick={() => onOpen(g)} className="relative z-10 inline-flex min-h-11 min-w-0 items-center gap-1.5 rounded-full bg-blue-50 px-3 text-xs font-semibold text-blue-700 active:scale-95 dark:bg-blue-500/15 dark:text-blue-300">
-            <Scale size={14} className="shrink-0" aria-hidden /> <span className="truncate">{g.action.label}</span>
-          </Link>
-        ) : <span />}
-        {list ? (until && (
-          <span className="relative z-10 flex min-w-0 shrink-0 flex-col items-end text-right">
-            <span className="text-[11px] text-gray-500 dark:text-gray-400">Hidden from Home until {until}</span>
-            <button type="button" onClick={() => onUnsnooze(g)} className="inline-flex min-h-11 items-center text-xs font-semibold text-blue-600 active:scale-95 dark:text-blue-400">Show on Home again</button>
-          </span>
-        )) : g.state === "slipping" ? null : ( // slipping goals stay on Home until they stop slipping (F-732)
-          <button type="button" onClick={() => onSnooze(g)} aria-label={`Hide ${g.label} for 7 days`}
-            className="relative z-10 inline-flex min-h-11 shrink-0 items-center gap-1 rounded-full px-3 text-xs font-semibold text-gray-500 hover:bg-gray-100 active:scale-95 dark:text-gray-400 dark:hover:bg-gray-800">
-            <X size={14} aria-hidden /> Hide for 7 days
+      <div className="flex min-h-6 items-center gap-1" data-testid="goal-line-row">
+        <p className="min-w-0 truncate text-sm text-gray-600 dark:text-gray-300" data-testid="goal-line">{goalLine}</p>
+        {g.cta && (
+          <button type="button" disabled={g.cta.disabled} onClick={() => setSheet(true)} data-testid="weight-update"
+            aria-label={g.cta.disabled ? g.cta.reason : "Update weight"} title={g.cta.disabled ? g.cta.reason : "Update weight"}
+            className="relative z-10 -my-2.5 grid h-11 w-11 shrink-0 place-items-center rounded-full text-blue-600 active:scale-90 disabled:text-gray-400 disabled:active:scale-100 dark:text-blue-400 dark:disabled:text-gray-500">
+            <span className="relative"><Scale size={18} aria-hidden /><Plus size={10} strokeWidth={3.5} className="absolute -right-1.5 -top-1.5" aria-hidden /></span>
           </button>
         )}
       </div>
+      {g.circles && <div className="mt-1"><GoalCircles circles={g.circles} fill={circleFill(g)} name={g.label} /></div>}
+      {g.cta && <WeightEntrySheet open={sheet} onClose={() => setSheet(false)} lastKg={g.chart?.points?.at(-1)?.kg ?? ""} fixDate={null} />}
+      {(g.action?.kind === "take" || list || g.state !== "slipping") && (g.action?.kind === "take" || (list && until) || (!list && g.state !== "slipping")) && (
+        <div className="mt-1 flex items-center justify-between gap-2">
+          {g.action?.kind === "take" ? (
+            <button type="button" onClick={() => onTake?.(g)} className="relative z-10 inline-flex min-h-10 min-w-0 items-center gap-1.5 rounded-full bg-emerald-600 px-4 text-xs font-semibold text-white active:scale-95">
+              <Check size={14} className="shrink-0" aria-hidden /> <span className="truncate">{g.action.label}</span>
+            </button>
+          ) : <span />}
+          {list ? (until && (
+            <span className="relative z-10 flex min-w-0 shrink-0 flex-col items-end text-right">
+              <span className="text-[11px] text-gray-500 dark:text-gray-400">Hidden from Home until {until}</span>
+              <button type="button" onClick={() => onUnsnooze(g)} className="inline-flex min-h-11 items-center text-xs font-semibold text-blue-600 active:scale-95 dark:text-blue-400">Show on Home again</button>
+            </span>
+          )) : g.state === "slipping" ? null : ( // slipping goals stay on Home until they stop slipping (F-732)
+            <button type="button" onClick={() => onSnooze(g)} aria-label={`Hide ${g.label} for 7 days`}
+              className="relative z-10 inline-flex min-h-11 shrink-0 items-center gap-1 rounded-full px-3 text-xs font-semibold text-gray-500 hover:bg-gray-100 active:scale-95 dark:text-gray-400 dark:hover:bg-gray-800">
+              <X size={14} aria-hidden /> Hide for 7 days
+            </button>
+          )}
+        </div>
+      )}
     </div>
   );
 }

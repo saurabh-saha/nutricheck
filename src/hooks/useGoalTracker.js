@@ -17,6 +17,7 @@ import { waterGoalOf } from "../utils/waterMath";
 import { meditationGoalOf } from "../utils/meditationMath";
 import { extraTargets } from "../utils/nutrientExtras";
 import { goalRows } from "../utils/health/healthGoals";
+import { trainingDayRows } from "../utils/trainingDays";
 import { useSupplements } from "./useSupplements";
 import { buildGoalTracker, summarize, cleanSeen, SEEN_KEY } from "../utils/goalTracker";
 import { safeSetItem } from "../utils/safeStorage.js";
@@ -75,6 +76,7 @@ export function useGoalTracker() {
       mind: { days: mind.days, goal: mind.goal ?? meditationGoalOf(null) },
       perWeek: hasPlan ? plannerAnswers(profile).perWeek : 0,
       sessionDays: workoutDaysInWeek(exercises, today),
+      trainingDays: hasPlan ? trainingDayRows({ profile, exercises, today }) : null,
       healthRows: healthOn ? goalRows(health.reports, health.markers, healthGoals.saved) : [],
       targets: t ? { sugar: t.sugar.amount, saturatedFat: t.saturatedFat.amount, omega3: t.omega3.amount } : null,
       weightLog,

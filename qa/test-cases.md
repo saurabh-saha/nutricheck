@@ -21,7 +21,7 @@ Conventions used below (to keep scenarios short):
 | hydration | 17 | 0 | 1 | 5 | 6 | 5 | 2026-12-12 (S01) |
 | mind | 10 | 0 | 1 | 3 | 3 | 3 | 2026-12-12 (S01) |
 | health | 15 | 0 | 0 | 3 | 8 | 4 | 2026-12-12 (S01) |
-| goals | 25 | 0 | 0 | 9 | 12 | 4 | 2026-12-12 (S01) |
+| goals | 26 | 0 | 0 | 9 | 13 | 4 | 2026-12-12 (S01) |
 | history | 20 | 2 | 0 | 5 | 12 | 3 | 2026-12-12 (S01) |
 | profile | 12 | 1 | 0 | 6 | 4 | 2 | 2026-12-12 (S01) |
 | settings | 6 | 0 | 0 | 0 | 2 | 4 | 2026-12-12 (S01) |
@@ -38,9 +38,9 @@ Conventions used below (to keep scenarios short):
 | a11y | 10 | 0 | 0 | 0 | 6 | 4 | untested (new in S01) |
 | sec | 13 | 0 | 2 | 8 | 2 | 1 | untested (new in S01) |
 | inp | 12 | 0 | 0 | 3 | 7 | 2 | untested (new in S01) |
-| **total** | 478 | 12 | 31 | 171 | 196 | 79 | 2026-12-12 (S01) |
+| **total** | 479 | 12 | 31 | 171 | 197 | 79 | 2026-12-12 (S01) |
 
-Catalogue size: 490 scenarios (478 active, 12 retired). Priorities count active scenarios only.
+Catalogue size: 491 scenarios (479 active, 12 retired). Priorities count active scenarios only.
 
 ## home
 
@@ -3427,16 +3427,31 @@ Catalogue size: 490 scenarios (478 active, 12 retired). Priorities count active 
 - **Account:** guest or signed in
 - **Preconditions:** a goal weight, a weight and a check-in; once with the last check-in today, once 8 or more days ago
 - **Steps:**
-  1. Open Goals, expand the group with Weight. Read the card; tap Update weight (when enabled); enter a value; Save.
+  1. Open Goals, expand the group with Weight. Read the card; tap the small Update weight icon beside "Goal 65 kg" (when enabled); enter a value; Save.
   2. Right after, look at the card, Your goals (Weight box) and the goal weight card.
-  3. Tap Fix last check-in; correct the value. Try a change of more than 3 kg; try 5 kg.
+  3. Correct the last value from History > Weight (the card no longer has a Fix link, F-735). Try a change of more than 3 kg; try 5 kg.
 - **Expected:**
   - Network: signed in: `users/{uid}/weight/{date}` written on save.
   - Saved: `nutricheck-weight`; a new check-in inside 7 days is refused by the data layer; editing the last entry (Fix last check-in or History > Weight) always works.
-  - UI: one full-width 44 px "Update weight" button ("Update weight, check-in overdue" when overdue) that wraps, never truncates; after a check-in it is disabled with "Next check-in on Mon 21 Dec" and a "Fix last check-in" link, the Weight box on Your goals is disabled with the same text, the weight nudge and Update weight links are hidden; day 7 unlocks it; one status line only ("Keep it up", "Time for your weekly check-in", "Weekly check-in is due: 9 days since your last weigh-in", "Check-in overdue: 3 weeks since your last weigh-in"); a change over 3 kg asks "Is this right?"; 5 kg is refused with the reason; the chart is compact (about 96 px) for one or two check-ins and the Goal label sits clear of the line and dots (F-730, CTO decision after S01 close, 2026-12-13).
+  - UI: a small 44 px Update weight icon button beside the goal line (F-735, CTO redesign after release, 2026-12-13; it replaced the full-width button); after a check-in it is disabled and its title and aria-label read "Next check-in on Mon 21 Dec", the Weight box on Your goals is disabled with the same text, the weight nudge and Update weight links are hidden; day 7 unlocks it; one status line only ("Keep it up", "Time for your weekly check-in", "Weekly check-in is due: 9 days since your last weigh-in", "Check-in overdue: 3 weeks since your last weigh-in"); a change over 3 kg asks "Is this right?"; 5 kg is refused with the reason; the chart is compact (about 96 px) for one or two check-ins and the Goal label sits clear of the line and dots (F-730, CTO decision after S01 close, 2026-12-13).
 - **Source:** `src/components/WeightEntrySheet.jsx`, `src/utils/weightLog.js` (`lockInfo`), `src/utils/weightStore.js`
 - **Status:** not run
 - **Last result:** not run (added 2026-12-13)
+
+### TC-GOAL-024 · Every goal card is the same three rows: icon and name with the state chip, the goal in few words, seven fill circles
+- **Type:** e2e
+- **Priority:** P2
+- **Account:** guest or signed in
+- **Preconditions:** water 2.5 L with 1.5 L today, one full day and one partial day; calories with one day over the limit; a 4-day plan with logged sets; mind, omega-3 and a supplement with some ticks; a goal weight with check-ins in some weeks
+- **Steps:**
+  1. Open Goals, expand each group, and read Water, Calories, Training, Mind, Omega-3, Supplements and Weight.
+  2. Tap a circle on each; check today's circle; try 320, 375 px and desktop in light and dark, and reduced motion.
+- **Expected:**
+  - Network: none
+  - UI: row 1 the goal icon in a tinted circle, the name, the state chip at the right ("New" beside the name); row 2 only the goal ("2.5 L per day", "Under 1,606 kcal a day", "4 sessions a week", "10 min a day", "Goal 65 kg"); row 3 seven equal circles M to S (today bold with a ring) that fill from the bottom with the day's share of its target, solid green with a tick when reached; limit goals tick when at or under and show a red "!" when over; a day with nothing tracked stays an empty outline (no red); training fills by sets done over the day's planned sets, a rest day has a tiny dot, an unplanned day with logged sets ticks; supplements fill by doses taken over scheduled; weight shows W1 to W7 with the week's first date underneath, ticked when a check-in falls in that week; no result line, average, reason, nudge or bars; each circle opens its day (weight weeks open History > Weight) and has a full aria-label ("Monday 7 Dec: 1.5 L of 2.5 L, 60 percent"); circles never overflow at 320 px; no fill animation with reduced motion
+- **Source:** `src/components/GoalTrackerView.jsx` (`GoalCard`), `src/components/GoalCircles.jsx`, `src/utils/goalCircles.js`
+- **Status:** not run
+- **Last result:** not run (added 2026-12-13, CTO redesign after release, F-735)
 
 ## profile
 

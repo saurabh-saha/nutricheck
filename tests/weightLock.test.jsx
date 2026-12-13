@@ -81,25 +81,25 @@ const mountCard = async (card) => { await act(async () => { root.render(<MemoryR
 const base = { weight: 69.5, goalWeight: 65, startWeight: 72, lastDate: ago(2), log: [{ date: ago(2), kg: 69.5 }] };
 const setVal = async (el, v) => act(async () => { Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value").set.call(el, v); el.dispatchEvent(new Event("input", { bubbles: true })); });
 
-describe("F-730 the Goals weight card", () => {
-  it("locked: a disabled Update weight button with the reason next to it and a Fix last check-in link; it never truncates", async () => {
+describe("F-730 / F-735 the weight card update icon", () => {
+  const btnOf = () => host.querySelector('[data-testid="weight-update"]');
+  it("locked: the update icon is disabled, 44 px, and says when the next check-in is; no text lines, no CTA block", async () => {
     seed({ [ago(2)]: 69.5 });
     await mountCard(weightCard({ ...base, updatedDaysAgo: 2, locked: true, nextText: "Mon 21 Dec" }));
-    const btn = host.querySelector('[data-testid="weight-cta"] button');
-    expect(btn.disabled).toBe(true); expect(btn.textContent).toContain("Update weight");
-    expect(btn.className).toMatch(/min-h-11/); expect(btn.className).toMatch(/w-full/); expect(btn.querySelector("span").className).not.toMatch(/truncate/);
-    expect(host.querySelector('[data-testid="weight-lock-reason"]').textContent).toContain("Next check-in on Mon 21 Dec");
-    expect(btn.getAttribute("aria-describedby")).toBe(host.querySelector('[data-testid="weight-lock-reason"]').id);
-    expect([...host.querySelectorAll("button")].some((b) => b.textContent === "Fix last check-in")).toBe(true);
-    expect(host.querySelectorAll('[data-testid="goal-reason"]')).toHaveLength(1); // one status line: "Keep it up"
-    expect(host.querySelector('[data-testid="goal-reason"]').textContent).toBe("Keep it up");
+    const btn = btnOf();
+    expect(btn.disabled).toBe(true);
+    expect(btn.getAttribute("aria-label")).toBe("Next check-in on Mon 21 Dec");
+    expect(btn.getAttribute("title")).toBe("Next check-in on Mon 21 Dec");
+    expect(btn.className).toMatch(/h-11 w-11/);
+    expect(host.querySelector('[data-testid="weight-cta"]')).toBeNull();
+    expect(host.querySelector('[data-testid="goal-reason"]')).toBeNull();
   });
-  it("unlocked: the CTA opens the entry sheet prefilled with the last value and saves a check-in for today", async () => {
+  it("unlocked: the icon opens the entry sheet prefilled with the last value and saves a check-in for today", async () => {
     seed({ [ago(9)]: 69.5 });
     await mountCard(weightCard({ ...base, lastDate: ago(9), log: [{ date: ago(9), kg: 69.5 }], updatedDaysAgo: 9 }));
-    const btn = host.querySelector('[data-testid="weight-cta"] button');
-    expect(btn.disabled).toBe(false);
-    await act(async () => { btn.click(); });
+    expect(btnOf().disabled).toBe(false);
+    expect(btnOf().getAttribute("aria-label")).toBe("Update weight");
+    await act(async () => { btnOf().click(); });
     const input = document.querySelector('input[aria-label="Weight in kg"]');
     expect(input.value).toBe("69.5");
     expect(document.body.textContent).toContain("Date: Today");
@@ -108,10 +108,10 @@ describe("F-730 the Goals weight card", () => {
     await flush();
     expect(JSON.parse(localStorage.getItem("nutricheck-weight"))[TODAY].kg).toBe(69);
   });
-  it("a jump of more than 3 kg asks 'Is this right?' first; an implausible value is refused with the reason", async () => {
+  it("a jump of more than 3 kg asks 'Is this right?' first", async () => {
     seed({ [ago(9)]: 69.5 });
     await mountCard(weightCard({ ...base, lastDate: ago(9), log: [{ date: ago(9), kg: 69.5 }], updatedDaysAgo: 9 }));
-    await act(async () => { host.querySelector('[data-testid="weight-cta"] button').click(); });
+    await act(async () => { btnOf().click(); });
     const input = document.querySelector('input[aria-label="Weight in kg"]');
     await setVal(input, "74");
     await act(async () => { [...document.querySelectorAll("button")].find((b) => b.textContent === "Save").click(); });
@@ -120,18 +120,6 @@ describe("F-730 the Goals weight card", () => {
     await act(async () => { [...document.querySelectorAll("button")].find((b) => b.textContent === "Yes, save").click(); });
     await flush();
     expect(JSON.parse(localStorage.getItem("nutricheck-weight"))[TODAY].kg).toBe(74);
-    await act(async () => { host.querySelector('[data-testid="weight-cta"] button').click(); });
-  });
-  it("Fix last check-in opens that entry in edit mode and saving works inside the lock", async () => {
-    seed({ [ago(2)]: 69.5 });
-    await mountCard(weightCard({ ...base, updatedDaysAgo: 2, locked: true, nextText: "Mon 21 Dec" }));
-    await act(async () => { [...host.querySelectorAll("button")].find((b) => b.textContent === "Fix last check-in").click(); });
-    expect(document.body.textContent).toContain("Fix last check-in");
-    const input = document.querySelector('input[aria-label="Weight in kg"]');
-    await setVal(input, "69.2");
-    await act(async () => { [...document.querySelectorAll("button")].find((b) => b.textContent === "Save").click(); });
-    await flush();
-    expect(JSON.parse(localStorage.getItem("nutricheck-weight"))[ago(2)].kg).toBe(69.2);
   });
 });
 

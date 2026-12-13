@@ -39,9 +39,9 @@ describe("F-720 week dots are day links", () => {
     const g = build({ history }).goals.find((x) => x.id === "calories");
     const out = renderToStaticMarkup(<MemoryRouter><GoalTrackerView goals={[g]} summary={{ good: 0, total: 1, headline: "", sub: "", worst: null }} newIds={new Set()} next="tomorrow" onSeen={() => {}} onSnooze={() => {}} /></MemoryRouter>);
     expect(out.match(/data-testid="goal-day"/g)).toHaveLength(7);
-    expect(out).toContain('aria-label="Tuesday 8 Dec: 1,850 kcal, over the limit. Open that day"');
+    expect(out).toContain('aria-label="Tuesday 8 Dec: 1,850 kcal of your 1,606 kcal limit, over the limit. Open that day"');
     expect(out).toContain(`href="/nutrition?day=${back(1)}&amp;open=all&amp;goal=calories"`);
-    expect(out).toMatch(/goal-day"[^>]*>|min-h-11 min-w-11[^"]*relative|relative z-10 -my-1 flex min-h-11 min-w-11/);
+    expect(out).toMatch(/relative z-10 flex min-h-11 min-w-11/);
     expect(out).toContain("focus-visible:ring-2");
   });
 });
