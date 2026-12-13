@@ -98,11 +98,12 @@ export function GoalCard({ goal: g, index, total, isNew, onOpen = () => {}, onSn
           {g.chip || STATE_LABEL[g.state]}
         </span>
       </div>
-      <p className="mt-1.5 text-[15px] font-semibold leading-snug">
-        <Link to={g.route} onClick={() => onOpen(g)} className="line-clamp-3 after:absolute after:inset-0 after:rounded-2xl focus-visible:outline-none focus-visible:after:ring-2 focus-visible:after:ring-blue-500">{g.sentence}</Link>
-      </p>
+      <Link to={g.route} onClick={() => onOpen(g)} aria-label={g.sentence} data-testid="goal-text" className="mt-1.5 block after:absolute after:inset-0 after:rounded-2xl focus-visible:outline-none focus-visible:after:ring-2 focus-visible:after:ring-blue-500">
+        <span className="block truncate text-[15px] font-semibold leading-snug">{g.title || g.sentence}</span>
+        {g.result && <span className="block truncate text-sm text-gray-600 dark:text-gray-300">{g.result}</span>}
+      </Link>
       <div className="mt-3 flex min-h-[38px] flex-col justify-center"><Visual g={g} /></div>
-      <p className="mt-2 line-clamp-2 text-xs text-gray-500 dark:text-gray-400">{g.nudge}</p>
+      {g.nudge && <p className="mt-2 line-clamp-2 text-xs text-gray-500 dark:text-gray-400">{g.nudge}</p>}
       <div className="mt-auto flex items-center justify-between gap-2 pt-1">
         {g.action?.kind === "take" ? (
           <button type="button" onClick={() => onTake?.(g)} className="relative z-10 inline-flex min-h-10 min-w-0 items-center gap-1.5 rounded-full bg-emerald-600 px-4 text-xs font-semibold text-white active:scale-95">

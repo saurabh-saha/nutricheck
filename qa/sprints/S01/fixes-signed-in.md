@@ -331,6 +331,25 @@ Tests: `tests/selectedDayUrl.test.jsx` (41: for Body, Nutrition, Hydration and M
 
 **New rule (CTO decision, replacing the first proposal: "just track when max breaches"):** calories is a plain **limit** goal like Saturated fat. A day is met at or under the goal, missed only when over it, with no lower bound (any low day is met); a day with no log is unknown, never 0 (today under the goal is still pending). `BAND` is removed. A daily goal (calories, saturated fat, sugar, and the targets and goals water, mind, omega-3) is judged only after `MIN_TRACKED_DAYS = 3` finished days with a number; before that the state is Waiting for data with "Log N more day(s) to see how you are doing" and the dots stay visible. The on-track ratio is unchanged (at least 70% of the finished days met). Words: "Calories: under 1,606 kcal a day, you kept under it N of M logged days"; slipping nudge for limit goals "Over the limit on N of the last M days". No other reader of the calories state exists (no reminder or email code reads it; the Nutrition week chart's own red bar over 110% is a separate chart rule, unchanged).
 
-Effect on the CTO's cards: Calories (3 of 7 days "close") now counts the low days as met, so it reads on track unless 3 or more of the finished days are over 1,606; Saturated fat with 2 tracked days (1 under, 1 over) is now Waiting for data ("Log 1 more day to see how you are doing") instead of Slipping.
+Effect on the CTO's cards: Calories now counts the low days as met, so it only turns Slipping when fewer than 70% of the finished days are at or under 1,606 kcal; Saturated fat with 2 tracked days (1 under, 1 over) is now Waiting for data ("Log 1 more day to see how you are doing") instead of Slipping.
 
 Tests: `tests/goalTracker.test.js` (old band test replaced; +7 for F-714: all under, one over, low day met, unknown ignored, 2 tracked days waiting vs 3 judged with the wording, saturated fat waits, the 5 of 7 and 4 of 7 boundary). Catalogue: TC-GOAL-020 added (472 active).
+
+## F-715: goal cards were too wordy (CTO, after S01 close)
+
+Every card now has a short `title` (the goal), a short `result`, and a `nudge` only when it adds an action or a new fact; the full sentence stays as the link's `aria-label`. The area name is the card's header label, so the title does not repeat it (that keeps title and result to one line each, two lines above the dots at 320 px; both truncate rather than wrap).
+
+| Card | Title | Result | Nudge |
+|---|---|---|---|
+| Calories | Under 1,606 kcal a day | 5 of 7 days | none (Waiting: "Log N more day(s) to see how you are doing") |
+| Saturated fat, sugar | Under 18 g a day | 1 of 2 days | same |
+| Omega-3 | 1.6 g a day | 2 of 4 days | same |
+| Water | 2.5 L a day | 1 of 7 days · today 750 ml | none |
+| Mind | 10 min a day | 6 of 7 days · 6-day streak | none |
+| Weight | Goal 65 kg | 1.8 kg closer, 3.2 kg to go (or "N kg further away", "Reached, you are at 65 kg", "70 kg now, 5 kg to go") | only "Weigh in to see where you are now" when stale, "Update your weight..." with no start, or "Set a new goal..." when done |
+| Training | 4 sessions a week | 2 of 4 done | "N sessions to fit in before Sunday" (slipping), "N sessions to go this week" (on track) |
+| Lab result | 166 mg/dL now | Goal under 100 | "A second report shows how it moves", "Same as the last report", "N more result goals" |
+| Supplements | Vitamin d3 60k capsule | On time 1 of 1 week | "A couple of weeks of ticks fills this in", "N more supplements" |
+| Dose due today | Vitamin D is due today | Tap to log it | the record-only note |
+
+Gone: "Missed N of the last M days", "Over the limit on...", "Keep it up", "Keep it up, N days in a row", "Weight is the one moving the wrong way", "All sessions done", "Moving the right way", "Keeping to your schedule" and every "tracked/logged/considered" in the visible text. State chip, dots and Hide are unchanged. Tests: `tests/goalTracker.test.js` (+4), `tests/goalCarousel.test.jsx` (+2); TC-GOAL-020 wording updated.

@@ -12,6 +12,9 @@
 // GOAL KINDS for a daily number: "goal" (reach it: water, minutes, omega-3) and "limit" (stay at or under it: calories, sugar, saturated fat).
 // A limit is met at or under the number, missed only when over it; there is no lower bound (F-714, CTO decision after S01 close: "just track when
 // max breaches"). A day with no number is unknown, never 0, for limits.
+// CARD TEXT (F-715): each card has a short `title` (the goal in a few words: "Under 1,606 kcal a day") and a short `result` ("5 of 7 days"); the
+// area name is the card's header label, so it is not repeated. `sentence` keeps the full plain sentence for screen readers (aria-label). `nudge`
+// is "" unless it adds an action or a new fact ("Log 1 more day to see how you are doing"): it never repeats the numbers.
 // A daily goal is judged only after MIN_TRACKED_DAYS finished days with a number: before that it is "waiting" (F-714).
 import { dayExtra } from "./nutrientExtras.js";
 import { fmtWater } from "./waterMath.js";
@@ -115,18 +118,17 @@ const dotsVisual = (days) => ({ type: "dots", days: days.map((d) => ({ date: d.d
 // Severity for ordering inside a state: more finished days missed = worse.
 const missShare = (t) => (t.considered ? t.missed / t.considered : 0);
 
-function dailyCard({ id, area, label, kind, target, valueOf, today, route, logTo, words, active }) {
+function dailyCard({ id, area, label, kind, target, valueOf, today, route, logTo, words, active, title, result }) {
   const days = windowDays({ today, kind, target, valueOf });
   const t = windowState(days, active);
   const streak = kind === "goal" ? streakOf({ today, kind, target, valueOf }) : 0;
   const todayDay = days.at(-1);
   const sentence = words({ days, t, today: todayDay, streak });
   let nudge = "";
-  if (t.state === "slipping") nudge = kind === "limit" ? `Over the limit on ${t.missed} of the last ${t.considered + t.pending} days` : `Missed ${t.missed} of the last ${t.considered + t.pending} days`;
-  else if (t.state === "onTrack") nudge = streak >= 3 ? `Keep it up, ${streak} days in a row` : "Keep it up";
-  else if (t.state === "notStarted") nudge = "Nothing logged this week. Log today to start";
-  else { const more = Math.max(1, MIN_TRACKED_DAYS - t.considered); nudge = `Log ${more} more ${more === 1 ? "day" : "days"} to see how you are doing`; }
-  return { id, area, label, state: t.state, sentence, nudge, visual: dotsVisual(days), route, logTo, severity: missShare(t), streak };
+  if (t.state === "notStarted") nudge = "Nothing logged this week. Log today to start";
+  else if (t.state === "waiting") { const more = Math.max(1, MIN_TRACKED_DAYS - t.considered); nudge = `Log ${more} more ${more === 1 ? "day" : "days"} to see how you are doing`; }
+  // slipping and on track say nothing more: the title, the result and the dots already show it
+  return { id, area, label, state: t.state, sentence, title: title?.({ days, t, today: todayDay, streak }) || sentence, result: result?.({ days, t, today: todayDay, streak }) || "", nudge, visual: dotsVisual(days), route, logTo, severity: missShare(t), streak };
 }
 
 /** Weight: where the person started, where they are, where they want to be (works going down or up). */
@@ -146,11 +148,12 @@ export function weightCard({ weight, goalWeight, startWeight, updatedDaysAgo = n
   const base = { id: "weight", area: "weight", label: "Weight", route, logTo, action };
   const pct = span > 0 ? Math.max(0, Math.min(1, moved / span)) : reached ? 1 : 0;
   const visual = { type: "bar", from: hasStart ? `${r1(start)} kg` : "", to: `${r1(goal)} kg`, now: `${r1(now)} kg`, pos: reached ? 1 : pct };
-  if (reached) return { ...base, state: "done", sentence: `Goal ${r1(goal)} kg reached. You are at ${r1(now)} kg`, nudge: "Nicely done. Set a new goal when you are ready", visual, severity: 0 };
-  if (!hasStart) return { ...base, state: "waiting", sentence: `Goal ${r1(goal)} kg: you are ${r1(now)} kg now, ${kg(left)} to go`, nudge: "Update your weight to see how far you have come", visual, severity: 0 };
-  if (moved < -WRONG_WAY_KG) return { ...base, state: "slipping", sentence: `Goal ${r1(goal)} kg: you are ${kg(moved)} further away, ${kg(left)} to go`, nudge: "Weight is the one moving the wrong way", visual, severity: 1 + Math.min(1, -moved / Math.max(span, 1)), };
-  if (moved < 0.1) return { ...base, state: "notStarted", sentence: `Goal ${r1(goal)} kg: ${kg(left)} to go, you are still at your starting weight`, nudge: stale ? "Weigh in to see where you are now" : "Small steps count. Log today's food to start", visual, severity: 0.5 };
-  return { ...base, state: "onTrack", sentence: `Goal ${r1(goal)} kg: you are ${kg(moved)} closer, ${kg(left)} to go`, nudge: stale ? "Weigh in to see where you are now" : "Keep it up", visual, severity: 0 };
+  const tr = (title, result) => ({ title, result });
+  if (reached) return { ...base, ...tr(`Goal ${r1(goal)} kg`, `Reached, you are at ${r1(now)} kg`), state: "done", sentence: `Goal ${r1(goal)} kg reached. You are at ${r1(now)} kg`, nudge: "Nicely done. Set a new goal when you are ready", visual, severity: 0 };
+  if (!hasStart) return { ...base, ...tr(`Goal ${r1(goal)} kg`, `${r1(now)} kg now, ${kg(left)} to go`), state: "waiting", sentence: `Goal ${r1(goal)} kg: you are ${r1(now)} kg now, ${kg(left)} to go`, nudge: "Update your weight to see how far you have come", visual, severity: 0 };
+  if (moved < -WRONG_WAY_KG) return { ...base, ...tr(`Goal ${r1(goal)} kg`, `${kg(moved)} further away, ${kg(left)} to go`), state: "slipping", sentence: `Goal ${r1(goal)} kg: you are ${kg(moved)} further away, ${kg(left)} to go`, nudge: stale ? "Weigh in to see where you are now" : "", visual, severity: 1 + Math.min(1, -moved / Math.max(span, 1)), };
+  if (moved < 0.1) return { ...base, ...tr(`Goal ${r1(goal)} kg`, `${kg(left)} to go, still at your starting weight`), state: "notStarted", sentence: `Goal ${r1(goal)} kg: ${kg(left)} to go, you are still at your starting weight`, nudge: stale ? "Weigh in to see where you are now" : "Log today's food to start", visual, severity: 0.5 };
+  return { ...base, ...tr(`Goal ${r1(goal)} kg`, `${kg(moved)} closer, ${kg(left)} to go`), state: "onTrack", sentence: `Goal ${r1(goal)} kg: you are ${kg(moved)} closer, ${kg(left)} to go`, nudge: stale ? "Weigh in to see where you are now" : "", visual, severity: 0 };
 }
 
 /** Training: sessions (days with a workout) this Monday to Sunday against the plan's days a week. */
@@ -165,8 +168,8 @@ export function trainingCard({ perWeek, doneDays, today, route = ROUTES.bodyGoal
   if (done >= n) state = "done";
   else if (done === 0 && elapsed <= 2) state = "notStarted";
   else if (done < expected || done === 0) state = "slipping";
-  const nudge = state === "done" ? "All sessions done this week" : state === "slipping" ? `${plural(left, "session")} to fit in before Sunday` : state === "notStarted" ? "A fresh week. Your first session starts it" : `${plural(left, "session")} to go this week`;
-  return { id: "training", area: "body", label: "Training", state, sentence: `${done} of ${plural(n, "session")} done this week`, nudge, visual: { type: "steps", total: n, done: Math.min(done, n), expected }, route, logTo, severity: state === "slipping" ? (expected - done) / n + 0.01 : 0 };
+  const nudge = state === "slipping" ? `${plural(left, "session")} to fit in before Sunday` : state === "onTrack" ? `${plural(left, "session")} to go this week` : "";
+  return { id: "training", area: "body", label: "Training", state, title: `${plural(n, "session")} a week`, result: `${done} of ${n} done`, sentence: `${done} of ${plural(n, "session")} done this week`, nudge, visual: { type: "steps", total: n, done: Math.min(done, n), expected }, route, logTo, severity: state === "slipping" ? (expected - done) / n + 0.01 : 0 };
 }
 
 /** One lab result goal (the furthest from its goal), from goalRows(); null with no goals. rows: [{ key, marker, goal, progress, gap }]. */
@@ -177,15 +180,15 @@ export function healthCard(rows, { route = ROUTES.healthGoals, logTo = ROUTES.he
   const pick = open[0] || list[0];
   const p = pick.progress, name = pick.marker?.name || "Result", unit = pick.marker?.unit ? ` ${pick.marker.unit}` : "";
   const word = p.dir === "down" ? "under" : "over";
-  const more = open.length > 1 ? ` · ${open.length - 1} more result goal${open.length > 2 ? "s" : ""}` : "";
+  const more = open.length > 1 ? `${open.length - 1} more result goal${open.length > 2 ? "s" : ""}` : "";
   const visual = { type: "bar", from: `${r1(p.baseline)}`, to: `${r1(p.goal)}`, now: `${r1(p.latest)}`, pos: Math.max(0, Math.min(1, p.pct / 100)) };
-  const base = { id: "health", area: "health", label: name, route, logTo, visual };
+  const base = { id: "health", area: "health", label: name, route, logTo, visual, title: `${r1(p.latest)}${unit} now`, result: p.reached ? "At your goal" : `Goal ${word} ${r1(p.goal)}` };
   if (p.reached) return { ...base, state: "done", sentence: `${name}: ${r1(p.latest)}${unit}, you are at your goal (${word} ${r1(p.goal)})`, nudge: "Keep your next report date", severity: 0 };
   const sentence = `${name}: ${r1(p.latest)}${unit} now, goal ${word} ${r1(p.goal)}`;
-  if (p.reports < 2) return { ...base, state: "waiting", sentence, nudge: `A second report shows how it moves${more}`, severity: 0 };
-  if (p.trend === "better") return { ...base, state: "onTrack", sentence, nudge: `Moving the right way${more}`, severity: 0 };
-  if (p.trend === "worse") return { ...base, state: "slipping", sentence, nudge: `Moved the wrong way since the last report${more}`, severity: 1 };
-  return { ...base, state: "waiting", sentence, nudge: `Same as the last report${more}`, severity: 0 };
+  if (p.reports < 2) return { ...base, state: "waiting", sentence, nudge: `A second report shows how it moves${more ? ` · ${more}` : ""}`, severity: 0 };
+  if (p.trend === "better") return { ...base, state: "onTrack", sentence, nudge: more, severity: 0 };
+  if (p.trend === "worse") return { ...base, state: "slipping", sentence, nudge: more, severity: 1 };
+  return { ...base, state: "waiting", sentence, nudge: `Same as the last report${more ? ` · ${more}` : ""}`, severity: 0 };
 }
 
 /**
@@ -203,10 +206,10 @@ export function supplementCard(supps, today, { route = ROUTES.nutrition, logTo =
   const state = !judged.length ? "waiting" : slip.length ? "slipping" : "onTrack";
   const pick = slip[0] || judged.sort((x, y) => y.rate - x.rate)[0] || rows[0];
   const name = titleName(pick.sp.name);
-  const more = rows.length > 1 ? ` · ${rows.length - 1} more supplement${rows.length > 2 ? "s" : ""}` : "";
+  const more = rows.length > 1 ? `${rows.length - 1} more supplement${rows.length > 2 ? "s" : ""}` : "";
   const sentence = pick.a.countedWeeks ? `${name}: taken on time ${pick.a.doneWeeks} of ${pick.a.countedWeeks} ${pick.a.countedWeeks === 1 ? "week" : "weeks"}` : `${name}: no scheduled dose finished yet`;
-  const nudge = state === "waiting" ? `A couple of weeks of ticks fills this in${more}` : state === "slipping" ? `Some scheduled doses were not ticked${more}` : `Keeping to your schedule${more}`;
-  return { id: "supplements", area: "supplements", label: "Supplements", state, sentence, nudge,
+  const nudge = state === "waiting" ? `A couple of weeks of ticks fills this in${more ? ` · ${more}` : ""}` : more;
+  return { id: "supplements", area: "supplements", label: "Supplements", state, sentence, title: name, result: pick.a.countedWeeks ? `On time ${pick.a.doneWeeks} of ${pick.a.countedWeeks} ${pick.a.countedWeeks === 1 ? "week" : "weeks"}` : "No dose finished yet", nudge,
     visual: { type: "steps", total: 4, done: pick.a.doneWeeks, expected: pick.a.countedWeeks }, route, logTo, severity: state === "slipping" ? 1 - (pick.rate ?? 0) : 0 };
 }
 
@@ -220,6 +223,7 @@ export function supplementDueCard(supps, today, { route = ROUTES.nutrition } = {
   if (!due.length || dueCount(supps, date) === 0) return null;
   const one = due.length === 1;
   return { id: `supp-due-${date}`, area: "supplements", label: "Supplements", chip: "Due today", persist: true, state: "notStarted",
+    title: one ? `${titleName(due[0].name)} is due today` : `${due.length} supplements are due today`, result: "Tap to log it",
     sentence: one ? `${titleName(due[0].name)} is due today, tap to log it` : `${due.length} supplements are due today, tap to log them`,
     nudge: "Log it here or on Nutrition. NutriCheck only keeps a record.", visual: { type: "steps", total: due.length, done: 0, expected: 0 },
     action: { kind: "take", ids: due.map((x) => x.id), label: one ? "Taken" : "All taken" }, route, logTo: route, severity: 0.5 };
@@ -278,12 +282,16 @@ export function buildGoalTracker(input = {}) {
   if (water && num(water.goal) > 0 && (num(profile?.waterGoal) > 0 || hasAny(water.days, "ml", dates))) {
     const valueOf = valueSinceFirst(water.days, "ml");
     cards.push(dailyCard({ id: "water", area: "hydration", label: "Water", kind: "goal", target: water.goal, valueOf, today, route: ROUTES.hydration, logTo: ROUTES.hydration, active: hasAny(water.days, "ml", lastDates(today)),
+      title: () => `${fmtWater(water.goal)} a day`,
+      result: ({ t: tt, today: td }) => `${tt.met === 0 ? "Not reached yet" : `${tt.met} of ${WINDOW} days`} · today ${fmtWater(td.value)}`,
       words: ({ t: tt, today: td }) => `Water ${fmtWater(water.goal)}: ${tt.met === 0 ? "not reached yet" : `reached on ${tt.met} of the last ${WINDOW} days`}, today ${fmtWater(td.value)}` }));
   }
 
   if (mind && num(mind.goal) > 0 && (num(profile?.meditationGoal) > 0 || hasAny(mind.days, "minutes", dates))) {
     const valueOf = valueSinceFirst(mind.days, "minutes");
     cards.push(dailyCard({ id: "mind", area: "mind", label: "Mind", kind: "goal", target: mind.goal, valueOf, today, route: ROUTES.mind, logTo: ROUTES.mind, active: hasAny(mind.days, "minutes", lastDates(today)),
+      title: () => `${fmtMinutes(mind.goal)} a day`,
+      result: ({ t: tt, streak }) => `${tt.met} of ${WINDOW} days${streak >= 2 ? ` · ${streak}-day streak` : ""}`,
       words: ({ t: tt, streak }) => `Mind ${fmtMinutes(mind.goal)} a day: ${tt.met} of ${WINDOW} days${streak >= 2 ? `, ${streak}-day streak` : ""}` }));
   }
 
@@ -294,6 +302,8 @@ export function buildGoalTracker(input = {}) {
     const valueOf = (d) => (d in by ? by[d] : null);
     if (lastDates(today).some((d) => d in by)) {
       cards.push(dailyCard({ id: "calories", area: "nutrition", label: "Calories", kind: "limit", target: goal, valueOf, today, route: `${ROUTES.nutritionGoals}#targets`, logTo: ROUTES.nutrition, active: true,
+        title: () => `Under ${goal.toLocaleString()} kcal a day`,
+        result: ({ t: tt }) => `${tt.met} of ${tt.considered + tt.pending} days`,
         words: ({ t: tt }) => `Calories: under ${goal.toLocaleString()} kcal a day, you kept under it ${tt.met} of ${tt.considered + tt.pending} logged days` }));
     }
   }
@@ -311,6 +321,8 @@ export function buildGoalTracker(input = {}) {
       const known = days.filter((d) => d.value !== null && d.value !== undefined).length;
       if (!(target > 0) || known === 0) continue; // no estimates yet: nothing honest to say
       cards.push({ minor: true, ...dailyCard({ id: key, area: "nutrition", label, kind, target, valueOf, today, route: `${ROUTES.nutritionGoals}#targets`, logTo: ROUTES.nutrition, active: true,
+        title: () => (kind === "limit" ? `Under ${fmtG(target)} a day` : `${fmtG(target)} a day`),
+        result: ({ t: tt }) => `${tt.met} of ${tt.met + tt.missed + tt.pending} days`,
         words: ({ t: tt }) => {
           const tracked = tt.met + tt.missed + tt.pending;
           if (kind === "limit") return tt.considered < MIN_TRACKED_DAYS ? `${label}: under ${fmtG(target)} a day, tracked on ${plural(known, "day")} so far` : `${label}: under ${fmtG(target)} a day, you kept under it ${tt.met} of the last ${tracked} tracked days`;

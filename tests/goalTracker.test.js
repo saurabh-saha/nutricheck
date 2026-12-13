@@ -381,7 +381,7 @@ describe("F-714 calories as a limit, with a minimum of tracked days", () => {
   it("two tracked days are waiting even when one is over; three are judged", () => {
     expect(cal([1800, 1500])).toMatchObject({ state: "waiting", nudge: "Log 1 more day to see how you are doing" });
     expect(cal([1800])).toMatchObject({ state: "waiting", nudge: "Log 2 more days to see how you are doing" });
-    expect(cal([1800, 1900, 1500])).toMatchObject({ state: "slipping", nudge: "Over the limit on 2 of the last 3 days" });
+    expect(cal([1800, 1900, 1500])).toMatchObject({ state: "slipping", title: "Under 1,606 kcal a day", result: "1 of 3 days", nudge: "" });
   });
   it("saturated fat (the same limit kind) waits for 3 tracked days too", () => {
     const h = [{ date: day(1), nutrition: { calories: 1500, saturatedFat: 25 } }, { date: day(2), nutrition: { calories: 1500, saturatedFat: 10 } }];
@@ -393,5 +393,41 @@ describe("F-714 calories as a limit, with a minimum of tracked days", () => {
     expect(five.state).toBe("onTrack"); // 5 of 7 = 71%
     const four = cal([1500, 1500, 1500, 1500, 2500, 2500, 2500]);
     expect(four.state).toBe("slipping"); // 4 of 7 = 57%
+  });
+});
+
+// F-715 (CTO, after S01 close): short cards. A title (the goal), a short result, a nudge only when it adds an action or a fact; the full sentence stays for screen readers.
+describe("F-715 short card text", () => {
+  const day = (n) => back(n);
+  const base = { today: WED, profile: { weight: 68.2, startWeight: 70, goalWeight: 65, weightUpdatedAt: new Date(2026, 11, 8).toISOString() } };
+  const none = /tracked|logged|considered|Missed|Keep it up/;
+  it("limit and goal nutrients: 'Under 18 g a day' / '1 of 2 days'; omega-3 '1.6 g a day' / '2 of 4 days'", () => {
+    const h = [3, 2, 1].map((n) => ({ date: day(n), nutrition: { calories: 1500, saturatedFat: n === 3 ? 25 : 10, omega3: n === 2 ? 0.5 : 2 } }));
+    const r = buildGoalTracker({ ...base, intake: { calories: 1600 }, history: h, targets: { saturatedFat: 18, omega3: 1.6 }, water: null, mind: null });
+    const sat = r.goals.find((g) => g.id === "saturatedFat");
+    expect(sat).toMatchObject({ title: "Under 18 g a day", result: "2 of 3 days", nudge: "" });
+    expect(r.goals.find((g) => g.id === "omega3")).toMatchObject({ title: "1.6 g a day", result: "2 of 3 days" });
+    expect(sat.sentence).toMatch(/kept under it 2 of the last 3 tracked days/); // the full sentence stays for aria
+  });
+  it("calories: 'Under 1,606 kcal a day' / '5 of 7 days'; no repeating nudge, a waiting one only when it asks for something", () => {
+    const h = [0, 1, 2, 3, 4, 5, 6].map((n) => ({ date: day(n), nutrition: { calories: n > 5 ? 2500 : 1500 } })); // today counts as pending
+    const c = buildGoalTracker({ ...base, intake: { calories: 1606 }, history: h, water: null, mind: null }).goals.find((g) => g.id === "calories");
+    expect(c).toMatchObject({ state: "onTrack", title: "Under 1,606 kcal a day", result: "5 of 7 days", nudge: "" });
+    const w = buildGoalTracker({ ...base, intake: { calories: 1606 }, history: h.filter((x) => [day(1), day(2)].includes(x.date)), water: null, mind: null }).goals.find((g) => g.id === "calories");
+    expect(w).toMatchObject({ state: "waiting", result: "2 of 2 days", nudge: "Log 1 more day to see how you are doing" });
+  });
+  it("water, mind, weight, training and supplements keep a short natural line", () => {
+    const water = { days: { [day(0)]: { ml: 750 }, [day(1)]: { ml: 2500 }, [day(2)]: { ml: 900 }, [day(3)]: { ml: 800 } }, goal: 2500 };
+    const mind = { days: Object.fromEntries([0, 1, 2, 3, 4, 5].map((n) => [day(n), { minutes: 10 }])), goal: 10 };
+    const r = buildGoalTracker({ ...base, water, mind, perWeek: 4, sessionDays: 2 });
+    expect(r.goals.find((g) => g.id === "water")).toMatchObject({ title: "2.5 L a day", result: "1 of 7 days · today 750 ml", nudge: "" });
+    expect(r.goals.find((g) => g.id === "mind")).toMatchObject({ title: "10 min a day", result: "6 of 7 days · 6-day streak", nudge: "" });
+    expect(r.goals.find((g) => g.id === "weight")).toMatchObject({ title: "Goal 65 kg", result: "1.8 kg closer, 3.2 kg to go", nudge: "" });
+    expect(r.goals.find((g) => g.id === "training")).toMatchObject({ title: "4 sessions a week", result: "2 of 4 done" });
+    for (const g of r.goals) { expect(`${g.title} ${g.result}`).not.toMatch(none); }
+  });
+  it("a slipping training card keeps the one nudge that adds an action", () => {
+    expect(trainingCard({ perWeek: 4, doneDays: 1, today: SUN })).toMatchObject({ state: "slipping", nudge: "3 sessions to fit in before Sunday" });
+    expect(trainingCard({ perWeek: 4, doneDays: 4, today: SUN })).toMatchObject({ state: "done", nudge: "" });
   });
 });

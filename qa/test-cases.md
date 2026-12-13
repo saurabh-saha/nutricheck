@@ -3021,7 +3021,7 @@ Catalogue size: 484 scenarios (472 active, 12 retired). Priorities count active 
 - **Expected:**
   - Network: none
   - Saved: nothing new
-  - UI: with 2 logged days the card says "Waiting for data" and "Log 1 more day to see how you are doing"; with 3 or more it is judged; the card reads "Calories: under 1,606 kcal a day, you kept under it N of M logged days"; the 1,900 day is red, the 1,100 and 300 days are green checks (a low day is met, never missed); days with no log stay empty; Slipping shows only when fewer than 70% of the logged days are at or under the goal, with "Over the limit on N of the last M days". Saturated fat and the other limits follow the same rules. (Rule change 2026-12-13, CTO question after S01 close: it used to count days under 70% of the goal as missed.)
+  - UI: with 2 logged days the card says "Waiting for data" and "Log 1 more day to see how you are doing"; with 3 or more it is judged; the card shows the title "Under 1,606 kcal a day" and the result "N of M days" (screen readers hear the full sentence "Calories: under 1,606 kcal a day, you kept under it N of M logged days"; wording since F-715, 2026-12-13); the 1,900 day is red, the 1,100 and 300 days are green checks (a low day is met, never missed); days with no log stay empty; Slipping shows only when fewer than 70% of the logged days are at or under the goal, with no second line repeating the numbers. Saturated fat and the other limits follow the same rules. (Rule change 2026-12-13, CTO question after S01 close: it used to count days under 70% of the goal as missed.)
 - **Source:** `src/utils/goalTracker.js` (`dayStatus`, `windowState`, `MIN_TRACKED_DAYS`)
 - **Status:** untested
 - **Last result:** —

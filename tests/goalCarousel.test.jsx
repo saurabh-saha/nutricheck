@@ -26,3 +26,18 @@ describe("goal carousel layout", () => {
     expect(out).toContain("overflow-x-auto");
   });
 });
+
+describe("F-715 one goal card is short", () => {
+  const g = { id: "calories", area: "nutrition", label: "Calories", state: "onTrack", sentence: "Calories: under 1,606 kcal a day, you kept under it 5 of 7 logged days", title: "Under 1,606 kcal a day", result: "5 of 7 days", nudge: "", route: "/x", visual: { type: "dots", days: [] } };
+  it("shows the title and the result, no nudge line, and keeps the full sentence for screen readers", () => {
+    const out = html([g]);
+    expect(out).toContain("Under 1,606 kcal a day");
+    expect(out).toContain("5 of 7 days");
+    expect(out).toContain('aria-label="Calories: under 1,606 kcal a day, you kept under it 5 of 7 logged days"');
+    expect(out).not.toMatch(/Keep it up|tracked|Missed/);
+    expect(out).not.toContain("line-clamp-2"); // no empty nudge paragraph
+  });
+  it("shows a nudge only when there is one", () => {
+    expect(html([{ ...g, state: "waiting", nudge: "Log 1 more day to see how you are doing" }])).toContain("Log 1 more day to see how you are doing");
+  });
+});
