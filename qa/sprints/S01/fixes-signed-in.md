@@ -35,3 +35,27 @@ Notes
 - F-304/F-305 depend on the model following the new "skipped" rule; the server also catches a value that appears only as "<x"/">x" in the text. A model that silently omits a qualitative line without listing it still cannot be seen (the server has no list of input lines). The on-device reader already reports unreadable lines.
 - Not checked live: needs the QA admin signed in on a fresh guest device and health-parse on the QA site. Users will notice: a toast when the account's goals replace the device's; the "N lines could not be used" note in the AI read for qualitative results and limits; guest water/meditation now adds to the account's.
 - Tests 1153 pass; lint 9 problems (same as base).
+
+## Run 2 recheck fixes (F-400..F-433)
+Source: `qa/runs/2026-12-13-run2-recheck.md`. All checked by unit tests and `npx vite build`; none seen in a browser. Tests 1184 pass, lint 9 problems (same as base).
+
+| F | Scenario | Status | Commit | Files | Tests | User-visible change |
+|---|---|---|---|---|---|---|
+| F-400, F-431 | TC-NUT-058, TC-INP-009 | fixed | b7821f5 | src/utils/units.js | tests/fuzzy.test.js | "2x roti", "1.5L milk" (=1500 ml), "4 oz paneer" (=113.4 g), "8 fl oz milk" (=236.56 ml), "1/2 bowl dal", "1,5 bowl dal" read right |
+| F-430 | TC-INP-001 | fixed | b7821f5 | units.js, DishInput.jsx | fuzzy.test.js | Zero, negative or absurd amounts show "That amount looks wrong. Use a to b." and nothing is searched. Bounds: g/ml 1 to 5000; bowl/plate/cup 0.1 to 50; pieces and bare counts 0.1 to 100 |
+| F-414 | TC-SCI-055 | fixed | b7821f5 | units.js | fuzzy.test.js | "2 dhokla pieces" = 2 piece of dhokla; also pcs, nos, slices ("3 slices of bread") |
+| F-432, F-433 | TC-INP-010/012 | fixed | 1c75a8a | FoodEditSheet.jsx, ExerciseHistory.jsx, ReportReview.jsx, nutritionTracker.js, exerciseTracker.js, Workout.jsx | tests/noFutureDates.test.js | Date fields have max=today with a message, and the save refuses a later day. The Body day chip no longer goes up to 28 days ahead, so the "planned workout" preview of future days is gone (set ahead={28} in Workout.jsx to bring it back) |
+| F-416 | TC-PERF-011 | fixed | 1681750 | src/utils/safeStorage.js (new), 18 files switched from localStorage.setItem to safeSetItem | tests/safeStorage.test.js | A toast "Your device storage is full / This was not saved" on a quota error (at most every 3 s). Nothing already saved is touched; the error is re-thrown so existing handling is unchanged. The screen still shows the glass the person just added until reload: only the message is new |
+| F-404 | TC-PROF-012 | fixed | 43ffa13 | utils/goals.js (planKeepingGoal), hooks/useGoals.js, components/GoalParts.jsx | tests/goals.test.js | Passing the goal weight keeps the goal, sets maintenance calories (no surplus) and shows "You reached your goal weight... Switch to maintain?" with a button. A goal weight the person moves themselves is a new goal as before |
+| F-402 | TC-BODY-034 | partly fixed, needs decision | bec30f9 | utils/adaptToday.js | tests/adaptToday.test.js | Today's list never shrinks below the sets already logged today (that caused "Done 4/1"). By design a session yesterday still reduces today's remaining chest sets ("you did N already"); the scenario says it should not: decide |
+| F-403 | TC-BODY-037 | fixed | bac2d53 | AddExerciseDialog.jsx, utils/exercises.js | tests/cardioSearch.test.js | Searching finds walking, running, cycling, swimming, rowing, skipping, stairs, elliptical with no AI (browsing the list is still gym only). Timed cardio has an optional distance (km) that is shown and kept; calories still come from minutes using the existing MET values |
+| F-406, F-423 | TC-PER-022, TC-A11Y-005 | fixed | 3b059fc | ProfileMenu.jsx | none (no component test setup for it) | Escape closes the menu and returns focus; Logout and Login with Google are real buttons |
+| F-422 | TC-A11Y-004 | fixed | same | Settings.jsx | none | Dark-mode switch is named "Dark mode" |
+| F-424 | TC-A11Y-006 | fixed | same | Onboarding.jsx | none | Field errors are role="alert" and linked with aria-describedby |
+| F-405 | TC-AUTH-009 | fixed | same | Profile.jsx, ProfileNutrition.jsx | none | Guest banner on /profile and /nutrition/goals |
+| F-421 | TC-A11Y-002 | fixed | same | DayBars.jsx | none | Dark-mode chart labels use gray-400 (about 6:1 on the card) |
+| F-419 | TC-DATA-009 | fixed | 02b461c | GymPlanner.jsx | none (one line) | A plan's start date is the local day |
+| F-415 | TC-SCI-062 | not done | none | utils/entryScale.js | none | Rescale works from the already rounded label each time, so a drift needs the original amounts stored on the entry (a data change). Not a one-line fix |
+
+### Needs a decision (not done, as instructed)
+F-427 account delete and data export; F-409/F-410 install prompt and iPhone install guidance; F-429 security headers; F-412 reminder time zones; F-428 Terms analytics wording; F-411 calorie-food page meta lengths; F-413 MET table; F-425 44 px touch targets; F-426 default theme; F-407 copy yesterday; F-401 gym block restart; F-420 reload-on-update guard; F-417 Safari warning copy; F-418 two tabs; F-408. Also F-402 (above) and the removed Body plan-ahead preview (F-433).
