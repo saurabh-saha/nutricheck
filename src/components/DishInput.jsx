@@ -431,7 +431,7 @@ export default function DishInput({ onSelect, onSelectMany = null, onClose, sele
 
                 {/* 3. Which meal (pre-set from the time of day) */}
                 {tracking && showDetails && (
-                  <div className="grid grid-cols-4 gap-1 rounded-xl bg-gray-100 p-1 dark:bg-gray-800" role="radiogroup" aria-label="Meal">
+                  <div className="grid grid-cols-2 gap-1 rounded-xl bg-gray-100 p-1 min-[380px]:grid-cols-4 dark:bg-gray-800" role="radiogroup" aria-label="Meal">
                     {MEALS.map(m => {
                       const Icon = MEAL_ICONS[m.key];
                       const active = meal === m.key;
@@ -442,7 +442,7 @@ export default function DishInput({ onSelect, onSelectMany = null, onClose, sele
                           role="radio"
                           aria-checked={active}
                           onClick={() => setMeal(m.key)}
-                          className={`flex items-center justify-center gap-1.5 rounded-lg py-2 text-xs font-medium transition ${active
+                          className={`flex min-w-0 items-center justify-center gap-1.5 rounded-lg px-1 py-2 text-xs font-medium transition ${active
                             ? "bg-white text-blue-700 shadow-sm dark:bg-gray-700 dark:text-white"
                             : "text-gray-600 dark:text-gray-300"}`}
                         >

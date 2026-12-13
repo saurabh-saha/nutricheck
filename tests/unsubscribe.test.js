@@ -1,4 +1,4 @@
-import { describe, expect, test, vi, beforeEach, afterEach } from 'vitest'
+import { describe, expect, test, vi } from 'vitest'
 import { signToken, verifyToken, unsubscribeUrl } from '../netlify/lib/unsubscribe.mjs'
 import { mailOptions } from '../netlify/lib/services.mjs'
 import { buildEmail, runReminders } from '../netlify/lib/reminders.mjs'
@@ -114,11 +114,11 @@ describe('F-502: the morning reminder is skipped when something is already logge
     expect(sent).toEqual(['a@example.com'])
   })
   test('the sender gets the text part and the unsubscribe link when REMINDER_SECRET is set', async () => {
-    process.env.REMINDER_SECRET = SECRET
+    vi.stubEnv('REMINDER_SECRET', SECRET)
     const db = makeDb({ user0001: { doc, history: [{ date: '2026-11-22', nutrition: { calories: 200 } }] } })
     const calls = []
     await runReminders({ db, send: async (...a) => void calls.push(a), now: morning })
-    delete process.env.REMINDER_SECRET
+    vi.unstubAllEnvs()
     const [, , html, extra] = calls[0]
     expect(extra.text).toMatch(/Unsubscribe with one click/)
     expect(verifyToken('user0001', new URL(extra.unsubscribeUrl).searchParams.get('t'), SECRET)).toBe(true)
