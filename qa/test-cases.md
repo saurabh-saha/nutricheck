@@ -22,7 +22,7 @@ Conventions used below (to keep scenarios short):
 | mind | 10 | 0 | 1 | 3 | 3 | 3 | 2026-12-12 (S01) |
 | health | 15 | 0 | 0 | 3 | 8 | 4 | 2026-12-12 (S01) |
 | goals | 22 | 0 | 0 | 8 | 10 | 4 | 2026-12-12 (S01) |
-| history | 18 | 2 | 0 | 5 | 10 | 3 | 2026-12-12 (S01) |
+| history | 19 | 2 | 0 | 5 | 11 | 3 | 2026-12-12 (S01) |
 | profile | 11 | 1 | 0 | 5 | 4 | 2 | 2026-12-12 (S01) |
 | settings | 6 | 0 | 0 | 0 | 2 | 4 | 2026-12-12 (S01) |
 | auth | 10 | 0 | 1 | 2 | 6 | 1 | 2026-12-12 (S01) |
@@ -38,9 +38,9 @@ Conventions used below (to keep scenarios short):
 | a11y | 10 | 0 | 0 | 0 | 6 | 4 | untested (new in S01) |
 | sec | 13 | 0 | 2 | 8 | 2 | 1 | untested (new in S01) |
 | inp | 12 | 0 | 0 | 3 | 7 | 2 | untested (new in S01) |
-| **total** | 469 | 12 | 31 | 169 | 189 | 79 | 2026-12-12 (S01) |
+| **total** | 470 | 12 | 31 | 169 | 190 | 79 | 2026-12-12 (S01) |
 
-Catalogue size: 481 scenarios (469 active, 12 retired). Priorities count active scenarios only.
+Catalogue size: 482 scenarios (470 active, 12 retired). Priorities count active scenarios only.
 
 ## home
 
@@ -3139,8 +3139,8 @@ Catalogue size: 481 scenarios (469 active, 12 retired). Priorities count active 
 - **Expected:**
   - Network: none.
   - Saved: `nutricheck-water` today 650, then 400, then 0 logs.
-  - UI: day total and bar update; confirm "Remove 250 ml logged at <time>?"; step 3 asks the same confirmation before removing (assumed; today it removes silently).
-- **Source:** `src/components/WaterHistory.jsx:28-75`, `src/utils/waterMath.js:88`
+  - UI: the day header's total ("0.65 L / 2.5 L" style, no progress bar) updates; confirm "Remove 250 ml logged at <time>?"; step 3 asks the same confirmation before removing (assumed; today it removes silently).
+- **Source:** `src/components/HabitHistory.jsx`, `src/components/WaterHistory.jsx`, `src/utils/waterMath.js:88`. Layout since F-710 (2026-12-13): same day card and rows as Body (row = amount, time muted under it)
 - **Status:** fail
 - **Last result:** fail (2026-12-12.md)
 
@@ -3154,7 +3154,7 @@ Catalogue size: 481 scenarios (469 active, 12 retired). Priorities count active 
   - Network: none.
   - Saved: one log left in `nutricheck-meditation`.
   - UI: confirm "Remove 10 min logged at <time>?"; totals and Mind page follow.
-- **Source:** `src/components/MeditationHistory.jsx:74`
+- **Source:** `src/components/HabitHistory.jsx`, `src/components/MeditationHistory.jsx`. Layout since F-710 (2026-12-13): same day card and rows as Body
 - **Status:** pass
 - **Last result:** pass (2026-12-12.md)
 
@@ -3293,8 +3293,25 @@ Catalogue size: 481 scenarios (469 active, 12 retired). Priorities count active 
 - **Status:** untested
 - **Last result:** —
 
+### TC-HIST-021 · Every History tab has the same toolbar, day cards, search and date filter
+- **Type:** e2e
+- **Priority:** P2
+- **Account:** signed-in (Health and Supplements need an account)
+- **Preconditions:** data on Food, Body, Hydration, Mind, Health and Supplements, on at least two different days
+- **Steps:**
+  1. Open `/history`, then pick each area in the switcher in turn at 375 px and desktop width.
+  2. On each: type part of an item name in the search box; clear it; pick one day with the "All dates" pill; clear it.
+- **Expected:**
+  - Network: none
+  - Saved: nothing
+  - UI: the History badge, the switcher pill, the count text, the "All dates" pill (top right) and the search box sit in exactly the same place on every tab (no shift, no sideways scroll); each day is a card with the date on the left and the day summary on the right (no coloured tile or progress bar in the header); rows have a leading icon, a bold title (a small uppercase tag where the area has one), a muted detail line, then pencil and bin icons (Supplements has the bin only); search and the date filter narrow the list on every tab; "Show more (N left)" appears the same way
+- **Source:** `src/components/HistoryParts.jsx`, `src/components/HistoryHeader.jsx`. Origin: CTO report after S01 close, F-710
+- **Status:** untested
+- **Last result:** —
+
 
 ## profile
+
 
 ### TC-PROF-001 · Profile shows the onboarding values and BMI
 - **Type:** e2e

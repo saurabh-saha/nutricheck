@@ -22,7 +22,7 @@ import HealthHistory from "../components/health/HealthHistory";
 import SupplementHistory from "../components/health/SupplementHistory";
 import { Skeleton } from "../components/ui/skeleton";
 import { HistorySkeleton } from "../components/skeletons";
-import HistoryHeader from "../components/HistoryHeader";
+import { HistoryToolbar, HistoryDayCard } from "../components/HistoryParts";
 import { EXTRA_KEYS, EXTRA_INFO, extraOf } from "../utils/nutrientExtras";
 
 const PAGE_SIZE = 50;
@@ -37,14 +37,6 @@ const toNumber = (value) => {
   if (typeof value === "number") return value;
   const n = parseFloat(String(value ?? "").replace(/[^\d.-]/g, ""));
   return Number.isFinite(n) ? n : 0;
-};
-
-const formatDay = (date) => {
-  if (!date) return "No date";
-  const d = new Date(`${date}T00:00:00`);
-  return Number.isNaN(d.getTime())
-    ? date
-    : d.toLocaleDateString(undefined, { weekday: "short", day: "numeric", month: "short", year: "numeric" });
 };
 
 function EntryRow({ entry, onEdit, onDelete, onToggleFavorite, isFavorite, busy }) {
@@ -195,19 +187,11 @@ function FoodHistory({ switcher }) {
   return (
     <Layout>
       <div className="space-y-4">
-        <HistoryHeader switcher={switcher} right={<DayChip value={day} onChange={(v) => { setDay(v); setVisible(PAGE_SIZE); }} />} summary={loading ? <Skeleton className="h-3 w-16" /> : <span className="text-sm text-gray-500 dark:text-gray-400">{filtered.length} {filtered.length === 1 ? "entry" : "entries"}</span>} />
-
-        {!authLoading && !user && <GuestBanner />}
-
-        <label className="relative block">
-          <Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" />
-          <input
-            className="border rounded pl-9 pr-3 py-2.5 w-full bg-white text-gray-800 placeholder:text-gray-500"
-            placeholder="Search dishes or dates (e.g. 2026-11)"
-            value={query}
-            onChange={(e) => { setQuery(e.target.value); setVisible(PAGE_SIZE); }}
-          />
-        </label>
+        <HistoryToolbar switcher={switcher} loading={loading} count={`${filtered.length} ${filtered.length === 1 ? "entry" : "entries"}`}
+          day={day} onDay={(v) => { setDay(v); setVisible(PAGE_SIZE); }} query={query} onQuery={(v) => { setQuery(v); setVisible(PAGE_SIZE); }}
+          placeholder="Search dishes or dates (e.g. 2026-11)">
+          {!authLoading && !user && <GuestBanner />}
+        </HistoryToolbar>
 
         {error && (
           <div className="p-3 rounded bg-red-50 text-red-700 dark:bg-red-900/30 dark:text-red-300 text-sm">{error}</div>
@@ -226,25 +210,19 @@ function FoodHistory({ switcher }) {
             {groups.map(([date, dayEntries]) => {
               const dayCalories = dayEntries.reduce((sum, e) => sum + toNumber(e.nutrition?.calories), 0);
               return (
-                <section key={date || "no-date"} className="rounded-lg border border-gray-200 dark:border-gray-700 overflow-hidden">
-                  <header className="flex justify-between px-3 py-2 bg-gray-100 dark:bg-gray-800 text-sm font-medium">
-                    <span>{formatDay(date)}</span>
-                    <span className="text-gray-500 dark:text-gray-400">{Math.round(dayCalories)} kcal</span>
-                  </header>
-                  <div className="divide-y divide-gray-200 dark:divide-gray-700">
-                    {dayEntries.map((entry) => (
-                      <EntryRow
-                        key={entry.id}
-                        entry={entry}
-                        busy={busyId === entry.id}
-                        isFavorite={favoriteKeys.has(favoriteKey(entry.dish))}
-                        onToggleFavorite={() => handleToggleFavorite(entry)}
-                        onEdit={() => setEditingId(entry.id)}
-                        onDelete={() => handleDelete(entry)}
-                      />
-                    ))}
-                  </div>
-                </section>
+                <HistoryDayCard key={date || "no-date"} date={date} summary={`${Math.round(dayCalories)} kcal`}>
+                  {dayEntries.map((entry) => (
+                    <EntryRow
+                      key={entry.id}
+                      entry={entry}
+                      busy={busyId === entry.id}
+                      isFavorite={favoriteKeys.has(favoriteKey(entry.dish))}
+                      onToggleFavorite={() => handleToggleFavorite(entry)}
+                      onEdit={() => setEditingId(entry.id)}
+                      onDelete={() => handleDelete(entry)}
+                    />
+                  ))}
+                </HistoryDayCard>
               );
             })}
 

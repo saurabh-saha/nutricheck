@@ -1,8 +1,9 @@
 import { Link } from "react-router-dom";
-import { useState } from "react";
-import { Trash2, ChevronRight } from "lucide-react";
+import { useMemo, useState } from "react";
+import { HeartPulse } from "lucide-react";
 import Layout from "../Layout";
-import HistoryHeader from "../HistoryHeader";
+import { HistoryToolbar, HistoryDayCard, HistoryRow, RowIcon, ShowMore } from "../HistoryParts";
+import { matchesQuery } from "../../utils/historyFilter";
 import GuestBanner from "../GuestBanner";
 import { HistorySkeleton } from "../skeletons";
 import ReportReview from "./ReportReview";
@@ -19,6 +20,15 @@ export default function HealthHistory({ switcher }) {
   const { loaded, signedIn, consented, reports, failed } = health;
   const [open, setOpen] = useState(null);
   const [saving, setSaving] = useState(false);
+  const [day, setDay] = useState(null);
+  const [query, setQuery] = useState("");
+  const [visible, setVisible] = useState(30);
+  const shown = useMemo(() => (reports || []).filter((r) => (!day || r.date === day) && matchesQuery(query, r.date, [r.lab || "", `${r.markers.length} results`])), [reports, day, query]);
+  const days = useMemo(() => {
+    const m = new Map();
+    shown.slice(0, visible).forEach((r) => { if (!m.has(r.date)) m.set(r.date, []); m.get(r.date).push(r); });
+    return [...m.entries()];
+  }, [shown, visible]);
 
   const guard = async (fn, fail) => { try { await fn(); } catch { toast({ title: fail, description: "Please try again.", variant: "destructive" }); } };
   const remove = (r) => {
@@ -36,30 +46,27 @@ export default function HealthHistory({ switcher }) {
   else if (!signedIn) body = <><GuestBanner /><p className="text-sm text-gray-600 dark:text-gray-300">Health reports are kept in your account, so sign in to see them.</p></>;
   else if (failed) body = <p className="rounded-3xl bg-gray-50 p-4 text-sm dark:bg-gray-800/70">Couldn't load your reports. Check your connection and refresh.</p>;
   else if (!consented || reports.length === 0) body = <p className="rounded-3xl bg-gray-50 p-4 text-sm text-gray-600 dark:bg-gray-800/70 dark:text-gray-300">No saved reports yet. Add a report in <Link to={HEALTH_PATH} className="font-semibold text-blue-600 underline dark:text-blue-400">Health</Link>.</p>;
+  else if (shown.length === 0) body = <p className="text-gray-500 dark:text-gray-400">{day && !query.trim() ? "Nothing saved on this day." : "No reports match your search."}</p>;
   else body = (
-    <ul className="divide-y divide-gray-100 overflow-hidden rounded-3xl bg-gray-50 dark:divide-gray-800 dark:bg-gray-800/70">
-      {reports.map((r) => {
-        const out = r.markers.filter((m) => m.flag === "low" || m.flag === "high").length;
-        return (
-          <li key={r.id} className="flex items-center">
-            <button type="button" onClick={() => setOpen(r)} className="flex min-h-14 min-w-0 flex-1 items-center gap-2 p-3 text-left">
-              <span className="min-w-0 flex-1">
-                <span className="block text-sm font-semibold">{fmt(r.date)}</span>
-                <span className="block text-xs text-gray-500 tabular-nums dark:text-gray-400">{r.lab ? `${r.lab} · ` : ""}{r.markers.length} results · {out} out of range</span>
-              </span>
-              <ChevronRight size={16} className="shrink-0 text-gray-400" aria-hidden />
-            </button>
-            <button type="button" aria-label={`Delete report from ${r.date}`} onClick={() => remove(r)} className="grid h-12 w-12 shrink-0 place-items-center text-rose-600"><Trash2 size={16} /></button>
-          </li>
-        );
-      })}
-    </ul>
+    <>
+      {days.map(([date, rs]) => (
+        <HistoryDayCard key={date} date={date} summary={`${rs.length} ${rs.length === 1 ? "report" : "reports"}`}>
+          {rs.map((r) => {
+            const out = r.markers.filter((m) => m.flag === "low" || m.flag === "high").length;
+            return <HistoryRow key={r.id} icon={<RowIcon icon={HeartPulse} tone="bg-rose-500" />} title={r.lab || "Lab report"} tag="Report"
+              detail={`${r.markers.length} results · ${out} out of range`} onEdit={() => setOpen(r)} editLabel={`Open report from ${r.date}`} onDelete={() => remove(r)} deleteLabel={`Delete report from ${r.date}`} />;
+          })}
+        </HistoryDayCard>
+      ))}
+      <ShowMore left={shown.length - visible} onMore={() => setVisible((v) => v + 30)} />
+    </>
   );
 
   return (
     <Layout>
       <div className="space-y-4 pb-24">
-        <HistoryHeader switcher={switcher} summary={loaded && signedIn && consented ? <span className="text-sm text-gray-500 dark:text-gray-400">{reports.length} {reports.length === 1 ? "report" : "reports"}</span> : null} />
+        <HistoryToolbar switcher={switcher} loading={!loaded} count={`${shown.length} ${shown.length === 1 ? "report" : "reports"}`}
+          day={day} onDay={(v) => { setDay(v); setVisible(30); }} query={query} onQuery={(v) => { setQuery(v); setVisible(30); }} placeholder="Search reports or dates (e.g. 2026-11)" />
         {body}
       </div>
       {open && <ReportReview key={open.id} open draft={open} saving={saving} onClose={() => setOpen(null)} onSave={save} />}

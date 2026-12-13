@@ -265,3 +265,20 @@ Spacing: the title block is now just the heading (the link had `mb-1`), so no ga
 **Fixed for the other tabs because it was the same inconsistency:** Hydration also got the day chip; its empty-state link went from Home to Hydration; Health and Supplements use the slate History badge and the shared header position. Not changed: Health and Supplements have no Show more or day chip (their lists are short and they have their own search or window text).
 
 Tests: `tests/habitHistoryParity.test.jsx` (17: for Mind and Hydration the same checks: empty state with a link, shared header with count and day chip, a card per day with its total, day filter and clear, Show more, edit saves, delete asks first and Cancel keeps it; and all six tabs use `<HistoryHeader>` with no title of their own).
+
+### F-710 (follow-up, CTO decision): the Body history layout is the standard on every History tab
+
+The CTO sent a Hydration and a Body screenshot: Body is the standard. All six tabs now use shared pieces in `src/components/HistoryParts.jsx` (`HistoryToolbar`: History badge, switcher, count, "All dates" pill, search box; `HistoryDayCard`: date left, summary right, hairline rows; `HistoryRow`: leading icon, bold title, small uppercase tag, muted detail line, pencil and bin; `ShowMore`) plus `HistoryHeader.jsx` and `src/utils/historyFilter.js` (`formatDay`, `matchesQuery`). Water and Mind share one list, `HabitHistory.jsx`, with their own wording and units (`WaterHistory.jsx`, `MeditationHistory.jsx` are config only).
+
+| Tab | Before | After |
+|---|---|---|
+| Food | own header and search markup (same look) | shared toolbar and day card; rows unchanged |
+| Body | the standard | shared toolbar and day card (same look); the search box now has dark-mode colours |
+| Hydration | no search, no date pill; header with droplet tile, progress bar, "1.5 L / 2.5 L"; rows = time then amount | search ("Search water or dates"), date pill, count "N drinks"; compact header "Sun, 13 Dec 2026 ... 1.5 L / 2.5 L"; row = droplet icon, "500 ml", time muted under it |
+| Mind | same as Hydration plus a "Done" word | same as Hydration with "N sessions", "Search meditation or dates", "10 min / 10 min", row "10 min" with the time muted |
+| Health | switcher on the title row, one flat list, tap to open | toolbar, "N reports", search by lab or date, cards by day (summary "N reports"), row = heart icon, lab name, REPORT tag, "73 results · 11 out of range", pencil opens the report, bin deletes (confirm kept), Show more |
+| Supplements | switcher on the title row, own search, small day titles | toolbar, "N doses", search by name, date pill, cards by day ("N doses"), rows with SCHEDULED or EXTRA tag, dose and time muted, bin only (no edit, as before), Show more |
+
+Kept: every tab's data, edit and delete behaviour, the delete confirms (including "Remove N ml logged at <time>?" and Cancel keeping the log), the guest and signed-in states, the empty-state texts and links, the Supplements "last 120 days" note. Changed accessible name: the Health row opener is now the pencil ("Open report from <date>"). Measured at 375 px on all six tabs: badge x16 y97, switcher x16 y145, date pill x235 y93, search x16 y205, no sideways scroll.
+
+Tests: `tests/historyToolbarParity.test.jsx` (the same toolbar markup and day-card class on Hydration, Mind, Health and Supplements; search and date filter on each); `tests/habitHistoryParity.test.jsx` updated (all six tabs use the shared toolbar and day card); `tests/health/supplementHistory.test.js` updated (toolbar instead of own search). Catalogue: TC-HIST-010 and 011 reworded, TC-HIST-021 added (now 470 active).

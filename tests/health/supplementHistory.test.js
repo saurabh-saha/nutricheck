@@ -47,7 +47,7 @@ describe("the Supplements area in History", () => {
   });
   it("the list has search, a delete with a confirm, an empty state that links to Food, a guest state and no advice text", () => {
     const src = read("src/components/health/SupplementHistory.jsx");
-    expect(src).toMatch(/type="search"/);
+    expect(src).toMatch(/<HistoryToolbar/); // the shared toolbar holds the type="search" box
     expect(src).toMatch(/window\.confirm/);
     expect(src).toMatch(/sup\.tick\(d\.supp, d\.date, false\)/);
     expect(src).toMatch(/COPY\.history\.empty/);
@@ -67,7 +67,7 @@ describe("one supplement icon everywhere, and add/edit only on Food", () => {
     expect(read("src/components/health/SupplementTracker.jsx")).toMatch(/<SupplementBadge \/>/);
     expect(read("src/components/health/MySupplements.jsx")).toMatch(/<SupplementBadge \/>My supplements/);
     expect(read("src/components/GoalTrackerView.jsx")).toMatch(/g\.area === "supplements" && <SupplementBadge/); // the goal card and the due-today nudge both have area "supplements"
-    expect(read("src/components/health/SupplementHistory.jsx")).toMatch(/<HistoryHeader/); // F-710: the History title badge is the one slate History badge on every tab (the pill still shows in the area switcher)
+    expect(read("src/components/health/SupplementHistory.jsx")).toMatch(/<HistoryToolbar/); // F-710: the History title badge is the one slate History badge on every tab (the pill still shows in the area switcher)
   });
   it("the Nutrition card has no Add supplement; the Edit link opens the Food page at #supplements, which opens and scrolls to the row", () => {
     expect(read("src/components/health/SupplementTracker.jsx")).not.toMatch(/Add supplement/);

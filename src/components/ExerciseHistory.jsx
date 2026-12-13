@@ -1,11 +1,9 @@
 import { useEffect, useMemo, useState } from "react"
 import { useAuthState } from "react-firebase-hooks/auth"
 import { onAuthStateChanged } from "firebase/auth"
-import { Check, Minus, Pencil, Plus, Search, Trash2, X } from "lucide-react"
+import { Check, Minus, Pencil, Plus, Trash2, X } from "lucide-react"
 import Layout from "./Layout"
 import GuestBanner from "./GuestBanner"
-import DayChip from "./DayChip"
-import { Skeleton } from "./ui/skeleton"
 import { HistorySkeleton } from "./skeletons"
 import ExerciseIcon from "./ExerciseIcon"
 import { getTodayDate } from "../utils/nutritionTracker"
@@ -16,7 +14,7 @@ import { getExerciseEntries, updateExercise, deleteExercise } from "../utils/exe
 import { loadCustomExercises } from "../utils/customExercise"
 import { CATEGORIES, INTENSITIES, DEFAULT_WEIGHT_KG, caloriesBurned, describeAmount, exerciseById, setsOf } from "../utils/exercises"
 import { groupLogs } from "../utils/workoutStats"
-import HistoryHeader from "./HistoryHeader";
+import { HistoryToolbar, HistoryDayCard } from "./HistoryParts"
 
 const PAGE_SIZE = 50
 const labelOf = (key) => CATEGORIES.find((c) => c.key === key)?.label ?? key
@@ -170,15 +168,11 @@ export default function ExerciseHistory({ switcher }) {
   return (
     <Layout>
       <div className="space-y-4">
-        <HistoryHeader switcher={switcher} right={<DayChip value={day} onChange={(v) => { setDay(v); setVisible(PAGE_SIZE) }} />} summary={loading ? <Skeleton className="h-3 w-16" /> : <span className="text-sm text-gray-500 dark:text-gray-400">{filtered.length} {filtered.length === 1 ? "exercise" : "exercises"}</span>} />
-
-        {!authLoading && !user && <GuestBanner />}
-
-        <label className="relative block">
-          <Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" />
-          <input className="w-full rounded border bg-white py-2 pl-9 pr-3 text-gray-800 placeholder:text-gray-500" placeholder="Search exercises or dates (e.g. 2026-11)"
-            value={query} onChange={(e) => { setQuery(e.target.value); setVisible(PAGE_SIZE) }} />
-        </label>
+        <HistoryToolbar switcher={switcher} loading={loading} count={`${filtered.length} ${filtered.length === 1 ? "exercise" : "exercises"}`}
+          day={day} onDay={(v) => { setDay(v); setVisible(PAGE_SIZE) }} query={query} onQuery={(v) => { setQuery(v); setVisible(PAGE_SIZE) }}
+          placeholder="Search exercises or dates (e.g. 2026-11)">
+          {!authLoading && !user && <GuestBanner />}
+        </HistoryToolbar>
 
         {error && <div className="rounded bg-red-50 p-3 text-sm text-red-700 dark:bg-red-900/30 dark:text-red-300">{error}</div>}
 
@@ -191,12 +185,7 @@ export default function ExerciseHistory({ switcher }) {
         ) : (
           <>
             {groups.map(([date, dayCards]) => (
-              <section key={date} className="overflow-hidden rounded-lg border border-gray-200 dark:border-gray-700">
-                <header className="flex justify-between bg-gray-100 px-3 py-2 text-sm font-medium dark:bg-gray-800">
-                  <span>{formatDay(date)}</span>
-                  <span className="text-gray-500 dark:text-gray-400">{Math.round(dayCards.reduce((t, c) => t + c.calories, 0))} kcal burned</span>
-                </header>
-                <div className="divide-y divide-gray-200 dark:divide-gray-700">
+              <HistoryDayCard key={date} date={date} summary={`${Math.round(dayCards.reduce((t, c) => t + c.calories, 0))} kcal burned`}>
                   {dayCards.map((card) => editing === card.key ? (
                     <EditCard key={card.key} card={card} saving={busy === card.key} onCancel={() => setEditing(null)} onSave={(v) => handleSave(card, v)} />
                   ) : (
@@ -215,8 +204,7 @@ export default function ExerciseHistory({ switcher }) {
                       <button onClick={() => handleDelete(card)} disabled={busy === card.key} aria-label={`Delete ${card.name}`} className="rounded p-2 text-red-600 hover:bg-red-50 disabled:opacity-50 dark:hover:bg-red-900/30"><Trash2 size={16} /></button>
                     </div>
                   ))}
-                </div>
-              </section>
+              </HistoryDayCard>
             ))}
             {visible < filtered.length && (
               <button onClick={() => setVisible((v) => v + PAGE_SIZE)} className="w-full rounded border border-gray-300 py-2 hover:bg-gray-100 dark:border-gray-600 dark:hover:bg-gray-800">Show more ({filtered.length - visible} left)</button>

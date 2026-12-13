@@ -41,7 +41,7 @@ describe.each(Object.entries(kinds))("History > %s", (name, k) => {
     await mount(<k.El switcher={sw} />);
     expect(host.textContent).toMatch(k.empty);
     expect(host.querySelector(`main a[href="${k.link}"], a[href="${k.link}"]`)).not.toBeNull();
-    expect(host.textContent).toContain("0 days");
+    expect(host.querySelector('[data-testid="history-count"]').textContent).toMatch(/^0 /);
   });
   it("shows the shared header (same title, switcher on the second row), a day chip, count text and a card per day with its total", async () => {
     set([dayOf(k.make(name === "mind" ? 10 : 500, 0), 0), dayOf(k.make(name === "mind" ? 10 : 500, 1), 1)]);
@@ -49,7 +49,7 @@ describe.each(Object.entries(kinds))("History > %s", (name, k) => {
     const header = host.querySelector('[data-testid="history-header"]');
     expect(header.querySelector("h1").textContent).toBe("History");
     expect(header.children[1].querySelector('[data-testid="sw"]')).not.toBeNull();
-    expect(header.textContent).toContain("2 days");
+    expect(header.textContent).toContain(name === "mind" ? "2 sessions" : "2 drinks");
     expect(header.querySelector('input[type="date"]')).not.toBeNull();
     expect(host.querySelectorAll("section")).toHaveLength(2);
     expect(host.textContent).toMatch(name === "mind" ? /10 min \/ 10 min/ : /500 ml/);
@@ -62,7 +62,7 @@ describe.each(Object.entries(kinds))("History > %s", (name, k) => {
     const target = dayOf(0, 1)[0];
     await act(async () => { Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value").set.call(input, target); input.dispatchEvent(new Event("input", { bubbles: true })); input.dispatchEvent(new Event("change", { bubbles: true })); });
     expect(host.querySelectorAll("section")).toHaveLength(1);
-    expect(host.textContent).toContain("1 day");
+    expect(host.textContent).toContain(name === "mind" ? "1 session" : "1 drink");
     await act(async () => { host.querySelector('button[aria-label="Show all dates"]').click(); });
     expect(host.querySelectorAll("section")).toHaveLength(2);
   });
@@ -95,11 +95,13 @@ describe.each(Object.entries(kinds))("History > %s", (name, k) => {
 
 describe("F-710: every History tab uses the one header", () => {
   const read = (f) => readFileSync(join(globalThis.process.cwd(), f), "utf8");
-  it.each(["src/pages/History.jsx", "src/components/ExerciseHistory.jsx", "src/components/WaterHistory.jsx", "src/components/MeditationHistory.jsx", "src/components/health/HealthHistory.jsx", "src/components/health/SupplementHistory.jsx"])("%s renders <HistoryHeader> and no title of its own", (f) => {
+  it.each(["src/pages/History.jsx", "src/components/ExerciseHistory.jsx", "src/components/WaterHistory.jsx", "src/components/MeditationHistory.jsx", "src/components/health/HealthHistory.jsx", "src/components/health/SupplementHistory.jsx"])("%s uses <HistoryToolbar> and <HistoryDayCard>, with no title of its own", (f) => {
     const src = read(f);
-    expect(src).toContain("<HistoryHeader");
+    expect(src).toMatch(/<HistoryToolbar|HabitHistory/);
+    if (!/HabitHistory/.test(src)) expect(src).toContain("<HistoryDayCard");
     expect(src).not.toContain('<h1 className="text-2xl font-bold">History</h1>');
-    expect(src).not.toMatch(/<AreaBadge area="(health|supplements)"/);
+    expect(src).not.toMatch(/<AreaBadge area=/);
+    expect(src).not.toMatch(/<section[^>]*rounded/); // no hand-made day cards
   });
   it("the header markup puts the title row first (min height 44 px, day chip on its right) and the switcher on its own row below, always", () => {
     const src = read("src/components/HistoryHeader.jsx");
