@@ -26,7 +26,7 @@ export function Card({ title, Icon, right, children, id }) {
   );
 }
 
-export function NumberTile({ label, unit, value, onChange, onCommit, inputRef, hint, highlight, field, onEnter, changed, disabled = false }) {
+export function NumberTile({ label, unit, value, onChange, onCommit, inputRef, hint, highlight, field, onEnter, changed, disabled = false, footer = null }) {
   // `onCommit`: the box is a draft; the value is only handed over when the person finishes (leaves the box or presses Enter), never per keystroke.
   const [draft, setDraft] = useState(String(value ?? ""));
   useEffect(() => { setDraft(String(value ?? "")); }, [value]);
@@ -48,6 +48,7 @@ export function NumberTile({ label, unit, value, onChange, onCommit, inputRef, h
       </span>
       {error ? <span role="alert" className="mt-0.5 block text-[11px] text-red-600 dark:text-red-400">{error}</span>
         : hint && <span className="mt-0.5 block text-[11px] text-gray-500 dark:text-gray-400">{hint}</span>}
+      {footer}
     </label>
   );
 }

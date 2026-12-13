@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
-import { Scale } from "lucide-react";
+import { History, Scale } from "lucide-react";
+import { historyPath } from "../routes";
 import { Card, NumberTile } from "./GoalParts";
 import ProfileChangeDialog from "./ProfileChangeDialog";
 import { implausible, impactText, combinedImpactText, weightJumpLine } from "../utils/profileImpact";
@@ -8,6 +9,12 @@ import { useUnsavedWarning } from "../hooks/useUnsavedWarning";
 
 const FIELDS = ["weight", "height", "age"];
 const NOT_SAVED = "Not saved yet";
+
+/** Small link to the Weight tab of History: every check-in, no day filter (F-731). */
+const HistoryLink = () => (
+  <Link to={historyPath("weight")} aria-label="Open weight history" data-testid="weight-history-link"
+    className="inline-flex min-h-11 items-center gap-1 text-xs font-semibold text-blue-600 dark:text-blue-400"><History size={13} aria-hidden /> Weight history</Link>
+);
 
 /**
  * The "You" card (F-727), the one place weight, height, age and sex are edited. Nothing is saved until "Save changes": edits stay drafts,
@@ -51,11 +58,12 @@ export default function ProfileFields({ saved, impactOf, onSave, saving = false,
           right={<span className="flex items-center gap-2">{dirty && <span className="rounded-full bg-amber-100 px-2 py-0.5 text-[11px] font-semibold text-amber-900 dark:bg-amber-900/40 dark:text-amber-100" data-testid="not-saved">{NOT_SAVED}</span>}{right}</span>}>
           <div className="grid grid-cols-2 gap-2">
             <NumberTile key={`w${resetKey}`} label="Weight" unit="kg" value={draft.weight} onChange={set("weight")} onEnter={requestSave} inputRef={weightRef} field="weight" changed={changed.weight}
-              hint={weightLock?.locked ? undefined : changed.weight ? NOT_SAVED : hint} highlight={highlightWeight} disabled={Boolean(weightLock?.locked)} />
+              hint={weightLock?.locked ? undefined : changed.weight ? NOT_SAVED : hint} highlight={highlightWeight} disabled={Boolean(weightLock?.locked)}
+              footer={!weightLock?.locked && <HistoryLink />} />
             {weightLock?.locked && (
               <p className="col-span-2 -mt-1 flex flex-wrap items-center justify-between gap-x-3 rounded-2xl bg-white px-3 py-1 text-xs text-gray-600 dark:bg-gray-900 dark:text-gray-300" data-testid="weight-lock-reason">
                 <span>{weightLock.reason}</span>
-                <Link to="/history?filter=weight" className="inline-flex min-h-11 items-center font-semibold text-blue-600 dark:text-blue-400">Fix last check-in</Link>
+                <span className="flex flex-wrap items-center gap-x-3"><HistoryLink /><Link to={historyPath("weight")} className="inline-flex min-h-11 items-center font-semibold text-blue-600 dark:text-blue-400">Fix last check-in</Link></span>
               </p>
             )}
             <NumberTile key={`h${resetKey}`} label="Height" unit="cm" value={draft.height} onChange={set("height")} onEnter={requestSave} field="height" changed={changed.height} hint={changed.height ? NOT_SAVED : undefined} />

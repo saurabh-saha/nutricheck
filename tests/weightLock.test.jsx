@@ -149,3 +149,30 @@ describe("F-730 the You card", () => {
     expect(out).not.toContain('disabled=""'); expect(out).not.toContain("Next check-in");
   });
 });
+
+describe("F-731 Weight history link on the You card", () => {
+  const fields = (lock) => renderToStaticMarkup(<MemoryRouter><ProfileFields saved={{ weight: 69.5, height: 170, age: 34, sex: "female" }} impactOf={() => ({ rows: [] })} onSave={() => {}} weightLock={lock} /></MemoryRouter>);
+  it("renders with the right href, label and 44 px height, unlocked", () => {
+    const out = fields({ locked: false, reason: "" });
+    expect(out).toMatch(/<a[^>]*href="\/history\?filter=weight"[^>]*aria-label="Open weight history"|<a[^>]*aria-label="Open weight history"[^>]*href="\/history\?filter=weight"/);
+    expect(out).toContain("Weight history"); expect(out).toMatch(/min-h-11[^"]*"[^>]*>(<svg|[^<]*<svg)/);
+    expect(out).not.toContain("day=");
+  });
+  it("stays available when locked, next to the Next check-in text (once)", () => {
+    const out = fields({ locked: true, reason: "Next check-in on Mon 21 Dec" });
+    expect(out.match(/Open weight history/g)).toHaveLength(1);
+    expect(out.indexOf("Next check-in on Mon 21 Dec")).toBeLessThan(out.indexOf("Open weight history"));
+  });
+  it("with pending edits the leave guard asks 'Discard changes?'; with none it does not", async () => {
+    await act(async () => { root.render(<MemoryRouter><ProfileFields saved={{ weight: 69.5, height: 170, age: 34, sex: "female" }} impactOf={() => ({ rows: [] })} onSave={() => {}} weightLock={null} /></MemoryRouter>); });
+    const link = host.querySelector('[data-testid="weight-history-link"]');
+    const confirm = vi.spyOn(window, "confirm").mockReturnValue(false);
+    await act(async () => { link.click(); });
+    expect(confirm).not.toHaveBeenCalled();
+    const h = [...host.querySelectorAll("label")].find((l) => l.textContent.startsWith("Height")).querySelector("input");
+    await setVal(h, "174");
+    await act(async () => { link.click(); });
+    expect(confirm).toHaveBeenCalledWith(expect.stringMatching(/^Discard changes\?/));
+    confirm.mockRestore();
+  });
+});

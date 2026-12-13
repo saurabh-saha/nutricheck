@@ -3416,7 +3416,7 @@ Catalogue size: 490 scenarios (478 active, 12 retired). Priorities count active 
   4. With edits pending, tap a tab bar link.
 - **Expected:**
   - Network: nothing is written until Apply (or a direct save when no derived number changes); then profile and `users/{uid}/weight/{today}` are written.
-  - UI: an action row slides in with Save changes and Cancel, "Not saved yet" by the card title and on each changed field, sex is a pending selection; Esc and Cancel put every field back; one combined dialog with before/after numbers (weight jump over 3 kg adds "Is this right?"); an invalid value shows the reason and disables Save changes; blur does nothing; leaving asks "Discard changes?"; after saving the weight says "Updated today" (F-727, 2026-12-13, CTO decision after S01 close; replaces the F-707 blur trigger).
+  - UI: an action row slides in with Save changes and Cancel, "Not saved yet" by the card title and on each changed field, sex is a pending selection; Esc and Cancel put every field back; one combined dialog with before/after numbers (weight jump over 3 kg adds "Is this right?"); an invalid value shows the reason and disables Save changes; blur does nothing; leaving asks "Discard changes?"; after saving the weight says "Updated today" with a "Weight history" link to History > Weight (F-731); (F-727, 2026-12-13, CTO decision after S01 close; replaces the F-707 blur trigger).
 - **Source:** `src/components/ProfileFields.jsx`
 - **Status:** not run
 - **Last result:** not run (added 2026-12-13)
