@@ -54,7 +54,9 @@ export const EXERCISES = [
   time("skipping", "Skipping (jump rope)", "other", [8.8, 11.8, 12.3], { minutes: 10 }),
   time("elliptical", "Elliptical", "other", [5.0, 5.7, 9.0], { minutes: 20 }),
   time("stairmaster", "Stair climber", "other", [4.0, 6.0, 9.0], { minutes: 15 }),
-  time("rowing", "Rowing machine", "other", [4.8, 7.0, 8.5], { minutes: 15 }),
+  // Moderate = 2011 Compendium code 02071, "rowing, stationary, general, moderate effort", 4.8 (the 2024 edition lists 5.0). Light and hard are
+  // kept below / above it: 3.5 (stationary rowing, 50 watts, light) and 8.5 (150 watts, vigorous).
+  time("rowing", "Rowing machine", "other", [3.5, 4.8, 8.5], { minutes: 15 }),
   time("hiking", "Hiking / trekking", "other", [5.3, 6.0, 7.8], { minutes: 60 }),
   time("stairs", "Climbing stairs", "other", [4.0, 5.0, 8.8], { minutes: 10 }),
   time("hiit", "HIIT", "other", [8.0, 10.0, 12.0], { minutes: 20 }),
@@ -164,7 +166,9 @@ export const EXERCISES = [
   reps("jump-rope-jumps", "Skipping (jump count)", "other", 11.8, 0.5, { sets: 3, reps: 100 }),
   time("bear-crawl", "Bear crawl", "other", [4.5, 5.5, 7.0], { minutes: 5 }),
   time("battle-rope", "Battle ropes", "other", [6.0, 8.0, 10.0], { minutes: 10 }),
-  time("circuit", "Circuit training", "other", [4.3, 6.0, 8.0], { minutes: 30 }),
+  // Moderate = 2011 Compendium code 02035, "circuit training, moderate effort", 4.3 (the 2024 edition lists 5.0). Hard = 8.0 (2011 02040, vigorous).
+  // Light has no published figure: 3.5 is the Compendium's light calisthenics value, used as a floor under the moderate one.
+  time("circuit", "Circuit training", "other", [3.5, 4.3, 8.0], { minutes: 30 }),
   time("crossfit", "CrossFit", "other", [6.0, 8.0, 10.0], { minutes: 40 }),
   time("weights", "Weight training (general)", "other", [3.0, 3.5, 6.0], { minutes: 45 }),
   time("calisthenics", "Calisthenics", "other", [3.8, 5.0, 8.0], { minutes: 30 }),

@@ -17,3 +17,14 @@ describe("F-403: cardio can be found by name and logged with a duration", () => 
     expect(caloriesBurned(exerciseById("run"), { ...a, km: 4 }, 70)).toBe(caloriesBurned(exerciseById("run"), a, 70));
   });
 });
+
+describe("F-413: rowing and circuit moderate use the published Compendium figures", () => {
+  it("moderate MET is 4.8 (rowing) and 4.3 (circuit), and light < moderate < hard", () => {
+    const r = exerciseById("rowing").met, c = exerciseById("circuit").met;
+    expect(r[1]).toBe(4.8); expect(c[1]).toBe(4.3);
+    for (const m of [r, c]) { expect(m[0]).toBeLessThan(m[1]); expect(m[1]).toBeLessThan(m[2]); }
+  });
+  it("15 min of moderate rowing at 70 kg is (4.8 - 1) x 70 x 0.25 = 66 kcal", () => {
+    expect(caloriesBurned(exerciseById("rowing"), { minutes: 15, intensity: "moderate" }, 70)).toBe(Math.round(3.8 * 70 * 0.25));
+  });
+});
