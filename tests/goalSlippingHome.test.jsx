@@ -24,12 +24,12 @@ describe("F-732 Home deck", () => {
   it("with a slipping goal in the deck there is a card for it and the header names it; 'All caught up' is only the solo empty card", async () => {
     await mount([g("water", "slipping")]);
     expect(host.querySelector('[data-goal="water"]')).toBeTruthy();
-    expect(host.querySelector('[data-testid="goal-header"]').textContent).toMatch(/5 of 9 on track · 3 almost/);
+    expect(host.querySelector('[data-testid="goal-header"]').textContent).not.toMatch(/on track/); // F-733: no summary line
     expect(host.textContent).not.toContain("All caught up");
   });
-  it("no slipping goal and an empty deck: All caught up, the header summary stays", async () => {
+  it("no slipping goal and an empty deck: All caught up, one See all goals link", async () => {
     await mount([]);
     expect(host.textContent).toContain("All caught up");
-    expect(host.querySelector('[data-testid="goal-header"]').textContent).toMatch(/5 of 9 on track · 3 almost/);
+    expect(host.querySelectorAll('a[href="/goals"]')).toHaveLength(1); // the header icon; the caught-up card has no duplicate
   });
 });

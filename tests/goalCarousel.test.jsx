@@ -55,31 +55,35 @@ describe("F-716 the deck with few cards", () => {
     expect(out).toContain("Next goal");
     expect(out.match(/role="tab"/g)).toHaveLength(2);
   });
-  it("the header keeps the full counts whatever the deck holds", () => {
-    expect(html([])).toContain("1 of 1 on track");
+  it("F-733: the summary line is gone from the Home card, whatever the deck holds", () => {
+    for (const deck of [[], [goal("a")]]) expect(html(deck)).not.toMatch(/on track ·|\d of \d on track|almost|slipping<\/span>/);
   });
 });
 
-describe("F-717 the See all goals call to action", () => {
-  const seeAll = (out) => out.match(/<a[^>]*href="\/goals"[^>]*>[^<]*See all goals/g) || [];
-  it("the header has the CTA, linking to the goals route, with the counts in its label", () => {
+describe("F-733 the See all goals button sits on the section label row", () => {
+  const links = (out) => out.match(/<a[^>]*href="\/goals"[^>]*>/g) || [];
+  it("the label row has 'Goal tracker' and exactly one See all goals link to the goals route, labelled for screen readers, with a 44 px tap area", () => {
     const out = html([goal("a")]);
-    expect(out).toMatch(/<a[^>]*aria-label="See all goals, 1 of 1 on track"[^>]*href="\/goals"|<a[^>]*href="\/goals"[^>]*aria-label="See all goals, 1 of 1 on track"/);
-    expect(out).toContain("min-h-11"); // 44 px tap height
+    expect(out).toMatch(/<h2[^>]*id="home-goals"[^>]*>Goal tracker<\/h2>/);
+    expect(links(out)).toHaveLength(1);
+    expect(links(out)[0]).toMatch(/aria-label="See all goals"/); expect(links(out)[0]).toMatch(/title="See all goals"/);
+    expect(links(out)[0]).toMatch(/h-11 min-w-11/);
   });
-  it("narrow screens: the CTA is on its own row (w-full) and only goes beside the badge from sm up; no fixed widths", () => {
+  it("narrow: icon only (the text is hidden below sm); wide: icon and text; no separate row, no fixed widths", () => {
     const out = html([goal("a")]);
-    expect(out).toContain("w-full sm:w-auto");
-    expect(out).toContain("flex-wrap");
+    expect(out).toContain("<svg");
+    expect(out).toMatch(/hidden[^"]*sm:inline[^>]*>See all goals</);
+    expect(out).not.toContain("w-full sm:w-auto");
     expect(out).not.toMatch(/data-testid="goal-header"[^>]*w-\[/);
   });
-  it("the badge is informational (not a link) and the summary text is not a link either", () => {
-    const out = renderToStaticMarkup(<MemoryRouter><GoalTrackerView goals={[goal("a")]} summary={summary} newIds={new Set(["a"])} next="tomorrow" onSeen={() => {}} onSnooze={() => {}} /></MemoryRouter>);
-    expect(out).toMatch(/<span[^>]*data-testid="goal-badge"[^>]*>1 new<\/span>/);
-    expect(out).not.toMatch(/<a[^>]*>[^<]*1 of 1 on track/);
+  it("the badge is shown only when N > 0, informational (not a link), next to the button", () => {
+    const withNew = renderToStaticMarkup(<MemoryRouter><GoalTrackerView goals={[goal("a")]} summary={summary} newIds={new Set(["a"])} next="tomorrow" onSeen={() => {}} onSnooze={() => {}} /></MemoryRouter>);
+    expect(withNew).toMatch(/<span[^>]*data-testid="goal-badge"[^>]*>1 new<\/span>/);
+    const none = renderToStaticMarkup(<MemoryRouter><GoalTrackerView goals={[]} summary={summary} newIds={new Set()} next="tomorrow" onSeen={() => {}} onSnooze={() => {}} /></MemoryRouter>);
+    expect(none).not.toContain('data-testid="goal-badge"');
   });
-  it("all caught up (no cards): exactly one See all goals link", () => {
-    expect(seeAll(html([]))).toHaveLength(1);
+  it("an empty deck (All caught up): still exactly one See all goals link, the one in the header", () => {
+    expect(links(html([]))).toHaveLength(1);
   });
 });
 
@@ -102,12 +106,11 @@ describe("F-719 the average shows on the Goals page card, not on the Home card",
 
 describe("F-723 the almost chip and the reason line", () => {
   const g = { id: "calories", area: "nutrition", label: "Calories", state: "almost", sentence: "s", title: "Under 1,606 kcal a day", result: "4 of 7 days", reason: "Average 1,650 kcal, over your limit; over it on 3 of 6 days", nudge: "", route: "/x", visual: { type: "dots", days: [] } };
-  it("shows the chip text Almost and the reason, and the header counts almost", () => {
+  it("shows the chip text Almost and the reason (the Home header no longer has counts, F-733)", () => {
     const out = renderToStaticMarkup(<MemoryRouter><GoalTrackerView goals={[g]} summary={{ good: 1, total: 9, counts: { almost: 2 }, headline: "", sub: "", worst: { label: "Water" } }} newIds={new Set()} next="tomorrow" onSeen={() => {}} onSnooze={() => {}} /></MemoryRouter>);
     expect(out).toContain("Almost");
     expect(out).toContain("Average 1,650 kcal, over your limit; over it on 3 of 6 days");
-    expect(out).toMatch(/1 of 9 on track · 2 almost/);
-    expect(out).toContain("Water slipping");
+    expect(out).not.toMatch(/1 of 9 on track/); expect(out).not.toContain("Water slipping");
   });
 });
 

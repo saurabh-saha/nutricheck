@@ -32,6 +32,6 @@ export const HOME_SECTIONS = [
       { id: "meditation", title: "Mind", icon: Flower2, route: ROUTES.mind, Widget: MeditationWidget, order: 40 },
     ]),
   },
-  { id: "goals", title: "Goal tracker", layout: "board", widgets: [{ id: "goal-tracker", title: "Goal tracker", icon: Target, route: ROUTES.nutritionGoals, Widget: GoalTrackerWidget }] },
+  { id: "goals", title: "Goal tracker", layout: "board", ownHeader: true, /* the widget draws its own label row (with See all goals and the new badge) */ widgets: [{ id: "goal-tracker", title: "Goal tracker", icon: Target, route: ROUTES.nutritionGoals, Widget: GoalTrackerWidget }] },
 ];
 

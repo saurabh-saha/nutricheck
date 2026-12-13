@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { GoalTrackerView, GoalTrackerSkeleton, SetGoalsCard } from "../components/GoalTrackerView";
+import { GoalTrackerView, GoalTrackerSkeleton, SetGoalsCard, GoalHead } from "../components/GoalTrackerView";
 import { useGoalTracker, readSeen, writeSeen } from "../hooks/useGoalTracker";
 import { planDeck, nextCheck, markSeen, snoozeGoal } from "../utils/goalTracker";
 import { requestOnboarding } from "../utils/firstRun";
@@ -14,9 +14,9 @@ export default function GoalTrackerWidget() {
   const [gone, setGone] = useState(() => new Set());
 
   if (!loading && deck === null) setDeck(planDeck(tracker.goals, seen, Date.now()));
-  if (loading || deck === null) return <GoalTrackerSkeleton />;
-  if (unset) return <SetGoalsCard onStart={requestOnboarding} />; // not onboarded: the welcome sets real goals
-  if (!tracker.goals.length) return <SetGoalsCard to={profile?.weight ? ROUTES.nutritionGoals : ROUTES.profile} />;
+  if (loading || deck === null) return <><GoalHead /><GoalTrackerSkeleton /></>;
+  if (unset) return <><GoalHead /><SetGoalsCard onStart={requestOnboarding} /></>; // not onboarded: the welcome sets real goals
+  if (!tracker.goals.length) return <><GoalHead /><SetGoalsCard to={profile?.weight ? ROUTES.nutritionGoals : ROUTES.profile} /></>;
 
   const byId = new Map(tracker.goals.map((g) => [g.id, g]));
   const goals = deck.ids.filter((id) => !gone.has(id) && byId.has(id)).map((id) => byId.get(id));

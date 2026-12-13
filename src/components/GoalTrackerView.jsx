@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
-import { Check, ChevronLeft, ChevronRight, Scale, Sparkles, X } from "lucide-react";
+import { Check, ChevronLeft, ChevronRight, ListChecks, Scale, Sparkles, X } from "lucide-react";
 import { Skeleton, SkeletonRegion } from "./ui/skeleton";
 import { STATE_LABEL, deckBadge } from "../utils/goalTracker";
 import { ROUTES } from "../routes";
@@ -161,6 +161,29 @@ export function GoalCard({ goal: g, index, total, isNew, onOpen = () => {}, onSn
   );
 }
 
+/**
+ * The Home section label with the way to everything on the same row (F-733, CTO decision after release): "GOAL TRACKER" at the left; at the right
+ * the "N new" badge (only when N > 0) and ONE "See all goals" button, icon only below 640 px (44x44 tap area), icon and text from 640 px.
+ */
+export function GoalHead({ badge = "", showLink = false }) {
+  return (
+    <div className="flex min-h-11 items-center justify-between gap-2" data-testid="goal-header">
+      <h2 id="home-goals" className="text-xs font-semibold uppercase tracking-wider text-gray-500 dark:text-gray-400">Goal tracker</h2>
+      <span className="flex shrink-0 items-center gap-2">
+        {badge && <span className="inline-flex min-h-6 items-center rounded-full bg-blue-600 px-2.5 text-xs font-bold text-white" data-testid="goal-badge">{badge}</span>}
+        {showLink && (
+          <Link to={ROUTES.goals} aria-label="See all goals" title="See all goals" data-testid="see-all-goals"
+            className="inline-flex h-11 min-w-11 items-center justify-center gap-1.5 rounded-full text-blue-700 active:scale-95 sm:bg-blue-50 sm:px-3 dark:text-blue-300 sm:dark:bg-blue-500/15">
+            <ListChecks size={20} aria-hidden />
+            <span className="hidden text-xs font-semibold sm:inline">See all goals</span>
+            <ChevronRight size={14} aria-hidden className="hidden sm:inline" />
+          </Link>
+        )}
+      </span>
+    </div>
+  );
+}
+
 /** The last slide: nothing new, when to look again, and the way to everything. */
 function CaughtUpCard({ summary, next, index, total, solo }) {
   return (
@@ -169,7 +192,6 @@ function CaughtUpCard({ summary, next, index, total, solo }) {
       <p className="mt-3 text-base font-bold">All caught up</p>
       <p className="mt-1 text-sm text-gray-500 dark:text-gray-400">No new goal updates. Next check {next}.</p>
       <p className="mt-1 text-xs text-gray-500 dark:text-gray-400">{summary.headline}</p>
-      {!solo && <Link to={ROUTES.goals} className="mt-3 inline-flex min-h-11 items-center gap-1 rounded-full bg-blue-50 px-4 text-sm font-semibold text-blue-700 active:scale-95 dark:bg-blue-500/15 dark:text-blue-300">See all goals <ChevronRight size={16} aria-hidden /></Link>}
     </div>
   );
 }
@@ -235,18 +257,10 @@ export function GoalTrackerView({ goals, summary, newIds, next, onSeen, onSnooze
   const badge = deckBadge({ newCount: unseenNew, count: goals.length });
 
   return (
-    <section aria-label="Goal tracker" className="rounded-3xl bg-gray-50 py-3 dark:bg-gray-800/70">
-      {/* The summary and the badge are plain text; the one link to everything is the "See all goals" pill. It sits at the far right next to the badge on wide
-          screens and on its own row under the summary on a phone, so nothing collides or scrolls sideways. */}
-      <div className="flex flex-wrap items-center justify-between gap-x-2 px-4" data-testid="goal-header">
-        <p className="flex min-h-11 min-w-0 flex-1 items-center truncate text-sm font-semibold">{summary.good} of {summary.total} on track{summary.counts?.almost ? ` · ${summary.counts.almost} almost` : ""}{summary.worst ? <span className="truncate font-normal text-gray-500 dark:text-gray-400">&nbsp;· {summary.worst.label} slipping</span> : null}</p>
-        {badge && <span className="inline-flex min-h-6 shrink-0 items-center rounded-full bg-blue-600 px-2.5 text-xs font-bold text-white" data-testid="goal-badge">{badge}</span>}
-        <div className="flex w-full sm:w-auto">
-          <Link to={ROUTES.goals} aria-label={`See all goals, ${summary.good} of ${summary.total} on track`} data-testid="see-all-goals"
-            className="inline-flex min-h-11 shrink-0 items-center gap-1 rounded-full bg-blue-50 px-3 text-xs font-semibold text-blue-700 active:scale-95 dark:bg-blue-500/15 dark:text-blue-300">See all goals <ChevronRight size={14} aria-hidden /></Link>
-        </div>
-      </div>
-      <div className="relative mt-2.5">
+    <>
+    <GoalHead badge={badge} showLink />
+    <section aria-label="Goal tracker" className="rounded-3xl bg-gray-50 py-2 dark:bg-gray-800/70">
+      <div className="relative">
         <div ref={track} onScroll={onScroll} tabIndex={0} role="region" aria-roledescription="carousel" aria-label="Your goals, swipe for the next one"
           onKeyDown={(e) => { if (e.key === "ArrowRight") { e.preventDefault(); goTo(index + 1); } else if (e.key === "ArrowLeft") { e.preventDefault(); goTo(index - 1); } }}
           className="flex snap-x snap-mandatory scroll-px-3 gap-2.5 overflow-x-auto scroll-smooth px-3 pb-1 [scrollbar-width:none] motion-reduce:scroll-auto focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 [&::-webkit-scrollbar]:hidden">
@@ -268,6 +282,7 @@ export function GoalTrackerView({ goals, summary, newIds, next, onSeen, onSnooze
         ))}
       </div>}
     </section>
+    </>
   );
 }
 
@@ -292,9 +307,8 @@ export function SetGoalsCard({ to = ROUTES.nutritionGoals, onStart }) {
 /** Same shell and card height as the real thing, so nothing jumps when the data arrives. */
 export function GoalTrackerSkeleton() {
   return (
-    <SkeletonRegion as="section" label="Loading your goals" className="rounded-3xl bg-gray-50 py-3 dark:bg-gray-800/70">
-      <div className="flex items-center justify-between px-4"><Skeleton className="h-4 w-40" /><Skeleton className="h-5 w-16 rounded-full" /></div>
-      <div className="mt-2.5 flex gap-2.5 px-3 pb-1">
+    <SkeletonRegion as="section" label="Loading your goals" className="rounded-3xl bg-gray-50 py-2 dark:bg-gray-800/70">
+      <div className="flex gap-2.5 px-3 pb-1">
         <div className="h-[236px] shrink-0 basis-[calc(100%-28px)] rounded-2xl bg-white p-3.5 pl-4 dark:bg-gray-900/70">
           <div className="flex items-center justify-between"><Skeleton className="h-3 w-16" /><Skeleton className="h-4 w-20 rounded-full" /></div>
           <Skeleton className="mt-2.5 h-4 w-11/12" /><Skeleton className="mt-1.5 h-4 w-2/3" />
