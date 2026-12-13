@@ -57,6 +57,20 @@ export function planFor(profile, goalWeight, paceKey = "steady") {
   return { calories: Math.round(calories), maintenance: Math.round(maintenance), goal, weeks, floored };
 }
 
+/**
+ * planFor, but a person who set a goal and then passed it by weight alone keeps their goal and never gets a surplus (or a deficit)
+ * by itself: lose + weight now under the goal weight (or gain + over it) while the goal weight itself was not changed ->
+ * maintenance calories and reached: true. The page then offers "switch to maintain". A goal weight the person moved themselves is a new goal.
+ */
+export function planKeepingGoal(profile, goalWeight, paceKey, { savedGoal, savedGoalWeight } = {}) {
+  const plan = planFor(profile, goalWeight, paceKey);
+  if (!plan) return { plan, reached: false };
+  const same = Number(savedGoalWeight) > 0 && Number(savedGoalWeight) === Number(goalWeight);
+  const passed = (savedGoal === "lose" && plan.goal === "gain") || (savedGoal === "gain" && plan.goal === "lose");
+  if (!same || !passed) return { plan, reached: false };
+  return { plan: planFor(profile, profile.weight, paceKey), reached: true };
+}
+
 // Default split: 20% protein, 30% fat, the rest carbs; fiber 14 g per 1000 kcal.
 export function recommendedTargets(calories) {
   const protein = Math.round((calories * 0.2) / 4);

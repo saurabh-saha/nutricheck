@@ -6,7 +6,7 @@ import { loadProfile, saveProfile } from "../utils/profile";
 import { plannerAnswers } from "../utils/currentPlan";
 import { safetyFlags } from "../utils/nutritionHistory";
 import { cleanNutrients, setTargetOverrides } from "../utils/health/targetOverrides";
-import { planFor, goalWeightRange, recommendedTargets, withCarbs, toIntake, bmiOf } from "../utils/goals";
+import { planFor, planKeepingGoal, goalWeightRange, recommendedTargets, withCarbs, toIntake, bmiOf } from "../utils/goals";
 import { waterGoalOf, suggestWater } from "../utils/waterMath";
 import { inBodyRange } from "../utils/bodyRanges";
 import { toast } from "./use-toast";
@@ -68,7 +68,8 @@ export function useGoals() {
   const complete = inBodyRange("age", age) && inBodyRange("height", height) && inBodyRange("weight", weight);
   const range = complete ? goalWeightRange(profile) : null;
   const gw = range ? Math.min(range.max, Math.max(range.min, Number(goalWeight) || profile.weight)) : null;
-  const plan = useMemo(() => (complete ? planFor(profile, gw, pace) : null), [complete, age, sex, height, weight, activityLevel, gw, pace]); // eslint-disable-line react-hooks/exhaustive-deps
+  const kept = useMemo(() => (complete ? planKeepingGoal(profile, gw, pace, { savedGoal: rawProfile.current?.goal, savedGoalWeight: rawProfile.current?.goalWeight }) : { plan: null, reached: false }), [complete, loaded, age, sex, height, weight, activityLevel, gw, pace]); // eslint-disable-line react-hooks/exhaustive-deps
+  const { plan, reached: goalReached } = kept;
   const flags = safetyFlags(profile);
   const bmi = complete ? bmiOf(height, weight) : null;
   const water = waterGoalOf({ waterGoal, weight: profile.weight });
@@ -117,7 +118,7 @@ export function useGoals() {
     const goalChanged = Number(before.goalWeight) > 0 && Number(before.goalWeight) !== gw;
     const startWeight = Number(before.startWeight) > 0 && !goalChanged ? Number(before.startWeight) : Number(before.weight) > 0 && !goalChanged ? Number(before.weight) : profile.weight;
     const data = {
-      ...before, ...profile, goal: plan.goal, goalWeight: gw, startWeight, pace, weightUpdatedAt: updatedAt,
+      ...before, ...profile, goal: goalReached ? before.goal : plan.goal, goalWeight: gw, startWeight, pace, weightUpdatedAt: updatedAt,
       targets: { calories: targets.calories, protein: targets.protein, fat: targets.fat, fiber: targets.fiber }, customTargets: custom,
       waterGoal: waterGoal ?? null, nutrientTargets: nutrients,
     };
@@ -140,7 +141,7 @@ export function useGoals() {
   return {
     loaded, dirty, saving, complete, save, edit, tune,
     age, setAge, sex, setSex, height, setHeight, weight, setWeight: changeWeight, weightUpdatedAt, activityLevel, setActivityLevel,
-    gym, goalWeight, setGoalWeight: changeGoalWeight, pace, setPace, range, gw, plan, flags, bmi,
+    gym, goalWeight, setGoalWeight: changeGoalWeight, goalReached, switchToMaintain: () => { touched.current = true; changeGoalWeight(Number(weight)); setDirty(true); }, pace, setPace, range, gw, plan, flags, bmi,
     targets, custom, resetTargets, profile,
     nutrients, tuneNutrient, resetNutrient,
     water, waterSuggested, waterCustom: waterGoal !== null, setWater, resetWater,

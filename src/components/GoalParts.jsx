@@ -175,6 +175,12 @@ export function GoalWeightCard({ g }) {
         </div>
       )}
 
+      {g.goalReached && (
+        <div role="status" className="mt-3 rounded-2xl bg-emerald-50 p-3 text-sm text-emerald-900 dark:bg-emerald-900/20 dark:text-emerald-100">
+          You reached your goal weight. We kept your goal and set your calories to maintenance, not a surplus. Switch to maintain?
+          <button type="button" onClick={g.switchToMaintain} className="mt-2 block min-h-9 rounded-full bg-emerald-600 px-4 text-sm font-semibold text-white active:scale-95">Switch to maintain</button>
+        </div>
+      )}
       <p className="mt-3 rounded-2xl bg-white p-3 text-sm dark:bg-gray-900">
         {plan.goal === "maintain"
           ? <>Keep your weight with about <b>{plan.calories} kcal</b> a day.</>
