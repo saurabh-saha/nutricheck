@@ -4,6 +4,9 @@ import { HEALTH_PATH, FOOD_PATH } from "../utils/health/routes";
 import { useHealth } from "../hooks/useHealth";
 import { healthStatus } from "../utils/health/summary";
 import { Dumbbell, Scale, ChevronLeft, ChevronRight, Apple, HeartPulse, Salad } from "lucide-react";
+import GuestBanner from "../components/GuestBanner";
+import { useAuthState } from "react-firebase-hooks/auth";
+import { auth } from "../utils/firebaseConfig";
 import Layout from "../components/Layout";
 import { Card, NumberTile, SaveBar } from "../components/GoalParts";
 import { YouCardSkeleton, LinkCardSkeleton } from "../components/skeletons";
@@ -23,6 +26,7 @@ const ago = (iso) => {
 
 export default function Profile() {
   const g = useGoals();
+  const [user, authLoading] = useAuthState(auth);
   const health = useHealth();
   const location = useLocation();
   const focusWeight = new URLSearchParams(location.search).get("focus") === "weight";
@@ -40,6 +44,7 @@ export default function Profile() {
   return (
     <Layout>
       <div className="space-y-4 pb-24">
+        {!authLoading && !user && <GuestBanner />}
         <div>
           {fromGoal && <Link to={GOAL_WEIGHT_PATH} className="mb-1 flex min-h-9 items-center gap-1 text-sm font-medium text-blue-600 dark:text-blue-400"><ChevronLeft size={16} /> Back to goal weight</Link>}
           <h1 className="text-2xl font-bold">Your goals</h1>

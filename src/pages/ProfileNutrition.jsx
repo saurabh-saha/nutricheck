@@ -1,6 +1,9 @@
 import { useEffect, useState } from "react";
 import { Link, useLocation, useSearchParams, Navigate } from "react-router-dom";
 import { RotateCcw, ChevronLeft, Droplet, Flower2, HeartPulse } from "lucide-react";
+import GuestBanner from "../components/GuestBanner";
+import { useAuthState } from "react-firebase-hooks/auth";
+import { auth } from "../utils/firebaseConfig";
 import Layout from "../components/Layout";
 import LogRow from "../components/LogRow";
 import { Card, GoalRow, SaveBar, GoalWeightCard, ActivityCard } from "../components/GoalParts";
@@ -25,6 +28,7 @@ const COLORS = { protein: "bg-emerald-500", carbs: "bg-amber-400", fat: "bg-rose
 // Home's goal rows open this page at their own card (#targets, #water, #mind).
 export default function ProfileNutrition() {
   const g = useGoals();
+  const [user, authLoading] = useAuthState(auth);
   const health = useHealth();
   const mind = useMeditation();
   const { hash } = useLocation();
@@ -54,6 +58,7 @@ export default function ProfileNutrition() {
   return (
     <Layout>
       <div className="space-y-4 pb-24">
+        {!authLoading && !user && <GuestBanner />}
         <div>
           <Link to="/profile" className="mb-1 flex items-center gap-1 text-sm font-medium text-blue-600 dark:text-blue-400"><ChevronLeft size={16} /> Your goals</Link>
           <h1 className="text-2xl font-bold">Goals</h1>

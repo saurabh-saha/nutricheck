@@ -209,11 +209,12 @@ export default function Onboarding({ onDone, onLogFirstMeal }) {
                         // A letter typed into an empty number box changes nothing the page can see, so look again on key up and blur.
                         onKeyUp={(e) => noteBad(f.key, e.target)} onBlur={(e) => noteBad(f.key, e.target)}
                         aria-invalid={Boolean(err)}
+                        aria-describedby={err ? `onboarding-err-${f.key}` : undefined}
                         autoFocus={i === 0}
                       />
                     </span>
                     {err && (
-                      <span className="mt-1 flex items-start gap-1 text-xs text-red-500">
+                      <span id={`onboarding-err-${f.key}`} role="alert" className="mt-1 flex items-start gap-1 text-xs text-red-500">
                         <CircleAlert size={12} className="mt-0.5 shrink-0" />{err}
                       </span>
                     )}

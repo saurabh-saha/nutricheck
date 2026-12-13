@@ -18,7 +18,7 @@ export default function DayBars({ title = "This week", series, goal, format, ton
       <div className="relative mt-4" style={{ height: H + 22 }}>
         {goal > 0 && (
           <div className="pointer-events-none absolute inset-x-0 border-t border-dashed border-gray-400 dark:border-gray-500" style={{ top: H - (goal / top) * H }} aria-hidden>
-            <span className="absolute -top-4 right-0 text-[10px] text-gray-500">goal</span>
+            <span className="absolute -top-4 right-0 text-[10px] text-gray-500 dark:text-gray-400">goal</span>
           </div>
         )}
         <div className="absolute inset-x-0 top-0 flex items-end justify-between gap-2" style={{ height: H }}>
@@ -34,7 +34,7 @@ export default function DayBars({ title = "This week", series, goal, format, ton
         </div>
         <div className="absolute inset-x-0 bottom-0 flex justify-between gap-2">
           {series.map((d) => (
-            <span key={d.date} className={`flex-1 text-center text-[11px] ${d.date === selectedDate ? "font-semibold text-gray-900 dark:text-white" : "text-gray-500"}`}>
+            <span key={d.date} className={`flex-1 text-center text-[11px] ${d.date === selectedDate ? "font-semibold text-gray-900 dark:text-white" : "text-gray-500 dark:text-gray-400"}`}>
               {new Date(`${d.date}T00:00:00`).toLocaleDateString(undefined, { weekday: "narrow" })}
             </span>
           ))}

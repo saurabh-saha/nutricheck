@@ -36,20 +36,20 @@ describe('goal maths', () => {
 
 describe("F-404: passing the goal weight never creates a surplus by itself", () => {
   const profile = { age: 30, sex: "male", height: 175, weight: 69, activityLevel: 1.375 };
-  it("lose goal 70, weight now 69: maintenance, goal kept, reached", async () => {
+  test("lose goal 70, weight now 69: maintenance, goal kept, reached", async () => {
     const { planKeepingGoal, planFor } = await import("../src/utils/goals.js");
     const r = planKeepingGoal(profile, 70, "steady", { savedGoal: "lose", savedGoalWeight: 70 });
     expect(r.reached).toBe(true);
     expect(r.plan.goal).toBe("maintain");
     expect(r.plan.calories).toBe(planFor(profile, 69).calories);
   });
-  it("a goal weight the person moved up on purpose is a new goal (gain)", async () => {
+  test("a goal weight the person moved up on purpose is a new goal (gain)", async () => {
     const { planKeepingGoal } = await import("../src/utils/goals.js");
     const r = planKeepingGoal(profile, 75, "steady", { savedGoal: "lose", savedGoalWeight: 70 });
     expect(r.reached).toBe(false);
     expect(r.plan.goal).toBe("gain");
   });
-  it("normal progress is unchanged", async () => {
+  test("normal progress is unchanged", async () => {
     const { planKeepingGoal } = await import("../src/utils/goals.js");
     expect(planKeepingGoal({ ...profile, weight: 75 }, 70, "steady", { savedGoal: "lose", savedGoalWeight: 70 }).plan.goal).toBe("lose");
   });

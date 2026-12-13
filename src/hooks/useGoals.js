@@ -6,7 +6,7 @@ import { loadProfile, saveProfile } from "../utils/profile";
 import { plannerAnswers } from "../utils/currentPlan";
 import { safetyFlags } from "../utils/nutritionHistory";
 import { cleanNutrients, setTargetOverrides } from "../utils/health/targetOverrides";
-import { planFor, planKeepingGoal, goalWeightRange, recommendedTargets, withCarbs, toIntake, bmiOf } from "../utils/goals";
+import { planKeepingGoal, goalWeightRange, recommendedTargets, withCarbs, toIntake, bmiOf } from "../utils/goals";
 import { waterGoalOf, suggestWater } from "../utils/waterMath";
 import { inBodyRange } from "../utils/bodyRanges";
 import { toast } from "./use-toast";

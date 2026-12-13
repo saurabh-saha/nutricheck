@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import { UserRound } from "lucide-react";
 import { Link, useNavigate } from "react-router-dom";
@@ -14,6 +14,14 @@ export default function ProfileMenu() {
   const [open, setOpen] = useState(false);
   const [user] = useAuthState(auth);
   const navigate = useNavigate();
+
+  // Escape closes the menu (and gives the focus back to its button).
+  useEffect(() => {
+    if (!open) return undefined;
+    const onKey = (e) => { if (e.key === "Escape") { setOpen(false); document.getElementById("account-menu-button")?.focus(); } };
+    document.addEventListener("keydown", onKey);
+    return () => document.removeEventListener("keydown", onKey);
+  }, [open]);
 
   const [confirm, setConfirm] = useState(null); // { message } when logging out would lose data
 
@@ -42,6 +50,7 @@ export default function ProfileMenu() {
     <div className="relative">
       <button
         type="button"
+        id="account-menu-button"
         onClick={() => setOpen(prev => !prev)}
         aria-label={user ? `Account menu for ${user.displayName || user.email}` : "Account menu"}
         aria-haspopup="menu"
@@ -67,7 +76,7 @@ export default function ProfileMenu() {
             )}
           </div>
 
-          <ul className="py-2 text-sm text-gray-700 dark:text-gray-200">
+          <ul role="none" className="py-2 text-sm text-gray-700 dark:text-gray-200">
             {user ? (
               <>
                 <li>
@@ -88,11 +97,10 @@ export default function ProfileMenu() {
                     Settings
                   </Link>
                 </li>
-                <li
-                  onClick={handleLogout}
-                  className="px-4 py-2 hover:bg-gray-100 dark:hover:bg-gray-700 cursor-pointer"
-                >
-                  Logout
+                <li>
+                  <button type="button" role="menuitem" onClick={handleLogout} className="block w-full px-4 py-2 text-left hover:bg-gray-100 dark:hover:bg-gray-700">
+                    Logout
+                  </button>
                 </li>
               </>
             ) : (
@@ -116,11 +124,10 @@ export default function ProfileMenu() {
                     Settings
                   </Link>
                 </li>
-              <li
-                onClick={handleLogin}
-                className="px-4 py-2 hover:bg-gray-100 dark:hover:bg-gray-700 cursor-pointer"
-              >
-                Login with Google
+              <li>
+                <button type="button" role="menuitem" onClick={handleLogin} className="block w-full px-4 py-2 text-left hover:bg-gray-100 dark:hover:bg-gray-700">
+                  Login with Google
+                </button>
               </li>
               </>
             )}

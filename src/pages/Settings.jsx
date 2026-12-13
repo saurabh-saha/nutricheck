@@ -47,7 +47,7 @@ export default function Settings() {
                     <span className="text-sm text-gray-700 dark:text-gray-300">Dark Mode</span>
                     <div className="flex items-center gap-2">
                         <span className="text-sm">{isDark ? "🌙" : "☀️"}</span>
-                        <Switch checked={isDark} onCheckedChange={toggle} />
+                        <Switch checked={isDark} onCheckedChange={toggle} aria-label="Dark mode" />
                     </div>
                 </div>
 
