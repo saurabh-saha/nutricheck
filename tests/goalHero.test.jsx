@@ -10,7 +10,7 @@ import GoalHero from "../src/components/GoalHero.jsx";
 import { Head } from "../src/widgets/GoalTrackerWidget.jsx";
 import { useLocation } from "react-router-dom";
 const Where = () => <span data-testid="where">{useLocation().pathname}</span>;
-import { heroLabel, heroSentence, chipMini, summarize, goalScore, scoreText, scoreOutOf10, outOf10Text, scoreBreakdown, needCount, windowState, buildGoalTracker, trainingCard, weightCard, supplementCard } from "../src/utils/goalTracker.js";
+import { heroLabel, heroSentence, chipMini, summarize, goalScore, scoreText, scoreOutOf10, outOf10Text, scoreBreakdown, AREA_NAME, needCount, windowState, buildGoalTracker, trainingCard, weightCard, supplementCard } from "../src/utils/goalTracker.js";
 
 globalThis.IS_REACT_ACT_ENVIRONMENT = true;
 const G = (id, label, state, extra = {}) => ({ id, label, state, ...extra });
@@ -27,7 +27,7 @@ describe("F-734 hero", () => {
     expect(html).toContain("goal score");
     expect(html).not.toMatch(/>on track<\/span>\s*<\/div>/);
     expect(html).toContain('aria-label="Goal score 6.7 out of 10: 5 on track, 2 almost, 2 slipping"');
-    expect(html).toContain("Water needs you today");
+    expect(html).toContain("Water and Training need you today"); // both slipping goals are named (F-750)
     expect(html).toContain("This week");
     expect(cto.total).toBeGreaterThan(0);
   });
@@ -46,7 +46,7 @@ describe("F-734 hero", () => {
   it("sentences by state: slipping names the goal, almost names them, all green is friendly, nothing logged says log today", () => {
     expect(heroSentence(summarize([G("w", "Water", "slipping")]))).toBe("Water needs you today");
     expect(heroSentence(summarize([G("a", "Training", "almost"), G("b", "B", "onTrack")]))).toBe("Almost there: Training");
-    expect(heroSentence(summarize([G("a", "Training", "almost"), G("b", "Mind", "almost"), G("c", "Omega-3", "almost")]))).toBe("Almost there: Training, Mind and 1 more");
+    expect(heroSentence(summarize([G("a", "Training", "almost"), G("b", "Mind", "almost"), G("c", "Omega-3", "almost")]))).toBe("Almost there: Training, Mind and Omega-3");
     expect(heroSentence(summarize([G("a", "A", "onTrack"), G("b", "B", "done")]))).toBe("All goals on track. Nice.");
     expect(heroSentence(summarize([G("a", "A", "notStarted")]))).toBe("Log today to start your goals");
   });
@@ -243,5 +243,32 @@ describe("F-748 the Home heading row holds the info button", () => {
     await act(async () => info.click());
     expect(document.querySelector('[role="dialog"]').textContent).toContain("Your score:");
     expect(host.querySelector('[data-testid="where"]').textContent).toBe("/");
+  });
+});
+
+describe("F-750 the hero sentence names every slipping area", () => {
+  const A = (id, area, state) => ({ id, label: id.toUpperCase(), area, state });
+  const sent = (goals) => heroSentence(summarize(goals));
+  it("1, 2, 3 and 5 slipping goals across areas: Water / Water and Body / Water, Body and Mind / Water, Body and 3 more; the verb agrees", () => {
+    const sl = [A("water", "hydration", "slipping"), A("training", "body", "slipping"), A("mind", "mind", "slipping"), A("cal", "nutrition", "slipping"), A("wt", "weight", "slipping")];
+    expect(sent(sl.slice(0, 1))).toBe("Water needs you today");
+    expect(sent(sl.slice(0, 2))).toBe("Water and Body need you today");
+    expect(sent(sl.slice(0, 3))).toBe("Water, Body and Mind need you today");
+    expect(sent(sl.slice(0, 4))).toBe("Water, Body and 2 more need you today");
+    expect(sent(sl)).toBe("Water, Body and 3 more need you today");
+  });
+  it("two goals in one area name it once (Food for calories and sugar); the order is the goals' severity order", () => {
+    expect(sent([A("cal", "nutrition", "slipping"), A("sug", "nutrition", "slipping"), A("water", "hydration", "slipping")])).toBe("Food and Water need you today");
+    expect(sent([A("sug", "nutrition", "slipping"), A("sat", "nutrition", "slipping")])).toBe("Food needs you today");
+  });
+  it("the almost variant names the areas the same way, only when nothing is slipping", () => {
+    expect(sent([A("mind", "mind", "almost"), A("cal", "nutrition", "almost"), A("ok", "body", "onTrack")])).toBe("Almost there: Mind and Food");
+    expect(sent([A("w", "hydration", "slipping"), A("mind", "mind", "almost")])).toBe("Water needs you today");
+  });
+  it("on track and no data variants are unchanged; the area names are one table", () => {
+    expect(sent([A("a", "body", "onTrack")])).toBe("All goals on track. Nice.");
+    expect(sent([A("a", "body", "notStarted")])).toBe("Log today to start your goals");
+    expect(AREA_NAME).toMatchObject({ hydration: "Water", body: "Body", mind: "Mind", nutrition: "Food" });
+    expect(heroLabel(summarize([A("w", "hydration", "slipping"), A("t", "body", "slipping")]))).toBe("Goal score 0 out of 10: 0 on track, 2 slipping");
   });
 });
