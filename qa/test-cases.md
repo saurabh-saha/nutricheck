@@ -15,7 +15,7 @@ Conventions used below (to keep scenarios short):
 | Area | Active scenarios | Retired | P0 | P1 | P2 | P3 | Last run |
 |---|---|---|---|---|---|---|---|
 | home | 22 | 0 | 2 | 5 | 10 | 5 | 2026-12-12 (S01) |
-| nutrition | 62 | 3 | 4 | 19 | 31 | 8 | 2026-12-12 (S01) |
+| nutrition | 63 | 3 | 4 | 19 | 32 | 8 | 2026-12-12 (S01) |
 | food | 6 | 1 | 0 | 2 | 3 | 1 | 2026-12-12 (S01) |
 | body | 36 | 1 | 2 | 6 | 19 | 9 | 2026-12-12 (S01) |
 | hydration | 17 | 0 | 1 | 5 | 6 | 5 | 2026-12-12 (S01) |
@@ -38,9 +38,9 @@ Conventions used below (to keep scenarios short):
 | a11y | 10 | 0 | 0 | 0 | 6 | 4 | untested (new in S01) |
 | sec | 13 | 0 | 2 | 8 | 2 | 1 | untested (new in S01) |
 | inp | 12 | 0 | 0 | 3 | 7 | 2 | untested (new in S01) |
-| **total** | 470 | 12 | 31 | 169 | 190 | 79 | 2026-12-12 (S01) |
+| **total** | 471 | 12 | 31 | 169 | 191 | 79 | 2026-12-12 (S01) |
 
-Catalogue size: 482 scenarios (470 active, 12 retired). Priorities count active scenarios only.
+Catalogue size: 483 scenarios (471 active, 12 retired). Priorities count active scenarios only.
 
 ## home
 
@@ -1380,6 +1380,22 @@ Catalogue size: 482 scenarios (470 active, 12 retired). Priorities count active 
 - **Status:** untested
 - **Last result:** —
 
+### TC-NUT-066 · Meal sections start collapsed, open on tap, open when something is added, and empty meals are plain headers
+- **Type:** e2e
+- **Priority:** P2
+- **Account:** guest
+- **Preconditions:** fresh guest; one Lunch entry and two Snack entries today
+- **Steps:**
+  1. Open `/nutrition`.
+  2. Tap Snack to open it; reload.
+  3. Tap Snack to close it; add a Snack entry.
+- **Expected:**
+  - Network: none
+  - Saved: `mealExpanded` in localStorage holds only explicit choices (`{snack:true}` after step 2, `{snack:false}` after the explicit close, `{snack:true}` after the add)
+  - UI: on load Lunch and Snack are collapsed (`aria-expanded="false"`) showing name, kcal, "N items" and Add; Breakfast and Dinner (empty) are plain headers with "Nothing yet", no chevron and an Add; Snack stays open after the reload; adding to a collapsed meal opens it
+- **Source:** `src/components/MealsCard.jsx`, `src/utils/mealCollapse.js`. Origin: F-701, CTO decision after S01 close (2026-12-13): default collapsed
+- **Status:** untested
+- **Last result:** —
 
 ## food
 

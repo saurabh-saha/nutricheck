@@ -156,11 +156,19 @@ A busy day made the Nutrition page very long.
 
 - Each meal header (Breakfast, Lunch, Snack, Dinner) in `MealsCard` is now a toggle button with a chevron on the left (`aria-expanded`, `aria-controls`, a real button so Enter/Space work, at least 44 px high). The Add link stays beside it, outside the toggle.
 - Collapsed: the list is hidden; the header still shows the name and kcal total, plus the entry count ("6 items", "1 item").
-- Default is expanded. The state is stored per device per meal (`mealCollapsed` in localStorage via `safeSetItem`), the same for guests and signed-in people; a new day does not reset it.
+- ~~Default is expanded.~~ **Default collapsed, CTO decision after S01 close (2026-12-13, F-701b):** see the F-701b section below. The state is stored per device per meal in localStorage via `safeSetItem`, the same for guests and signed-in people; a new day does not reset it.
 - An entry added to a collapsed meal expands it (only when the earlier entries are all still there, so changing day or deleting does not expand anything).
 - The chevron turns with `motion-reduce:transition-none`; the list itself has no animation.
 - Totals, History, Home and the Add flow are unchanged. The same list does not exist elsewhere as the same component (`DayCard` on Home and the History day view render their own markup), so nothing else got a toggle.
 - Code: `src/components/MealsCard.jsx`, `src/utils/mealCollapse.js`. Tests: `tests/mealsCardCollapse.test.jsx` (5).
+
+### F-701b: default collapsed, CTO decision after S01 close (2026-12-13)
+
+- Every meal with entries now loads **collapsed** (`aria-expanded="false"`); the header still shows name, kcal, "N items" and Add. Tap to open; an opened meal stays open on this device.
+- Storage now holds **explicit choices only** (`mealExpanded`: `true` = opened, `false` = closed on purpose); unset means collapsed. The old `mealCollapsed` key is no longer read (it only ever recorded collapses, which are the default now).
+- Adding an entry to a collapsed meal still opens it (and records the choice).
+- A meal with no entries has nothing to expand: a plain header with "Nothing yet" (muted), no chevron, no toggle, and the Add button.
+- Tests: `tests/mealsCardCollapse.test.jsx` rewritten (6). Catalogue: TC-NUT-066 added (471 active); no existing scenario assumed the list was expanded on load (adds open the meal).
 
 ## F-702: CTO decision after S01 close: the food edit sheet no longer renames
 

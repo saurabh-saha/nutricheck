@@ -7,7 +7,7 @@ import { MEALS } from "../utils/nutritionTracker"
 import { displayLabel } from "../utils/units"
 import { foodIcon } from "../utils/foodIcon"
 import { tagsOfEntry, TAGS } from "../utils/health/foodTags"
-import { readCollapsed, writeCollapsed, countText } from "../utils/mealCollapse.js"
+import { readChoices, writeChoices, isOpen, countText } from "../utils/mealCollapse.js"
 import { flagsForTags } from "../utils/health/rules"
 
 const MEAL_ICONS = { breakfast: Sunrise, lunch: Sun, snack: Cookie, dinner: Moon }
@@ -37,9 +37,9 @@ function FoodFlags({ entry, guidance }) {
 /** The day's food by meal, each with its own "Add" so logging is one tap away. */
 export default function MealsCard({ entries, onAdd, intake, onEdit, guidance }) {
   const [open, setOpen] = useState(null) // the food whose details are showing
-  const [collapsed, setCollapsed] = useState(() => readCollapsed())
+  const [choices, setChoices] = useState(() => readChoices()) // explicit choices only: collapsed unless the person opened it
   const seen = useRef(null) // { meal: Set of entry ids } from the last render
-  const toggle = (key) => setCollapsed((c) => writeCollapsed({ ...c, [key]: !c[key] }))
+  const toggle = (key) => setChoices((c) => writeChoices({ ...c, [key]: !isOpen(c, key) }))
 
   // An entry added to a collapsed meal opens it, so the person sees what was added. Only when the old entries are all still
   // there (an add), not when the day changes or something is deleted.
@@ -49,9 +49,9 @@ export default function MealsCard({ entries, onAdd, intake, onEdit, guidance }) 
     seen.current = now
     if (!before) return
     const grew = MEALS.filter((m) => now[m.key].size > before[m.key].size && [...before[m.key]].every((id) => now[m.key].has(id)))
-    setCollapsed((c) => {
-      const open = grew.filter((m) => c[m.key])
-      return open.length ? writeCollapsed({ ...c, ...Object.fromEntries(open.map((m) => [m.key, false])) }) : c
+    setChoices((c) => {
+      const closed = grew.filter((m) => !isOpen(c, m.key))
+      return closed.length ? writeChoices({ ...c, ...Object.fromEntries(closed.map((m) => [m.key, true])) }) : c
     })
   }, [entries])
   return (
@@ -60,20 +60,30 @@ export default function MealsCard({ entries, onAdd, intake, onEdit, guidance }) 
         const Icon = MEAL_ICONS[m.key]
         const items = entries.filter((e) => (e.meal || "snack") === m.key)
         const total = items.reduce((s, e) => s + kcal(e), 0)
-        const isCollapsed = Boolean(collapsed[m.key]) && items.length > 0
+        const isCollapsed = !isOpen(choices, m.key) && items.length > 0
         const listId = `meal-list-${m.key}`
         return (
           <ListRow key={m.key} first={i === 0}>
             <div className="flex items-center gap-2">
-              <button type="button" onClick={() => toggle(m.key)} aria-expanded={!isCollapsed} aria-controls={listId}
-                aria-label={`${m.label}, ${isCollapsed ? "collapsed" : "expanded"}`}
-                className="flex min-h-11 min-w-0 flex-1 items-center gap-2 rounded-xl text-left active:bg-white/60 dark:active:bg-gray-900/40">
-                <ChevronDown size={18} aria-hidden className={`shrink-0 text-gray-500 transition-transform motion-reduce:transition-none dark:text-gray-400 ${isCollapsed ? "-rotate-90" : ""}`} />
-                <Icon size={18} aria-hidden className="shrink-0 text-blue-600 dark:text-blue-400" />
-                <span className="font-semibold">{m.label}</span>
-                {total > 0 && <span className="text-sm text-gray-500 dark:text-gray-400">· {total} kcal</span>}
-                {isCollapsed && <span className="truncate text-sm text-gray-500 dark:text-gray-400">· {countText(items.length)}</span>}
-              </button>
+              {items.length === 0 ? (
+                // Nothing to expand: a plain header, no chevron, no toggle.
+                <div className="flex min-h-11 min-w-0 flex-1 items-center gap-2">
+                  <span className="w-[18px] shrink-0" aria-hidden />
+                  <Icon size={18} aria-hidden className="shrink-0 text-blue-600 dark:text-blue-400" />
+                  <span className="font-semibold">{m.label}</span>
+                  <span className="text-sm text-gray-500 dark:text-gray-400">· Nothing yet</span>
+                </div>
+              ) : (
+                <button type="button" onClick={() => toggle(m.key)} aria-expanded={!isCollapsed} aria-controls={listId}
+                  aria-label={`${m.label}, ${isCollapsed ? "collapsed" : "expanded"}`}
+                  className="flex min-h-11 min-w-0 flex-1 items-center gap-2 rounded-xl text-left active:bg-white/60 dark:active:bg-gray-900/40">
+                  <ChevronDown size={18} aria-hidden className={`shrink-0 text-gray-500 transition-transform motion-reduce:transition-none dark:text-gray-400 ${isCollapsed ? "-rotate-90" : ""}`} />
+                  <Icon size={18} aria-hidden className="shrink-0 text-blue-600 dark:text-blue-400" />
+                  <span className="font-semibold">{m.label}</span>
+                  {total > 0 && <span className="text-sm text-gray-500 dark:text-gray-400">· {total} kcal</span>}
+                  <span className="truncate text-sm text-gray-500 dark:text-gray-400">· {countText(items.length)}</span>
+                </button>
+              )}
               <AddButton ariaLabel={`Add to ${m.label}`} onClick={() => onAdd(m.key)} />
             </div>
             {items.length > 0 && (
