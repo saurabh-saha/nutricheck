@@ -266,13 +266,13 @@ describe("freshness: new, seen, snoozed", () => {
     expect(isNewGoal(g, store)).toBe(false);
     expect(isNewGoal(goal("water", "slipping"), store)).toBe(true);
   });
-  it("a seen goal stays out for 7 days, a slipping one for 1 day", () => {
+  it("a seen goal stays out for 7 days; a slipping one is never hidden from Home (F-732)", () => {
     const ok = goal("mind", "onTrack"), bad = goal("water", "slipping");
     const store = markSeen(markSeen({}, ok, NOW), bad, NOW);
     expect(hiddenUntil(ok, store)).toBe(NOW + 7 * DAY_MS);
     expect(hiddenUntil(bad, store)).toBe(NOW + DAY_MS);
-    expect(planDeck([ok, bad], store, NOW + DAY_MS - 1).ids).toEqual([]);
-    expect(planDeck([ok, bad], store, NOW + DAY_MS).ids).toEqual(["water"]);
+    expect(planDeck([ok, bad], store, NOW + 1000).ids).toEqual(["water"]); // seen a moment ago: still in the deck
+    expect(planDeck([ok, bad], snoozeGoal(store, bad, NOW), NOW + 1000).ids).toEqual(["water"]); // even with a stored snooze
     expect(planDeck([ok, bad], store, NOW + 7 * DAY_MS).ids).toEqual(["water"]); // an on-track goal never shows on Home (F-716), however long ago it was seen
   });
   it("Not now snoozes 7 days (1 for slipping) and a change breaks through the snooze", () => {
@@ -296,7 +296,8 @@ describe("freshness: new, seen, snoozed", () => {
     const a = goal("a", "onTrack"), b = goal("b", "slipping");
     const store = markSeen(markSeen({}, a, NOW), b, NOW);
     const deck = planDeck([a, b], store, NOW + 1000);
-    expect(deck).toMatchObject({ ids: [], caughtUp: true, next: "tomorrow" });
+    expect(deck).toMatchObject({ ids: ["b"], caughtUp: false }); // F-732: never caught up while a goal is slipping
+    expect(planDeck([a], store, NOW + 1000)).toMatchObject({ ids: [], caughtUp: true, next: "in 7 days" });
     const later = planDeck([a], markSeen({}, a, NOW), NOW + 2 * DAY_MS);
     expect(later).toMatchObject({ caughtUp: true, next: "in 5 days" });
   });
@@ -344,7 +345,7 @@ describe("the Goal tracker page", () => {
     const store = snoozeGoal(markSeen({}, water, NOW), mind, NOW);
     const rows = groupGoalsForPage([water, mind], store, NOW).flatMap((g) => g.rows);
     expect(rows.find((r) => r.goal.id === "mind").snoozedUntil).toBe(NOW + 7 * DAY_MS);
-    expect(rows.find((r) => r.goal.id === "water").snoozedUntil).toBe(NOW + DAY_MS);
+    expect(rows.find((r) => r.goal.id === "water").snoozedUntil).toBe(0); // slipping ignores snoozes (F-732): no "Hidden from Home" line
     expect(groupGoalsForPage([mind], {}, NOW)[0].rows[0].snoozedUntil).toBe(0);
   });
   it("Show on Home again makes the goal due, and not new", () => {
@@ -356,10 +357,10 @@ describe("the Goal tracker page", () => {
     expect(groupGoalsForPage([mind], store, NOW)[0]).toMatchObject({ key: "onTrack" });
     expect(groupGoalsForPage([mind], store, NOW)[0].rows[0].snoozedUntil).toBe(0);
   });
-  it("the next check is the earliest return: 1 day when a slipping goal is snoozed, else the soonest of the 7", () => {
+  it("the next check is the earliest return of a non-slipping goal (a slipping one is never hidden)", () => {
     const mind = goal("mind", "onTrack"), water = goal("water", "slipping");
     expect(nextCheck([mind], snoozeGoal({}, mind, NOW), NOW)).toBe("in 7 days");
-    expect(nextCheck([mind, water], snoozeGoal(snoozeGoal({}, mind, NOW), water, NOW), NOW)).toBe("tomorrow");
+    expect(nextCheck([mind, water], snoozeGoal(snoozeGoal({}, mind, NOW), water, NOW), NOW)).toBe("in 7 days");
     expect(nextCheck([mind], snoozeGoal({}, mind, NOW - 3 * DAY_MS), NOW)).toBe("in 4 days");
     expect(nextCheck([], {}, NOW)).toBe("tomorrow");
   });
@@ -658,5 +659,31 @@ describe("F-724 goal group headings have no counts", () => {
     const src = readFileSync(`${process.cwd()}/src/pages/GoalTracker.jsx`, "utf8");
     expect(src).toMatch(/\{group\.label\}\s*<\/button>/);
     expect(src).not.toMatch(/\{group\.label\} ·|rows\.length\}<\/h2>/);
+  });
+});
+
+describe("F-732 slipping goals are never hidden from Home", () => {
+  const NOW = new Date(2026, 11, 13, 9).getTime();
+  const g2 = (id, state, extra = {}) => ({ id, label: id, state, sentence: id, title: id, result: "r", route: "/x", area: id, visual: { type: "dots", days: [] }, streak: 0, ...extra });
+  it("the CTO case: Water slipping and snoozed, three almost, the rest on track: the deck shows Water, not 'All caught up'", () => {
+    const water = g2("water", "slipping"), others = [g2("a", "almost"), g2("b", "almost"), g2("c", "onTrack")];
+    const store = snoozeGoal(markSeen({}, water, NOW), water, NOW);
+    const deck = planDeck([water, ...others], store, NOW + 1000);
+    expect(deck.ids).toEqual(["water"]);
+    expect(deck.caughtUp).toBe(false);
+  });
+  it("caught up only when no goal is slipping; almost goals alone keep All caught up", () => {
+    const goals = [g2("a", "almost"), g2("b", "onTrack")];
+    expect(planDeck(goals, {}, NOW).caughtUp).toBe(true);
+    for (const n of [1, 2]) expect(planDeck([...goals, ...Array.from({ length: n }, (_, i) => g2(`s${i}`, "slipping"))], {}, NOW).caughtUp).toBe(false);
+  });
+  it("every slipping goal shows, in the sorted (severity) order, ahead of new ones; snoozed non-slipping goals stay hidden", () => {
+    const s1 = g2("s1", "slipping"), s2 = g2("s2", "slipping"), n = g2("n", "notStarted"), hidden = g2("h", "notStarted", { persist: true });
+    let store = snoozeGoal({}, s1, NOW); store = snoozeGoal(store, s2, NOW); store = snoozeGoal(store, hidden, NOW);
+    expect(planDeck([s1, s2, n, hidden], store, NOW + 1000).ids).toEqual(["s1", "s2", "n"]);
+  });
+  it("the Goals page shows no 'Hidden from Home' date for a slipping card", () => {
+    const w = g2("water", "slipping");
+    expect(groupGoalsForPage([w], snoozeGoal({}, w, NOW), NOW)[0].rows[0].snoozedUntil).toBe(0);
   });
 });

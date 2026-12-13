@@ -150,10 +150,10 @@ export function GoalCard({ goal: g, index, total, isNew, onOpen = () => {}, onSn
             <span className="text-[11px] text-gray-500 dark:text-gray-400">Hidden from Home until {until}</span>
             <button type="button" onClick={() => onUnsnooze(g)} className="inline-flex min-h-11 items-center text-xs font-semibold text-blue-600 active:scale-95 dark:text-blue-400">Show on Home again</button>
           </span>
-        )) : (
-          <button type="button" onClick={() => onSnooze(g)} aria-label={`Hide ${g.label} for ${g.state === "slipping" ? "a day" : "7 days"}`}
+        )) : g.state === "slipping" ? null : ( // slipping goals stay on Home until they stop slipping (F-732)
+          <button type="button" onClick={() => onSnooze(g)} aria-label={`Hide ${g.label} for 7 days`}
             className="relative z-10 inline-flex min-h-11 shrink-0 items-center gap-1 rounded-full px-3 text-xs font-semibold text-gray-500 hover:bg-gray-100 active:scale-95 dark:text-gray-400 dark:hover:bg-gray-800">
-            <X size={14} aria-hidden /> {g.state === "slipping" ? "Hide for a day" : "Hide for 7 days"}
+            <X size={14} aria-hidden /> Hide for 7 days
           </button>
         )}
       </div>
@@ -185,7 +185,8 @@ export function GoalTrackerView({ goals, summary, newIds, next, onSeen, onSnooze
   const track = useRef(null);
   const [active, setActive] = useState(0);
   const [seen, setSeen] = useState(() => new Set());
-  const total = goals.length + 1; // + the "all caught up" slide
+  const caughtUp = !goals.some((g) => g.state === "slipping"); // F-732: "All caught up" never shows while a goal is slipping
+  const total = goals.length + (caughtUp ? 1 : 0); // + the "all caught up" slide
   const index = Math.min(active, total - 1);
 
   const markSeen = (g) => { setSeen((s) => new Set(s).add(g.id)); onSeen(g); };
@@ -250,7 +251,7 @@ export function GoalTrackerView({ goals, summary, newIds, next, onSeen, onSnooze
           onKeyDown={(e) => { if (e.key === "ArrowRight") { e.preventDefault(); goTo(index + 1); } else if (e.key === "ArrowLeft") { e.preventDefault(); goTo(index - 1); } }}
           className="flex snap-x snap-mandatory scroll-px-3 gap-2.5 overflow-x-auto scroll-smooth px-3 pb-1 [scrollbar-width:none] motion-reduce:scroll-auto focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 [&::-webkit-scrollbar]:hidden">
           {goals.map((g, i) => <GoalCard key={g.id} goal={g} index={i} total={total} isNew={newIds.has(g.id) && !seen.has(g.id)} onOpen={markSeen} onSnooze={onSnooze} onTake={onTake} />)}
-          <CaughtUpCard summary={summary} next={next} index={goals.length} total={total} solo={goals.length === 0} />
+          {caughtUp && <CaughtUpCard summary={summary} next={next} index={goals.length} total={total} solo={goals.length === 0} />}
         </div>
         {goals.length > 0 && [["Previous goal", -1, "left-1"], ["Next goal", 1, "right-1"]].map(([label, dir, pos]) => (
           <button key={label} type="button" aria-label={label} onClick={() => goTo(index + dir)} disabled={index + dir < 0 || index + dir > total - 1}

@@ -536,7 +536,7 @@ export const markSeen = (store, g, now) => {
   return cleanSeen({ ...store, [g.id]: { sig, seenAt: now, snoozedUntil: e?.sig === sig ? e.snoozedUntil || 0 : 0 } });
 };
 
-/** "Hide for a day" / "Hide for 7 days" (was "Not now"): out of the deck for 7 days, or 1 day when it is slipping (it comes back sooner, or on change). */
+/** "Hide for 7 days" (was "Not now"): out of the deck for 7 days. Slipping goals cannot be hidden (F-732). */
 export const snoozeGoal = (store, g, now) => cleanSeen({ ...store, [g.id]: { sig: signature(g), seenAt: now, snoozedUntil: now + quietDays(g) * DAY_MS } });
 
 /**
@@ -550,7 +550,8 @@ export const snoozeGoal = (store, g, now) => cleanSeen({ ...store, [g.id]: { sig
 export function planDeck(goals, store = {}, now = Date.now()) {
   const rows = (goals || []).map((g) => ({ g, fresh: isNewGoal(g, store), until: hiddenUntil(g, store) }));
   const needs = (r) => r.g.state === "slipping" || r.g.persist || (r.g.state === "notStarted" && r.fresh);
-  const due = rows.filter((r) => r.until <= now && needs(r));
+  // F-732 (CTO decision after S01 close): a slipping goal is never hidden from Home, a snooze or "seen" window does not apply to it.
+  const due = rows.filter((r) => needs(r) && (r.g.state === "slipping" || r.until <= now));
   const slipping = due.filter((r) => r.g.state === "slipping");
   const rest = due.filter((r) => r.g.state !== "slipping");
   const ids = [...slipping, ...rest.filter((r) => r.fresh), ...rest.filter((r) => !r.fresh)].map((r) => r.g.id);
@@ -559,7 +560,7 @@ export function planDeck(goals, store = {}, now = Date.now()) {
 
 /** When the Home deck next has something: the earliest time a hidden goal is due again. "tomorrow" or "in 3 days" (1 day for a slipping goal, else up to 7). */
 export function nextCheck(goals, store = {}, now = Date.now()) {
-  const waiting = (goals || []).map((g) => hiddenUntil(g, store)).filter((t) => t > now);
+  const waiting = (goals || []).filter((g) => g.state !== "slipping").map((g) => hiddenUntil(g, store)).filter((t) => t > now);
   const days = waiting.length ? Math.max(1, Math.ceil((Math.min(...waiting) - now) / DAY_MS)) : 1;
   return days <= 1 ? "tomorrow" : `in ${days} days`;
 }
@@ -587,7 +588,7 @@ export function groupGoalsForPage(goals, store = {}, now = Date.now()) {
   const keyOf = (g) => (g.state === "slipping" ? "attention" : g.state === "almost" ? "almost" : g.state === "onTrack" ? "onTrack" : g.state === "done" ? "done" : isNewGoal(g, store) ? "new" : g.state === "notStarted" ? "notStarted" : "waiting");
   return GROUPS.map(({ key, label }) => ({
     key, label,
-    rows: (goals || []).filter((g) => keyOf(g) === key).map((goal) => ({ goal, fresh: isNewGoal(goal, store), snoozedUntil: Math.max(0, hiddenUntil(goal, store)) > now ? hiddenUntil(goal, store) : 0 })),
+    rows: (goals || []).filter((g) => keyOf(g) === key).map((goal) => ({ goal, fresh: isNewGoal(goal, store), snoozedUntil: goal.state !== "slipping" && Math.max(0, hiddenUntil(goal, store)) > now ? hiddenUntil(goal, store) : 0 })), // a slipping goal ignores snoozes (F-732)
   })).filter((g) => g.rows.length);
 }
 

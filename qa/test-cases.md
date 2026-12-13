@@ -269,17 +269,17 @@ Catalogue size: 490 scenarios (478 active, 12 retired). Priorities count active 
 - **Status:** fail
 - **Last result:** fail (2026-12-12.md)
 
-### TC-HOME-016 · Goal tracker card: "Hide for 7 days" hides a goal from Home
+### TC-HOME-016 · Goal tracker card: "Hide for 7 days" hides a goal from Home (never a slipping one: F-732)
 - **Type:** e2e
 - **Priority:** P2
 - **Preconditions:** fresh guest; Water slipping (e.g. one day missed since the first log), so its card shows on Home (Home shows only goals that need attention, F-716: on track, done and waiting goals are listed on Goals only)
 - **Steps:**
-  1. On the Water card tap "Hide for a day" (a slipping goal) or "Hide for 7 days".
+  1. A slipping goal (Water) has no Hide button on Home and stays in the deck after a reload; with only Almost goals left the "All caught up" card shows, never while a goal is slipping (F-732, CTO decision after S01 close, 2026-12-13). On a new not-started goal tap "Hide for 7 days".
   2. Reload.
 - **Expected:**
   - Network: none.
   - Saved: `nutricheck-goal-tracker-seen` has the water goal with `snoozedUntil` 7 days ahead.
-  - UI: the Water card leaves the deck and stays gone after the reload; "See all goals" still lists it as snoozed.
+  - UI: the hidden (non-slipping) card leaves the deck and stays gone after the reload; "See all goals" still lists it as snoozed; a slipping goal never shows "Hidden from Home until" on Goals.
 - **Source:** `src/widgets/GoalTrackerWidget.jsx`, `src/utils/goalTracker.js:398` (snoozeGoal)
 - **Status:** fail
 - **Last result:** fail (2026-12-12.md)
@@ -3013,12 +3013,12 @@ Catalogue size: 490 scenarios (478 active, 12 retired). Priorities count active 
 - **Account:** guest
 - **Preconditions:** fresh guest; one food, one water, one meditation and a workout logged so each card shows
 - **Steps:**
-  1. Tap the hide button ("Hide for 7 days", or "Hide for a day" when slipping) on Water, Calories, Mind and Workout in turn; read `nutricheck-goal-tracker-seen` and `/goals`.
+  1. Tap the hide button ("Hide for 7 days"; a slipping goal has none, F-732) on the non-slipping cards in turn; read `nutricheck-goal-tracker-seen` and `/goals`.
   2. Reload; move the clock 2, 8 days.
 - **Expected:**
   - Network: none
   - Saved: `snoozedUntil` = seenAt + 7 days for each
-  - UI: every hide button hides for the time it says (7 days; 1 day for a slipping goal such as Water); /goals states the same date as the stored value; a card whose `snoozedUntil` is 0 is not listed as snoozed (Mind was); each card returns after the date
+  - UI: every hide button hides for 7 days (slipping goals cannot be hidden); /goals states the same date as the stored value; a card whose `snoozedUntil` is 0 is not listed as snoozed (Mind was); each card returns after the date
 - **Source:** `src/hooks/useGoalTracker.js`, `src/pages/GoalTracker.jsx`. Origin: S01 run 2026-12-12, F-005
 - **Status:** untested
 - **Last result:** —
