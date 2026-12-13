@@ -14,7 +14,7 @@ Conventions used below (to keep scenarios short):
 
 | Area | Active scenarios | Retired | P0 | P1 | P2 | P3 | Last run |
 |---|---|---|---|---|---|---|---|
-| home | 22 | 0 | 2 | 5 | 10 | 5 | 2026-12-12 (S01) |
+| home | 23 | 0 | 2 | 5 | 11 | 5 | 2026-12-12 (S01) |
 | nutrition | 63 | 3 | 4 | 19 | 32 | 8 | 2026-12-12 (S01) |
 | food | 6 | 1 | 0 | 2 | 3 | 1 | 2026-12-12 (S01) |
 | body | 36 | 1 | 2 | 6 | 19 | 9 | 2026-12-12 (S01) |
@@ -38,9 +38,9 @@ Conventions used below (to keep scenarios short):
 | a11y | 10 | 0 | 0 | 0 | 6 | 4 | untested (new in S01) |
 | sec | 13 | 0 | 2 | 8 | 2 | 1 | untested (new in S01) |
 | inp | 12 | 0 | 0 | 3 | 7 | 2 | untested (new in S01) |
-| **total** | 472 | 12 | 31 | 169 | 192 | 79 | 2026-12-12 (S01) |
+| **total** | 473 | 12 | 31 | 169 | 193 | 79 | 2026-12-12 (S01) |
 
-Catalogue size: 484 scenarios (472 active, 12 retired). Priorities count active scenarios only.
+Catalogue size: 485 scenarios (473 active, 12 retired). Priorities count active scenarios only.
 
 ## home
 
@@ -383,6 +383,20 @@ Catalogue size: 484 scenarios (472 active, 12 retired). Priorities count active 
 - **Status:** untested
 - **Last result:** —
 
+
+### TC-HOME-023 · The streak chip on Nutrition, Body, Hydration and Mind opens a streak sheet
+- **Type:** e2e
+- **Priority:** P2
+- **Preconditions:** fresh guest with something logged yesterday on the area under test, nothing today
+- **Steps:**
+  1. Open the area page and tap the flame chip under the title.
+  2. Read the sheet; tap the add button (Add food / Add exercise / Add water / Add meditation).
+- **Expected:**
+  - Network: none.
+  - UI: a bottom sheet (dialog named "<Area> streak") with "N days in a row", what counts, "Today not done yet keeps the streak alive. A whole day missed starts it again from zero.", Today: not yet, Longest streak, Last logged, "Change goal in Goals"; close X, drag handle, Esc closes; the add button closes the sheet and opens that area's add flow; with no streak the title is "No streak yet" and one line says how to start. Health's chip keeps its own wording (cycles, Add report).
+- **Source:** `src/components/AreaMeta.jsx`, `src/components/AreaStreakSheet.jsx`
+- **Status:** not run
+- **Last result:** not run (added 2026-12-13, F-718)
 
 ## nutrition
 

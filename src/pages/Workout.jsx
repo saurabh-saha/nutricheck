@@ -190,7 +190,7 @@ export default function Workout() {
               <DateChip value={date} onChange={setDate} ahead={28} />
             </div>
             <div className="mt-2">
-              <AreaMeta streak={loaded ? days : null} historyTo={historyPath("body", date)} goalTo={ROUTES.bodyGoals}>
+              <AreaMeta streak={loaded ? days : null} sheet={{ name: "Body", dates: exercises.map((e) => e.date), date, what: "Log at least one exercise set each day to keep the streak.", start: "Log an exercise set today to start a streak.", done: "logged", addLabel: "Add exercise", onToday: () => setDate(getTodayDate()), onAdd: () => { setGroup(null); setPrefill(null); setOpen(true) } }} historyTo={historyPath("body", date)} goalTo={ROUTES.bodyGoals}>
                 {planName && canMove && <button type="button" onClick={askReschedule} className={pill}><CalendarClock size={14} aria-hidden /> Reschedule</button>}
                 {shifted && isToday && <button type="button" onClick={askUndo} className={pill}><Undo2 size={14} aria-hidden /> Schedule today</button>}
               </AreaMeta>

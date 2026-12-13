@@ -1,4 +1,4 @@
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
 import { useSelectedDay } from "../hooks/useToday";
 import { Link } from "react-router-dom";
 import Layout from "../components/Layout";
@@ -15,6 +15,7 @@ import { SummarySkeleton, WeekChartSkeleton, WaterCardSkeleton } from "../compon
 import { useWater } from "../hooks/useWater";
 import { getTodayDate } from "../utils/nutritionTracker";
 import { fmtWater, waterPct } from "../utils/waterMath";
+import AddWaterSheet from "../components/AddWaterSheet";
 import { daySeries, goalStreak } from "../utils/homeSummary";
 import { ROUTES, historyPath } from "../routes";
 
@@ -29,6 +30,7 @@ export default function Water() {
   const avg = Math.round(series.reduce((t, d) => t + d.value, 0) / series.length / 50) * 50;
   const left = Math.max(0, goal - ml);
   const isToday = date === getTodayDate();
+  const [adding, setAdding] = useState(false);
 
   return (
     <Layout>
@@ -40,7 +42,7 @@ export default function Water() {
           <DateChip value={date} onChange={setDate} />
         </div>
 
-        <div className="-mt-2"><AreaMeta streak={loaded ? goalStreak(days, "ml", goal) : null} historyTo={historyPath("hydration", date)} goalTo={`${ROUTES.nutritionGoals}#water`} /></div>
+        <div className="-mt-2"><AreaMeta streak={loaded ? goalStreak(days, "ml", goal) : null} sheet={{ name: "Hydration", dates: Object.keys(days || {}).filter((d) => (goal > 0 ? (Number(days[d]?.ml) || 0) >= goal : (Number(days[d]?.ml) || 0) > 0)), date, what: `Reach your daily goal of ${fmtWater(goal)} to keep the streak.`, start: `Reach your daily goal of ${fmtWater(goal)} today to start a streak.`, done: "goal reached", addLabel: "Add water", onToday: () => setDate(getTodayDate()), onAdd: () => setAdding(true) }} historyTo={historyPath("hydration", date)} goalTo={`${ROUTES.nutritionGoals}#water`} /></div>
 
         {loaded
           ? <RingSummary label="Water today" big={fmtWater(left)} small={ml >= goal ? "goal reached" : "to go"} pct={waterPct(ml, goal)} done={ml >= goal} stroke="#0ea5e9"
@@ -56,6 +58,7 @@ export default function Water() {
 
         <Link to={`${ROUTES.nutritionGoals}#water`} className="block text-center text-xs font-medium text-gray-500 hover:text-blue-600 dark:text-gray-400">Change your daily water goal →</Link>
       </div>
+      <AddWaterSheet open={adding} onOpenChange={setAdding} onAdd={water.add} />
     </Layout>
   );
 }

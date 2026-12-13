@@ -22,7 +22,7 @@ describe("the streak sheet", () => {
     expect(sheet).toMatch(/COPY\.cycle\.change/);
     expect(sheet).toMatch(/HEALTH_GOALS_PATH/);
     expect(sheet).not.toMatch(/cycleHistory|Recent cycles/);
-    expect(sheet).toMatch(/Last report:/);
+    expect(sheet).toMatch(/"Last report"/);
     expect(sheet).toMatch(/Next report due/);
     expect(sheet).toMatch(/Add report/);
     const page = read("src/pages/Health.jsx");

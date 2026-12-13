@@ -1,4 +1,4 @@
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
 import { useSelectedDay } from "../hooks/useToday";
 import { Link } from "react-router-dom";
 import DateChip from "../components/DateChip";
@@ -15,7 +15,8 @@ import { daySeries } from "../utils/homeSummary";
 import { MeditatePageSkeleton } from "../components/skeletons";
 import { useMeditation } from "../hooks/useMeditation";
 import SessionsCard from "../components/SessionsCard";
-import { fmtMinutes, meditationPct } from "../utils/meditationMath";
+import { fmtMinutes, meditationPct, goalMet } from "../utils/meditationMath";
+import { AddMinutesSheet } from "../components/SessionsCard";
 import { ROUTES, historyPath } from "../routes";
 
 export default function Meditate() {
@@ -23,6 +24,7 @@ export default function Meditate() {
   const [date, setDate] = useSelectedDay();
   const { minutes, logs, goal, met, streak, add, days, loaded } = useMeditation(date);
   const isToday = date === getTodayDate();
+  const [adding, setAdding] = useState(false);
   const series = useMemo(() => daySeries(days, "minutes", new Date()), [days]);
   const onGoal = series.filter((d) => d.value >= goal).length;
   const avg = Math.round(series.reduce((t, d) => t + d.value, 0) / series.length);
@@ -37,7 +39,7 @@ export default function Meditate() {
           <DateChip value={date} onChange={setDate} />
         </div>
 
-        <div className="-mt-2"><AreaMeta streak={loaded ? streak : null} historyTo={historyPath("mind", date)} goalTo={`${ROUTES.nutritionGoals}#mind`} /></div>
+        <div className="-mt-2"><AreaMeta streak={loaded ? streak : null} sheet={{ name: "Mind", dates: Object.keys(days || {}).filter((d) => goalMet(days[d], goal)), date, what: `Meditate at least ${fmtMinutes(goal)} each day (your goal) to keep the streak.`, start: `Meditate ${fmtMinutes(goal)} today (your goal) to start a streak.`, done: "goal reached", addLabel: "Add meditation", onToday: () => setDate(getTodayDate()), onAdd: () => setAdding(true) }} historyTo={historyPath("mind", date)} goalTo={`${ROUTES.nutritionGoals}#mind`} /></div>
 
         {!loaded ? <MeditatePageSkeleton /> : (
           <>
@@ -53,6 +55,7 @@ export default function Meditate() {
           </>
         )}
       </div>
+      <AddMinutesSheet open={adding} onOpenChange={setAdding} defaultMinutes={goal} onAdd={add} />
     </Layout>
   );
 }
