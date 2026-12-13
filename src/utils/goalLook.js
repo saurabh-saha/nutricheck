@@ -5,11 +5,11 @@ import { AlertTriangle, CircleDashed, Sparkles, Clock, Hourglass, Check, Trophy,
 export const GROUP_LOOK = {
   attention: { icon: AlertTriangle, bar: "bg-rose-500", tint: "bg-rose-100 text-rose-700 dark:bg-rose-500/20 dark:text-rose-300" },
   almost: { icon: CircleDashed, bar: "bg-amber-500", tint: "bg-amber-100 text-amber-800 dark:bg-amber-500/20 dark:text-amber-300" },
-  new: { icon: Sparkles, bar: "bg-blue-500", tint: "bg-blue-100 text-blue-700 dark:bg-blue-500/20 dark:text-blue-300" },
-  waiting: { icon: Clock, bar: "bg-indigo-400", tint: "bg-indigo-100 text-indigo-700 dark:bg-indigo-500/20 dark:text-indigo-300" },
+  new: { icon: Sparkles, bar: "bg-indigo-500", tint: "bg-blue-100 text-blue-700 dark:bg-blue-500/20 dark:text-blue-300" },
+  waiting: { icon: Clock, bar: "bg-indigo-500", tint: "bg-indigo-100 text-indigo-700 dark:bg-indigo-500/20 dark:text-indigo-300" },
   notStarted: { icon: Hourglass, bar: "bg-gray-400", tint: "bg-gray-200 text-gray-700 dark:bg-gray-700 dark:text-gray-300" },
   onTrack: { icon: Check, bar: "bg-emerald-500", tint: "bg-emerald-100 text-emerald-700 dark:bg-emerald-500/20 dark:text-emerald-300" },
-  done: { icon: Trophy, bar: "bg-emerald-600", tint: "bg-emerald-100 text-emerald-800 dark:bg-emerald-500/20 dark:text-emerald-300" },
+  done: { icon: Trophy, bar: "bg-yellow-500", tint: "bg-yellow-100 text-yellow-800 dark:bg-yellow-500/20 dark:text-yellow-300" },
 };
 
 /** The area icon, its colour, the tinted circle behind it, and the colour a day circle fills with (F-735). */

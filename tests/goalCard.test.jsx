@@ -222,3 +222,16 @@ describe("F-735 other goals and the plumbing", () => {
     expect(trainingCircles([{ date: back(0), today: true, planned: null, done: 0, any: false }], { to: "/body" })[0].mode).toBe("rest");
   });
 });
+
+describe("F-736 one accent bar per group, none inside", () => {
+  it("inside a group (list): no accent bar, no ring, no shadow, a background-only surface", () => {
+    const out = card(water());
+    expect(out).not.toContain("card-accent");
+    expect(out).not.toMatch(/ring-1|shadow-sm|ring-black/);
+    expect(out).toMatch(/bg-gray-100\/80/); expect(out).toMatch(/dark:bg-gray-900\/60/);
+  });
+  it("standalone on Home keeps its accent bar and its one border", () => {
+    const home = renderToStaticMarkup(<MemoryRouter><GoalCard goal={water()} index={0} total={2} isNew={false} onSnooze={() => {}} /></MemoryRouter>);
+    expect(home).toContain("card-accent"); expect(home).toContain("ring-1 ring-black/5");
+  });
+});

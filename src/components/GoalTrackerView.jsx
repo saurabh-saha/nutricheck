@@ -21,7 +21,8 @@ const STATE = {
   notStarted: { dot: "bg-gray-400 dark:bg-gray-500", fill: "bg-gray-400 dark:bg-gray-500", chip: "bg-gray-100 text-gray-600 dark:bg-gray-700/60 dark:text-gray-300" },
   waiting: { dot: "bg-indigo-400", fill: "bg-indigo-400", chip: "bg-indigo-50 text-indigo-700 dark:bg-indigo-500/15 dark:text-indigo-300" },
 };
-const slideList = "relative flex flex-col rounded-2xl bg-white p-3.5 pl-4 shadow-sm ring-1 ring-black/5 dark:bg-gray-900/70 dark:ring-white/10";
+// Inside a group card (F-736): no accent bar, no ring, no shadow; a background-only surface one step darker than the group, with spacing instead of lines.
+const slideList = "relative flex flex-col rounded-2xl bg-gray-100/80 p-3.5 dark:bg-gray-900/60";
 // Width of a slide: the row minus a peek, so the next card shows at the edge; alone it fills the row, so it sits centred between equal insets.
 const PEEK = "basis-[calc(100%-28px)] sm:basis-[60%] lg:basis-[48%]";
 const slide = (solo) => `relative flex shrink-0 ${solo ? "basis-full" : PEEK} snap-start flex-col rounded-2xl bg-white p-3.5 pl-4 shadow-sm ring-1 ring-black/5 dark:bg-gray-900/70 dark:ring-white/10`;
@@ -43,7 +44,7 @@ export function GoalCard({ goal: g, index, total, isNew, onOpen = () => {}, onSn
   const goalLine = g.goalLine || g.title || "";
   return (
     <div {...(list ? {} : { role: "group", "aria-roledescription": "slide", "aria-label": `${index + 1} of ${total}` })} data-goal={g.id} data-state={g.state} className={list ? slideList : slide(false)}>
-      <span className={`absolute inset-y-3 left-0 w-1 rounded-r-full ${s.dot}`} aria-hidden />
+      {!list && <span className={`absolute inset-y-3 left-0 w-1 rounded-r-full ${s.dot}`} aria-hidden data-testid="card-accent" />}
       <div className="flex items-center justify-between gap-2">
         <span className="flex min-w-0 items-center gap-2">
           {g.area === "supplements" && <SupplementBadge size={28} glyph={16} />}
