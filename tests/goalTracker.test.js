@@ -22,11 +22,11 @@ describe("dayStatus", () => {
     expect(dayStatus({ kind: "limit", value: 30, target: 40, partial: true })).toBe("unknown");
     expect(dayStatus({ kind: "limit", value: 45, target: 40, partial: true })).toBe("missed");
   });
-  it("band: 70% to 110% is met", () => {
-    expect(dayStatus({ kind: "band", value: 1400, target: 2000 })).toBe("met");
-    expect(dayStatus({ kind: "band", value: 1399, target: 2000 })).toBe("missed");
-    expect(dayStatus({ kind: "band", value: 2200, target: 2000 })).toBe("met");
-    expect(dayStatus({ kind: "band", value: 2201, target: 2000 })).toBe("missed");
+  it("calories is a limit: at or under is met (even very low), only over is missed", () => {
+    expect(dayStatus({ kind: "limit", value: 2000, target: 2000 })).toBe("met");
+    expect(dayStatus({ kind: "limit", value: 400, target: 2000 })).toBe("met"); // a low day is met: there is no lower bound
+    expect(dayStatus({ kind: "limit", value: 2001, target: 2000 })).toBe("missed");
+    expect(dayStatus({ kind: "limit", value: null, target: 2000 })).toBe("unknown"); // no log: unknown, never 0
   });
   it("no target is unknown, never a divide or a crash", () => {
     expect(dayStatus({ kind: "goal", value: 5, target: 0 })).toBe("unknown");
@@ -351,5 +351,47 @@ describe("days before the first log are not misses", () => {
     const days = { "2026-12-05": { ml: 2500 }, "2026-12-06": { ml: 500 }, "2026-12-07": { ml: 400 }, "2026-12-08": { ml: 300 } };
     const r = buildGoalTracker({ today: WED2, profile: { waterGoal: 2500 }, water: { days, goal: 2500 } });
     expect(r.goals[0].state).toBe("slipping");
+  });
+});
+
+// F-714 (CTO decision after S01 close): calories is a plain limit; judged only after MIN_TRACKED_DAYS tracked days.
+describe("F-714 calories as a limit, with a minimum of tracked days", () => {
+  const day = (n) => back(n);
+  const hist = (kcals) => kcals.map((k, i) => ({ date: day(i + 1), nutrition: { calories: k } })); // day(1) = yesterday ...
+  const cal = (kcals, extra = {}) => buildGoalTracker({ today: WED, profile: {}, intake: { calories: 1606 }, history: hist(kcals), water: null, mind: null, ...extra }).goals.find((x) => x.id === "calories");
+  it("under the goal on every day is on track, with the new wording", () => {
+    expect(cal([1500, 1400, 1200, 1100])).toMatchObject({ state: "onTrack", sentence: "Calories: under 1,606 kcal a day, you kept under it 4 of 4 logged days" });
+  });
+  it("one day over misses that day only (the others stay met)", () => {
+    const c = cal([1500, 1800, 1400, 1300]);
+    expect(c.visual.days.filter((d) => d.status === "missed").map((d) => d.date)).toEqual([day(2)]);
+    expect(c.visual.days.filter((d) => d.status === "met")).toHaveLength(3);
+    expect(c.state).toBe("onTrack"); // 3 of 4 = 75%
+  });
+  it("a very low day is met, never missed", () => {
+    const c = cal([300, 1500, 1400]);
+    expect(c.visual.days.find((d) => d.date === day(1)).status).toBe("met");
+    expect(c.state).toBe("onTrack");
+  });
+  it("a day with no log is unknown and ignored", () => {
+    const c = cal([1500, null, 1400, 1300].map((k) => k).filter((k) => k !== null)); // days 1..3 logged, 4..7 empty
+    expect(c.visual.days.filter((d) => d.status === "unknown")).toHaveLength(4);
+    expect(c.state).toBe("onTrack");
+  });
+  it("two tracked days are waiting even when one is over; three are judged", () => {
+    expect(cal([1800, 1500])).toMatchObject({ state: "waiting", nudge: "Log 1 more day to see how you are doing" });
+    expect(cal([1800])).toMatchObject({ state: "waiting", nudge: "Log 2 more days to see how you are doing" });
+    expect(cal([1800, 1900, 1500])).toMatchObject({ state: "slipping", nudge: "Over the limit on 2 of the last 3 days" });
+  });
+  it("saturated fat (the same limit kind) waits for 3 tracked days too", () => {
+    const h = [{ date: day(1), nutrition: { calories: 1500, saturatedFat: 25 } }, { date: day(2), nutrition: { calories: 1500, saturatedFat: 10 } }];
+    const r = buildGoalTracker({ today: WED, profile: {}, intake: { calories: 1600 }, history: h, targets: { saturatedFat: 18 }, water: null, mind: null });
+    expect(r.goals.find((x) => x.id === "saturatedFat").state).toBe("waiting");
+  });
+  it("ratio boundary: 5 of 7 is on track, 4 of 7 slips", () => {
+    const five = cal([1500, 1500, 1500, 1500, 1500, 2500, 2500], { today: WED });
+    expect(five.state).toBe("onTrack"); // 5 of 7 = 71%
+    const four = cal([1500, 1500, 1500, 1500, 2500, 2500, 2500]);
+    expect(four.state).toBe("slipping"); // 4 of 7 = 57%
   });
 });

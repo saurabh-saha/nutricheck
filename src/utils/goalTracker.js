@@ -9,8 +9,10 @@
 //   waiting     too little data to say (fewer than 2 finished days, a single lab report, no starting weight)
 // Today never counts against a daily goal: it is not over yet. It only counts once it is met (or a limit is broken).
 //
-// GOAL KINDS for a daily number: "goal" (reach it: water, minutes, omega-3), "limit" (stay under it: sugar, saturated fat) and
-// "band" (stay close to it: calories, 70% to 110%). A day with no number is unknown, never 0, for limits and bands.
+// GOAL KINDS for a daily number: "goal" (reach it: water, minutes, omega-3) and "limit" (stay at or under it: calories, sugar, saturated fat).
+// A limit is met at or under the number, missed only when over it; there is no lower bound (F-714, CTO decision after S01 close: "just track when
+// max breaches"). A day with no number is unknown, never 0, for limits.
+// A daily goal is judged only after MIN_TRACKED_DAYS finished days with a number: before that it is "waiting" (F-714).
 import { dayExtra } from "./nutrientExtras.js";
 import { fmtWater } from "./waterMath.js";
 import { fmtMinutes } from "./meditationMath.js";
@@ -20,7 +22,7 @@ import { isDue, takenOn } from "./health/supplements.js";
 
 export const WINDOW = 7;
 export const ON_TRACK_RATE = 0.7; // share of finished days that must be met
-export const BAND = { low: 0.7, high: 1.1 }; // calories: on target between 70% and 110% of the goal
+export const MIN_TRACKED_DAYS = 3; // finished days with a number before a daily goal can be on track or slipping
 export const WRONG_WAY_KG = 0.3; // weight further from the goal than this since the start counts as slipping
 export const STALE_WEIGH_DAYS = 14; // a weight not updated for this many days is "stale": Home offers an Update weight link
 
@@ -61,11 +63,6 @@ export function dayStatus({ kind, value, target, isToday = false, partial = fals
     if (partial) return "unknown"; // under the limit, but a part of the day is missing: cannot say
     return isToday ? "pending" : "met";
   }
-  if (kind === "band") {
-    if (v > target * BAND.high) return "missed";
-    if (v >= target * BAND.low) return "met";
-    return isToday ? "pending" : "missed";
-  }
   if (v >= target) return "met"; // goal
   if (partial) return "unknown";
   return isToday ? "pending" : "missed";
@@ -90,12 +87,12 @@ export const tally = (days) => {
 
 /**
  * The state of a daily goal from its seven days. `active` = anything at all was logged in the window.
- * Fewer than 2 finished days: waiting (or not started when nothing was logged). Otherwise met / finished against 70%.
+ * Fewer than MIN_TRACKED_DAYS finished days: waiting (or not started when nothing was logged). Otherwise met / finished against 70%.
  */
 export function windowState(days, active = days.some((d) => num(d.value) > 0)) {
   const t = tally(days);
   if (!active) return { state: "notStarted", ...t };
-  if (t.considered < 2) return { state: "waiting", ...t };
+  if (t.considered < MIN_TRACKED_DAYS) return { state: "waiting", ...t };
   return { state: t.met / t.considered >= ON_TRACK_RATE ? "onTrack" : "slipping", ...t };
 }
 
@@ -125,10 +122,10 @@ function dailyCard({ id, area, label, kind, target, valueOf, today, route, logTo
   const todayDay = days.at(-1);
   const sentence = words({ days, t, today: todayDay, streak });
   let nudge = "";
-  if (t.state === "slipping") nudge = `Missed ${t.missed} of the last ${t.considered + t.pending} days`;
+  if (t.state === "slipping") nudge = kind === "limit" ? `Over the limit on ${t.missed} of the last ${t.considered + t.pending} days` : `Missed ${t.missed} of the last ${t.considered + t.pending} days`;
   else if (t.state === "onTrack") nudge = streak >= 3 ? `Keep it up, ${streak} days in a row` : "Keep it up";
   else if (t.state === "notStarted") nudge = "Nothing logged this week. Log today to start";
-  else nudge = "Log a few more days to see how you are doing";
+  else { const more = Math.max(1, MIN_TRACKED_DAYS - t.considered); nudge = `Log ${more} more ${more === 1 ? "day" : "days"} to see how you are doing`; }
   return { id, area, label, state: t.state, sentence, nudge, visual: dotsVisual(days), route, logTo, severity: missShare(t), streak };
 }
 
@@ -296,8 +293,8 @@ export function buildGoalTracker(input = {}) {
     history.forEach((e) => { by[e.date] = (by[e.date] || 0) + num(e.nutrition?.calories); });
     const valueOf = (d) => (d in by ? by[d] : null);
     if (lastDates(today).some((d) => d in by)) {
-      cards.push(dailyCard({ id: "calories", area: "nutrition", label: "Calories", kind: "band", target: goal, valueOf, today, route: `${ROUTES.nutritionGoals}#targets`, logTo: ROUTES.nutrition, active: true,
-        words: ({ t: tt }) => `Calories: about ${goal.toLocaleString()} kcal a day, you landed close on ${tt.met} of ${tt.considered + tt.pending} logged days` }));
+      cards.push(dailyCard({ id: "calories", area: "nutrition", label: "Calories", kind: "limit", target: goal, valueOf, today, route: `${ROUTES.nutritionGoals}#targets`, logTo: ROUTES.nutrition, active: true,
+        words: ({ t: tt }) => `Calories: under ${goal.toLocaleString()} kcal a day, you kept under it ${tt.met} of ${tt.considered + tt.pending} logged days` }));
     }
   }
 
@@ -316,8 +313,8 @@ export function buildGoalTracker(input = {}) {
       cards.push({ minor: true, ...dailyCard({ id: key, area: "nutrition", label, kind, target, valueOf, today, route: `${ROUTES.nutritionGoals}#targets`, logTo: ROUTES.nutrition, active: true,
         words: ({ t: tt }) => {
           const tracked = tt.met + tt.missed + tt.pending;
-          if (kind === "limit") return tt.considered < 2 ? `${label}: under ${fmtG(target)} a day, tracked on ${plural(known, "day")} so far` : `${label}: under ${fmtG(target)} a day, you kept under it ${tt.met} of the last ${tracked} tracked days`;
-          return tt.considered < 2 ? `${label}: ${fmtG(target)} a day, tracked on ${plural(known, "day")} so far` : `${label}: ${fmtG(target)} a day, reached on ${tt.met} of the last ${tracked} tracked days`;
+          if (kind === "limit") return tt.considered < MIN_TRACKED_DAYS ? `${label}: under ${fmtG(target)} a day, tracked on ${plural(known, "day")} so far` : `${label}: under ${fmtG(target)} a day, you kept under it ${tt.met} of the last ${tracked} tracked days`;
+          return tt.considered < MIN_TRACKED_DAYS ? `${label}: ${fmtG(target)} a day, tracked on ${plural(known, "day")} so far` : `${label}: ${fmtG(target)} a day, reached on ${tt.met} of the last ${tracked} tracked days`;
         } }) });
     }
   }

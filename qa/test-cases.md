@@ -21,7 +21,7 @@ Conventions used below (to keep scenarios short):
 | hydration | 17 | 0 | 1 | 5 | 6 | 5 | 2026-12-12 (S01) |
 | mind | 10 | 0 | 1 | 3 | 3 | 3 | 2026-12-12 (S01) |
 | health | 15 | 0 | 0 | 3 | 8 | 4 | 2026-12-12 (S01) |
-| goals | 22 | 0 | 0 | 8 | 10 | 4 | 2026-12-12 (S01) |
+| goals | 23 | 0 | 0 | 8 | 11 | 4 | 2026-12-12 (S01) |
 | history | 19 | 2 | 0 | 5 | 11 | 3 | 2026-12-12 (S01) |
 | profile | 11 | 1 | 0 | 5 | 4 | 2 | 2026-12-12 (S01) |
 | settings | 6 | 0 | 0 | 0 | 2 | 4 | 2026-12-12 (S01) |
@@ -38,9 +38,9 @@ Conventions used below (to keep scenarios short):
 | a11y | 10 | 0 | 0 | 0 | 6 | 4 | untested (new in S01) |
 | sec | 13 | 0 | 2 | 8 | 2 | 1 | untested (new in S01) |
 | inp | 12 | 0 | 0 | 3 | 7 | 2 | untested (new in S01) |
-| **total** | 471 | 12 | 31 | 169 | 191 | 79 | 2026-12-12 (S01) |
+| **total** | 472 | 12 | 31 | 169 | 192 | 79 | 2026-12-12 (S01) |
 
-Catalogue size: 483 scenarios (471 active, 12 retired). Priorities count active scenarios only.
+Catalogue size: 484 scenarios (472 active, 12 retired). Priorities count active scenarios only.
 
 ## home
 
@@ -3010,6 +3010,21 @@ Catalogue size: 483 scenarios (471 active, 12 retired). Priorities count active 
 - **Status:** untested
 - **Last result:** —
 
+### TC-GOAL-020 · The calorie goal on Home only counts days over it, and waits for 3 tracked days
+- **Type:** e2e
+- **Priority:** P2
+- **Account:** guest
+- **Preconditions:** calorie goal 1,606 kcal; food logged on 3 earlier days: 1,100, 1,500 and 1,900 kcal
+- **Steps:**
+  1. Open Home and look at the Calories card in the Goal tracker.
+  2. Log a fourth earlier day (the Date chip on Nutrition) at 300 kcal.
+- **Expected:**
+  - Network: none
+  - Saved: nothing new
+  - UI: with 2 logged days the card says "Waiting for data" and "Log 1 more day to see how you are doing"; with 3 or more it is judged; the card reads "Calories: under 1,606 kcal a day, you kept under it N of M logged days"; the 1,900 day is red, the 1,100 and 300 days are green checks (a low day is met, never missed); days with no log stay empty; Slipping shows only when fewer than 70% of the logged days are at or under the goal, with "Over the limit on N of the last M days". Saturated fat and the other limits follow the same rules. (Rule change 2026-12-13, CTO question after S01 close: it used to count days under 70% of the goal as missed.)
+- **Source:** `src/utils/goalTracker.js` (`dayStatus`, `windowState`, `MIN_TRACKED_DAYS`)
+- **Status:** untested
+- **Last result:** —
 
 ## history
 

@@ -324,3 +324,13 @@ Tests: `tests/selectedDayUrl.test.jsx` (41: for Body, Nutrition, Hydration and M
 - Not applied to past days: `adaptToday` adjustments, Reschedule, "Schedule today", "Missed this week" (today only). Future days unchanged (read only). The old grouped list is still `ExerciseFeed`, which Today already used for the rest of the day, so nothing was removed.
 - Regression found and fixed on the way: F-712 made a future `?day=` invalid, which broke Body's "plan ahead" chip (it allows 28 days). `useSelectedDay({ ahead })` now allows that range on Body only; the other pages still reject the future.
 - Tests: `tests/pastDayWorkout.test.jsx` (9: title, counters, ring and bars match the logged sets, + opens the sheet on that day, Also logged with + Set, most-overlap session, rest day with and without logs, no plan, today, future).
+
+## F-714: "calories was lower than max, so why slipping" (CTO question after S01 close)
+
+**Cause (`goalTracker.js`):** calories was a "band" goal (met only between 70% and 110% of the goal), so every day under 70% counted as missed.
+
+**New rule (CTO decision, replacing the first proposal: "just track when max breaches"):** calories is a plain **limit** goal like Saturated fat. A day is met at or under the goal, missed only when over it, with no lower bound (any low day is met); a day with no log is unknown, never 0 (today under the goal is still pending). `BAND` is removed. A daily goal (calories, saturated fat, sugar, and the targets and goals water, mind, omega-3) is judged only after `MIN_TRACKED_DAYS = 3` finished days with a number; before that the state is Waiting for data with "Log N more day(s) to see how you are doing" and the dots stay visible. The on-track ratio is unchanged (at least 70% of the finished days met). Words: "Calories: under 1,606 kcal a day, you kept under it N of M logged days"; slipping nudge for limit goals "Over the limit on N of the last M days". No other reader of the calories state exists (no reminder or email code reads it; the Nutrition week chart's own red bar over 110% is a separate chart rule, unchanged).
+
+Effect on the CTO's cards: Calories (3 of 7 days "close") now counts the low days as met, so it reads on track unless 3 or more of the finished days are over 1,606; Saturated fat with 2 tracked days (1 under, 1 over) is now Waiting for data ("Log 1 more day to see how you are doing") instead of Slipping.
+
+Tests: `tests/goalTracker.test.js` (old band test replaced; +7 for F-714: all under, one over, low day met, unknown ignored, 2 tracked days waiting vs 3 judged with the wording, saturated fat waits, the 5 of 7 and 4 of 7 boundary). Catalogue: TC-GOAL-020 added (472 active).
