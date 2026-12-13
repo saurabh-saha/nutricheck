@@ -101,10 +101,10 @@ Source: `qa/runs/2026-12-13-persona-run.md`.
 | F-503 | Custom rep exercise (cable woodchopper) | fixed | 963c7fb | `src/utils/customExercise.js`, `src/components/AddExerciseDialog.jsx`, `netlify/functions/gemini.mjs` | `tests/customExercise.test.js` (+2) | An AI-added rep exercise is logged as sets x reps x kg. New "Core" chip next to the body parts; "Cardio & other" stays timed. An unrecognised group is still timed |
 | F-500 | Offline lookup message | fixed | 2afe891 | `src/utils/gemini.jsx` | `tests/geminiOffline.test.js` (4) | Offline: "You look offline. Your entries are saved on this phone; try again when you're back online." Real 503 keeps the busy text |
 | F-507 | Meal chips at 320 px | fixed | b92160a | `src/components/DishInput.jsx` | `tests/mealChipsNarrow.test.js` | Below 380 px the four meal chips are a 2x2 grid; checked at 320 px in the browser, no overflow |
+| F-505 | Default target wording (TC-PER-002) | fixed (CTO: build now) | 3760016 | `src/pages/NutritionTracker.jsx` | `tests/defaultTargetLabel.test.jsx` (2) | With no goal set the Nutrition ring reads "/ 2,000 kcal (default)" and "No daily goal yet. Set your goal", the same phrase as the Home tile. With a goal set nothing changes |
 
-### Decide later (nothing built)
-- F-504 sugar tile for guests.
-- F-505 default-target wording on Nutrition vs Home.
+### Deferred to next sprint
+- F-504 sugar tile for guests (CTO decided: next sprint).
 
 ### Risks (persona batch)
 - The unsubscribe link acts on GET (as asked), so a mail scanner that prefetches links could unsubscribe someone. The one-click POST header is the safer path for mail apps; if scanners turn out to be a problem, switch the page to a "Confirm" button for GET.
