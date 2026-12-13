@@ -40,7 +40,7 @@ export default function Water() {
           <DateChip value={date} onChange={setDate} />
         </div>
 
-        <div className="-mt-2"><AreaMeta streak={loaded ? goalStreak(days, "ml", goal) : null} historyTo={historyPath("hydration")} goalTo={`${ROUTES.nutritionGoals}#water`} /></div>
+        <div className="-mt-2"><AreaMeta streak={loaded ? goalStreak(days, "ml", goal) : null} historyTo={historyPath("hydration", date)} goalTo={`${ROUTES.nutritionGoals}#water`} /></div>
 
         {loaded
           ? <RingSummary label="Water today" big={fmtWater(left)} small={ml >= goal ? "goal reached" : "to go"} pct={waterPct(ml, goal)} done={ml >= goal} stroke="#0ea5e9"

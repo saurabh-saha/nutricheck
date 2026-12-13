@@ -14,7 +14,8 @@ import { getExerciseEntries, updateExercise, deleteExercise } from "../utils/exe
 import { loadCustomExercises } from "../utils/customExercise"
 import { CATEGORIES, INTENSITIES, DEFAULT_WEIGHT_KG, caloriesBurned, describeAmount, exerciseById, setsOf } from "../utils/exercises"
 import { groupLogs } from "../utils/workoutStats"
-import { HistoryToolbar, HistoryDayCard } from "./HistoryParts"
+import { HistoryToolbar, HistoryDayCard, NoDay } from "./HistoryParts"
+import { useHistoryDay } from "../hooks/useHistoryDay";
 
 const PAGE_SIZE = 50
 const labelOf = (key) => CATEGORIES.find((c) => c.key === key)?.label ?? key
@@ -87,7 +88,7 @@ export default function ExerciseHistory({ switcher }) {
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState("")
   const [query, setQuery] = useState("")
-  const [day, setDay] = useState(null)
+  const [day, setDay] = useHistoryDay()
   const [visible, setVisible] = useState(PAGE_SIZE)
   const [editing, setEditing] = useState(null)
   const [busy, setBusy] = useState(null)
@@ -179,9 +180,11 @@ export default function ExerciseHistory({ switcher }) {
         {loading ? (
           <HistorySkeleton />
         ) : filtered.length === 0 ? (
-          <p className="text-gray-500 dark:text-gray-400">
-            {entries.length === 0 ? "No exercise logged yet. Add some from the Workout page." : day && !query.trim() ? "Nothing logged on this day." : "No exercises match your search."}
-          </p>
+          day && !query.trim() ? <NoDay text="Nothing logged on this day." onAll={() => setDay(null)} /> : (
+            <p className="text-gray-500 dark:text-gray-400">
+              {entries.length === 0 ? "No exercise logged yet. Add some from the Workout page." : "No exercises match your search."}
+            </p>
+          )
         ) : (
           <>
             {groups.map(([date, dayCards]) => (

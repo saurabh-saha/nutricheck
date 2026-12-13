@@ -2,7 +2,8 @@ import { useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import { Pill } from "lucide-react";
 import Layout from "../Layout";
-import { HistoryToolbar, HistoryDayCard, HistoryRow, RowIcon, ShowMore, EmptyText } from "../HistoryParts";
+import { HistoryToolbar, HistoryDayCard, HistoryRow, RowIcon, ShowMore, EmptyText, NoDay } from "../HistoryParts";
+import { useHistoryDay } from "../../hooks/useHistoryDay";
 import { matchesQuery } from "../../utils/historyFilter";
 import GuestBanner from "../GuestBanner";
 import { HistorySkeleton } from "../skeletons";
@@ -21,7 +22,7 @@ const clock = (hhmm) => (hhmm ? `${Number(hhmm.slice(0, 2))}:${hhmm.slice(3)}` :
 export default function SupplementHistory({ switcher }) {
   const sup = useSupplements(true);
   const [query, setQuery] = useState("");
-  const [day, setDay] = useState(null);
+  const [day, setDay] = useHistoryDay();
   const [visible, setVisible] = useState(30);
   const signedIn = Boolean(auth.currentUser);
   const all = useMemo(() => doseHistory(sup.list), [sup.list]);
@@ -41,7 +42,7 @@ export default function SupplementHistory({ switcher }) {
   else if (all.length === 0) body = <p className="rounded-3xl bg-gray-50 p-4 text-sm text-gray-600 dark:bg-gray-800/70 dark:text-gray-300">{COPY.history.empty} <Link to={FOOD_SUPPLEMENTS_PATH} className="font-semibold text-blue-600 underline dark:text-blue-400">{COPY.history.setUp}</Link></p>;
   else body = (
     <>
-      {days.length === 0 && <EmptyText>{day && !query.trim() ? "Nothing logged on this day." : "No doses match your search."}</EmptyText>}
+      {days.length === 0 && (day && !query.trim() ? <NoDay text="Nothing logged on this day." onAll={() => setDay(null)} /> : <EmptyText>No doses match your search.</EmptyText>)}
       {pageDays.map(({ date, doses }) => (
         <HistoryDayCard key={date} date={date} summary={`${doses.length} ${doses.length === 1 ? "dose" : "doses"}`}>
           {doses.map((d) => (

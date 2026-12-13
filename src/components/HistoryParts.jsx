@@ -65,4 +65,7 @@ export function ShowMore({ left, onMore }) {
   return <button type="button" onClick={onMore} className="w-full rounded border border-gray-300 py-2 hover:bg-gray-100 dark:border-gray-600 dark:hover:bg-gray-800">Show more ({left} left)</button>;
 }
 
+/** "Nothing logged on this day." with a way back to every date. */
+export const NoDay = ({ text, onAll }) => <p className="text-gray-500 dark:text-gray-400">{text} <button type="button" onClick={onAll} className="font-medium text-blue-600 dark:text-blue-400">Show all dates</button></p>;
+
 export const EmptyText = ({ children }) => <p className="text-gray-500 dark:text-gray-400">{children}</p>;

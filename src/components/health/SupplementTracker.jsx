@@ -3,7 +3,8 @@ import { Link } from "react-router-dom";
 import { ChevronDown, Check, Pencil, Plus } from "lucide-react";
 import { SupplementBadge } from "../AreaBadge";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "../ui/dialog";
-import { FOOD_SUPPLEMENTS_PATH, HISTORY_SUPPLEMENTS_PATH } from "../../utils/health/routes";
+import { FOOD_SUPPLEMENTS_PATH } from "../../utils/health/routes";
+import { historyPath } from "../../routes";
 import { COPY } from "../../utils/health/copy";
 import { fmtAmount, scheduleLabel } from "../../utils/health/supplements";
 import { dotsLabel, missedDoses, supplementRows, titleName, trackerSummary } from "../../utils/health/supplementTracker";
@@ -96,7 +97,7 @@ export default function SupplementTracker({ supps, date, onTick }) {
                 </div>
               )}
               <div className="flex items-center justify-between">
-                <Link to={HISTORY_SUPPLEMENTS_PATH} className="flex min-h-11 items-center text-sm font-semibold text-blue-600 dark:text-blue-400">{COPY.tracker.history}</Link>
+                <Link to={historyPath("supplements", date)} className="flex min-h-11 items-center text-sm font-semibold text-blue-600 dark:text-blue-400">{COPY.tracker.history}</Link>
                 <Link to={FOOD_SUPPLEMENTS_PATH} className="flex min-h-11 items-center gap-1.5 text-sm font-semibold text-blue-600 dark:text-blue-400"><Pencil size={14} aria-hidden /> {COPY.tracker.edit}</Link>
               </div>
               <p className="text-xs text-gray-600 dark:text-gray-300">{COPY.supplements.note}</p>

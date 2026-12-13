@@ -2,7 +2,8 @@ import { Link } from "react-router-dom";
 import { useMemo, useState } from "react";
 import { HeartPulse } from "lucide-react";
 import Layout from "../Layout";
-import { HistoryToolbar, HistoryDayCard, HistoryRow, RowIcon, ShowMore } from "../HistoryParts";
+import { HistoryToolbar, HistoryDayCard, HistoryRow, RowIcon, ShowMore, NoDay } from "../HistoryParts";
+import { useHistoryDay } from "../../hooks/useHistoryDay";
 import { matchesQuery } from "../../utils/historyFilter";
 import GuestBanner from "../GuestBanner";
 import { HistorySkeleton } from "../skeletons";
@@ -20,7 +21,7 @@ export default function HealthHistory({ switcher }) {
   const { loaded, signedIn, consented, reports, failed } = health;
   const [open, setOpen] = useState(null);
   const [saving, setSaving] = useState(false);
-  const [day, setDay] = useState(null);
+  const [day, setDay] = useHistoryDay();
   const [query, setQuery] = useState("");
   const [visible, setVisible] = useState(30);
   const shown = useMemo(() => (reports || []).filter((r) => (!day || r.date === day) && matchesQuery(query, r.date, [r.lab || "", `${r.markers.length} results`])), [reports, day, query]);
@@ -46,7 +47,7 @@ export default function HealthHistory({ switcher }) {
   else if (!signedIn) body = <><GuestBanner /><p className="text-sm text-gray-600 dark:text-gray-300">Health reports are kept in your account, so sign in to see them.</p></>;
   else if (failed) body = <p className="rounded-3xl bg-gray-50 p-4 text-sm dark:bg-gray-800/70">Couldn't load your reports. Check your connection and refresh.</p>;
   else if (!consented || reports.length === 0) body = <p className="rounded-3xl bg-gray-50 p-4 text-sm text-gray-600 dark:bg-gray-800/70 dark:text-gray-300">No saved reports yet. Add a report in <Link to={HEALTH_PATH} className="font-semibold text-blue-600 underline dark:text-blue-400">Health</Link>.</p>;
-  else if (shown.length === 0) body = <p className="text-gray-500 dark:text-gray-400">{day && !query.trim() ? "Nothing saved on this day." : "No reports match your search."}</p>;
+  else if (shown.length === 0) body = day && !query.trim() ? <NoDay text="Nothing saved on this day." onAll={() => setDay(null)} /> : <p className="text-gray-500 dark:text-gray-400">No reports match your search.</p>;
   else body = (
     <>
       {days.map(([date, rs]) => (

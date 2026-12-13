@@ -37,7 +37,7 @@ export default function Meditate() {
           <DateChip value={date} onChange={setDate} />
         </div>
 
-        <div className="-mt-2"><AreaMeta streak={loaded ? streak : null} historyTo={historyPath("mind")} goalTo={`${ROUTES.nutritionGoals}#mind`} /></div>
+        <div className="-mt-2"><AreaMeta streak={loaded ? streak : null} historyTo={historyPath("mind", date)} goalTo={`${ROUTES.nutritionGoals}#mind`} /></div>
 
         {!loaded ? <MeditatePageSkeleton /> : (
           <>

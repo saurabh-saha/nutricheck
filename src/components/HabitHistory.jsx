@@ -5,7 +5,8 @@ import { Check, X } from "lucide-react";
 import Layout from "./Layout";
 import { HistorySkeleton } from "./skeletons";
 import { auth } from "../utils/firebaseConfig";
-import { HistoryToolbar, HistoryDayCard, HistoryRow, RowIcon, ShowMore, EmptyText } from "./HistoryParts";
+import { HistoryToolbar, HistoryDayCard, HistoryRow, RowIcon, ShowMore, EmptyText, NoDay } from "./HistoryParts";
+import { useHistoryDay } from "../hooks/useHistoryDay";
 import { matchesQuery } from "../utils/historyFilter";
 
 const PAGE_SIZE = 30;
@@ -46,7 +47,7 @@ export default function HabitHistory({ switcher, cfg }) {
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(null);
   const [visible, setVisible] = useState(PAGE_SIZE);
-  const [day, setDay] = useState(null);
+  const [day, setDay] = useHistoryDay();
   const [query, setQuery] = useState("");
 
   useEffect(() => onAuthStateChanged(auth, async () => {
@@ -75,7 +76,7 @@ export default function HabitHistory({ switcher, cfg }) {
           day={day} onDay={reset(setDay)} query={query} onQuery={reset(setQuery)} placeholder={cfg.placeholder} />
         {loading ? <HistorySkeleton rows={1} groups={4} />
           : all.length === 0 ? <EmptyText>{cfg.empty[0]} <Link to={cfg.empty[1]} className="font-medium text-blue-600 dark:text-blue-400">{cfg.empty[2]}</Link>.</EmptyText>
-          : list.length === 0 ? <EmptyText>{day && !query.trim() ? "Nothing logged on this day." : `No ${cfg.nouns} match your search.`}</EmptyText>
+          : list.length === 0 ? (day && !query.trim() ? <NoDay text="Nothing logged on this day." onAll={() => setDay(null)} /> : <EmptyText>{`No ${cfg.nouns} match your search.`}</EmptyText>)
           : (
             <>
               {list.slice(0, visible).map(([date, d]) => (

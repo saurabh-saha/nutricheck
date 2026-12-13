@@ -43,7 +43,7 @@ describe("rows: every supplement, loggable any time", () => {
     expect(card).toMatch(/const MANY = 4/);
     expect(card).toMatch(/function LogSheet/);
     expect(card).not.toMatch(/onAdd|Add supplement|SupplementSheet/);
-    expect(card).toMatch(/HISTORY_SUPPLEMENTS_PATH/);
+    expect(card).toMatch(/historyPath\("supplements", date\)/);
     expect(card).toMatch(/FOOD_SUPPLEMENTS_PATH/);
     expect(card).toMatch(/COPY\.tracker\.edit/);
     expect(card).toMatch(/COPY\.tracker\.setUp/);

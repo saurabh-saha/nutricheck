@@ -54,7 +54,21 @@ export function parentRoute(pathname, search = "") {
   return parents[pathname] || ROUTES.home;
 }
 
-export const historyPath = (area) => (area && area !== DEFAULT_HISTORY_FILTER ? `${ROUTES.history}?filter=${area}` : ROUTES.history);
+/** A real calendar day as YYYY-MM-DD that is not after `today` (the same local-day string the day chips use), else null. */
+export function validHistoryDay(value, today) {
+  if (typeof value !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return null;
+  const d = new Date(`${value}T00:00:00`);
+  if (Number.isNaN(d.getTime()) || `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}` !== value) return null;
+  return today && value > today ? null : value;
+}
+
+/** /history?filter=<area>&day=<YYYY-MM-DD>: `day` (the page's chosen day) opens History on that one day. Ignored when it is not a valid day. */
+export const historyPath = (area, day) => {
+  const q = [];
+  if (area && area !== DEFAULT_HISTORY_FILTER) q.push(`filter=${area}`);
+  if (validHistoryDay(day)) q.push(`day=${day}`);
+  return q.length ? `${ROUTES.history}?${q.join("&")}` : ROUTES.history;
+};
 
 /** The filter a History URL asks for (the new ?filter=, else an old ?type=), always one of HISTORY_FILTERS. */
 export function historyFilterFrom(params) {

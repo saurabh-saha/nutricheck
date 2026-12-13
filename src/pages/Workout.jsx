@@ -175,7 +175,7 @@ export default function Workout() {
               <DateChip value={date} onChange={setDate} ahead={28} />
             </div>
             <div className="mt-2">
-              <AreaMeta streak={loaded ? days : null} historyTo={historyPath("body")} goalTo={ROUTES.bodyGoals}>
+              <AreaMeta streak={loaded ? days : null} historyTo={historyPath("body", date)} goalTo={ROUTES.bodyGoals}>
                 {planName && canMove && <button type="button" onClick={askReschedule} className={pill}><CalendarClock size={14} aria-hidden /> Reschedule</button>}
                 {shifted && isToday && <button type="button" onClick={askUndo} className={pill}><Undo2 size={14} aria-hidden /> Schedule today</button>}
               </AreaMeta>

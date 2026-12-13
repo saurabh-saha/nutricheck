@@ -22,7 +22,9 @@ import HealthHistory from "../components/health/HealthHistory";
 import SupplementHistory from "../components/health/SupplementHistory";
 import { Skeleton } from "../components/ui/skeleton";
 import { HistorySkeleton } from "../components/skeletons";
-import { HistoryToolbar, HistoryDayCard } from "../components/HistoryParts";
+import { HistoryToolbar, HistoryDayCard, NoDay } from "../components/HistoryParts";
+import { useHistoryDay } from "../hooks/useHistoryDay";
+
 import { EXTRA_KEYS, EXTRA_INFO, extraOf } from "../utils/nutrientExtras";
 
 const PAGE_SIZE = 50;
@@ -91,7 +93,7 @@ function FoodHistory({ switcher }) {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [query, setQuery] = useState("");
-  const [day, setDay] = useState(null); // YYYY-MM-DD, or null for all dates
+  const [day, setDay] = useHistoryDay(); // YYYY-MM-DD from ?day=, or null for all dates
   const [visible, setVisible] = useState(PAGE_SIZE);
   const [editingId, setEditingId] = useState(null);
   const [busyId, setBusyId] = useState(null);
@@ -200,11 +202,11 @@ function FoodHistory({ switcher }) {
         {loading ? (
           <HistorySkeleton />
         ) : filtered.length === 0 ? (
-          <p className="text-gray-500 dark:text-gray-400">
-            {entries.length === 0 ? "Nothing tracked yet. Add food from the Nutrition page."
-              : day && !query.trim() ? "Nothing logged on this day."
-              : "No entries match your search."}
-          </p>
+          day && !query.trim() ? <NoDay text="Nothing logged on this day." onAll={() => setDay(null)} /> : (
+            <p className="text-gray-500 dark:text-gray-400">
+              {entries.length === 0 ? "Nothing tracked yet. Add food from the Nutrition page." : "No entries match your search."}
+            </p>
+          )
         ) : (
           <>
             {groups.map(([date, dayEntries]) => {
@@ -248,10 +250,10 @@ export default function History() {
   const [params, setParams] = useSearchParams();
   const filter = historyFilterFrom(params);
   const legacy = params.has("type") && !params.has("filter");
-  useEffect(() => { if (legacy) setParams(filter === DEFAULT_HISTORY_FILTER ? {} : { filter }, { replace: true }); }, [legacy, filter, setParams]);
+  useEffect(() => { if (legacy) setParams((p) => ({ ...(filter === DEFAULT_HISTORY_FILTER ? {} : { filter }), ...(p.get("day") ? { day: p.get("day") } : {}) }), { replace: true }); }, [legacy, filter, setParams]);
   const switcher = (
     <AreaSwitcher value={filter}
-      onChange={(v) => setParams(v === DEFAULT_HISTORY_FILTER ? {} : { filter: v }, { replace: true })} />
+      onChange={(v) => setParams((p) => { const n = { ...(v === DEFAULT_HISTORY_FILTER ? {} : { filter: v }) }; if (p.get("day")) n.day = p.get("day"); return n; }, { replace: true })} />
   );
   if (filter === "hydration") return <WaterHistory switcher={switcher} />;
   if (filter === "mind") return <MeditationHistory switcher={switcher} />;
