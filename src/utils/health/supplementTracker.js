@@ -13,7 +13,7 @@ export const addDays = (date, n) => { const d = at(date); d.setDate(d.getDate() 
 export const dayName = (date) => DAY_NAMES[at(date).getDay()];
 /** The time of day to store on a tick: "08:15". */
 export const nowTime = (d = new Date()) => `${pad(d.getHours())}:${pad(d.getMinutes())}`;
-const createdDate = (supp) => (Number.isFinite(supp.createdAt) ? iso(new Date(supp.createdAt)) : "0000-00-00");
+export const createdDate = (supp) => (Number.isFinite(supp.createdAt) ? iso(new Date(supp.createdAt)) : "0000-00-00");
 
 /** Today's scheduled doses: not ticked first, then ticked, each in the order they were added. -> [{ supp, taken, at }] */
 export function dueToday(supps, date) {

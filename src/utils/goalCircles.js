@@ -78,17 +78,6 @@ export function trainingCircles(rows, { to }) {
   });
 }
 
-/** Supplements: each day is doses taken over doses scheduled. rows: [{ date, today, scheduled, taken }]. */
-export function supplementCircles(rows, { to }) {
-  return rows.map((r) => {
-    const frac = r.scheduled > 0 ? clamp01(r.taken / r.scheduled) : 0;
-    const mode = r.scheduled > 0 && r.taken >= r.scheduled ? "done" : r.taken > 0 ? "fill" : "empty";
-    const what = r.scheduled > 0 ? `${r.taken} of ${r.scheduled} doses taken` : "nothing scheduled";
-    return { key: r.date, date: r.date, today: r.today, letter: dayLetter(r.date), mode, frac, href: to ? `${to}?day=${r.date}` : "",
-      label: `${longDay(r.date)}${r.today ? " (today)" : ""}: ${what}. Open that day` };
-  });
-}
-
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 const short = (date) => `${Number(date.slice(8, 10))} ${MONTHS[Number(date.slice(5, 7)) - 1]}`;
 
@@ -106,5 +95,20 @@ export function weekCircles(log, today) {
     return { key: s, date: s, letter: `W${i + 1}`, sub: short(s), mode: hit ? "done" : "empty", frac: hit ? 1 : 0, today: false, current,
       href: historyPath("weight", hit || s),
       label: `Week ${i + 1}${current ? " (this week)" : ""}, from ${short(s)}: ${hit ? `weighed in on ${short(hit)}` : "no weigh-in"}. Open weight history` };
+  });
+}
+
+/**
+ * Supplements (F-741): like weight, seven weeks (Monday to Sunday, the last one is this week) because supplements are often weekly. Each week is the doses
+ * taken over the doses scheduled across every supplement (a daily supplement adds up into the same week): solid blue with a tick when all were taken,
+ * a partial fill for some, empty when none were scheduled. rows: [{ start, scheduled, taken, current }] oldest first. Tapping opens Supplements history on the week's first day.
+ */
+export function supplementWeekCircles(rows) {
+  return rows.map((r, i) => {
+    const frac = r.scheduled > 0 ? clamp01(r.taken / r.scheduled) : 0;
+    const mode = r.scheduled > 0 && r.taken >= r.scheduled ? "done" : r.taken > 0 ? "fill" : "empty";
+    const what = r.scheduled > 0 ? `${r.taken} of ${r.scheduled} doses taken` : "nothing scheduled";
+    return { key: r.start, date: r.start, letter: `W${i + 1}`, sub: short(r.start), mode, frac, today: false, current: Boolean(r.current),
+      href: historyPath("supplements", r.start), label: `Week of ${short(r.start)}${r.current ? " (this week)" : ""}: ${what}. Open supplements history` };
   });
 }

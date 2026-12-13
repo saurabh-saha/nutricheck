@@ -5,7 +5,7 @@ import { MemoryRouter } from "react-router-dom";
 import viewSrc from "../src/components/GoalTrackerView.jsx?raw";
 import pageSrc from "../src/pages/GoalTracker.jsx?raw";
 import { GoalCard } from "../src/components/GoalTrackerView.jsx";
-import { fillOf, circleLabel, trainingCircles, supplementCircles, weekCircles, dayCircles, dayLetter } from "../src/utils/goalCircles.js";
+import { fillOf, circleLabel, trainingCircles, supplementWeekCircles, weekCircles, dayCircles, dayLetter } from "../src/utils/goalCircles.js";
 import { buildGoalTracker, windowDays } from "../src/utils/goalTracker.js";
 import { trainingDayRows } from "../src/utils/trainingDays.js";
 
@@ -157,18 +157,44 @@ describe("F-735 training circles", () => {
   });
 });
 
-describe("F-735 supplements", () => {
-  const supp = (id, days, taken) => ({ id, name: id, schedule: { type: days ? "days" : "daily", days: days || [] }, taken: Object.fromEntries(taken.map((d) => [d, true])), createdAt: "2026-11-01" });
-  it("fill by doses taken over doses scheduled, tick when all taken, empty when nothing scheduled", () => {
-    const list = [supp("d3", null, [back(1), back(2)]), supp("c", null, [back(2)])];
-    const rows = supplementCircles(list.length ? [{ date: back(2), today: false, scheduled: 2, taken: 2 }, { date: back(1), today: false, scheduled: 2, taken: 1 }, { date: back(0), today: true, scheduled: 0, taken: 0 }] : [], { to: "/nutrition" });
-    expect(rows[0].mode).toBe("done"); expect(rows[1]).toMatchObject({ mode: "fill", frac: 0.5 }); expect(rows[2].mode).toBe("empty");
-    expect(rows[1].label).toContain("1 of 2 doses taken");
-    const g = buildGoalTracker({ today: WED, supplements: list, profile: null }).goals.find((x) => x.id === "supplements");
+describe("F-741 supplements: weekly circles like weight", () => {
+  const dates = (from, n) => Array.from({ length: n }, (_, i) => { const d = new Date(2026, 10, from + i, 12); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`; });
+  // a daily supplement taken: all of the week of 30 Nov, 3 of 7 days of the week of 23 Nov, Mon and Tue of this week (Wed 9 Dec is today, not ticked); a weekly one (Mondays) taken on 30 Nov
+  const daily = { id: "d3", name: "vitamin d3", schedule: { type: "daily", days: [] }, taken: Object.fromEntries([...dates(30, 7), ...dates(23, 3), "2026-12-07", "2026-12-08"].map((d) => [d, true])) };
+  const weekly = { id: "b12", name: "b12", schedule: { type: "weekly", days: [1] }, taken: { "2026-11-30": true } };
+  const goal = () => buildGoalTracker({ today: WED, supplements: [daily, weekly], profile: null }).goals.find((x) => x.id === "supplements");
+  it("seven weeks W1..W7 with the week-start date, this week last and highlighted; the goal line stays 'Take as scheduled'", () => {
+    const g = goal();
     expect(g.goalLine).toBe("Take as scheduled");
-    expect(g.circles.items).toHaveLength(7);
-    expect(g.circles.items.find((c) => c.date === back(2)).mode).toBe("done");
-    expect(g.circles.items.find((c) => c.date === back(1))).toMatchObject({ mode: "fill", frac: 0.5 });
+    expect(g.circles.type).toBe("weeks");
+    expect(g.circles.items.map((c) => c.letter)).toEqual(["W1", "W2", "W3", "W4", "W5", "W6", "W7"]);
+    expect(g.circles.items.map((c) => c.sub)).toEqual(["26 Oct", "2 Nov", "9 Nov", "16 Nov", "23 Nov", "30 Nov", "7 Dec"]);
+    expect(g.circles.items.at(-1).current).toBe(true);
+    const out = card(g);
+    expect(textOf(out)).toMatch(/Supplements \S.* Take as scheduled W1 26 Oct W2 2 Nov W3 9 Nov W4 16 Nov W5 23 Nov W6 30 Nov W7 7 Dec$/);
+    expect(out).toContain("font-bold text-gray-900 dark:text-white\">W7");
+    expect(out).not.toMatch(/>M<|>T<|>F<|last seven days/);
+  });
+  it("fill by doses taken over doses scheduled across every supplement: none = empty, some = partial, all = solid blue with a tick", () => {
+    const by = Object.fromEntries(goal().circles.items.map((c) => [c.sub, c]));
+    expect(by["30 Nov"]).toMatchObject({ mode: "done", frac: 1 }); // 7 daily + the Monday dose, all taken
+    expect(by["23 Nov"].mode).toBe("fill"); expect(by["23 Nov"].frac).toBeCloseTo(3 / 8, 5); // 3 of 7 daily, the Monday weekly dose missed
+    expect(by["16 Nov"].mode).toBe("empty"); // scheduled, none taken
+    expect(by["7 Dec"]).toMatchObject({ mode: "fill" }); expect(by["7 Dec"].frac).toBeCloseTo(2 / 4, 5); // Mon, Tue, Wed of the daily + Monday's weekly: today's dose counts as scheduled, not yet taken
+    const row = card(goal()).match(/data-testid="goal-circles".*?<\/ul>/s)[0];
+    expect(row).toContain("bg-blue-600"); expect(row).not.toMatch(/emerald|green|teal/);
+  });
+  it("aria-labels and taps: 'Week of 30 Nov: 8 of 8 doses taken' opens Supplements history on the week's first day", () => {
+    const items = goal().circles.items;
+    expect(items.find((c) => c.sub === "30 Nov").label).toBe("Week of 30 Nov: 8 of 8 doses taken. Open supplements history");
+    expect(items.at(-1).label).toBe("Week of 7 Dec (this week): 2 of 4 doses taken. Open supplements history");
+    expect(items.find((c) => c.sub === "30 Nov").href).toBe("/history?filter=supplements&day=2026-11-30");
+    expect(card(goal())).toContain('href="/history?filter=supplements&amp;day=2026-11-30"');
+  });
+  it("a week with nothing scheduled is empty and says so; the due-today card has the same weekly row", () => {
+    expect(supplementWeekCircles([{ start: "2026-11-02", scheduled: 0, taken: 0, current: false }])[0]).toMatchObject({ mode: "empty", label: "Week of 2 Nov: nothing scheduled. Open supplements history" });
+    const due = buildGoalTracker({ today: WED, supplements: [{ ...daily, taken: {} }], profile: null }).goals.find((x) => x.id.startsWith("supp-due"));
+    expect(due.circles.type).toBe("weeks");
   });
 });
 

@@ -35,9 +35,9 @@ import { fmtWater } from "./waterMath.js";
 import { fmtMinutes } from "./meditationMath.js";
 import { ROUTES, UPDATE_WEIGHT_PATH, GOAL_WEIGHT_PATH } from "../routes.js";
 import { sinceText, lockInfo } from "./weightLog.js";
-import { adherence, dueCount, titleName } from "./health/supplementTracker.js";
+import { adherence, dueCount, titleName, createdDate } from "./health/supplementTracker.js";
 import { isDue, takenOn } from "./health/supplements.js";
-import { dayCircles, trainingCircles, supplementCircles, weekCircles } from "./goalCircles.js";
+import { dayCircles, trainingCircles, supplementWeekCircles, weekCircles } from "./goalCircles.js";
 
 export const WINDOW = 7;
 export const ON_TRACK_RATE = 0.7; // share of finished days that must be met
@@ -302,12 +302,19 @@ export function healthCard(rows, { route = ROUTES.healthGoals, logTo = ROUTES.he
  * on track = at least 70% of finished scheduled doses ticked, slipping = below that, waiting = fewer than 2 finished doses. Plain wording, no advice.
  * Null with no supplement. supps: the supplement list (with `taken`), today: a Date.
  */
-/** Per day of the last week: doses scheduled and doses taken across the supplements. */
-export function supplementDayRows(list, today) {
+/** Per week of the last seven (Monday to Sunday, this week last): doses scheduled (up to today) and taken across the supplements. */
+export function supplementWeekRows(list, today) {
   const todayKey = ymd(today);
-  return lastDates(today).map((date) => {
-    const due = (list || []).filter((x) => x?.schedule && isDue(x, date));
-    return { date, today: date === todayKey, scheduled: due.length, taken: due.filter((x) => takenOn(x, date)).length };
+  const monday = new Date(today.getFullYear(), today.getMonth(), today.getDate() - ((today.getDay() + 6) % 7));
+  return Array.from({ length: 7 }, (_, i) => {
+    const start = new Date(monday.getFullYear(), monday.getMonth(), monday.getDate() - 7 * (6 - i));
+    let scheduled = 0, taken = 0;
+    for (let k = 0; k < 7; k += 1) {
+      const date = ymd(new Date(start.getFullYear(), start.getMonth(), start.getDate() + k));
+      if (date > todayKey) break;
+      (list || []).forEach((x) => { if (x?.schedule && date >= createdDate(x) && isDue(x, date)) { scheduled += 1; if (takenOn(x, date)) taken += 1; } });
+    }
+    return { start: ymd(start), scheduled, taken, current: i === 6 };
   });
 }
 
@@ -327,7 +334,7 @@ export function supplementCard(supps, today, { route = ROUTES.nutrition, logTo =
   const sentence = pick.a.countedWeeks ? `${name}: taken on time ${pick.a.doneWeeks} of ${pick.a.countedWeeks} ${pick.a.countedWeeks === 1 ? "week" : "weeks"}` : `${name}: no scheduled dose finished yet`;
   const oneOnTime = state === "onTrack" && pick.single; // F-725: one finished dose, taken on time, is a clear success
   const nudge = state === "waiting" ? `A couple of weeks of ticks fills this in${more ? ` · ${more}` : ""}` : oneOnTime ? `Keeping to your schedule${more ? ` · ${more}` : ""}` : more;
-  return { id: "supplements", area: "supplements", label: "Supplements", goalLine: "Take as scheduled", circles: { type: "days", items: supplementCircles(supplementDayRows(list, today), { to: route }) }, state, sentence, title: name, result: pick.a.countedWeeks ? `On time ${pick.a.doneWeeks} of ${pick.a.countedWeeks} ${pick.a.countedWeeks === 1 ? "week" : "weeks"}` : "No dose finished yet", nudge,
+  return { id: "supplements", area: "supplements", label: "Supplements", goalLine: "Take as scheduled", circles: { type: "weeks", items: supplementWeekCircles(supplementWeekRows(list, today)) }, state, sentence, title: name, result: pick.a.countedWeeks ? `On time ${pick.a.doneWeeks} of ${pick.a.countedWeeks} ${pick.a.countedWeeks === 1 ? "week" : "weeks"}` : "No dose finished yet", nudge,
     visual: { type: "steps", total: 4, done: pick.a.doneWeeks, expected: pick.a.countedWeeks }, route, logTo, severity: state === "slipping" ? 1 - (pick.rate ?? 0) : 0,
     reason: state === "almost" || state === "slipping" ? `${name}: ${pick.a.taken} of ${pick.a.scheduled} scheduled doses ticked` : "" };
 }
@@ -341,7 +348,7 @@ export function supplementDueCard(supps, today, { route = ROUTES.nutrition } = {
   const due = (supps || []).filter((x) => x && x.schedule && isDue(x, date) && !takenOn(x, date));
   if (!due.length || dueCount(supps, date) === 0) return null;
   const one = due.length === 1;
-  return { id: `supp-due-${date}`, area: "supplements", label: "Supplements", chip: "Due today", goalLine: one ? `${titleName(due[0].name)} today` : `${due.length} doses today`, circles: { type: "days", items: supplementCircles(supplementDayRows(supps, today), { to: route }) }, persist: true, state: "notStarted",
+  return { id: `supp-due-${date}`, area: "supplements", label: "Supplements", chip: "Due today", goalLine: one ? `${titleName(due[0].name)} today` : `${due.length} doses today`, circles: { type: "weeks", items: supplementWeekCircles(supplementWeekRows(supps, today)) }, persist: true, state: "notStarted",
     title: one ? `${titleName(due[0].name)} is due today` : `${due.length} supplements are due today`, result: "Tap to log it",
     sentence: one ? `${titleName(due[0].name)} is due today, tap to log it` : `${due.length} supplements are due today, tap to log them`,
     nudge: "Log it here or on Nutrition. NutriCheck only keeps a record.", visual: { type: "steps", total: due.length, done: 0, expected: 0 },
