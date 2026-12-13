@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { Check, ChevronDown, Droplet, Dumbbell, Flower2, HeartPulse, Pill, Utensils } from "lucide-react";
+import { Check, ChevronDown, Droplet, Dumbbell, Flower2, HeartPulse, Pill, Scale, Utensils } from "lucide-react";
 
 const AREAS = [
   { value: "nutrition", label: "Nutrition", icon: Utensils, tone: "bg-blue-500" },
@@ -8,6 +8,7 @@ const AREAS = [
   { value: "mind", label: "Mind", icon: Flower2, tone: "bg-violet-500" },
   { value: "health", label: "Health", icon: HeartPulse, tone: "bg-rose-500" },
   { value: "supplements", label: "Supplements", icon: Pill, tone: "bg-teal-500" },
+  { value: "weight", label: "Weight", icon: Scale, tone: "bg-amber-500" },
 ];
 
 const Tile = ({ area, size = "h-6 w-6", glyph = 14 }) => {

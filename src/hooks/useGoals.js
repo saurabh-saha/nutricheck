@@ -13,6 +13,8 @@ import { inBodyRange } from "../utils/bodyRanges";
 import { toast } from "./use-toast";
 import { track } from "../utils/track";
 import { useUnsavedWarning } from "./useUnsavedWarning";
+import { saveCheckIn } from "../utils/weightStore";
+import { dayKey } from "../utils/weightLog";
 
 /**
  * Everything the goal pages share: the person's details, the plan they lead to, the daily targets and the
@@ -146,6 +148,7 @@ export function useGoals() {
     try {
       const intake = toIntake(targets, nutrients);
       await saveProfile(data, intake);
+      if (weightChanged) await saveCheckIn(dayKey(new Date()), Number(weight)); // F-726: a weight saved here is today's check-in (replacing today's)
       setTargetOverrides(nutrients); // Nutrition reads the same edited numbers straight away
       setRecommendedIntake(intake);
       track("goal_set", { from: "profile", goal: plan.goal, custom_targets: custom });

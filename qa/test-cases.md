@@ -22,7 +22,7 @@ Conventions used below (to keep scenarios short):
 | mind | 10 | 0 | 1 | 3 | 3 | 3 | 2026-12-12 (S01) |
 | health | 15 | 0 | 0 | 3 | 8 | 4 | 2026-12-12 (S01) |
 | goals | 24 | 0 | 0 | 8 | 12 | 4 | 2026-12-12 (S01) |
-| history | 19 | 2 | 0 | 5 | 11 | 3 | 2026-12-12 (S01) |
+| history | 20 | 2 | 0 | 5 | 12 | 3 | 2026-12-12 (S01) |
 | profile | 11 | 1 | 0 | 5 | 4 | 2 | 2026-12-12 (S01) |
 | settings | 6 | 0 | 0 | 0 | 2 | 4 | 2026-12-12 (S01) |
 | auth | 10 | 0 | 1 | 2 | 6 | 1 | 2026-12-12 (S01) |
@@ -38,9 +38,9 @@ Conventions used below (to keep scenarios short):
 | a11y | 10 | 0 | 0 | 0 | 6 | 4 | untested (new in S01) |
 | sec | 13 | 0 | 2 | 8 | 2 | 1 | untested (new in S01) |
 | inp | 12 | 0 | 0 | 3 | 7 | 2 | untested (new in S01) |
-| **total** | 475 | 12 | 31 | 169 | 195 | 79 | 2026-12-12 (S01) |
+| **total** | 476 | 12 | 31 | 169 | 196 | 79 | 2026-12-12 (S01) |
 
-Catalogue size: 487 scenarios (475 active, 12 retired). Priorities count active scenarios only.
+Catalogue size: 488 scenarios (476 active, 12 retired). Priorities count active scenarios only.
 
 ## home
 
@@ -3385,6 +3385,23 @@ Catalogue size: 487 scenarios (475 active, 12 retired). Priorities count active 
 - **Status:** untested
 - **Last result:** —
 
+
+### TC-HIST-022 · Weight check-ins are a History tab: list, edit, delete, search, one a day
+- **Type:** e2e
+- **Priority:** P2
+- **Account:** guest, then signed in
+- **Preconditions:** a profile with a weight; three weigh-ins on three different days (the Weight box on Your goals, then Save)
+- **Steps:**
+  1. Open History, switch to Weight; read the list. Search a date; pick a date with the date pill.
+  2. Edit the newest value; then delete it (confirm).
+  3. Weigh in twice on the same day.
+- **Expected:**
+  - Network: signed in: writes to `users/{uid}/weight/{date}`; guests none.
+  - Saved: `nutricheck-weight` holds `{date: {kg, createdAt}}`; the profile weight always equals the latest remaining check-in; the second weigh-in of a day replaces that day's value.
+  - UI: "N check-ins", one card per day with the value and "Down 0.5 kg" / "Up ..." / "First check-in", pencil and trash (confirm), a bad or future value shows the reason; the You card says "Updated today" after a weigh-in; Download my data includes the weight check-ins and Delete my account erases them (F-726, 2026-12-13).
+- **Source:** `src/components/WeightHistory.jsx`, `src/utils/weightStore.js`, `src/utils/weightLog.js`
+- **Status:** not run
+- **Last result:** not run (added 2026-12-13)
 
 ## profile
 
