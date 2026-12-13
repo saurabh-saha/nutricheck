@@ -63,13 +63,13 @@ describe("F-758 weeks", () => {
 
 describe("F-758 the comparison chip", () => {
   const html = (last, now = 6.7) => renderToStaticMarkup(<WeekCompare now={now} last={last} />);
-  it("shows 'Last week 5.2/10' and +1.5 (blue family), a drop in amber, no change in grey, 'no data yet' muted, '(estimated)' when backfilled", () => {
+  it("shows 'Last week 5.2/10' and +1.5 (blue family), a drop in amber, no change in grey, 'no data yet' muted, nothing about estimates when backfilled (F-759)", () => {
     const h = html({ enough: true, out10: 5.2, days: 7, estimated: false });
     expect(h).toContain("Last week <b"); expect(h).toContain("5.2/10"); expect(h).toContain("+1.5"); expect(h).toContain("bg-blue-50");
     expect(html({ enough: true, out10: 8, days: 7 })).toMatch(/-1\.3[\s\S]*|bg-amber-50/); expect(html({ enough: true, out10: 8, days: 7 })).toContain("bg-amber-50");
     expect(html({ enough: true, out10: 6.7, days: 7 })).toContain("no change");
     expect(html({ enough: false, out10: null, days: 1 })).toContain("Last week: no data yet");
-    expect(html({ enough: true, out10: 5.2, days: 3, estimated: true })).toContain("(estimated)");
+    expect(html({ enough: true, out10: 5.2, days: 3, estimated: true }).toLowerCase()).not.toContain("estimated");
     expect(renderToStaticMarkup(<WeekCompare now={1} last={null} />)).toBe("");
   });
 });

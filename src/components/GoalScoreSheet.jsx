@@ -27,7 +27,7 @@ export default function GoalScoreSheet({ goals, last = null, onClose }) {
         </DialogHeader>
         <p id="score-rule" className="text-sm text-gray-700 dark:text-gray-200">Each goal on track counts 1, almost counts half, the rest (including goals not started yet) count 0. Score = points divided by goals, times 10.</p>
         {last?.enough && b.total > 0 && (
-          <p className="text-sm text-gray-700 dark:text-gray-200" data-testid="score-last-week">Last week you scored {last.out10} (average of {last.days} {last.days === 1 ? "day" : "days"}{last.estimated ? ", some estimated" : ""}). This week you are at {outOf10Text(b.points, b.total)}.</p>
+          <p className="text-sm text-gray-700 dark:text-gray-200" data-testid="score-last-week">Last week you scored {last.out10} (average of {last.days} {last.days === 1 ? "day" : "days"}). This week you are at {outOf10Text(b.points, b.total)}.</p>
         )}
         <ul className="space-y-1.5" aria-label="Points for each goal" data-testid="score-rows">
           {b.rows.map((r) => {

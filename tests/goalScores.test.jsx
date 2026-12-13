@@ -108,14 +108,14 @@ describe("F-740 History Goals tab", () => {
     expect(host.textContent).toContain("Your daily goal scores appear here");
     expect(host.querySelector('a[href="/goals"]')).toBeTruthy();
   });
-  it("newest first: date and score 6/9, the count of days, the chart with a text summary, estimated tag on backfilled days", async () => {
+  it("newest first: date and score 6/9, the count of days, the chart with a text summary, no estimated label on backfilled days (F-759)", async () => {
     seed([[day(0), NINE], [day(1), NINE.slice(0, 4), true], [day(2), NINE]]);
     await render();
     const cards = [...host.querySelectorAll('[data-testid="history-day"]')];
     expect(cards).toHaveLength(3);
     expect(cards[0].textContent).toContain("6.7/10");
     expect(cards[1].textContent).toContain("1.1/10"); // 1 point of nine (F-758)
-    expect(cards[1].querySelector('[data-testid="estimated"]')).toBeTruthy();
+    expect(cards[1].querySelector('[data-testid="estimated"]')).toBeNull(); expect(host.textContent.toLowerCase()).not.toContain("estimated");
     expect(cards[0].querySelector('[data-testid="estimated"]')).toBeNull();
     expect(host.textContent).toContain("3 days");
     expect(host.querySelector('[data-testid="goal-score-chart"] svg').getAttribute("aria-label")).toMatch(/^Goal score over 3 days.*out of 10/);

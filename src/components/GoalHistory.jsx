@@ -94,7 +94,7 @@ export default function GoalHistory({ switcher }) {
               {list.length === 0 ? (day && !query.trim() ? <NoDay text="No score on this day." onAll={() => setDay(null)} /> : <EmptyText>No days match your search.</EmptyText>)
                 : list.slice(0, visible).map((r) => (
                   <HistoryDayCard key={r.date} date={r.date} label={`${r.date}: goal score ${outOf10Text(r.score, r.total)} out of 10`}
-                    summary={<span><b className="font-semibold text-gray-800 dark:text-gray-100">{outOf10Text(r.score, r.total)}/10</b>{r.backfilled && <span className="ml-2 rounded bg-gray-200 px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-gray-600 dark:bg-gray-700 dark:text-gray-300" data-testid="estimated">estimated</span>}</span>}>
+                    summary={<span><b className="font-semibold text-gray-800 dark:text-gray-100">{outOf10Text(r.score, r.total)}/10</b></span>}>
                     <DayBody snap={r} prev={prevOf(r.date)} open={openDays.has(r.date)} onToggle={() => toggle(r.date)} />
                   </HistoryDayCard>
                 ))}
