@@ -1,8 +1,11 @@
 // F-734: the Goals hero (ring, number, sentence, text equivalent) and the chip values.
 import { describe, it, expect } from "vitest";
 import { renderToStaticMarkup } from "react-dom/server";
+import { MemoryRouter } from "react-router-dom";
 import { createRoot } from "react-dom/client";
 import { act } from "react";
+import widgetSrc from "../src/widgets/GoalTrackerWidget.jsx?raw";
+import viewSrc from "../src/components/GoalTrackerView.jsx?raw";
 import GoalHero from "../src/components/GoalHero.jsx";
 import { heroLabel, heroSentence, chipMini, summarize } from "../src/utils/goalTracker.js";
 
@@ -22,12 +25,12 @@ describe("F-734 hero", () => {
     expect(html).toContain("This week");
     expect(cto.total).toBeGreaterThan(0);
   });
-  it("sentences by state: slipping names the goal, almost counts them, all green is friendly, nothing logged says log today", () => {
+  it("sentences by state: slipping names the goal, almost names them, all green is friendly, nothing logged says log today", () => {
     expect(heroSentence(summarize([G("w", "Water", "slipping")]))).toBe("Water needs you today");
-    expect(heroSentence(summarize([G("a", "A", "almost"), G("b", "B", "onTrack")]))).toBe("1 goal is almost there");
-    expect(heroSentence(summarize([G("a", "A", "almost"), G("b", "B", "almost")]))).toBe("2 goals are almost there");
-    expect(heroSentence(summarize([G("a", "A", "onTrack"), G("b", "B", "done")]))).toBe("Everything is on track. Keep it up");
-    expect(heroSentence(summarize([G("a", "A", "notStarted")]))).toBe("Log today and this fills in");
+    expect(heroSentence(summarize([G("a", "Training", "almost"), G("b", "B", "onTrack")]))).toBe("Almost there: Training");
+    expect(heroSentence(summarize([G("a", "Training", "almost"), G("b", "Mind", "almost"), G("c", "Omega-3", "almost")]))).toBe("Almost there: Training, Mind and 1 more");
+    expect(heroSentence(summarize([G("a", "A", "onTrack"), G("b", "B", "done")]))).toBe("All goals on track. Nice.");
+    expect(heroSentence(summarize([G("a", "A", "notStarted")]))).toBe("Log today to start your goals");
   });
   it("the ring has one segment per state present, coloured green, amber, red, grey, and honours reduced motion", () => {
     const html = out(summarize([G("w", "Water", "slipping"), G("a", "A", "almost"), G("b", "B", "onTrack"), G("c", "C", "waiting")]));
@@ -53,5 +56,34 @@ describe("F-734 chip values", () => {
     expect(chipMini({ result: "On time 1 of 1 week" })).toBe("1/1");
     expect(chipMini({ area: "weight", result: "68.5 kg on 13 Dec, 3.5 kg to go", visual: { now: "68.5 kg" } })).toBe("68.5 kg");
     expect(chipMini({ result: "No weigh-in yet", area: "weight", visual: {} })).toBe("");
+  });
+});
+
+describe("F-738 the hero on Home is one link", () => {
+  const s = summarize([G("w", "Water", "slipping"), G("a", "A", "almost"), G("b", "B", "onTrack"), G("c", "C", "onTrack")]);
+  const home = renderToStaticMarkup(<MemoryRouter><GoalHero summary={s} to="/goals" /></MemoryRouter>);
+  it("the whole card is a single link to /goals with the counts in its label, a chevron, 44 px, and nothing focusable inside", () => {
+    expect(home).toMatch(/^<a /);
+    expect(home).toContain('href="/goals"');
+    expect(home).toContain('aria-label="Goal tracker: 2 of 4 goals on track, 1 almost, 1 slipping. Open goals"');
+    expect(home).toContain('data-testid="hero-chevron"');
+    expect(home).toContain("min-h-11"); expect(home).toContain("focus-visible:ring-2"); expect(home).toContain("active:scale-[0.99]");
+    expect((home.match(/<a /g) || []).length).toBe(1);
+    expect(home).not.toMatch(/<button|tabindex/);
+    expect(home).not.toContain('role="img"'); // the ring is hidden: the link's label carries it
+    expect(home).toContain("motion-reduce:transition-none");
+  });
+  it("the legend hides a zero count; the Goals hero is a plain section with no link", () => {
+    const only = renderToStaticMarkup(<MemoryRouter><GoalHero summary={summarize([G("a", "A", "onTrack")])} to="/goals" /></MemoryRouter>);
+    expect(only).toContain("1 on track"); expect(only).not.toContain("almost"); expect(only).not.toContain("slipping");
+    const goals = renderToStaticMarkup(<GoalHero summary={s} />);
+    expect(goals).toMatch(/^<section /); expect(goals).not.toContain("<a "); expect(goals).toContain('role="img"'); expect(goals).not.toContain("hero-chevron");
+  });
+  it("Home renders only the heading and the hero: no carousel, arrows, dots, badge or caught-up card", () => {
+    const w = widgetSrc;
+    expect(w).toMatch(/<GoalHero summary=\{tracker\.summary\} to=\{ROUTES\.goals\}/);
+    for (const t of ["<GoalTrackerView", "planDeck", "snooze", "CaughtUp", "deckBadge", "GoalHead"]) expect(w).not.toContain(t);
+    const view = viewSrc;
+    for (const t of ["export function GoalTrackerView", "CaughtUpCard", "export function GoalHead", "snap-x"]) expect(view).not.toContain(t);
   });
 });

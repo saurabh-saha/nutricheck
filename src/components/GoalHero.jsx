@@ -1,4 +1,6 @@
 import { useEffect, useState } from "react";
+import { Link } from "react-router-dom";
+import { ChevronRight } from "lucide-react";
 import { heroLabel, heroSentence } from "../utils/goalTracker";
 
 const R = 40;
@@ -6,9 +8,10 @@ const C = 2 * Math.PI * R;
 
 /**
  * The summary card at the top of the Goals page (F-734): a ring made of the states (green on track, amber almost, red slipping, grey the rest) with
- * "5/9" in the middle, one friendly sentence,. The ring draws itself in once (not with reduced motion).
+ * "5/9" in the middle, one friendly sentence and the legend. The ring draws itself in once (not with reduced motion). With `to` (the Home widget, F-738) the whole card is ONE
+ * link to that page: a single focusable element whose aria-label has the counts, with a chevron at the right edge; without it (the Goals page) it is a plain section.
  */
-export default function GoalHero({ summary }) {
+export default function GoalHero({ summary, to = "" }) {
   const [ready, setReady] = useState(false);
   useEffect(() => { const id = requestAnimationFrame(() => setReady(true)); return () => cancelAnimationFrame(id); }, []);
   const c = summary.counts || {};
@@ -17,10 +20,15 @@ export default function GoalHero({ summary }) {
   const segments = [[good, "stroke-emerald-500"], [c.almost || 0, "stroke-amber-500"], [c.slipping || 0, "stroke-rose-500"], [rest, "stroke-gray-300 dark:stroke-gray-600"]].filter(([n]) => n > 0);
   let start = 0;
   const label = heroLabel(summary);
+  const Root = to ? Link : "section";
+  const base = "block rounded-3xl bg-gray-50 p-4 dark:bg-gray-800/70";
+  const rootProps = to
+    ? { to, "aria-label": `Goal tracker: ${label}. Open goals`, "data-testid": "goal-hero", className: `${base} min-h-11 transition active:scale-[0.99] active:bg-gray-100 hover:bg-gray-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 motion-reduce:transition-none dark:hover:bg-gray-800 dark:active:bg-gray-700` }
+    : { "aria-label": "Goal summary", "data-testid": "goal-hero", className: base };
   return (
-    <section aria-label="Goal summary" data-testid="goal-hero" className="rounded-3xl bg-gray-50 p-4 dark:bg-gray-800/70">
-      <div className="flex items-center gap-4">
-        <div className="relative h-24 w-24 shrink-0" role="img" aria-label={label} data-testid="goal-ring">
+    <Root {...rootProps}>
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-2 min-[360px]:flex-nowrap">
+        <div className="relative h-24 w-24 shrink-0" {...(to ? { "aria-hidden": true } : { role: "img", "aria-label": label })} data-testid="goal-ring">
           <svg viewBox="0 0 100 100" className="h-full w-full -rotate-90" aria-hidden>
             <circle cx="50" cy="50" r={R} fill="none" strokeWidth="10" className="stroke-gray-200 dark:stroke-gray-700" />
             {segments.map(([n, cls], i) => {
@@ -40,7 +48,7 @@ export default function GoalHero({ summary }) {
         </div>
         <div className="min-w-0 flex-1">
           <div className="flex items-center justify-between gap-2">
-            <h2 className="text-xs font-semibold uppercase tracking-wider text-gray-500 dark:text-gray-400">This week</h2>
+            {to ? <p className="text-xs font-semibold uppercase tracking-wider text-gray-500 dark:text-gray-400">This week</p> : <h2 className="text-xs font-semibold uppercase tracking-wider text-gray-500 dark:text-gray-400">This week</h2>}
           </div>
           <p className="text-lg font-bold leading-snug" data-testid="hero-sentence">{heroSentence(summary)}</p>
           <p className="mt-1 flex flex-wrap gap-x-3 gap-y-0.5 text-xs text-gray-600 dark:text-gray-300" aria-hidden>
@@ -49,7 +57,8 @@ export default function GoalHero({ summary }) {
             ))}
           </p>
         </div>
+        {to && <ChevronRight size={20} aria-hidden className="shrink-0 text-gray-400" data-testid="hero-chevron" />}
       </div>
-    </section>
+    </Root>
   );
 }

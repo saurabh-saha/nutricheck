@@ -477,7 +477,7 @@ export function summarize(goals) {
   if (!total) return { total, counts, good, headline: "", sub: "", worst: null };
   const headline = counts.notStarted + counts.waiting === total ? (total === 1 ? "1 goal to get going" : `${total} goals to get going`) : `${good} of ${total} ${total === 1 ? "goal" : "goals"} on track this week`;
   const sub = worst ? `${worst.label} is the one slipping this week.` : counts.notStarted + counts.waiting === total ? "Log today and this fills in." : good === total ? "Everything is where it should be. Keep it up." : counts.almost ? `Nothing is slipping. ${counts.almost === 1 ? "One is" : `${counts.almost} are`} almost there.` : "Nothing is slipping. A few are still waiting on data.";
-  return { total, counts, good, headline, sub, worst };
+  return { total, counts, good, headline, sub, worst, almostNames: goals.filter((g) => g.state === "almost").map((g) => g.label) };
 }
 
 /** The tiny value on a goal chip (F-734): "1/7" from "1 of 7 days", "0/4" from "0 of 4 done"; the weight shows its kg; otherwise nothing. */
@@ -495,13 +495,17 @@ export function heroLabel(summary) {
   return bits.join(", ");
 }
 
-/** One friendly sentence for the Goals hero, naming the worst slipping goal. */
+/** One friendly sentence for the hero (F-738), naming the worst slipping goal, else the almost ones. */
 export function heroSentence(summary) {
   const c = summary?.counts || {};
   if (summary?.worst) return `${summary.worst.label} needs you today`;
-  if (c.almost) return `${c.almost} ${c.almost === 1 ? "goal is" : "goals are"} almost there`;
-  if (summary?.total && c.notStarted + c.waiting === summary.total) return "Log today and this fills in";
-  return "Everything is on track. Keep it up";
+  if (c.almost) {
+    const names = (summary.almostNames || []).slice(0, 2);
+    return names.length ? `Almost there: ${names.join(", ")}${c.almost > names.length ? ` and ${c.almost - names.length} more` : ""}` : `Almost there: ${c.almost} ${c.almost === 1 ? "goal" : "goals"}`;
+  }
+  if (summary?.total && c.notStarted + c.waiting === summary.total) return "Log today to start your goals";
+  if (c.notStarted + c.waiting > 0) return "Nothing is slipping. Keep going";
+  return "All goals on track. Nice.";
 }
 
 // ---- Freshness: what the Home carousel shows, so the same goals do not repeat day after day ----

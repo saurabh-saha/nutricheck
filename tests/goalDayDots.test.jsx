@@ -1,7 +1,7 @@
 import { describe, it, expect } from "vitest";
 import { renderToStaticMarkup } from "react-dom/server";
 import { MemoryRouter } from "react-router-dom";
-import { GoalTrackerView } from "../src/components/GoalTrackerView.jsx";
+import { GoalCard } from "../src/components/GoalTrackerView.jsx";
 import GoalDayBanner from "../src/components/GoalDayBanner.jsx";
 import { buildGoalTracker, dayLabel } from "../src/utils/goalTracker.js";
 
@@ -37,7 +37,7 @@ describe("F-720 week dots are day links", () => {
   });
   it("the view renders each linked dot as a 44 px link above the card, with the label, on Home and on the Goals page", () => {
     const g = build({ history }).goals.find((x) => x.id === "calories");
-    const out = renderToStaticMarkup(<MemoryRouter><GoalTrackerView goals={[g]} summary={{ good: 0, total: 1, headline: "", sub: "", worst: null }} newIds={new Set()} next="tomorrow" onSeen={() => {}} onSnooze={() => {}} /></MemoryRouter>);
+    const out = renderToStaticMarkup(<MemoryRouter><GoalCard list goal={g} index={0} total={1} isNew={false} onUnsnooze={() => {}} /></MemoryRouter>);
     expect(out.match(/data-testid="goal-day"/g)).toHaveLength(7);
     expect(out).toContain('aria-label="Tuesday 8 Dec: 1,850 kcal of your 1,606 kcal limit, over the limit. Open that day"');
     expect(out).toContain(`href="/nutrition?day=${back(1)}&amp;open=all&amp;goal=calories"`);

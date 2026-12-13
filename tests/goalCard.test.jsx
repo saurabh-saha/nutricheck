@@ -227,7 +227,7 @@ describe("F-736 one accent bar per group, none inside", () => {
   it("inside a group (list): no accent bar, no ring, no shadow, a background-only surface", () => {
     const out = card(water());
     expect(out).not.toContain("card-accent");
-    expect(out).not.toMatch(/ring-1|shadow-sm|ring-black/);
+    expect(out).not.toMatch(/shadow-sm|ring-black|dark:ring-white/);
     expect(out).toMatch(/bg-gray-100\/80/); expect(out).toMatch(/dark:bg-gray-900\/60/);
   });
   it("standalone on Home keeps its accent bar and its one border", () => {

@@ -95,7 +95,6 @@ describe("the due-today nudge on Home", () => {
     expect(view).toMatch(/g\.action\?\.kind === "take"/);
     expect(view).toMatch(/onTake\?\.\(g\)/);
     expect(view).toMatch(/g\.chip \|\| STATE_LABEL/);
-    expect(read("src/widgets/GoalTrackerWidget.jsx")).toMatch(/takeDoses\(sup, g\)/);
     expect(read("src/pages/GoalTracker.jsx")).toMatch(/takeDoses\(sup, g\)/);
     expect(read("src/hooks/useGoalTracker.js")).toMatch(/supplements: sup\.loaded/);
   });

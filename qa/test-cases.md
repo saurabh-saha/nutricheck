@@ -14,14 +14,14 @@ Conventions used below (to keep scenarios short):
 
 | Area | Active scenarios | Retired | P0 | P1 | P2 | P3 | Last run |
 |---|---|---|---|---|---|---|---|
-| home | 24 | 0 | 2 | 5 | 12 | 5 | 2026-12-12 (S01) |
+| home | 24 | 1 | 2 | 5 | 12 | 5 | 2026-12-12 (S01) |
 | nutrition | 63 | 3 | 4 | 19 | 32 | 8 | 2026-12-12 (S01) |
 | food | 6 | 1 | 0 | 2 | 3 | 1 | 2026-12-12 (S01) |
 | body | 36 | 1 | 2 | 6 | 19 | 9 | 2026-12-12 (S01) |
 | hydration | 17 | 0 | 1 | 5 | 6 | 5 | 2026-12-12 (S01) |
 | mind | 10 | 0 | 1 | 3 | 3 | 3 | 2026-12-12 (S01) |
 | health | 15 | 0 | 0 | 3 | 8 | 4 | 2026-12-12 (S01) |
-| goals | 26 | 0 | 0 | 9 | 13 | 4 | 2026-12-12 (S01) |
+| goals | 25 | 1 | 0 | 9 | 12 | 4 | 2026-12-12 (S01) |
 | history | 20 | 2 | 0 | 5 | 12 | 3 | 2026-12-12 (S01) |
 | profile | 12 | 1 | 0 | 6 | 4 | 2 | 2026-12-12 (S01) |
 | settings | 6 | 0 | 0 | 0 | 2 | 4 | 2026-12-12 (S01) |
@@ -38,9 +38,9 @@ Conventions used below (to keep scenarios short):
 | a11y | 10 | 0 | 0 | 0 | 6 | 4 | untested (new in S01) |
 | sec | 13 | 0 | 2 | 8 | 2 | 1 | untested (new in S01) |
 | inp | 12 | 0 | 0 | 3 | 7 | 2 | untested (new in S01) |
-| **total** | 479 | 12 | 31 | 171 | 197 | 79 | 2026-12-12 (S01) |
+| **total** | 478 | 14 | 31 | 171 | 196 | 79 | 2026-12-12 (S01) |
 
-Catalogue size: 491 scenarios (479 active, 12 retired). Priorities count active scenarios only.
+Catalogue size: 492 scenarios (478 active, 14 retired). Priorities count active scenarios only.
 
 ## home
 
@@ -281,8 +281,8 @@ Catalogue size: 491 scenarios (479 active, 12 retired). Priorities count active 
   - Saved: `nutricheck-goal-tracker-seen` has the water goal with `snoozedUntil` 7 days ahead.
   - UI: the hidden (non-slipping) card leaves the deck and stays gone after the reload; "See all goals" still lists it as snoozed; a slipping goal never shows "Hidden from Home until" on Goals.
 - **Source:** `src/widgets/GoalTrackerWidget.jsx`, `src/utils/goalTracker.js:398` (snoozeGoal)
-- **Status:** fail
-- **Last result:** fail (2026-12-12.md)
+- **Status:** retired (CTO decision after release, 2026-12-13, F-738: Home shows only the summary ring, so there is no Home card to hide)
+- **Last result:** retired
 
 ### TC-HOME-017 · Home layout at 375 px and desktop
 - **Type:** e2e
@@ -403,7 +403,7 @@ Catalogue size: 491 scenarios (479 active, 12 retired). Priorities count active 
 - **Priority:** P2
 - **Preconditions:** fresh guest with a calorie goal and food logged on 3 of the last 6 days, one day over the goal
 - **Steps:**
-  1. Open Goals (or Home) and tap the red dot on the Calories card.
+  1. Open Goals (Home no longer shows cards, F-738) and tap the red dot on the Calories card.
   2. Read the page; tap Dismiss on the banner; press Back.
   3. Tap an empty (grey) dot and a green dot; repeat on Water and Mind.
 - **Expected:**
@@ -414,6 +414,21 @@ Catalogue size: 491 scenarios (479 active, 12 retired). Priorities count active 
 - **Last result:** not run (added 2026-12-13, F-720)
 
 ## nutrition
+
+### TC-HOME-025 · Home shows only the goal summary ring, one link to Goals
+- **Type:** e2e
+- **Priority:** P2
+- **Account:** guest or signed in
+- **Preconditions:** goals set, with some on track, some almost and one slipping; once with nothing logged
+- **Steps:**
+  1. Open Home and read the Goal tracker section; tab to it; tap it.
+  2. Repeat with only on-track goals, only almost goals, and a new account with nothing logged; at 320, 375 px and desktop, light and dark, with reduced motion.
+- **Expected:**
+  - Network: none
+  - UI: a "Goal tracker" heading and ONE card: the ring with "5/9 on track", "THIS WEEK", one line ("Water needs you today"; "Almost there: Training"; "All goals on track. Nice."; "Log today to start your goals"), a legend with a dot and count per state (a zero count is hidden), a chevron at the right; the whole card is a single focusable link (44 px or more, focus ring, pressed feedback) labelled "Goal tracker: 5 of 9 goals on track, 2 almost, 2 slipping. Open goals" that opens /goals; no cards, arrows, dots, "N new" badge, All caught up card or See all goals button on Home; the ring draws in once, not with reduced motion; the Goals page keeps its own hero (not a link) and every goal card
+- **Source:** `src/widgets/GoalTrackerWidget.jsx`, `src/components/GoalHero.jsx`
+- **Status:** not run
+- **Last result:** not run (added 2026-12-13, CTO decision after release, F-738: Home shows the summary ring only)
 
 ### TC-NUT-001 · Editing a food's name looks up the new food
 - **Type:** e2e
@@ -3020,8 +3035,8 @@ Catalogue size: 491 scenarios (479 active, 12 retired). Priorities count active 
   - Saved: `snoozedUntil` = seenAt + 7 days for each
   - UI: every hide button hides for 7 days (slipping goals cannot be hidden); /goals states the same date as the stored value; a card whose `snoozedUntil` is 0 is not listed as snoozed (Mind was); each card returns after the date
 - **Source:** `src/hooks/useGoalTracker.js`, `src/pages/GoalTracker.jsx`. Origin: S01 run 2026-12-12, F-005
-- **Status:** untested
-- **Last result:** —
+- **Status:** retired (CTO decision after release, 2026-12-13, F-738: the Hide for 7 days button lived on the Home carousel, which is gone)
+- **Last result:** retired
 
 ### TC-GOAL-022 · Goal weight and pace stay inside safe, sensible limits
 - **Type:** e2e
