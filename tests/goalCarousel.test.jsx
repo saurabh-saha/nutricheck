@@ -59,3 +59,26 @@ describe("F-716 the deck with few cards", () => {
     expect(html([])).toContain("1 of 1 on track");
   });
 });
+
+describe("F-717 the See all goals call to action", () => {
+  const seeAll = (out) => out.match(/<a[^>]*href="\/goals"[^>]*>[^<]*See all goals/g) || [];
+  it("the header has the CTA, linking to the goals route, with the counts in its label", () => {
+    const out = html([goal("a")]);
+    expect(out).toMatch(/<a[^>]*aria-label="See all goals, 1 of 1 on track"[^>]*href="\/goals"|<a[^>]*href="\/goals"[^>]*aria-label="See all goals, 1 of 1 on track"/);
+    expect(out).toContain("min-h-11"); // 44 px tap height
+  });
+  it("narrow screens: the CTA is on its own row (w-full) and only goes beside the badge from sm up; no fixed widths", () => {
+    const out = html([goal("a")]);
+    expect(out).toContain("w-full sm:w-auto");
+    expect(out).toContain("flex-wrap");
+    expect(out).not.toMatch(/data-testid="goal-header"[^>]*w-\[/);
+  });
+  it("the badge is informational (not a link) and the summary text is not a link either", () => {
+    const out = renderToStaticMarkup(<MemoryRouter><GoalTrackerView goals={[goal("a")]} summary={summary} newIds={new Set(["a"])} next="tomorrow" onSeen={() => {}} onSnooze={() => {}} /></MemoryRouter>);
+    expect(out).toMatch(/<span[^>]*data-testid="goal-badge"[^>]*>1 new<\/span>/);
+    expect(out).not.toMatch(/<a[^>]*>[^<]*1 of 1 on track/);
+  });
+  it("all caught up (no cards): exactly one See all goals link", () => {
+    expect(seeAll(html([]))).toHaveLength(1);
+  });
+});

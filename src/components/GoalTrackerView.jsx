@@ -138,7 +138,7 @@ function CaughtUpCard({ summary, next, index, total, solo }) {
       <p className="mt-3 text-base font-bold">All caught up</p>
       <p className="mt-1 text-sm text-gray-500 dark:text-gray-400">No new goal updates. Next check {next}.</p>
       <p className="mt-1 text-xs text-gray-500 dark:text-gray-400">{summary.headline}</p>
-      <Link to={ROUTES.goals} className="mt-3 inline-flex min-h-11 items-center gap-1 rounded-full bg-blue-50 px-4 text-sm font-semibold text-blue-700 active:scale-95 dark:bg-blue-500/15 dark:text-blue-300">See all goals <ChevronRight size={16} aria-hidden /></Link>
+      {!solo && <Link to={ROUTES.goals} className="mt-3 inline-flex min-h-11 items-center gap-1 rounded-full bg-blue-50 px-4 text-sm font-semibold text-blue-700 active:scale-95 dark:bg-blue-500/15 dark:text-blue-300">See all goals <ChevronRight size={16} aria-hidden /></Link>}
     </div>
   );
 }
@@ -204,9 +204,15 @@ export function GoalTrackerView({ goals, summary, newIds, next, onSeen, onSnooze
 
   return (
     <section aria-label="Goal tracker" className="rounded-3xl bg-gray-50 py-3 dark:bg-gray-800/70">
-      <div className="flex items-center justify-between gap-2 px-4">
-        <Link to={ROUTES.goals} className="flex min-h-11 min-w-0 items-center truncate text-sm font-semibold" title="See all goals">{summary.good} of {summary.total} on track{summary.worst ? <span className="truncate font-normal text-gray-500 dark:text-gray-400">&nbsp;· {summary.worst.label} slipping</span> : null}</Link>
-        {badge && <Link to={ROUTES.goals} className="inline-flex min-h-11 shrink-0 items-center rounded-full bg-blue-600 px-2.5 text-xs font-bold text-white" aria-label={`${badge}: see all goals`}>{badge}</Link>}
+      {/* The summary and the badge are plain text; the one link to everything is the "See all goals" pill. It sits at the far right next to the badge on wide
+          screens and on its own row under the summary on a phone, so nothing collides or scrolls sideways. */}
+      <div className="flex flex-wrap items-center justify-between gap-x-2 px-4" data-testid="goal-header">
+        <p className="flex min-h-11 min-w-0 flex-1 items-center truncate text-sm font-semibold">{summary.good} of {summary.total} on track{summary.worst ? <span className="truncate font-normal text-gray-500 dark:text-gray-400">&nbsp;· {summary.worst.label} slipping</span> : null}</p>
+        {badge && <span className="inline-flex min-h-6 shrink-0 items-center rounded-full bg-blue-600 px-2.5 text-xs font-bold text-white" data-testid="goal-badge">{badge}</span>}
+        <div className="flex w-full sm:w-auto">
+          <Link to={ROUTES.goals} aria-label={`See all goals, ${summary.good} of ${summary.total} on track`} data-testid="see-all-goals"
+            className="inline-flex min-h-11 shrink-0 items-center gap-1 rounded-full bg-blue-50 px-3 text-xs font-semibold text-blue-700 active:scale-95 dark:bg-blue-500/15 dark:text-blue-300">See all goals <ChevronRight size={14} aria-hidden /></Link>
+        </div>
       </div>
       <div className="relative mt-2.5">
         <div ref={track} onScroll={onScroll} tabIndex={0} role="region" aria-roledescription="carousel" aria-label="Your goals, swipe for the next one"
