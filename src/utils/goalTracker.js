@@ -113,7 +113,31 @@ export function streakOf({ today, kind = "goal", target, valueOf, max = 60 }) {
   return n;
 }
 
-const dotsVisual = (days) => ({ type: "dots", days: days.map((d) => ({ date: d.date, status: d.status, today: d.today })) });
+/**
+ * The week dots. F-720: each day also knows where it opens (`href`: the area page on THAT day, ?day= as F-712) and how a screen reader hears it
+ * ("Wednesday 9 Dec: 1,850 kcal, over the limit. Open that day"). Dates are the same local-day keys the dots are built from.
+ * ctx: { to (page), query (extra params), fmt (value -> text), kind, label }. No ctx: plain dots.
+ */
+export function dayLabel(date) {
+  const d = new Date(`${date}T12:00:00`);
+  return `${d.toLocaleDateString("en", { weekday: "long" })} ${d.getDate()} ${d.toLocaleDateString("en", { month: "short" })}`;
+}
+const STATUS_WORDS = {
+  limit: { met: "within the limit", missed: "over the limit", pending: "today, not finished", unknown: "no data" },
+  goal: { met: "goal met", missed: "goal not reached", pending: "today, not finished", unknown: "no data" },
+};
+const dotsVisual = (days, ctx) => ({
+  type: "dots",
+  days: days.map((d) => {
+    const dot = { date: d.date, status: d.status, today: d.today };
+    if (!ctx) return dot;
+    const has = d.value !== null && d.value !== undefined;
+    const word = d.status === "unknown" && !has ? "nothing logged" : STATUS_WORDS[ctx.kind][d.status];
+    dot.href = `${ctx.to}?day=${d.date}${ctx.query || ""}`;
+    dot.label = `${dayLabel(d.date)}: ${has ? `${ctx.fmt(num(d.value))}, ` : ""}${word}. Open that day`;
+    return dot;
+  }),
+});
 
 // Severity for ordering inside a state: more finished days missed = worse.
 const missShare = (t) => (t.considered ? t.missed / t.considered : 0);
@@ -131,7 +155,7 @@ export function averageOf(days) {
 export const MIN_AVG_DAYS = 2;
 const pctOf = (v, target) => `${Math.round((v / target) * 100)}%`;
 
-function dailyCard({ id, area, label, kind, target, valueOf, today, route, logTo, words, active, title, result, fmtAvg }) {
+function dailyCard({ id, area, label, kind, target, valueOf, today, route, logTo, words, active, title, result, fmtAvg, dayTo, dayQuery }) {
   const days = windowDays({ today, kind, target, valueOf });
   const t = windowState(days, active);
   const streak = kind === "goal" ? streakOf({ today, kind, target, valueOf }) : 0;
@@ -144,7 +168,7 @@ function dailyCard({ id, area, label, kind, target, valueOf, today, route, logTo
   const a = fmtAvg ? averageOf(days) : null;
   const avgText = a ? fmtAvg(a.value) : "";
   const avg = a ? { text: avgText, n: a.n, detail: `Average ${avgText}, ${pctOf(a.value, target)} of your ${fmtAvg(target)} ${kind === "limit" ? "limit" : "goal"}` } : null;
-  return { id, area, label, state: t.state, avg, resultAvg: avg ? (result?.({ days, t, today: todayDay, streak, avg: avgText }) || "") : "", avgAria: avg ? `, average ${avgText} over ${a.n} ${a.n === 1 ? "day" : "days"} with data` : "", sentence, title: title?.({ days, t, today: todayDay, streak }) || sentence, result: result?.({ days, t, today: todayDay, streak }) || "", nudge, visual: dotsVisual(days), route, logTo, severity: missShare(t), streak };
+  return { id, area, label, state: t.state, avg, resultAvg: avg ? (result?.({ days, t, today: todayDay, streak, avg: avgText }) || "") : "", avgAria: avg ? `, average ${avgText} over ${a.n} ${a.n === 1 ? "day" : "days"} with data` : "", sentence, title: title?.({ days, t, today: todayDay, streak }) || sentence, result: result?.({ days, t, today: todayDay, streak }) || "", nudge, visual: dotsVisual(days, dayTo && fmtAvg ? { to: dayTo, query: dayQuery, fmt: fmtAvg, kind } : null), route, logTo, severity: missShare(t), streak };
 }
 
 /** Weight: where the person started, where they are, where they want to be (works going down or up). */
@@ -297,7 +321,7 @@ export function buildGoalTracker(input = {}) {
 
   if (water && num(water.goal) > 0 && (num(profile?.waterGoal) > 0 || hasAny(water.days, "ml", dates))) {
     const valueOf = valueSinceFirst(water.days, "ml");
-    cards.push(dailyCard({ id: "water", area: "hydration", label: "Water", kind: "goal", target: water.goal, valueOf, today, route: ROUTES.hydration, logTo: ROUTES.hydration, active: hasAny(water.days, "ml", lastDates(today)),
+    cards.push(dailyCard({ id: "water", area: "hydration", label: "Water", kind: "goal", target: water.goal, valueOf, today, route: ROUTES.hydration, logTo: ROUTES.hydration, dayTo: ROUTES.hydration, active: hasAny(water.days, "ml", lastDates(today)),
       title: () => `${fmtWater(water.goal)} a day`,
       fmtAvg: (v) => `${Math.round(v / 100) / 10} L`,
       result: ({ t: tt, today: td, avg }) => `${tt.met === 0 ? "Not reached yet" : `${tt.met} of ${WINDOW} days`}${avg ? ` · avg ${avg}` : ""} · today ${fmtWater(td.value)}`,
@@ -306,7 +330,7 @@ export function buildGoalTracker(input = {}) {
 
   if (mind && num(mind.goal) > 0 && (num(profile?.meditationGoal) > 0 || hasAny(mind.days, "minutes", dates))) {
     const valueOf = valueSinceFirst(mind.days, "minutes");
-    cards.push(dailyCard({ id: "mind", area: "mind", label: "Mind", kind: "goal", target: mind.goal, valueOf, today, route: ROUTES.mind, logTo: ROUTES.mind, active: hasAny(mind.days, "minutes", lastDates(today)),
+    cards.push(dailyCard({ id: "mind", area: "mind", label: "Mind", kind: "goal", target: mind.goal, valueOf, today, route: ROUTES.mind, logTo: ROUTES.mind, dayTo: ROUTES.mind, active: hasAny(mind.days, "minutes", lastDates(today)),
       title: () => `${fmtMinutes(mind.goal)} a day`,
       fmtAvg: (v) => `${Math.round(v)} min`,
       result: ({ t: tt, streak, avg }) => `${tt.met} of ${WINDOW} days${avg ? ` · avg ${avg}` : ""}${streak >= 2 ? ` · ${streak}-day streak` : ""}`,
@@ -319,7 +343,7 @@ export function buildGoalTracker(input = {}) {
     history.forEach((e) => { by[e.date] = (by[e.date] || 0) + num(e.nutrition?.calories); });
     const valueOf = (d) => (d in by ? by[d] : null);
     if (lastDates(today).some((d) => d in by)) {
-      cards.push(dailyCard({ id: "calories", area: "nutrition", label: "Calories", kind: "limit", target: goal, valueOf, today, route: `${ROUTES.nutritionGoals}#targets`, logTo: ROUTES.nutrition, active: true,
+      cards.push(dailyCard({ id: "calories", area: "nutrition", label: "Calories", kind: "limit", target: goal, valueOf, today, route: `${ROUTES.nutritionGoals}#targets`, logTo: ROUTES.nutrition, dayTo: ROUTES.nutrition, dayQuery: "&open=all&goal=calories", active: true,
         title: () => `Under ${goal.toLocaleString()} kcal a day`,
         fmtAvg: (v) => `${Math.round(v).toLocaleString()} kcal`,
         result: ({ t: tt, avg }) => `${tt.met} of ${tt.considered + tt.pending} days${avg ? ` · avg ${avg}` : ""}`,
@@ -339,7 +363,7 @@ export function buildGoalTracker(input = {}) {
       const days = windowDays({ today, kind, target, valueOf });
       const known = days.filter((d) => d.value !== null && d.value !== undefined).length;
       if (!(target > 0) || known === 0) continue; // no estimates yet: nothing honest to say
-      cards.push({ minor: true, ...dailyCard({ id: key, area: "nutrition", label, kind, target, valueOf, today, route: `${ROUTES.nutritionGoals}#targets`, logTo: ROUTES.nutrition, active: true,
+      cards.push({ minor: true, ...dailyCard({ id: key, area: "nutrition", label, kind, target, valueOf, today, route: `${ROUTES.nutritionGoals}#targets`, logTo: ROUTES.nutrition, dayTo: ROUTES.nutrition, dayQuery: `&open=all&goal=${key}`, active: true,
         title: () => (kind === "limit" ? `Under ${fmtG(target)} a day` : `${fmtG(target)} a day`),
         fmtAvg: (v) => `${target < 10 ? Math.round(v * 10) / 10 : Math.round(v)} g`,
         result: ({ t: tt, avg }) => `${tt.met} of ${tt.met + tt.missed + tt.pending} days${avg ? ` · avg ${avg}` : ""}`,

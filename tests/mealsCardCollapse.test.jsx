@@ -76,3 +76,13 @@ describe("F-701b meal sections: collapsed by default", () => {
   });
   it("count text", () => { expect(countText(1)).toBe("1 item"); expect(countText(6)).toBe("6 items"); });
 });
+
+describe("F-720 arriving from a goal dot opens the meals", () => {
+  it("openAll shows every meal open without storing a choice; the first toggle hands control back", async () => {
+    await act(async () => { root.render(<MealsCard entries={base} onAdd={() => {}} intake={{}} openAll />); });
+    for (const k of ["snack", "lunch"]) expect(toggleBtn(k).getAttribute("aria-expanded")).toBe("true");
+    expect(readChoices()).toEqual({});
+    await click(toggleBtn("lunch"));
+    expect(toggleBtn("lunch").getAttribute("aria-expanded")).toBe("false");
+  });
+});

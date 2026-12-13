@@ -14,7 +14,7 @@ Conventions used below (to keep scenarios short):
 
 | Area | Active scenarios | Retired | P0 | P1 | P2 | P3 | Last run |
 |---|---|---|---|---|---|---|---|
-| home | 23 | 0 | 2 | 5 | 11 | 5 | 2026-12-12 (S01) |
+| home | 24 | 0 | 2 | 5 | 12 | 5 | 2026-12-12 (S01) |
 | nutrition | 63 | 3 | 4 | 19 | 32 | 8 | 2026-12-12 (S01) |
 | food | 6 | 1 | 0 | 2 | 3 | 1 | 2026-12-12 (S01) |
 | body | 36 | 1 | 2 | 6 | 19 | 9 | 2026-12-12 (S01) |
@@ -38,9 +38,9 @@ Conventions used below (to keep scenarios short):
 | a11y | 10 | 0 | 0 | 0 | 6 | 4 | untested (new in S01) |
 | sec | 13 | 0 | 2 | 8 | 2 | 1 | untested (new in S01) |
 | inp | 12 | 0 | 0 | 3 | 7 | 2 | untested (new in S01) |
-| **total** | 473 | 12 | 31 | 169 | 193 | 79 | 2026-12-12 (S01) |
+| **total** | 474 | 12 | 31 | 169 | 194 | 79 | 2026-12-12 (S01) |
 
-Catalogue size: 485 scenarios (473 active, 12 retired). Priorities count active scenarios only.
+Catalogue size: 486 scenarios (474 active, 12 retired). Priorities count active scenarios only.
 
 ## home
 
@@ -397,6 +397,21 @@ Catalogue size: 485 scenarios (473 active, 12 retired). Priorities count active 
 - **Source:** `src/components/AreaMeta.jsx`, `src/components/AreaStreakSheet.jsx`
 - **Status:** not run
 - **Last result:** not run (added 2026-12-13, F-718)
+
+### TC-HOME-024 · A week dot on a goal card opens that day
+- **Type:** e2e
+- **Priority:** P2
+- **Preconditions:** fresh guest with a calorie goal and food logged on 3 of the last 6 days, one day over the goal
+- **Steps:**
+  1. Open Goals (or Home) and tap the red dot on the Calories card.
+  2. Read the page; tap Dismiss on the banner; press Back.
+  3. Tap an empty (grey) dot and a green dot; repeat on Water and Mind.
+- **Expected:**
+  - Network: none.
+  - UI: every dot is a 44 px link labelled like "Tuesday 8 Dec: 1,850 kcal, over the limit. Open that day"; it opens Nutrition (or Hydration, Mind) on that day (`?day=`) with every meal open and, for a calorie or nutrient dot, a banner "Goal: under 1,606 kcal. This day: 1,850 kcal (over by 244 kcal)" with "Back to Goals" and Dismiss; Dismiss removes the banner; Back returns to the goals page; an empty day opens the day so food can be added; no dot is in the future; Weight and Training cards have no tappable dots; the meal choice you saved is not changed.
+- **Source:** `src/components/GoalTrackerView.jsx` (Dots), `src/utils/goalTracker.js` (dotsVisual), `src/components/GoalDayBanner.jsx`
+- **Status:** not run
+- **Last result:** not run (added 2026-12-13, F-720)
 
 ## nutrition
 

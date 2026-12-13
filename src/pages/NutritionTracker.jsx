@@ -1,5 +1,5 @@
-import { useState, useEffect, useMemo } from 'react'
-import { Link, useLocation, useNavigate } from 'react-router-dom'
+import { useState, useEffect, useMemo, useRef } from 'react'
+import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom'
 import { useAuthState } from "react-firebase-hooks/auth";
 import { auth } from "../utils/firebaseConfig";
 import { onAuthStateChanged } from "firebase/auth";
@@ -17,6 +17,7 @@ import { useSelectedDay } from '../hooks/useToday'
 import AreaBadge from '../components/AreaBadge'
 import MissesCard from '../components/MissesCard'
 import MealsCard from '../components/MealsCard'
+import GoalDayBanner from '../components/GoalDayBanner'
 import HealthTiles from '../components/health/HealthTiles'
 import { useSupplements } from '../hooks/useSupplements'
 import { estimateNow } from '../utils/health/estimateNow'
@@ -91,6 +92,12 @@ export default function NutritionTracker() {
   const landing = useMemo(() => landingSearchFrom(window.location.search), [])
   const [landingUsed, setLandingUsed] = useState(false)
   const { recommendedIntake, intakeLoaded } = useIntake()
+  // F-720: arriving from a goal's week dot (?goal=calories&open=all): meals open, and a banner says how the day stood against that goal.
+  const [params, setParams] = useSearchParams()
+  const goalKey = params.get('goal')
+  const arrivedAtTop = useRef(false)
+  useEffect(() => { if (goalKey && loaded && intakeLoaded && !arrivedAtTop.current) { arrivedAtTop.current = true; window.scrollTo(0, 0) } }, [goalKey, loaded, intakeLoaded])
+  const dismissGoal = () => setParams((p) => { const n = new URLSearchParams(p); n.delete('goal'); n.delete('open'); return n }, { replace: true })
   const goalsSet = useGoalsSet()
   const health = useHealth() // lab-report guidance (only read once the person has agreed to it)
   const sup = useSupplements(health.loaded && health.signedIn && health.consented && health.reports.length > 0)
@@ -222,13 +229,15 @@ export default function NutritionTracker() {
         </div>
         <div className="-mt-2"><AreaMeta streak={loaded ? streakOf(history) : null} sheet={{ name: "Nutrition", dates: history.map((e) => e.date), date: selectedDate, what: "Log at least one food each day to keep the streak.", start: "Log a food today to start a streak.", done: "logged", addLabel: "Add food", onAdd: () => openAdd(), onToday: () => setSelectedDate(getTodayDate()) }} historyTo={historyPath("nutrition", selectedDate)} goalTo={`${ROUTES.nutritionGoals}#targets`} foodTo={health.loaded && health.reports.length > 0 ? foodLink() : undefined} /></div>
 
+        {loaded && intakeLoaded && goalKey && <GoalDayBanner goalKey={goalKey} date={selectedDate} entries={dayEntries} calories={Math.round(recommendedIntake?.calories || 0)} sex={health.person?.sex} markers={health.markers} onDismiss={dismissGoal} />}
+
         {loaded && intakeLoaded ? <DaySummary summary={summary} intake={intake} isDefault={goalsSet.loaded && !goalsSet.set} /> : <SummarySkeleton />}
 
         {loaded && intakeLoaded && <HealthTiles health={health} entries={dayEntries} calories={intake.calories} sup={sup} onAddFix={addFix} onEstimate={estimateDay} onLogFood={() => openAdd()} />}
 
         <MissesCard history={history} loaded={loaded} intake={intake} onAddFix={addFix} healthFixes={healthFixes} />
 
-        {loaded ? <MealsCard entries={dayEntries} onAdd={(meal) => openAdd(meal)} intake={intake} onEdit={setEditing} guidance={health.guidance} /> : <MealsSkeleton />}
+        {loaded ? <MealsCard openAll={params.get('open') === 'all'} entries={dayEntries} onAdd={(meal) => openAdd(meal)} intake={intake} onEdit={setEditing} guidance={health.guidance} /> : <MealsSkeleton />}
 
 
         {loaded && intakeLoaded ? <WeekChart history={history} intake={intake} selectedDate={selectedDate} onSelectDate={setSelectedDate} extra={{ sex: health.person?.sex, markers: health.markers, supplements: sup.list, onEstimate: estimateWeek }} /> : <WeekChartSkeleton />}

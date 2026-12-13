@@ -35,11 +35,13 @@ function FoodFlags({ entry, guidance }) {
 }
 
 /** The day's food by meal, each with its own "Add" so logging is one tap away. */
-export default function MealsCard({ entries, onAdd, intake, onEdit, guidance }) {
+export default function MealsCard({ entries, onAdd, intake, onEdit, guidance, openAll = false }) {
+  const [forced, setForced] = useState(openAll) // arrived from a goal day dot: every meal open for now, without changing what the person chose
   const [open, setOpen] = useState(null) // the food whose details are showing
   const [choices, setChoices] = useState(() => readChoices()) // explicit choices only: collapsed unless the person opened it
   const seen = useRef(null) // { meal: Set of entry ids } from the last render
-  const toggle = (key) => setChoices((c) => writeChoices({ ...c, [key]: !isOpen(c, key) }))
+  const shown = (c, key) => forced || isOpen(c, key)
+  const toggle = (key) => { setChoices((c) => writeChoices({ ...c, [key]: !shown(c, key) })); setForced(false) }
 
   // An entry added to a collapsed meal opens it, so the person sees what was added. Only when the old entries are all still
   // there (an add), not when the day changes or something is deleted.
@@ -60,7 +62,7 @@ export default function MealsCard({ entries, onAdd, intake, onEdit, guidance }) 
         const Icon = MEAL_ICONS[m.key]
         const items = entries.filter((e) => (e.meal || "snack") === m.key)
         const total = items.reduce((s, e) => s + kcal(e), 0)
-        const isCollapsed = !isOpen(choices, m.key) && items.length > 0
+        const isCollapsed = !shown(choices, m.key) && items.length > 0
         const listId = `meal-list-${m.key}`
         return (
           <ListRow key={m.key} first={i === 0}>

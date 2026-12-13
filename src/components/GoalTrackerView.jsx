@@ -25,8 +25,8 @@ function Dots({ days, state }) {
   const word = { met: "met", missed: "missed", pending: "today, not finished", unknown: "no data" };
   return (
     <ul className="flex items-start justify-between gap-1" aria-label="Last seven days">
-      {days.map((d) => (
-        <li key={d.date} className="flex flex-1 flex-col items-center gap-1" aria-label={`${d.date}: ${word[d.status]}`}>
+      {days.map((d) => {
+        const inner = (<>
           <span className={`grid h-[22px] w-[22px] place-items-center rounded-full text-white transition ${
             d.status === "met" ? STATE.onTrack.fill
             : d.status === "missed" ? "bg-rose-100 ring-1 ring-inset ring-rose-300 dark:bg-rose-500/15 dark:ring-rose-400/50"
@@ -35,8 +35,16 @@ function Dots({ days, state }) {
             {d.status === "met" && <Check size={13} strokeWidth={3} aria-hidden />}
           </span>
           <span className={`text-[10px] leading-none ${d.today ? "font-bold text-gray-900 dark:text-white" : "text-gray-400 dark:text-gray-500"}`}>{dayLetter(d.date)}</span>
-        </li>
-      ))}
+        </>);
+        // F-720: a day that knows where it opens is a link with a 44 px hit area (negative margin keeps the card's layout), above the card's own overlay link.
+        return d.href ? (
+          <li key={d.date} className="flex flex-1 justify-center">
+            <Link to={d.href} aria-label={d.label} data-testid="goal-day" className="relative z-10 -my-1 flex min-h-11 min-w-11 flex-col items-center justify-center gap-1 rounded-xl hover:bg-gray-100 active:scale-90 active:bg-gray-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 dark:hover:bg-gray-800 dark:active:bg-gray-700">{inner}</Link>
+          </li>
+        ) : (
+          <li key={d.date} className="flex flex-1 flex-col items-center gap-1" aria-label={`${d.date}: ${word[d.status]}`}>{inner}</li>
+        );
+      })}
     </ul>
   );
 }
