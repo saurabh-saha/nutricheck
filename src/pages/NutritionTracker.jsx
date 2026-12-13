@@ -1,5 +1,5 @@
 import { useState, useEffect, useMemo } from 'react'
-import { useLocation, useNavigate } from 'react-router-dom'
+import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { useAuthState } from "react-firebase-hooks/auth";
 import { auth } from "../utils/firebaseConfig";
 import { onAuthStateChanged } from "firebase/auth";
@@ -33,6 +33,7 @@ import { useIntake } from "../context/ProfileContext"
 import { landingSearchFrom } from '../utils/landingSearch'
 import { track } from '../utils/track'
 import { ROUTES, historyPath } from "../routes";
+import { useGoalsSet } from "../hooks/useGoalsSet";
 
 const MACROS = [
   { key: "protein", label: "Protein", bar: "bg-emerald-500" },
@@ -42,7 +43,7 @@ const MACROS = [
 ]
 
 // Calories left (big), then the four macros against their goals.
-function DaySummary({ summary, intake }) {
+export function DaySummary({ summary, intake, isDefault = false }) {
   const eaten = Math.round(summary.calories || 0)
   const goal = Math.round(intake.calories)
   const left = goal - eaten
@@ -58,7 +59,8 @@ function DaySummary({ summary, intake }) {
         <text x="50%" y="64%" textAnchor="middle" className="fill-gray-500 text-[10px]">{left < 0 ? "kcal over" : "kcal left"}</text>
       </svg>
       <div className="min-w-0 flex-1 space-y-2">
-        <p className="text-sm"><b>{eaten.toLocaleString()}</b> <span className="text-gray-500 dark:text-gray-400">/ {goal.toLocaleString()} kcal</span></p>
+        <p className="text-sm"><b>{eaten.toLocaleString()}</b> <span className="text-gray-500 dark:text-gray-400">/ {goal.toLocaleString()} kcal{isDefault ? " (default)" : ""}</span></p>
+        {isDefault && <p className="text-xs text-gray-500 dark:text-gray-400">No daily goal yet. <Link to={`${ROUTES.nutritionGoals}#targets`} className="font-medium text-blue-600 underline dark:text-blue-400">Set your goal</Link></p>}
         {MACROS.map((m) => {
           const v = Math.round(summary[m.key] || 0), g = Math.round(intake[m.key] || 0)
           return (
@@ -89,6 +91,7 @@ export default function NutritionTracker() {
   const landing = useMemo(() => landingSearchFrom(window.location.search), [])
   const [landingUsed, setLandingUsed] = useState(false)
   const { recommendedIntake, intakeLoaded } = useIntake()
+  const goalsSet = useGoalsSet()
   const health = useHealth() // lab-report guidance (only read once the person has agreed to it)
   const sup = useSupplements(health.loaded && health.signedIn && health.consented && health.reports.length > 0)
   useScrollRestore(loaded && intakeLoaded && health.loaded) // Back from the Health page returns to the same spot
@@ -217,7 +220,7 @@ export default function NutritionTracker() {
         </div>
         <div className="-mt-2"><AreaMeta streak={loaded ? streakOf(history) : null} historyTo={historyPath("nutrition")} goalTo={`${ROUTES.nutritionGoals}#targets`} foodTo={health.loaded && health.reports.length > 0 ? foodLink() : undefined} /></div>
 
-        {loaded && intakeLoaded ? <DaySummary summary={summary} intake={intake} /> : <SummarySkeleton />}
+        {loaded && intakeLoaded ? <DaySummary summary={summary} intake={intake} isDefault={goalsSet.loaded && !goalsSet.set} /> : <SummarySkeleton />}
 
         {loaded && intakeLoaded && <HealthTiles health={health} entries={dayEntries} calories={intake.calories} sup={sup} onAddFix={addFix} onEstimate={estimateDay} onLogFood={() => openAdd()} />}
 
