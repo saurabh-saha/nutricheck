@@ -7,7 +7,7 @@ import { ROUTES } from "../routes";
 import GoalCircles from "./GoalCircles";
 import { SupplementBadge } from "./AreaBadge";
 import NutrientBadge from "./health/NutrientBadge";
-import { areaLook, circleFill } from "../utils/goalLook";
+import { areaLook } from "../utils/goalLook";
 import WeightEntrySheet from "./WeightEntrySheet";
 
 // The Home goal tracker: a headline, a one-glance bar (one segment per goal), then one card per goal. Pure view: the data comes from
@@ -32,12 +32,11 @@ const slide = () => "relative flex flex-col rounded-2xl bg-white p-3.5 pl-4 shad
  *   Row 3: seven circles (days, or weeks for weight) that fill with progress and tick when done.
  * Everything the visible text no longer says is in the aria-labels. The hide / take controls sit under the card's rows when they apply.
  */
-export function GoalCard({ goal: g, index, total, isNew, onOpen = () => {}, onTake, list = false, snoozedUntil = 0, onUnsnooze }) {
+export function GoalCard({ goal: g, index, total, isNew, onOpen = () => {}, onTake, list = false }) {
   const s = STATE[g.state];
   const [sheet, setSheet] = useState(false);
   const look = areaLook(g.area);
   const Icon = look.icon;
-  const until = snoozedUntil ? new Date(snoozedUntil).toLocaleDateString(undefined, { weekday: "short", day: "numeric", month: "short" }) : "";
   const chip = g.chip || STATE_LABEL[g.state];
   const goalLine = g.goalLine || g.title || "";
   return (
@@ -66,21 +65,13 @@ export function GoalCard({ goal: g, index, total, isNew, onOpen = () => {}, onTa
           </button>
         )}
       </div>
-      {g.circles && <div className="mt-1"><GoalCircles circles={g.circles} fill={circleFill(g)} name={g.label} /></div>}
+      {g.circles && <div className="mt-1"><GoalCircles circles={g.circles} name={g.label} /></div>}
       {g.cta && <WeightEntrySheet open={sheet} onClose={() => setSheet(false)} lastKg={g.chart?.points?.at(-1)?.kg ?? ""} fixDate={null} />}
-      {(g.action?.kind === "take" || (list && until)) && (
-        <div className="mt-1 flex items-center justify-between gap-2">
-          {g.action?.kind === "take" ? (
-            <button type="button" onClick={() => onTake?.(g)} className="relative z-10 inline-flex min-h-10 min-w-0 items-center gap-1.5 rounded-full bg-emerald-600 px-4 text-xs font-semibold text-white active:scale-95">
-              <Check size={14} className="shrink-0" aria-hidden /> <span className="truncate">{g.action.label}</span>
-            </button>
-          ) : <span />}
-          {list ? (until && (
-            <span className="relative z-10 flex min-w-0 shrink-0 flex-col items-end text-right">
-              <span className="text-[11px] text-gray-500 dark:text-gray-400">Hidden from Home until {until}</span>
-              <button type="button" onClick={() => onUnsnooze(g)} className="inline-flex min-h-11 items-center text-xs font-semibold text-blue-600 active:scale-95 dark:text-blue-400">Show on Home again</button>
-            </span>
-          )) : null}
+      {g.action?.kind === "take" && (
+        <div className="mt-1 flex items-center">
+          <button type="button" onClick={() => onTake?.(g)} className="relative z-10 inline-flex min-h-10 min-w-0 items-center gap-1.5 rounded-full bg-emerald-600 px-4 text-xs font-semibold text-white active:scale-95">
+            <Check size={14} className="shrink-0" aria-hidden /> <span className="truncate">{g.action.label}</span>
+          </button>
         </div>
       )}
     </div>

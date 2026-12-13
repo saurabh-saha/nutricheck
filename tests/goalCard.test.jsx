@@ -2,6 +2,8 @@
 import { describe, it, expect } from "vitest";
 import { renderToStaticMarkup } from "react-dom/server";
 import { MemoryRouter } from "react-router-dom";
+import viewSrc from "../src/components/GoalTrackerView.jsx?raw";
+import pageSrc from "../src/pages/GoalTracker.jsx?raw";
 import { GoalCard } from "../src/components/GoalTrackerView.jsx";
 import { fillOf, circleLabel, trainingCircles, supplementCircles, weekCircles, dayCircles, dayLetter } from "../src/utils/goalCircles.js";
 import { buildGoalTracker, windowDays } from "../src/utils/goalTracker.js";
@@ -28,12 +30,13 @@ describe("F-735 fill maths per day", () => {
     expect(fillOf({ value: 900, target: 2500, isToday: false })).toMatchObject({ mode: "fill" });
     expect(fillOf({ value: 900, target: 2500, isToday: true })).toMatchObject({ mode: "fill" });
   });
-  it("limit kind: finished at or under is done (tick), over is red; today fills neutral; partial undercount only fills", () => {
-    expect(fillOf({ kind: "limit", value: 1400, target: 1606 }).mode).toBe("done");
-    expect(fillOf({ kind: "limit", value: 1606, target: 1606 }).mode).toBe("done");
+  it("limit kind: finished at or under keeps its partial fill and gets a tick (full at the limit), over is red; today has no tick; partial undercount only fills", () => {
+    expect(fillOf({ kind: "limit", value: 1400, target: 1606 })).toMatchObject({ mode: "under" });
+    expect(fillOf({ kind: "limit", value: 800, target: 1600 })).toMatchObject({ mode: "under", frac: 0.5 });
+    expect(fillOf({ kind: "limit", value: 1606, target: 1606 })).toMatchObject({ mode: "under", frac: 1 });
     expect(fillOf({ kind: "limit", value: 1850, target: 1606 }).mode).toBe("over");
     expect(fillOf({ kind: "limit", value: 900, target: 1606, isToday: true })).toMatchObject({ mode: "fill" });
-    expect(fillOf({ kind: "limit", value: 900, target: 1606, partial: true }).mode).toBe("fill");
+    expect(fillOf({ kind: "limit", value: 900, target: 1606, partial: true }).mode).toBe("under"); // an undercount day under the limit is still ticked
     expect(fillOf({ kind: "limit", value: null, target: 1606 }).mode).toBe("empty");
   });
 });
@@ -62,10 +65,9 @@ describe("F-735 water card: three rows and nothing else", () => {
     expect(items.at(-1)).toMatchObject({ mode: "fill", today: true, frac: 0.6 });
     expect(items.find((c) => c.date === back(5)).mode).toBe("empty");
     const out = card(water());
-    expect(out).toContain("ring-blue-500"); // today's highlight
+    expect(out).toContain("ring-blue-300"); expect(out).toContain("dark:ring-white"); // today's highlight, lighter than the fill
     expect(out).toContain('style="height:60%"');
-    expect(out).toContain("bg-sky-500"); // water blue
-    expect(out).toContain("bg-emerald-600"); // the done day
+    expect(out).toContain("bg-blue-600"); // one blue for every goal (F-739)
   });
   it("aria: each circle has the full detail and opens its day; the card keeps the full sentence", () => {
     const g = water();
@@ -87,13 +89,15 @@ describe("F-735 limit goals (calories)", () => {
     const g = build({ history }).goals.find((x) => x.id === "calories");
     expect(g.goalLine).toBe("Under 1,606 kcal a day");
     const by = Object.fromEntries(g.circles.items.map((c) => [c.date, c]));
-    expect(by[back(2)].mode).toBe("done");
+    expect(by[back(2)].mode).toBe("under");
     expect(by[back(1)].mode).toBe("over");
     expect(by[back(0)]).toMatchObject({ mode: "fill", today: true });
     expect(by[back(5)].mode).toBe("empty");
     const out = card(g);
-    expect(out).toContain(">!<"); expect(out).toContain("bg-rose-600"); expect(out).toContain("bg-amber-400");
-    expect(by[back(1)].label).toBe("Tuesday 8 Dec: 1,850 kcal of your 1,606 kcal limit, over the limit. Open that day");
+    expect(out).toContain(">!<"); expect(out).toContain("bg-rose-600"); expect(out).toContain("under-tick"); expect(out).not.toContain("bg-amber-400");
+    expect(by[back(1)].label).toBe("Tuesday 8 Dec: 1,850 kcal of 1,606 kcal, over the limit. Open that day");
+    expect(by[back(2)].label).toBe("Monday 7 Dec: 1,400 kcal of 1,606 kcal, under the limit. Open that day");
+    expect(by[back(0)].label).toContain("so far today");
   });
 });
 
@@ -102,13 +106,14 @@ describe("F-735 mind, omega-3, and the other nutrition goals", () => {
     const r = build({ history: [{ date: back(1), nutrition: { calories: 1000, omega3: 1, sugar: 10 } }, { date: back(2), nutrition: { calories: 1000, omega3: 3, sugar: 30 } }], targets: { omega3: 2, sugar: 18, saturatedFat: 0 }, mind: { goal: 10, days: { [back(1)]: { minutes: 5 }, [back(2)]: { minutes: 10 } } } });
     const mind = r.goals.find((g) => g.id === "mind");
     expect(mind.goalLine).toBe("10 min a day");
-    expect(card(mind)).toContain("bg-violet-500");
+    expect(card(mind)).toContain("bg-blue-600");
     const o = r.goals.find((g) => g.id === "omega3");
     expect(o.circles.items.find((c) => c.date === back(2)).mode).toBe("done");
     expect(o.circles.items.find((c) => c.date === back(1))).toMatchObject({ mode: "fill", frac: 0.5 });
-    expect(card(o)).toContain("bg-teal-500");
+    expect(card(o)).toContain("bg-blue-600");
     expect(r.goals.find((g) => g.id === "sugar").goalLine).toBe("Under 18 g a day");
     expect(r.goals.find((g) => g.id === "sugar").circles.items.find((c) => c.date === back(2)).mode).toBe("over");
+    expect(r.goals.find((g) => g.id === "sugar").circles.items.find((c) => c.date === back(1)).mode).toBe("under");
   });
 });
 
@@ -136,7 +141,6 @@ describe("F-735 training circles", () => {
     expect(items[1].label).toContain("rest day");
     expect(items[3].label).toContain("trained (not in the plan)");
     const out = card(g);
-    expect(out).toContain("bg-orange-500");
     expect(textOf(out)).not.toMatch(/2 of 4 done|sessions left/);
   });
   it("without day data the circles are empty, never red", () => {
@@ -227,11 +231,33 @@ describe("F-736 one accent bar per group, none inside", () => {
   it("inside a group (list): no accent bar, no ring, no shadow, a background-only surface", () => {
     const out = card(water());
     expect(out).not.toContain("card-accent");
-    expect(out).not.toMatch(/shadow-sm|ring-black|dark:ring-white/);
+    expect(out).not.toMatch(/shadow-sm|ring-black|dark:ring-white\/10/);
     expect(out).toMatch(/bg-gray-100\/80/); expect(out).toMatch(/dark:bg-gray-900\/60/);
   });
   it("standalone on Home keeps its accent bar and its one border", () => {
     const home = renderToStaticMarkup(<MemoryRouter><GoalCard goal={water()} index={0} total={2} isNew={false} onSnooze={() => {}} /></MemoryRouter>);
     expect(home).toContain("card-accent"); expect(home).toContain("ring-1 ring-black/5");
+  });
+});
+
+describe("F-739 one colour for every circle, no snooze text", () => {
+  const goals = () => build({ history: [{ date: back(1), nutrition: { calories: 900 } }, { date: back(2), nutrition: { calories: 2000, omega3: 1, sugar: 12 } }], targets: { sugar: 18, omega3: 2, saturatedFat: 0 }, water: { goal: 2500, days: { [back(3)]: { ml: 2600 }, [back(1)]: { ml: 900 } } }, mind: { goal: 10, days: { [back(2)]: { minutes: 10 } } }, perWeek: 4, sessionDays: 1, weightLog: { [back(9)]: { kg: 69 } }, profile: { weight: 69, startWeight: 70, goalWeight: 65 } }).goals;
+  it("no green, yellow, area colour or amber in any circle row of any goal; red only for an exceeded limit", () => {
+    for (const g of goals()) {
+      const row = card(g).match(/data-testid="goal-circles".*?<\/ul>/s)?.[0] || "";
+      expect(row, g.id).not.toMatch(/emerald|green|yellow|amber|teal|sky-|orange|violet/);
+      if (!/>!</.test(row)) expect(row, g.id).not.toContain("rose");
+    }
+  });
+  it("the solid done circle, the fill and the under-limit tick share the one blue; an under tick has a glow so it reads on fill and on empty", () => {
+    const out = card(goals().find((g) => g.id === "water"));
+    expect(out).toContain("bg-blue-600");
+    const sugar = card(goals().find((g) => g.id === "sugar"));
+    expect(sugar).toContain("under-tick"); expect(sugar).toContain("drop-shadow"); expect(sugar).toContain("bg-blue-600");
+  });
+  it("no Hidden from Home text, Show on Home again link or snooze props on any card", () => {
+    for (const g of goals()) { const out = card(g); expect(out).not.toMatch(/Hidden from Home|Show on Home again|Hide for 7 days/); }
+    expect(viewSrc).not.toMatch(/onUnsnooze|snoozedUntil|Hidden from Home/);
+    expect(pageSrc).not.toMatch(/unsnooze|writeSeen|snoozedUntil/);
   });
 });

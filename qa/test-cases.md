@@ -2891,7 +2891,7 @@ Catalogue size: 492 scenarios (478 active, 14 retired). Priorities count active 
 - **Priority:** P2
 - **Preconditions:** fresh guest; food and water logged; the Water goal snoozed from Home
 - **Steps:**
-  1. Open `/goals`; every group is collapsed. Expand the group holding Water; tap "Show on Home again" on Water; open `/`.
+  1. Open `/goals`; every group is collapsed. Expand the group holding Water (the "Show on Home again" link was removed in F-739); open `/`.
   2. Collapse and expand a group, reload; open `/goals#calories` from a fresh tab.
 - **Expected:**
   - Network: none.
@@ -3463,7 +3463,7 @@ Catalogue size: 492 scenarios (478 active, 14 retired). Priorities count active 
   2. Tap a circle on each; check today's circle; try 320, 375 px and desktop in light and dark, and reduced motion.
 - **Expected:**
   - Network: none
-  - UI: row 1 the goal icon in a tinted circle, the name, the state chip at the right ("New" beside the name); row 2 only the goal ("2.5 L per day", "Under 1,606 kcal a day", "4 sessions a week", "10 min a day", "Goal 65 kg"); row 3 seven equal circles M to S (today bold with a ring) that fill from the bottom with the day's share of its target, solid green with a tick when reached; limit goals tick when at or under and show a red "!" when over; a day with nothing tracked stays an empty outline (no red); training fills by sets done over the day's planned sets, a rest day has a tiny dot, an unplanned day with logged sets ticks; supplements fill by doses taken over scheduled; weight shows W1 to W7 with the week's first date underneath, ticked when a check-in falls in that week; no result line, average, reason, nudge or bars; each circle opens its day (weight weeks open History > Weight) and has a full aria-label ("Monday 7 Dec: 1.5 L of 2.5 L, 60 percent"); circles never overflow at 320 px; no fill animation with reduced motion
+  - UI: row 1 the goal icon in a tinted circle, the name, the state chip at the right ("New" beside the name); row 2 only the goal ("2.5 L per day", "Under 1,606 kcal a day", "4 sessions a week", "10 min a day", "Goal 65 kg"); row 3 seven equal circles M to S (today bold with a ring) that fill from the bottom with the day's share of its target, solid BLUE with a white tick when reached (one blue for every goal, F-739, CTO styling after release, 2026-12-13); limit goals keep the partial fill of a finished day at or under the limit with a tick on top (full at the limit) and show a red "!" when over, today without a tick; a day with nothing tracked stays an empty outline (no red); training fills by sets done over the day's planned sets, a rest day has a tiny dot, an unplanned day with logged sets ticks; supplements fill by doses taken over scheduled; weight shows W1 to W7 with the week's first date underneath, ticked (blue) when a check-in falls in that week; no result line, average, reason, nudge or bars; each circle opens its day (weight weeks open History > Weight) and has a full aria-label ("Monday 7 Dec: 1.5 L of 2.5 L, 60 percent"); circles never overflow at 320 px; no fill animation with reduced motion
 - **Source:** `src/components/GoalTrackerView.jsx` (`GoalCard`), `src/components/GoalCircles.jsx`, `src/utils/goalCircles.js`
 - **Status:** not run
 - **Last result:** not run (added 2026-12-13, CTO redesign after release, F-735)

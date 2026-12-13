@@ -12,20 +12,17 @@ export const GROUP_LOOK = {
   done: { icon: Trophy, bar: "bg-yellow-500", tint: "bg-yellow-100 text-yellow-800 dark:bg-yellow-500/20 dark:text-yellow-300" },
 };
 
-/** The area icon, its colour, the tinted circle behind it, and the colour a day circle fills with (F-735). */
+/** The area icon, its colour, the tinted circle behind it(F-735). */
 export const AREA_LOOK = {
-  nutrition: { icon: Utensils, tone: "text-blue-600 dark:text-blue-400", tint: "bg-blue-100 dark:bg-blue-500/20", fill: "bg-amber-400" },
-  hydration: { icon: Droplet, tone: "text-sky-600 dark:text-sky-400", tint: "bg-sky-100 dark:bg-sky-500/20", fill: "bg-sky-500" },
-  body: { icon: Dumbbell, tone: "text-orange-600 dark:text-orange-400", tint: "bg-orange-100 dark:bg-orange-500/20", fill: "bg-orange-500" },
-  mind: { icon: Flower2, tone: "text-violet-600 dark:text-violet-400", tint: "bg-violet-100 dark:bg-violet-500/20", fill: "bg-violet-500" },
-  health: { icon: HeartPulse, tone: "text-rose-600 dark:text-rose-400", tint: "bg-rose-100 dark:bg-rose-500/20", fill: "bg-rose-500" },
-  supplements: { icon: Pill, tone: "text-teal-600 dark:text-teal-400", tint: "bg-teal-100 dark:bg-teal-500/20", fill: "bg-teal-500" },
-  weight: { icon: Scale, tone: "text-amber-600 dark:text-amber-400", tint: "bg-amber-100 dark:bg-amber-500/20", fill: "bg-amber-500" },
+  nutrition: { icon: Utensils, tone: "text-blue-600 dark:text-blue-400", tint: "bg-blue-100 dark:bg-blue-500/20" },
+  hydration: { icon: Droplet, tone: "text-sky-600 dark:text-sky-400", tint: "bg-sky-100 dark:bg-sky-500/20" },
+  body: { icon: Dumbbell, tone: "text-orange-600 dark:text-orange-400", tint: "bg-orange-100 dark:bg-orange-500/20" },
+  mind: { icon: Flower2, tone: "text-violet-600 dark:text-violet-400", tint: "bg-violet-100 dark:bg-violet-500/20" },
+  health: { icon: HeartPulse, tone: "text-rose-600 dark:text-rose-400", tint: "bg-rose-100 dark:bg-rose-500/20" },
+  supplements: { icon: Pill, tone: "text-teal-600 dark:text-teal-400", tint: "bg-teal-100 dark:bg-teal-500/20" },
+  weight: { icon: Scale, tone: "text-amber-600 dark:text-amber-400", tint: "bg-amber-100 dark:bg-amber-500/20" },
 };
-export const areaLook = (area) => AREA_LOOK[area] || { icon: Target, tone: "text-gray-600 dark:text-gray-300", tint: "bg-gray-100 dark:bg-gray-700", fill: "bg-gray-400" };
+export const areaLook = (area) => AREA_LOOK[area] || { icon: Target, tone: "text-gray-600 dark:text-gray-300", tint: "bg-gray-100 dark:bg-gray-700" };
 
 /** The small state dot on a chip. */
 export const STATE_DOT = { onTrack: "bg-emerald-500", done: "bg-emerald-600", almost: "bg-amber-500", slipping: "bg-rose-500", waiting: "bg-indigo-400", notStarted: "bg-gray-400" };
-
-/** The fill colour of a day circle for a goal: omega-3 is teal, other nutrition goals (limits) amber, everything else its area's colour. */
-export const circleFill = (goal) => (goal.id === "omega3" ? "bg-teal-500" : areaLook(goal.area).fill);

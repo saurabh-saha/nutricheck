@@ -5,8 +5,8 @@ import Layout from "../components/Layout";
 import { GoalCard, SetGoalsCard } from "../components/GoalTrackerView";
 import GoalHero from "../components/GoalHero";
 import { Skeleton, SkeletonRegion } from "../components/ui/skeleton";
-import { useGoalTracker, readSeen, writeSeen, takeDoses } from "../hooks/useGoalTracker";
-import { groupGoalsForPage, unsnoozeGoal, chipMini, STATE_LABEL } from "../utils/goalTracker";
+import { useGoalTracker, readSeen, takeDoses } from "../hooks/useGoalTracker";
+import { groupGoalsForPage, chipMini, STATE_LABEL } from "../utils/goalTracker";
 import { GROUP_LOOK, STATE_DOT, areaLook } from "../utils/goalLook";
 import { requestOnboarding } from "../utils/firstRun";
 import { ROUTES } from "../routes";
@@ -57,10 +57,10 @@ function GoalChip({ goal, onOpen }) {
   );
 }
 
-/** Every goal at once, grouped by status. Home shows them one at a time; here nothing is hidden, and a snoozed goal can go back on Home. */
+/** Every goal at once, grouped by status. Nothing is hidden. */
 export default function GoalTracker() {
   const { loading, tracker, profile, unset, sup } = useGoalTracker();
-  const [seen, setSeen] = useState(() => readSeen());
+  const [seen] = useState(() => readSeen()); // only to know which goals are new: nothing is hidden or snoozed any more (F-739)
   const [choices, setChoices] = useState(() => readGroupChoices()); // explicit choices only: unset means collapsed
   const location = useLocation()
   const { goals, summary } = tracker;
@@ -85,7 +85,6 @@ export default function GoalTracker() {
     if (forced === group.key) setForcedOff(isOpen ? group.key : null);
     setChoices((c) => writeGroupChoices({ ...c, [group.key]: !isOpen }));
   };
-  const unsnooze = (g) => { const next = unsnoozeGoal(seen, g); setSeen(next); writeSeen(next); };
 
   return (
     <Layout>
@@ -102,8 +101,8 @@ export default function GoalTracker() {
           : !goals.length ? <SetGoalsCard to={profile?.weight ? ROUTES.nutritionGoals : ROUTES.profile} />
           : groups.map((group) => (
             <GoalGroup key={group.key} group={group} open={(forced === group.key && forcedOff !== group.key) || isGroupOpen(choices, group.key)} onToggle={() => toggle(group)} onChip={(id) => setJump((j) => ({ id, n: (j?.n || 0) + 1 }))}>
-              {group.rows.map(({ goal, snoozedUntil, fresh }, i) => (
-                <li key={goal.id}><GoalCard list goal={goal} index={i} total={group.rows.length} isNew={fresh} snoozedUntil={snoozedUntil} onUnsnooze={unsnooze} onTake={(g) => takeDoses(sup, g)} /></li>
+              {group.rows.map(({ goal, fresh }, i) => (
+                <li key={goal.id}><GoalCard list goal={goal} index={i} total={group.rows.length} isNew={fresh} onTake={(g) => takeDoses(sup, g)} /></li>
               ))}
             </GoalGroup>
           ))}

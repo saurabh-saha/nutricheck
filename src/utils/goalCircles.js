@@ -2,7 +2,8 @@
 // A circle is { key, mode, frac, today, letter, label, href, sub?, current? }.
 //   mode "empty"  nothing tracked (a plain outline, never red)
 //   mode "fill"   partly done: frac (0..1) of the circle is filled from the bottom in the goal's own colour
-//   mode "done"   the target is reached (or, for a limit, the day ended at or under it): solid green with a tick
+//   mode "done"   a target goal reached: solid blue with a white tick
+//   mode "under"  a limit goal's finished day at or under the limit: the partial fill (how much of the limit was used) with a tick on top
 //   mode "over"   a limit broken on a finished day: solid red with "!"
 //   mode "rest"   a rest day in the training plan (empty with a tiny dot)
 import { historyPath } from "../routes.js";
@@ -23,15 +24,15 @@ export const longDay = (date) => {
  * goal kind: fills with value/target, done at 100%. limit kind: fills with value/limit; a finished day at or under is done, over is "over";
  * today never finishes: it fills live (a limit today stays neutral until the day ends).
  */
-export function fillOf({ kind = "goal", value, target, isToday = false, partial = false }) {
+export function fillOf({ kind = "goal", value, target, isToday = false }) {
   if (!(target > 0) || value === null || value === undefined) return { mode: "empty", frac: 0 };
   const v = num(value);
   const frac = clamp01(v / target);
   if (kind === "limit") {
     if (isToday) return { mode: v > 0 ? "fill" : "empty", frac, over: v > target };
     if (v > target) return { mode: "over", frac: 1 };
-    if (partial) return { mode: v > 0 ? "fill" : "empty", frac };
-    return { mode: "done", frac: 1 };
+    // A finished day under the limit is ticked even when some foods had no estimate (an undercount): the CTO wants every kept day ticked.
+    return v > 0 ? { mode: "under", frac } : { mode: "empty", frac: 0 };
   }
   if (v >= target) return { mode: "done", frac: 1 };
   return { mode: v > 0 ? "fill" : "empty", frac };
@@ -42,7 +43,7 @@ export function circleLabel({ date, kind, value, target, fmt, isToday, mode }) {
   const head = `${longDay(date)}${isToday ? " (today)" : ""}`;
   if (mode === "rest") return `${head}: rest day`;
   if (value === null || value === undefined) return `${head}: nothing tracked`;
-  if (kind === "limit") return `${head}: ${fmt(num(value))} of your ${fmt(target)} limit, ${mode === "over" ? "over the limit" : isToday ? "so far today" : "within the limit"}`;
+  if (kind === "limit") return `${head}: ${fmt(num(value))} of ${fmt(target)}, ${mode === "over" ? "over the limit" : isToday ? "so far today" : "under the limit"}`;
   return `${head}: ${fmt(num(value))} of ${fmt(target)}, ${Math.round(clamp01(num(value) / target) * 100)} percent${isToday ? " so far today" : ""}`;
 }
 
