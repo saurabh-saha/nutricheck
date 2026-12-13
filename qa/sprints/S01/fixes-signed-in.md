@@ -149,3 +149,15 @@ The Nutrition "Needs attention" card had no way to dismiss it.
 - Hiding changes only what the card shows. The totals and the Home numbers do not read it. `MissesCard` is used only on the Nutrition page (Home has no copy of it).
 - Code: `src/utils/missHides.js`, `src/components/MissesCard.jsx`. Tests: `tests/missHides.test.js` (6), `tests/missesCardHide.test.jsx` (4).
 - Not checked in the browser (the dev server has no AI function, so there are no easy fixes to see); the component test is the proof.
+
+## F-701: CTO request after S01 close: meal sections can be collapsed
+
+A busy day made the Nutrition page very long.
+
+- Each meal header (Breakfast, Lunch, Snack, Dinner) in `MealsCard` is now a toggle button with a chevron on the left (`aria-expanded`, `aria-controls`, a real button so Enter/Space work, at least 44 px high). The Add link stays beside it, outside the toggle.
+- Collapsed: the list is hidden; the header still shows the name and kcal total, plus the entry count ("6 items", "1 item").
+- Default is expanded. The state is stored per device per meal (`mealCollapsed` in localStorage via `safeSetItem`), the same for guests and signed-in people; a new day does not reset it.
+- An entry added to a collapsed meal expands it (only when the earlier entries are all still there, so changing day or deleting does not expand anything).
+- The chevron turns with `motion-reduce:transition-none`; the list itself has no animation.
+- Totals, History, Home and the Add flow are unchanged. The same list does not exist elsewhere as the same component (`DayCard` on Home and the History day view render their own markup), so nothing else got a toggle.
+- Code: `src/components/MealsCard.jsx`, `src/utils/mealCollapse.js`. Tests: `tests/mealsCardCollapse.test.jsx` (5).
