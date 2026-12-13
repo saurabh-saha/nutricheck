@@ -312,11 +312,20 @@ describe("the Goal tracker page", () => {
   const NOW = new Date(2026, 11, 9, 9).getTime();
   const goal = (id, state) => ({ id, label: id, state, visual: { type: "dots", days: [] }, streak: 0 });
   const all = [goal("water", "slipping"), goal("sugar", "slipping"), goal("mind", "onTrack"), goal("weight", "onTrack"), goal("health", "done"), goal("training", "notStarted"), goal("cal", "waiting")];
-  it("groups every goal by status, in order, with empty groups left out; unseen non-slipping goals are New", () => {
+  it("groups every goal by status in the F-728 order, with empty groups left out; an unseen on-track goal stays in On track, marked fresh", () => {
     const store = [goal("mind", "onTrack"), goal("health", "done"), goal("training", "notStarted"), goal("cal", "waiting"), goal("water", "slipping")].reduce((st, g) => markSeen(st, g, NOW), {});
     const groups = groupGoalsForPage(all, store, NOW);
-    expect(groups.map((g) => g.key)).toEqual(["attention", "new", "onTrack", "done", "waiting"]);
-    expect(Object.fromEntries(groups.map((g) => [g.key, g.rows.map((r) => r.goal.id)]))).toEqual({ attention: ["water", "sugar"], new: ["weight"], onTrack: ["mind"], done: ["health"], waiting: ["training", "cal"] });
+    expect(groups.map((g) => g.key)).toEqual(["attention", "waiting", "notStarted", "onTrack", "done"]);
+    expect(Object.fromEntries(groups.map((g) => [g.key, g.rows.map((r) => r.goal.id)]))).toEqual({ attention: ["water", "sugar"], waiting: ["cal"], notStarted: ["training"], onTrack: ["mind", "weight"], done: ["health"] });
+    expect(groups.find((g) => g.key === "onTrack").rows.map((r) => r.fresh)).toEqual([false, true]); // weight is unseen: it keeps its New badge
+    expect(groups.flatMap((g) => g.rows).length).toBe(all.length); // every goal in exactly one group
+  });
+  it("an unseen goal that is waiting or not started is New (between Almost there and Waiting); order of all seven groups", () => {
+    const g = [goal("a", "done"), goal("b", "onTrack"), goal("c", "notStarted"), goal("d", "waiting"), goal("e", "almost"), goal("f", "slipping"), goal("n", "waiting")];
+    const seen = g.filter((x) => x.id !== "n").reduce((st, x) => markSeen(st, x, NOW), {});
+    expect(groupGoalsForPage(g, seen, NOW).map((x) => x.key)).toEqual(["attention", "almost", "new", "waiting", "notStarted", "onTrack", "done"]);
+  });
+  it("a seen goal is in its state group; no goals, no groups", () => {
     expect(groupGoalsForPage([goal("a", "onTrack")], markSeen({}, goal("a", "onTrack"), NOW), NOW).map((g) => g.key)).toEqual(["onTrack"]);
     expect(groupGoalsForPage([], {}, NOW)).toEqual([]);
   });
@@ -625,7 +634,7 @@ describe("F-724 goal group headings have no counts", () => {
     for (const g of GROUPS) expect(g.label).not.toMatch(/\d/);
     const { readFileSync } = await import("node:fs");
     const src = readFileSync(`${process.cwd()}/src/pages/GoalTracker.jsx`, "utf8");
-    expect(src).toMatch(/\{group\.label\}<\/h2>/);
+    expect(src).toMatch(/\{group\.label\}\s*<\/button>/);
     expect(src).not.toMatch(/\{group\.label\} ·|rows\.length\}<\/h2>/);
   });
 });

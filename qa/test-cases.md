@@ -2876,11 +2876,12 @@ Catalogue size: 489 scenarios (477 active, 12 retired). Priorities count active 
 - **Priority:** P2
 - **Preconditions:** fresh guest; food and water logged; the Water goal snoozed from Home
 - **Steps:**
-  1. Open `/goals`; tap "Show on Home again" on Water; open `/`.
+  1. Open `/goals`; every group is collapsed. Expand the group holding Water; tap "Show on Home again" on Water; open `/`.
+  2. Collapse and expand a group, reload; open `/goals#calories` from a fresh tab.
 - **Expected:**
   - Network: none.
-  - Saved: `nutricheck-goal-tracker-seen` water entry reset (seenAt 0, snoozedUntil 0).
-  - UI: group headings are the label only, no counts (counts removed by the CTO, F-724, 2026-12-13; before that "New · 1"); "Hidden from Home until <date>" line; after the tap the Water card shows on Home again.
+  - Saved: `goalGroupsOpen` holds only explicit choices (unset = collapsed); `nutricheck-goal-tracker-seen` water entry reset (seenAt 0, snoozedUntil 0).
+  - UI: group headings are the label only, no counts (counts removed by the CTO, F-724, 2026-12-13; before that "New · 1"); group order is Needs attention, Almost there, New, Waiting for data, Not started, On track, Done (an unseen on-track goal stays in On track with its New badge); every group is a collapsed toggle (chevron, aria-expanded) with the goal names as a one-line summary under it; the hash or ?goal= opens the group holding that goal and scrolls to it (F-728, CTO decision after S01 close, 2026-12-13); "Hidden from Home until <date>" line; after the tap the Water card shows on Home again.
 - **Source:** `src/pages/GoalTracker.jsx`, `src/utils/goalTracker.js:422`
 - **Status:** pass
 - **Last result:** pass (2026-12-12.md)

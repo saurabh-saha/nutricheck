@@ -565,9 +565,10 @@ export const GROUPS = [
   { key: "attention", label: "Needs attention" },
   { key: "almost", label: "Almost there" },
   { key: "new", label: "New" },
+  { key: "waiting", label: "Waiting for data" },
+  { key: "notStarted", label: "Not started" },
   { key: "onTrack", label: "On track" },
   { key: "done", label: "Done" },
-  { key: "waiting", label: "Waiting for data" },
 ];
 
 /**
@@ -576,10 +577,11 @@ export const GROUPS = [
  * Empty groups are left out. Inside a group the order of `goals` (most behind first) is kept.
  */
 export function groupGoalsForPage(goals, store = {}, now = Date.now()) {
-  const keyOf = (g) => (g.state === "slipping" ? "attention" : g.state === "almost" ? "almost" : isNewGoal(g, store) ? "new" : g.state === "onTrack" ? "onTrack" : g.state === "done" ? "done" : "waiting");
+  // A goal is in exactly one group. On track and Done come last, so an unseen on-track goal stays there (its card keeps the New badge).
+  const keyOf = (g) => (g.state === "slipping" ? "attention" : g.state === "almost" ? "almost" : g.state === "onTrack" ? "onTrack" : g.state === "done" ? "done" : isNewGoal(g, store) ? "new" : g.state === "notStarted" ? "notStarted" : "waiting");
   return GROUPS.map(({ key, label }) => ({
     key, label,
-    rows: (goals || []).filter((g) => keyOf(g) === key).map((goal) => ({ goal, snoozedUntil: Math.max(0, hiddenUntil(goal, store)) > now ? hiddenUntil(goal, store) : 0 })),
+    rows: (goals || []).filter((g) => keyOf(g) === key).map((goal) => ({ goal, fresh: isNewGoal(goal, store), snoozedUntil: Math.max(0, hiddenUntil(goal, store)) > now ? hiddenUntil(goal, store) : 0 })),
   })).filter((g) => g.rows.length);
 }
 
