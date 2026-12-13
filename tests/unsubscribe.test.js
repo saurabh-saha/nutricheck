@@ -56,6 +56,28 @@ describe('F-501: the unsubscribe function', () => {
     expect((await handle(req(link()), { db, secret: '' })).status).toBe(400)
     expect(db.sets).toEqual([])
   })
+  test('an invalid link answers 400 without ever creating the database (no service account needed)', async () => {
+    const db = vi.fn(() => { throw new Error('FIREBASE_SERVICE_ACCOUNT is not set') })
+    for (const url of ['https://x.test/f?u=fakeuid&t=bad', 'https://x.test/f', `https://x.test/f?u=uid12345&t=${signToken('uid12345', 'other')}`]) {
+      const res = await handle(req(url), { db, secret: SECRET })
+      expect(res.status).toBe(400)
+      expect(await res.text()).toMatch(/This link is not valid/)
+    }
+    expect(db).not.toHaveBeenCalled()
+  })
+  test('a valid link with no service account answers the friendly 500 page, not a crash', async () => {
+    const db = () => { throw new Error('FIREBASE_SERVICE_ACCOUNT is not set') }
+    const err = vi.spyOn(console, 'error').mockImplementation(() => {})
+    const res = await handle(req(link()), { db, secret: SECRET })
+    err.mockRestore()
+    expect(res.status).toBe(500)
+    expect(await res.text()).toMatch(/Something went wrong/)
+  })
+  test('a function that returns a database works for a valid link', async () => {
+    const fake = fakeDb()
+    expect((await handle(req(link()), { db: () => fake, secret: SECRET })).status).toBe(200)
+    expect(fake.sets).toHaveLength(1)
+  })
   test('a Firestore failure is reported, not hidden', async () => {
     const db = { collection: () => ({ doc: () => ({ set: async () => { throw new Error('down') } }) }) }
     const err = vi.spyOn(console, 'error').mockImplementation(() => {})

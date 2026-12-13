@@ -9,6 +9,8 @@ const page = (status, title, body) => new Response(
 <h1 style="font-size:1.4rem">${title}</h1><p>${body}</p><p><a href="/settings" style="color:#2563eb">Open Settings</a></p></body></html>`,
   { status, headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' } });
 
+// `db` is a Firestore or a function that returns one. A function is only called after the link has been verified, so a
+// tampered link never touches the service account, and a missing service account on a valid link gets the friendly 500 page.
 export async function handle(req, { db, secret = process.env.REMINDER_SECRET } = {}) {
   if (req.method !== 'GET' && req.method !== 'POST') return new Response('Method not allowed', { status: 405 });
   const url = new URL(req.url);
@@ -16,7 +18,8 @@ export async function handle(req, { db, secret = process.env.REMINDER_SECRET } =
   const token = url.searchParams.get('t') || '';
   if (!verifyToken(uid, token, secret)) return page(400, 'This link is not valid', 'It may be incomplete or out of date. You can turn reminders off in Settings.');
   try {
-    await db.collection('users').doc(uid).set({ reminders: { email: false } }, { merge: true });
+    const firestore = typeof db === 'function' ? db() : db;
+    await firestore.collection('users').doc(uid).set({ reminders: { email: false } }, { merge: true });
   } catch (err) {
     console.error('Unsubscribe failed:', err.message);
     return page(500, 'Something went wrong', 'We could not change your setting. Please try again, or turn reminders off in Settings.');
@@ -24,4 +27,4 @@ export async function handle(req, { db, secret = process.env.REMINDER_SECRET } =
   return page(200, 'You are unsubscribed', 'You will not get reminder emails any more. You can turn reminders back on in Settings.');
 }
 
-export default (req) => handle(req, { db: getDb() });
+export default (req) => handle(req, { db: getDb });
