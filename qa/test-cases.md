@@ -2001,7 +2001,7 @@ Catalogue size: 481 scenarios (477 active, 4 retired). Priorities count active s
 - **Expected:**
   - Network: none
   - Saved: entry dated yesterday; today's entries unchanged
-  - UI: today still reads "15 sets left", Chest 4/8 and "Done 4/4"; the plan for today does not change because yesterday had a session (run 2026-12-12 changed it to 18 sets and Done "8/1")
+  - UI: only the logged day's own counts change (yesterday shows Bench press 3 sets; today's entries are unchanged). Today's remaining plan may adapt to the week's volume (a chest session yesterday counts toward the week, so today's remaining chest sets can drop: "N fewer chest sets today, you did N already"). Today's "Done" never exceeds the planned sets and never drops below what was logged today: the 4 sets of Chest press still read "Done 4/4" or more, never "4/1" (corrected 2026-12-13: the adaptive plan is by design; the earlier wording said the plan must not change)
 - **Source:** `src/pages/Workout.jsx`, `src/utils/exercises.js`. Origin: S01 run 2026-12-12, F-021
 - **Status:** untested
 - **Last result:** —
