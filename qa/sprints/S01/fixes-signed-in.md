@@ -113,3 +113,20 @@ Source: `qa/runs/2026-12-13-persona-run.md`.
 ### F-501 follow-up (found on the QA deploy)
 `GET/POST /.netlify/functions/unsubscribe?u=fakeuid&t=bad` returned 502 "FIREBASE_SERVICE_ACCOUNT is not set": the default export called `getDb()` before the link was checked. Fixed in 5db99bb: the database is created lazily, only after the signature is valid. Invalid link: always the 400 "This link is not valid" page. Valid link with no service account: the friendly 500 page. Tests in `tests/unsubscribe.test.js` (+3). Checked the other functions: `test-reminder` calls `getDb()` only after the login and admin checks and inside a try; `daily-reminders` calls it inside a try and has no user input; `health-parse`, `supplement-options`, `gemini`, `foods`, `videos` never open Firestore. No change needed there.
 
+### F-600: Download my data and Delete my account skipped lab reports (found on the QA site)
+**Cause:** `accountData.js` listed `users/{uid}/healthPeople` and walked the documents it returned. The app never writes a `healthPeople/me` document, only `healthPeople/me/reports/{id}`, and Firestore does not list a parent that has no document of its own. So the export had `healthPeople: []` and the erase would have left every lab report behind. The old test fixture had a `healthPeople/me` document, which real data does not have.
+**Fix:** the owner id `me` is always visited, plus any other person the listing finds; reports are listed and deleted directly under `healthPeople/{id}/reports`; the person document is deleted only if it exists. The test fixture now has no `healthPeople/me` document and the fake lists like Firestore.
+**Audit of every path the app and server write under `users/{uid}`** (each has an export test and an erase test, `tests/accountData.test.js`):
+
+| Path | Written by | Export | Erase |
+|---|---|---|---|
+| `users/{uid}` (profile, goals, favourites, reminders, emailCadence) | app, server | yes | yes (last) |
+| `intakeHistory`, `exercises`, `water`, `meditation` | app | yes | yes |
+| `healthSupplements`, `healthMeta/consent` | app | yes | yes |
+| `healthPeople/{id}/reports/{id}` (owner `me` has no document) | app | yes (fixed) | yes (fixed) |
+| `reminderLog`, `supplementReminderLog` | server only (reminder emails) | yes, best effort | yes, best effort |
+
+**Deliberately not covered:**
+- Top-level `recipes` (`addRecipeWithNormalizedNutrition`): a shared catalogue entry with a dish name, a per-unit nutrition and no user id, so it is not the person's data and cannot be tied to them.
+- Netlify Blobs `gemini-usage` (daily AI counters keyed by user id or IP, including the test-reminder counter), `gemini-cache`, `food-catalog`: server storage the browser cannot reach; the counters expire after the day; the cache and catalogue hold no personal data.
+- `reminderLog` and `supplementReminderLog` are written only by the server. The repo has no Firestore rules file, so I do not know if the browser may read or delete them. Both are therefore best effort: a refusal skips them and never stops the export or the erase. If the rules refuse, those two small logs (dates and "sent" marks) stay behind after the account is deleted; the CTO should check the rules, or add them to a server-side delete.

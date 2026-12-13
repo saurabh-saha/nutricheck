@@ -6,7 +6,13 @@
 import { KEEP_LOCAL_KEYS, clearStorage } from "./deviceData.js";
 
 export const COLLECTIONS = ["intakeHistory", "exercises", "water", "meditation", "healthSupplements", "healthMeta"];
+// Written by the server (reminder emails) under users/{uid}. The browser may not be allowed to read or delete them, so they are
+// handled best-effort: a refusal skips that collection and never stops the export or the erase.
+export const SERVER_COLLECTIONS = ["reminderLog", "supplementReminderLog"];
 export const HEALTH_PEOPLE = "healthPeople"; // healthPeople/{id} and healthPeople/{id}/reports/{reportId}
+// The app writes only healthPeople/me/reports/{id}, never a healthPeople/me document, and Firestore does not list a parent that has
+// no document of its own. So the owner is always visited, plus any other person the listing does find.
+export const OWNER_ID = "me";
 export const RECENT_LOGIN_MS = 5 * 60 * 1000; // Firebase asks for a login this recent before deleting an account
 
 const parse = (raw) => { try { return JSON.parse(raw); } catch { return raw; } };
@@ -20,15 +26,23 @@ export function deviceSnapshot(storage = globalThis.localStorage) {
   return out;
 }
 
+/** "me" first, then every other person document the listing returns. */
+const personIds = async (fs, uid) => {
+  const listed = await fs.list(["users", uid, HEALTH_PEOPLE]);
+  return [OWNER_ID, ...listed.map((p) => p.id).filter((id) => id !== OWNER_ID)];
+};
+
 /** -> { app, exportedAt, signedIn, device, account? }. Guests: the device only. Signed in: the account (and the device copy). */
 export async function exportData({ fs, uid = null, storage = globalThis.localStorage, now = new Date() } = {}) {
   const data = { app: "NutriCheck", exportedAt: now.toISOString(), signedIn: Boolean(uid), device: deviceSnapshot(storage) };
   if (!uid) return data;
   const account = { profile: await fs.get(["users", uid]) };
   for (const name of COLLECTIONS) account[name] = await fs.list(["users", uid, name]);
-  const people = await fs.list(["users", uid, HEALTH_PEOPLE]);
+  for (const name of SERVER_COLLECTIONS) account[name] = await fs.list(["users", uid, name]).catch(() => []);
   account.healthPeople = [];
-  for (const p of people) account.healthPeople.push({ ...p, reports: await fs.list(["users", uid, HEALTH_PEOPLE, p.id, "reports"]) });
+  for (const id of await personIds(fs, uid)) {
+    account.healthPeople.push({ id, data: await fs.get(["users", uid, HEALTH_PEOPLE, id]), reports: await fs.list(["users", uid, HEALTH_PEOPLE, id, "reports"]) });
+  }
   data.account = account;
   return data;
 }
@@ -47,10 +61,12 @@ export async function eraseData({ fs, uid = null, storage = globalThis.localStor
   let removed = 0;
   if (uid) {
     const del = async (path) => { await fs.remove(path); removed += 1; };
-    const people = await fs.list(["users", uid, HEALTH_PEOPLE]);
-    for (const p of people) {
-      for (const r of await fs.list(["users", uid, HEALTH_PEOPLE, p.id, "reports"])) await del(["users", uid, HEALTH_PEOPLE, p.id, "reports", r.id]);
-      await del(["users", uid, HEALTH_PEOPLE, p.id]);
+    for (const id of await personIds(fs, uid)) {
+      for (const r of await fs.list(["users", uid, HEALTH_PEOPLE, id, "reports"])) await del(["users", uid, HEALTH_PEOPLE, id, "reports", r.id]);
+      if (await fs.get(["users", uid, HEALTH_PEOPLE, id])) await del(["users", uid, HEALTH_PEOPLE, id]); // the owner has no document of its own
+    }
+    for (const name of SERVER_COLLECTIONS) {
+      try { for (const d of await fs.list(["users", uid, name])) await del(["users", uid, name, d.id]); } catch { /* not allowed from the browser: skipped */ }
     }
     for (const name of COLLECTIONS) for (const d of await fs.list(["users", uid, name])) await del(["users", uid, name, d.id]);
     await del(["users", uid]);
