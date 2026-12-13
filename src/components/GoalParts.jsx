@@ -7,6 +7,8 @@ import { COPY } from "../utils/health/copy";
 import NutrientBadge from "./health/NutrientBadge";
 import { PACES } from "../utils/goals";
 import { bodyFieldError } from "../utils/bodyRanges";
+import { useWeightLock } from "../hooks/useWeightLock";
+import { lockReason } from "../utils/weightLog";
 
 // Pieces the two goal pages (Profile and Profile > Nutrition) share.
 
@@ -24,7 +26,7 @@ export function Card({ title, Icon, right, children, id }) {
   );
 }
 
-export function NumberTile({ label, unit, value, onChange, onCommit, inputRef, hint, highlight, field, onEnter, changed }) {
+export function NumberTile({ label, unit, value, onChange, onCommit, inputRef, hint, highlight, field, onEnter, changed, disabled = false }) {
   // `onCommit`: the box is a draft; the value is only handed over when the person finishes (leaves the box or presses Enter), never per keystroke.
   const [draft, setDraft] = useState(String(value ?? ""));
   useEffect(() => { setDraft(String(value ?? "")); }, [value]);
@@ -34,13 +36,13 @@ export function NumberTile({ label, unit, value, onChange, onCommit, inputRef, h
   const error = field ? bodyFieldError(field, shown, bad) : "";
   const noteBad = (el) => setBad(el.value === "" && Boolean(el.validity?.badInput)); // "abc" or "e" in a number box reads as empty
   return (
-    <label className={`block rounded-2xl bg-white p-3 dark:bg-gray-900 ${error ? "ring-2 ring-red-500" : changed ? "ring-2 ring-amber-400" : highlight ? "ring-2 ring-blue-500" : ""}`}>
+    <label className={`block rounded-2xl bg-white p-3 dark:bg-gray-900 ${disabled ? "opacity-70" : ""} ${error ? "ring-2 ring-red-500" : changed ? "ring-2 ring-amber-400" : highlight ? "ring-2 ring-blue-500" : ""}`}>
       <span className="block text-xs text-gray-500 dark:text-gray-400">{label}</span>
       <span className="mt-0.5 flex items-baseline gap-1">
         <input ref={inputRef} type="number" inputMode="decimal" value={shown} onChange={(e) => { noteBad(e.target); if (onCommit) setDraft(e.target.value); else onChange(e.target.value); }}
           onKeyUp={(e) => noteBad(e.target)} onBlur={(e) => { noteBad(e.target); if (onCommit) onCommit(e.target.value); }}
           onKeyDown={(e) => { if (e.key === "Enter" && (onCommit || onEnter)) { e.preventDefault(); if (onCommit) onCommit(e.currentTarget.value); else onEnter(); } }}
-          aria-invalid={Boolean(error)}
+          aria-invalid={Boolean(error)} disabled={disabled}
           className="w-full min-w-0 bg-transparent text-2xl font-bold text-gray-900 focus:outline-none dark:text-white" />
         <span className="text-sm text-gray-500">{unit}</span>
       </span>
@@ -153,6 +155,7 @@ export function ActivityCard({ g }) {
 /** Goal weight and pace: they decide the daily calories, so they sit with the nutrition targets. */
 export function GoalWeightCard({ g }) {
   const { plan, range, gw, flags } = g;
+  const lock = useWeightLock();
   const delta = Math.round((gw - g.profile.weight) * 10) / 10;
   return (
     <Card id="weight" title="Goal weight" Icon={Target}>
@@ -167,7 +170,9 @@ export function GoalWeightCard({ g }) {
         onChange={(e) => g.edit(g.setGoalWeight)(Number(e.target.value))} aria-label="Goal weight"
         className="mt-3 h-2 w-full cursor-pointer accent-blue-600" />
       <div className="flex justify-between text-xs text-gray-500"><span>{range.min} kg</span><span>now {g.profile.weight} kg</span><span>{range.max} kg</span></div>
-      <Link to={UPDATE_WEIGHT_PATH} className="mt-2 inline-flex min-h-11 items-center gap-1.5 rounded-full bg-white px-3 text-xs font-semibold text-blue-700 active:scale-95 dark:bg-gray-900 dark:text-blue-300"><Scale size={14} aria-hidden /> Update weight</Link>
+      {lock.locked
+        ? <p className="mt-2 text-xs text-gray-600 dark:text-gray-300" data-testid="weight-lock-reason"><span className="inline-flex min-h-11 items-center gap-1.5 rounded-full bg-gray-200 px-3 font-semibold text-gray-500 dark:bg-gray-700 dark:text-gray-400" aria-disabled="true"><Scale size={14} aria-hidden /> Update weight</span> {lockReason(lock)}</p>
+        : <Link to={UPDATE_WEIGHT_PATH} className="mt-2 inline-flex min-h-11 items-center gap-1.5 rounded-full bg-white px-3 text-xs font-semibold text-blue-700 active:scale-95 dark:bg-gray-900 dark:text-blue-300"><Scale size={14} aria-hidden /> Update weight</Link>}
 
       {plan.goal !== "maintain" && (
         <div className="mt-4 grid grid-cols-3 gap-1 rounded-xl bg-white p-1 dark:bg-gray-900" role="radiogroup" aria-label="Pace">

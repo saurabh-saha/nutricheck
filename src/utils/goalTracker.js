@@ -34,6 +34,7 @@ import { dayExtra } from "./nutrientExtras.js";
 import { fmtWater } from "./waterMath.js";
 import { fmtMinutes } from "./meditationMath.js";
 import { ROUTES, UPDATE_WEIGHT_PATH, GOAL_WEIGHT_PATH } from "../routes.js";
+import { sinceText, lockInfo } from "./weightLog.js";
 import { adherence, dueCount, titleName } from "./health/supplementTracker.js";
 import { isDue, takenOn } from "./health/supplements.js";
 
@@ -216,13 +217,13 @@ function dailyCard({ id, area, label, kind, target, valueOf, today, route, logTo
 }
 
 /** Weight: where the person started, where they are, where they want to be (works going down or up). */
-export function weightCard({ weight, goalWeight, startWeight, updatedDaysAgo = null, lastDate = null, log = [], route = GOAL_WEIGHT_PATH, logTo = UPDATE_WEIGHT_PATH }) {
+export function weightCard({ weight, goalWeight, startWeight, updatedDaysAgo = null, lastDate = null, log = [], locked = false, nextText = "", route = GOAL_WEIGHT_PATH, logTo = UPDATE_WEIGHT_PATH }) {
   const now = num(weight), goal = num(goalWeight);
   if (!(goal > 0)) return null;
   const title = `Goal ${r1(goal)} kg`;
   const base0 = { id: "weight", area: "weight", label: "Weight", route, logTo };
   // No weigh-in at all: not started (F-726).
-  if (!(now > 0)) return { ...base0, title, result: "No weigh-in yet", state: "notStarted", sentence: `${title}: no weigh-in yet`, nudge: "Weekly check-in: weigh in once a week", action: { to: UPDATE_WEIGHT_PATH, label: "Add your first weigh-in" }, visual: { type: "bar", from: "", to: `${r1(goal)} kg`, now: "", pos: 0 }, severity: 0 };
+  if (!(now > 0)) return { ...base0, title, result: "No weigh-in yet", state: "notStarted", sentence: `${title}: no weigh-in yet`, nudge: "", action: { to: UPDATE_WEIGHT_PATH, label: "Add your first weigh-in" }, cta: { label: "Update weight", disabled: false, reason: "", fixDate: null }, visual: { type: "bar", from: "", to: `${r1(goal)} kg`, now: "", pos: 0 }, severity: 0 };
   const hasStart = num(startWeight) > 0;
   const start = hasStart ? num(startWeight) : now;
   const span = Math.abs(start - goal);
@@ -234,22 +235,25 @@ export function weightCard({ weight, goalWeight, startWeight, updatedDaysAgo = n
   // The weight goal expects one check-in a week (F-726): past 7 days it is due (almost), past 14 overdue (slipping). Never "waiting" once a weigh-in exists.
   const d = Number.isFinite(updatedDaysAgo) && updatedDaysAgo !== null ? updatedDaysAgo : 0;
   const due = d > DUE_DAYS, overdue = d > OVERDUE_DAYS;
-  const action = due ? { to: UPDATE_WEIGHT_PATH, label: `${overdue ? "Check-in overdue" : "Check-in due"}: last weighed ${agoWords(d)}` } : null;
-  const base = { ...base0, action };
+  // F-730: one clear button on the Goals card ("Update weight"), disabled with the reason until a week after the last check-in. Home keeps a small link when due.
+  const ctaLabel = overdue ? "Update weight, check-in overdue" : "Update weight";
+  const cta = { label: ctaLabel, disabled: Boolean(locked), reason: locked ? `Next check-in on ${nextText}` : "", fixDate: lastDate };
+  const action = due && !locked ? { to: UPDATE_WEIGHT_PATH, label: ctaLabel } : null;
+  const base = { ...base0, action, cta };
   const pct = span > 0 ? Math.max(0, Math.min(1, moved / span)) : reached ? 1 : 0;
   const visual = { type: "bar", from: hasStart ? `${r1(start)} kg` : "", to: `${r1(goal)} kg`, now: `${r1(now)} kg`, pos: reached ? 1 : pct };
   const points = (log || []).map((r) => ({ date: r.date, kg: r.kg }));
   const chart = points.length ? { points, goal: r1(goal), start: hasStart ? r1(start) : null } : null;
   const when = lastDate ? ` on ${dayMonth(lastDate)}` : " now";
-  const weekly = "Weekly check-in: weigh in once a week";
+  const since = `${sinceText(d)} since your last weigh-in`;
   const common = { ...base, title, visual, chart };
   if (reached) return { ...common, result: `Reached, ${r1(now)} kg${when}`, state: "done", sentence: `${title} reached. You are at ${r1(now)} kg`, nudge: "Nicely done. Set a new goal when you are ready", severity: 0 };
   const result = `${r1(now)} kg${when}, ${kg(left)} to go`;
   const sentence = `${title}: you are ${r1(now)} kg${lastDate ? ` (weighed ${dayMonth(lastDate)})` : ""}, ${kg(left)} to go`;
-  if (moved < -WRONG_WAY_KG) return { ...common, result, state: "slipping", sentence, reason: `${kg(moved)} further from the goal than when you started`, nudge: weekly, severity: 1 };
-  if (overdue) return { ...common, result, state: "slipping", sentence, reason: "Check-in overdue: weigh in to see where you are", nudge: weekly, severity: 0.5 };
-  if (due) return { ...common, result, state: "almost", sentence, reason: "Weekly check-in is due", nudge: weekly, severity: 0.1 };
-  return { ...common, result, state: "onTrack", sentence, nudge: weekly, severity: 0 };
+  if (moved < -WRONG_WAY_KG) return { ...common, result, state: "slipping", sentence, reason: `${kg(moved)} further from the goal than when you started`, nudge: "", severity: 1 };
+  if (overdue) return { ...common, result, state: "slipping", sentence, reason: `Check-in overdue: ${since}`, nudge: "", severity: 0.5 };
+  if (due) return { ...common, result, state: "almost", sentence, reason: `Weekly check-in is due: ${since}`, nudge: "", severity: 0.1 };
+  return { ...common, result, state: "onTrack", sentence, reason: "", nudge: locked ? "Keep it up" : "Time for your weekly check-in", severity: 0 };
 }
 
 /** Training: sessions (days with a workout) this Monday to Sunday against the plan's days a week. */
@@ -371,8 +375,9 @@ export function buildGoalTracker(input = {}) {
     const updated = profile.weightUpdatedAt ? Math.floor((today.getTime() - new Date(profile.weightUpdatedAt).getTime()) / 86400000) : null;
     const logRows = Object.entries(weightLog || {}).map(([date, v]) => ({ date, kg: Number(v.kg) })).filter((r) => r.kg > 0).sort((a, b) => a.date.localeCompare(b.date));
     const last = logRows.at(-1);
+    const wl = lockInfo(weightLog || {}, ymd(today));
     const sinceLast = last ? Math.round((new Date(today.getFullYear(), today.getMonth(), today.getDate(), 12) - new Date(`${last.date}T12:00:00`)) / 86400000) : null;
-    const c = weightCard({ weight: last ? last.kg : profile.weight, goalWeight: profile.goalWeight, startWeight: profile.startWeight, updatedDaysAgo: sinceLast ?? (Number.isFinite(updated) ? updated : null), lastDate: last?.date || null, log: logRows });
+    const c = weightCard({ weight: last ? last.kg : profile.weight, goalWeight: profile.goalWeight, startWeight: profile.startWeight, updatedDaysAgo: sinceLast ?? (Number.isFinite(updated) ? updated : null), lastDate: last?.date || null, log: logRows, locked: wl.locked, nextText: wl.nextText });
     if (c) cards.push(c);
   }
 

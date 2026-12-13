@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
+import { Link } from "react-router-dom";
 import { Scale } from "lucide-react";
 import { Card, NumberTile } from "./GoalParts";
 import ProfileChangeDialog from "./ProfileChangeDialog";
@@ -14,7 +15,7 @@ const NOT_SAVED = "Not saved yet";
  * derived numbers change. Enter in a number box = Save changes; Esc or Cancel puts every field back; leaving with edits asks first.
  * saved: { weight, height, age, sex }; impactOf(patch) -> { rows, ... }; onSave(patch) writes and saves.
  */
-export default function ProfileFields({ saved, impactOf, onSave, saving = false, right, hint, weightRef, highlightWeight = false }) {
+export default function ProfileFields({ saved, impactOf, onSave, saving = false, right, hint, weightRef, highlightWeight = false, weightLock = null }) {
   const base = useMemo(() => ({ weight: String(saved.weight ?? ""), height: String(saved.height ?? ""), age: String(saved.age ?? ""), sex: saved.sex }), [saved.weight, saved.height, saved.age, saved.sex]);
   const [draft, setDraft] = useState(base);
   const [resetKey, setResetKey] = useState(0); // remounts the number boxes so their own text goes back too
@@ -50,7 +51,13 @@ export default function ProfileFields({ saved, impactOf, onSave, saving = false,
           right={<span className="flex items-center gap-2">{dirty && <span className="rounded-full bg-amber-100 px-2 py-0.5 text-[11px] font-semibold text-amber-900 dark:bg-amber-900/40 dark:text-amber-100" data-testid="not-saved">{NOT_SAVED}</span>}{right}</span>}>
           <div className="grid grid-cols-2 gap-2">
             <NumberTile key={`w${resetKey}`} label="Weight" unit="kg" value={draft.weight} onChange={set("weight")} onEnter={requestSave} inputRef={weightRef} field="weight" changed={changed.weight}
-              hint={changed.weight ? NOT_SAVED : hint} highlight={highlightWeight} />
+              hint={weightLock?.locked ? undefined : changed.weight ? NOT_SAVED : hint} highlight={highlightWeight} disabled={Boolean(weightLock?.locked)} />
+            {weightLock?.locked && (
+              <p className="col-span-2 -mt-1 flex flex-wrap items-center justify-between gap-x-3 rounded-2xl bg-white px-3 py-1 text-xs text-gray-600 dark:bg-gray-900 dark:text-gray-300" data-testid="weight-lock-reason">
+                <span>{weightLock.reason}</span>
+                <Link to="/history?filter=weight" className="inline-flex min-h-11 items-center font-semibold text-blue-600 dark:text-blue-400">Fix last check-in</Link>
+              </p>
+            )}
             <NumberTile key={`h${resetKey}`} label="Height" unit="cm" value={draft.height} onChange={set("height")} onEnter={requestSave} field="height" changed={changed.height} hint={changed.height ? NOT_SAVED : undefined} />
             <NumberTile key={`a${resetKey}`} label="Age" unit="yrs" value={draft.age} onChange={set("age")} onEnter={requestSave} field="age" changed={changed.age} hint={changed.age ? NOT_SAVED : undefined} />
             <div className={`rounded-2xl bg-white p-3 dark:bg-gray-900 ${changed.sex ? "ring-2 ring-amber-400" : ""}`}>

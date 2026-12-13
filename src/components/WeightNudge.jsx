@@ -3,6 +3,7 @@ import { Link } from "react-router-dom"
 import { Scale, X } from "lucide-react"
 import { daysSince } from "../utils/goals"
 import { safeSetItem } from "../utils/safeStorage.js";
+import { useWeightLock } from "../hooks/useWeightLock";
 
 const SNOOZE_KEY = "weightNudgeSnoozedAt"
 const EVERY_DAYS = 5
@@ -10,8 +11,9 @@ const SNOOZE_DAYS = 3
 
 // "Last weighed 6 days ago": a nudge to keep the goal accurate.
 export default function WeightNudge({ profile }) {
+  const lock = useWeightLock() // F-730: no nudge to weigh in while the weekly lock is on
   const [snoozedAt, setSnoozedAt] = useState(() => { try { return localStorage.getItem(SNOOZE_KEY) } catch { return null } })
-  if (!profile?.weight) return null
+  if (!profile?.weight || lock.locked) return null
   const days = daysSince(profile.weightUpdatedAt)
   if (days !== null && days < EVERY_DAYS) return null
   const snoozed = daysSince(snoozedAt)

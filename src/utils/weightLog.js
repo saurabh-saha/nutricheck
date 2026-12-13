@@ -74,3 +74,26 @@ export const dayMonth = (d) => `${Number(d.slice(8, 10))} ${MONTHS[Number(d.slic
 export const chartSummary = (points, goal) => points.length === 1
   ? `Weight check-in: ${points[0].kg} kg on ${dayMonth(points[0].date)}, goal ${goal} kg`
   : `Weight check-ins: ${points[0].kg} kg on ${dayMonth(points[0].date)} to ${points.at(-1).kg} kg on ${dayMonth(points.at(-1).date)}, goal ${goal} kg`;
+
+// F-730: after a check-in, a new one waits LOCK_DAYS days (weekly check-in). Editing or deleting an existing entry is never locked.
+export const LOCK_DAYS = 7;
+const WEEKDAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+/** Local date n days after "YYYY-MM-DD". */
+export const addDays = (date, n) => dayKey(new Date(Number(date.slice(0, 4)), Number(date.slice(5, 7)) - 1, Number(date.slice(8, 10)) + n));
+/** "Mon 21 Dec" */
+export const weekdayDate = (date) => `${WEEKDAYS[new Date(`${date}T12:00:00`).getDay()]} ${dayMonth(date)}`;
+/** Where the weekly lock stands: { last, days, locked, due, overdue, nextDate, nextText }. No check-in yet: never locked. */
+export function lockInfo(map, today) {
+  const last = latestCheckIn(map);
+  if (!last) return { last: null, days: null, locked: false, due: false, overdue: false, nextDate: null, nextText: "" };
+  const days = daysAgo(last.date, today);
+  const nextDate = addDays(last.date, LOCK_DAYS);
+  return { last, days, locked: days < LOCK_DAYS, due: days > DUE_DAYS, overdue: days > OVERDUE_DAYS, nextDate, nextText: weekdayDate(nextDate) };
+}
+export const lockReason = (info) => (info.locked ? `Next check-in on ${info.nextText}` : "");
+/** "9 days", "3 weeks" since the last weigh-in. */
+export const sinceText = (days) => (days < 14 ? `${days} ${days === 1 ? "day" : "days"}` : days < 60 ? `${Math.floor(days / 7)} weeks` : `${Math.floor(days / 30)} months`);
+
+export class CheckInLockedError extends Error {
+  constructor(info) { super(`Weight can be updated again on ${info.nextText}. To fix a mistake, edit your last check-in.`); this.name = "CheckInLockedError"; }
+}

@@ -1,4 +1,4 @@
-import { getWeightLog } from "../utils/weightStore";
+import { getWeightLog, WEIGHT_EVENT } from "../utils/weightStore";
 import { useEffect, useMemo, useState } from "react";
 import { onAuthStateChanged } from "firebase/auth";
 import { auth } from "../utils/firebaseConfig";
@@ -55,6 +55,12 @@ export function useGoalTracker() {
       getMeditationGoal().then((g) => setMind((m) => ({ ...m, goal: meditationGoalOf(g) }))),
     ]).then(() => setLoaded(true));
   }), []);
+
+  useEffect(() => { // a check-in saved or removed on any screen: the weight card follows
+    const refresh = () => getWeightLog().then(setWeightLog).catch(() => {});
+    window.addEventListener(WEIGHT_EVENT, refresh);
+    return () => window.removeEventListener(WEIGHT_EVENT, refresh);
+  }, []);
 
   const tracker = useMemo(() => {
     // Before onboarding is finished the numbers are defaults, not the person's goals: no cards, the page asks for goals instead.

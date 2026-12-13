@@ -5,14 +5,18 @@ import { getAuth } from "firebase/auth";
 import { shareInflight } from "./inflight.js";
 import { safeSetItem } from "./safeStorage.js";
 import { loadProfile, saveProfile } from "./profile.js";
-import { normalizeLog, mergeLogs, backfillFromProfile, upsertCheckIn, removeCheckIn, moveCheckIn, latestCheckIn, dayKey } from "./weightLog.js";
+import { normalizeLog, mergeLogs, backfillFromProfile, upsertCheckIn, removeCheckIn, moveCheckIn, latestCheckIn, dayKey, lockInfo, CheckInLockedError } from "./weightLog.js";
 
 const db = getFirestore();
 const auth = getAuth();
 export const WEIGHT_KEY = "nutricheck-weight";
 
 const readLocal = () => { try { return normalizeLog(JSON.parse(localStorage.getItem(WEIGHT_KEY) || "{}")); } catch { return {}; } };
-const writeLocal = (map) => { try { safeSetItem(WEIGHT_KEY, JSON.stringify(map)); } catch { /* private mode */ } };
+export const WEIGHT_EVENT = "nutricheck-weight";
+const writeLocal = (map, notify = false) => {
+  try { safeSetItem(WEIGHT_KEY, JSON.stringify(map)); } catch { /* private mode */ }
+  if (notify) { try { window.dispatchEvent(new Event(WEIGHT_EVENT)); } catch { /* no window */ } } // only real changes: readers refetch on it
+};
 
 async function getWeightLogRaw() {
   let map = readLocal();
@@ -55,11 +59,20 @@ async function syncProfile(map) {
   await saveProfile({ ...p, weight: last.kg, weightUpdatedAt: new Date(`${last.date}T12:00:00`).toISOString() }).catch(() => {});
 }
 
-/** Add or replace the check-in for a day. Returns the new log. */
+/** Can a check-in dated `date` be saved? A new one waits a week after the last (F-730); changing an existing entry is always allowed. -> lockInfo + allowed */
+export async function checkInStatus(date = dayKey(new Date())) {
+  const base = await getWeightLog();
+  const info = lockInfo(base, dayKey(new Date()));
+  return { ...info, allowed: !info.locked || Boolean(base[date]) };
+}
+
+/** Add or replace the check-in for a day. Returns the new log. Rejects with CheckInLockedError for a NEW entry inside the weekly lock (the data layer enforces it, no screen can skip it). */
 export async function saveCheckIn(date, kg, { from = null } = {}) {
   const base = await getWeightLog();
+  const info = lockInfo(base, dayKey(new Date()));
+  if (info.locked && !base[date]) throw new CheckInLockedError(info);
   const next = from && from !== date ? moveCheckIn(base, from, date, kg) : upsertCheckIn(base, date, kg);
-  writeLocal(next);
+  writeLocal(next, true);
   if (from && from !== date) await pushDay(from, null);
   await pushDay(date, next[date]);
   await syncProfile(next);
@@ -68,7 +81,7 @@ export async function saveCheckIn(date, kg, { from = null } = {}) {
 
 export async function deleteCheckIn(date) {
   const next = removeCheckIn(await getWeightLog(), date);
-  writeLocal(next);
+  writeLocal(next, true);
   await pushDay(date, null);
   await syncProfile(next);
   return next;

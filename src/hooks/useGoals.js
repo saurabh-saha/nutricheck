@@ -13,7 +13,7 @@ import { inBodyRange } from "../utils/bodyRanges";
 import { toast } from "./use-toast";
 import { track } from "../utils/track";
 import { useUnsavedWarning } from "./useUnsavedWarning";
-import { saveCheckIn } from "../utils/weightStore";
+import { saveCheckIn, checkInStatus } from "../utils/weightStore";
 import { dayKey } from "../utils/weightLog";
 
 /**
@@ -133,6 +133,11 @@ export function useGoals() {
 
   const save = async () => {
     if (!complete || !targets) return;
+    const weightChanged0 = String(weight) !== String(savedWeight ?? "");
+    if (weightChanged0) { // F-730: weight can change once a week; the data layer refuses a new check-in inside the lock
+      const st = await checkInStatus(dayKey(new Date()));
+      if (!st.allowed) { toast({ title: "Weight is locked for now", description: `Next check-in on ${st.nextText}.`, variant: "destructive" }); return; }
+    }
     setSaving(true);
     const weightChanged = String(weight) !== String(savedWeight ?? "");
     const updatedAt = weightChanged || !weightUpdatedAt ? new Date().toISOString() : weightUpdatedAt;

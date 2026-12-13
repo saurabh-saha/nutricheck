@@ -9,6 +9,8 @@ import { useAuthState } from "react-firebase-hooks/auth";
 import { auth } from "../utils/firebaseConfig";
 import Layout from "../components/Layout";
 import { Card, SaveBar } from "../components/GoalParts";
+import { useWeightLock } from "../hooks/useWeightLock";
+import { lockReason } from "../utils/weightLog";
 import ProfileFields from "../components/ProfileFields";
 import { YouCardSkeleton, LinkCardSkeleton } from "../components/skeletons";
 import { useGoals } from "../hooks/useGoals";
@@ -27,6 +29,7 @@ const ago = (iso) => {
 
 export default function Profile() {
   const g = useGoals();
+  const lock = useWeightLock();
   const [user, authLoading] = useAuthState(auth);
   const health = useHealth();
   const location = useLocation();
@@ -53,7 +56,7 @@ export default function Profile() {
         {/* 1. About you */}
         <ProfileFields saved={{ weight: g.weight, height: g.height, age: g.age, sex: g.sex }} impactOf={g.impactOf} onSave={g.applyProfile} saving={g.saving}
           right={bmi && <span className="rounded-full bg-white px-2.5 py-1 text-xs font-medium text-gray-600 dark:bg-gray-900 dark:text-gray-300">BMI {bmi.toFixed(1)}</span>}
-          hint={ago(g.weightUpdatedAt)} weightRef={weightRef} highlightWeight={focusWeight} />
+          hint={ago(g.weightUpdatedAt)} weightLock={{ locked: lock.locked, reason: lockReason(lock) }} weightRef={weightRef} highlightWeight={focusWeight} />
 
         {!complete && loaded && (
           <p className="rounded-2xl bg-blue-50 p-4 text-sm text-blue-900 dark:bg-blue-900/30 dark:text-blue-100">

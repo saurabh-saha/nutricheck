@@ -91,7 +91,7 @@ describe("streakOf", () => {
 describe("weightCard", () => {
   it("fresh check-in moving toward the goal: on track, with the weekly check-in nudge", () => {
     const c = weightCard({ weight: 68.2, goalWeight: 65, startWeight: 70, updatedDaysAgo: 2, lastDate: "2026-11-29" });
-    expect(c).toMatchObject({ state: "onTrack", title: "Goal 65 kg", result: "68.2 kg on 29 Nov, 3.2 kg to go", nudge: "Weekly check-in: weigh in once a week", action: null });
+    expect(c).toMatchObject({ state: "onTrack", title: "Goal 65 kg", result: "68.2 kg on 29 Nov, 3.2 kg to go", nudge: "Time for your weekly check-in", reason: "", action: null });
     expect(c.visual.pos).toBeCloseTo(0.36, 2);
   });
   it("gaining works the same way", () => {
@@ -113,15 +113,19 @@ describe("weightCard", () => {
     const at = (d) => weightCard({ weight: 68, goalWeight: 65, startWeight: 70, updatedDaysAgo: d });
     expect(at(0).state).toBe("onTrack");
     expect(at(7).state).toBe("onTrack");
-    expect(at(8)).toMatchObject({ state: "almost", reason: "Weekly check-in is due" });
+    expect(at(8)).toMatchObject({ state: "almost", reason: "Weekly check-in is due: 8 days since your last weigh-in" });
     expect(at(14).state).toBe("almost");
-    expect(at(15)).toMatchObject({ state: "slipping", reason: "Check-in overdue: weigh in to see where you are" });
+    expect(at(15)).toMatchObject({ state: "slipping", reason: "Check-in overdue: 2 weeks since your last weigh-in" });
     expect(at(60).state).toBe("slipping");
     for (const d of [0, 7, 8, 15, 60]) expect(at(d).state).not.toBe("waiting");
   });
-  it("the due pill says so and opens the weight field; overdue says overdue", () => {
-    expect(weightCard({ weight: 68, goalWeight: 65, startWeight: 70, updatedDaysAgo: 14 }).action).toEqual({ to: "/profile?focus=weight&from=goal", label: "Check-in due: last weighed 2 weeks ago" });
-    expect(weightCard({ weight: 68, goalWeight: 65, startWeight: 70, updatedDaysAgo: 21 }).action.label).toBe("Check-in overdue: last weighed 3 weeks ago");
+  it("due: Home keeps a small 'Update weight' link to the weight field; overdue says so; the card has the one CTA (F-730)", () => {
+    const c = weightCard({ weight: 68, goalWeight: 65, startWeight: 70, updatedDaysAgo: 14 });
+    expect(c.action).toEqual({ to: "/profile?focus=weight&from=goal", label: "Update weight" });
+    expect(c.cta).toMatchObject({ label: "Update weight", disabled: false, reason: "" });
+    const o = weightCard({ weight: 68, goalWeight: 65, startWeight: 70, updatedDaysAgo: 21 });
+    expect(o.action.label).toBe("Update weight, check-in overdue");
+    expect(o.cta.label).toBe("Update weight, check-in overdue");
     expect(weightCard({ weight: 68, goalWeight: 65, startWeight: 70, updatedDaysAgo: 3 }).action).toBeNull();
   });
   it("a goal but no weigh-in at all: not started; no goal, or a goal equal to your weight with no start: no card", () => {

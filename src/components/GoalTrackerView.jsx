@@ -7,6 +7,7 @@ import { ROUTES } from "../routes";
 import { SupplementBadge } from "./AreaBadge";
 import NutrientBadge from "./health/NutrientBadge";
 import WeightChart from "./WeightChart";
+import WeightEntrySheet from "./WeightEntrySheet";
 
 // The Home goal tracker: a headline, a one-glance bar (one segment per goal), then one card per goal. Pure view: the data comes from
 // buildGoalTracker (src/utils/goalTracker.js). Colour carries the STATE here (green on track, amber slipping, grey not started, blue
@@ -92,6 +93,7 @@ const slide = (solo) => `relative flex h-[236px] shrink-0 ${solo ? "basis-full" 
  */
 export function GoalCard({ goal: g, index, total, isNew, onOpen = () => {}, onSnooze, onTake, list = false, snoozedUntil = 0, onUnsnooze }) {
   const s = STATE[g.state];
+  const [sheet, setSheet] = useState(null); // "new" | "fix": the weight entry sheet
   const until = snoozedUntil ? new Date(snoozedUntil).toLocaleDateString(undefined, { weekday: "short", day: "numeric", month: "short" }) : "";
   return (
     <div {...(list ? {} : { role: "group", "aria-roledescription": "slide", "aria-label": `${index + 1} of ${total}` })} data-goal={g.id} data-state={g.state} className={list ? slideList : slide(false)}>
@@ -118,12 +120,27 @@ export function GoalCard({ goal: g, index, total, isNew, onOpen = () => {}, onSn
       <div className="mt-3 flex min-h-[38px] flex-col justify-center"><Visual g={g} /></div>
       {list && g.chart && <WeightChart chart={g.chart} />}
       {(g.reason || g.nudge) && <p className="mt-2 line-clamp-2 text-xs text-gray-500 dark:text-gray-400" data-testid="goal-reason">{g.reason || g.nudge}</p>}
+      {list && g.cta && (
+        <div className="relative z-10 mt-3" data-testid="weight-cta">
+          <button type="button" disabled={g.cta.disabled} onClick={() => setSheet("new")} aria-describedby={g.cta.reason ? `wl-${g.id}` : undefined}
+            className="flex min-h-11 w-full items-center justify-center gap-2 rounded-2xl bg-blue-600 px-4 py-2 text-center text-sm font-semibold text-white active:scale-[0.98] disabled:bg-gray-200 disabled:text-gray-500 disabled:active:scale-100 dark:disabled:bg-gray-700 dark:disabled:text-gray-400">
+            <Scale size={16} className="shrink-0" aria-hidden /> <span>{g.cta.label}</span>
+          </button>
+          {g.cta.reason && (
+            <p id={`wl-${g.id}`} className="mt-1.5 flex flex-wrap items-center justify-between gap-x-3 text-xs text-gray-600 dark:text-gray-300" data-testid="weight-lock-reason">
+              <span>{g.cta.reason}</span>
+              {g.cta.fixDate && <button type="button" onClick={() => setSheet("fix")} className="inline-flex min-h-11 items-center font-semibold text-blue-600 dark:text-blue-400">Fix last check-in</button>}
+            </p>
+          )}
+          <WeightEntrySheet open={Boolean(sheet)} onClose={() => setSheet(null)} lastKg={g.chart?.points?.at(-1)?.kg ?? ""} fixDate={sheet === "fix" ? g.cta.fixDate : null} />
+        </div>
+      )}
       <div className="mt-auto flex items-center justify-between gap-2 pt-1">
         {g.action?.kind === "take" ? (
           <button type="button" onClick={() => onTake?.(g)} className="relative z-10 inline-flex min-h-10 min-w-0 items-center gap-1.5 rounded-full bg-emerald-600 px-4 text-xs font-semibold text-white active:scale-95">
             <Check size={14} className="shrink-0" aria-hidden /> <span className="truncate">{g.action.label}</span>
           </button>
-        ) : g.action ? (
+        ) : g.action && !(list && g.cta) ? (
           <Link to={g.action.to} onClick={() => onOpen(g)} className="relative z-10 inline-flex min-h-11 min-w-0 items-center gap-1.5 rounded-full bg-blue-50 px-3 text-xs font-semibold text-blue-700 active:scale-95 dark:bg-blue-500/15 dark:text-blue-300">
             <Scale size={14} className="shrink-0" aria-hidden /> <span className="truncate">{g.action.label}</span>
           </Link>

@@ -21,7 +21,7 @@ Conventions used below (to keep scenarios short):
 | hydration | 17 | 0 | 1 | 5 | 6 | 5 | 2026-12-12 (S01) |
 | mind | 10 | 0 | 1 | 3 | 3 | 3 | 2026-12-12 (S01) |
 | health | 15 | 0 | 0 | 3 | 8 | 4 | 2026-12-12 (S01) |
-| goals | 24 | 0 | 0 | 8 | 12 | 4 | 2026-12-12 (S01) |
+| goals | 25 | 0 | 0 | 9 | 12 | 4 | 2026-12-12 (S01) |
 | history | 20 | 2 | 0 | 5 | 12 | 3 | 2026-12-12 (S01) |
 | profile | 12 | 1 | 0 | 6 | 4 | 2 | 2026-12-12 (S01) |
 | settings | 6 | 0 | 0 | 0 | 2 | 4 | 2026-12-12 (S01) |
@@ -38,9 +38,9 @@ Conventions used below (to keep scenarios short):
 | a11y | 10 | 0 | 0 | 0 | 6 | 4 | untested (new in S01) |
 | sec | 13 | 0 | 2 | 8 | 2 | 1 | untested (new in S01) |
 | inp | 12 | 0 | 0 | 3 | 7 | 2 | untested (new in S01) |
-| **total** | 477 | 12 | 31 | 170 | 196 | 79 | 2026-12-12 (S01) |
+| **total** | 478 | 12 | 31 | 171 | 196 | 79 | 2026-12-12 (S01) |
 
-Catalogue size: 489 scenarios (477 active, 12 retired). Priorities count active scenarios only.
+Catalogue size: 490 scenarios (478 active, 12 retired). Priorities count active scenarios only.
 
 ## home
 
@@ -3395,7 +3395,7 @@ Catalogue size: 489 scenarios (477 active, 12 retired). Priorities count active 
 - **Steps:**
   1. Open History, switch to Weight; read the list. Search a date; pick a date with the date pill.
   2. Edit the newest value; then delete it (confirm).
-  3. Weigh in twice on the same day.
+  3. Try to weigh in again within a week of the last check-in (superseded by the weekly lock, F-730: a second weigh-in in the same week is refused; fix a mistake by editing the entry).
 - **Expected:**
   - Network: signed in: writes to `users/{uid}/weight/{date}`; guests none.
   - Saved: `nutricheck-weight` holds `{date: {kg, createdAt}}`; the profile weight always equals the latest remaining check-in; the second weigh-in of a day replaces that day's value.
@@ -3418,6 +3418,23 @@ Catalogue size: 489 scenarios (477 active, 12 retired). Priorities count active 
   - Network: nothing is written until Apply (or a direct save when no derived number changes); then profile and `users/{uid}/weight/{today}` are written.
   - UI: an action row slides in with Save changes and Cancel, "Not saved yet" by the card title and on each changed field, sex is a pending selection; Esc and Cancel put every field back; one combined dialog with before/after numbers (weight jump over 3 kg adds "Is this right?"); an invalid value shows the reason and disables Save changes; blur does nothing; leaving asks "Discard changes?"; after saving the weight says "Updated today" (F-727, 2026-12-13, CTO decision after S01 close; replaces the F-707 blur trigger).
 - **Source:** `src/components/ProfileFields.jsx`
+- **Status:** not run
+- **Last result:** not run (added 2026-12-13)
+
+### TC-GOAL-023 · Weight is a weekly check-in: one Update weight button, locked for 7 days with the date shown
+- **Type:** e2e
+- **Priority:** P1
+- **Account:** guest or signed in
+- **Preconditions:** a goal weight, a weight and a check-in; once with the last check-in today, once 8 or more days ago
+- **Steps:**
+  1. Open Goals, expand the group with Weight. Read the card; tap Update weight (when enabled); enter a value; Save.
+  2. Right after, look at the card, Your goals (Weight box) and the goal weight card.
+  3. Tap Fix last check-in; correct the value. Try a change of more than 3 kg; try 5 kg.
+- **Expected:**
+  - Network: signed in: `users/{uid}/weight/{date}` written on save.
+  - Saved: `nutricheck-weight`; a new check-in inside 7 days is refused by the data layer; editing the last entry (Fix last check-in or History > Weight) always works.
+  - UI: one full-width 44 px "Update weight" button ("Update weight, check-in overdue" when overdue) that wraps, never truncates; after a check-in it is disabled with "Next check-in on Mon 21 Dec" and a "Fix last check-in" link, the Weight box on Your goals is disabled with the same text, the weight nudge and Update weight links are hidden; day 7 unlocks it; one status line only ("Keep it up", "Time for your weekly check-in", "Weekly check-in is due: 9 days since your last weigh-in", "Check-in overdue: 3 weeks since your last weigh-in"); a change over 3 kg asks "Is this right?"; 5 kg is refused with the reason; the chart is compact (about 96 px) for one or two check-ins and the Goal label sits clear of the line and dots (F-730, CTO decision after S01 close, 2026-12-13).
+- **Source:** `src/components/WeightEntrySheet.jsx`, `src/utils/weightLog.js` (`lockInfo`), `src/utils/weightStore.js`
 - **Status:** not run
 - **Last result:** not run (added 2026-12-13)
 
