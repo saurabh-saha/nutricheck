@@ -17,7 +17,7 @@ Conventions used below (to keep scenarios short):
 | home | 22 | 0 | 2 | 5 | 10 | 5 | 2026-12-12 (S01) |
 | nutrition | 62 | 3 | 4 | 19 | 31 | 8 | 2026-12-12 (S01) |
 | food | 7 | 0 | 0 | 2 | 3 | 2 | 2026-12-12 (S01) |
-| body | 37 | 0 | 2 | 6 | 20 | 9 | 2026-12-12 (S01) |
+| body | 36 | 1 | 2 | 6 | 19 | 9 | 2026-12-12 (S01) |
 | hydration | 17 | 0 | 1 | 5 | 6 | 5 | 2026-12-12 (S01) |
 | mind | 10 | 0 | 1 | 3 | 3 | 3 | 2026-12-12 (S01) |
 | health | 15 | 0 | 0 | 3 | 8 | 4 | 2026-12-12 (S01) |
@@ -38,9 +38,9 @@ Conventions used below (to keep scenarios short):
 | a11y | 10 | 0 | 0 | 0 | 6 | 4 | untested (new in S01) |
 | sec | 13 | 0 | 2 | 8 | 2 | 1 | untested (new in S01) |
 | inp | 12 | 0 | 0 | 3 | 7 | 2 | untested (new in S01) |
-| **total** | 472 | 9 | 31 | 169 | 190 | 81 | 2026-12-12 (S01) |
+| **total** | 471 | 10 | 31 | 169 | 189 | 81 | 2026-12-12 (S01) |
 
-Catalogue size: 481 scenarios (472 active, 9 retired). Priorities count active scenarios only.
+Catalogue size: 481 scenarios (471 active, 10 retired). Priorities count active scenarios only.
 
 ## home
 
@@ -1907,7 +1907,7 @@ Catalogue size: 481 scenarios (472 active, 9 retired). Priorities count active s
   - Saved: 4 sets of Chest press in `nutricheck-guest-exercises`.
   - UI: 1: the Add exercise sheet opens showing chest exercises; 2: the Chest row reads "4/8 sets" with a blue or green bar, the week chart and Home Body tile follow.
 - **Source:** `src/pages/Workout.jsx:206-208`, `src/components/MuscleProgress.jsx`
-- **Status:** pass
+- **Status:** retired (made read-only by CTO, 2026-12-13: the "This week" rows are a progress display and no longer open Add exercise; see F-705)
 - **Last result:** pass (2026-12-12.md)
 
 ### TC-BODY-029 · An exercise clip played once keeps playing with no signal
@@ -1977,7 +1977,7 @@ Catalogue size: 481 scenarios (472 active, 9 retired). Priorities count active s
 - **Account:** guest
 - **Preconditions:** fresh guest; the plan has a session on a day later this week; clock set to a Tuesday
 - **Steps:**
-  1. In THIS WEEK tap a body part planned for Thursday.
+  1. (Retired step: the THIS WEEK rows are read-only since F-705.) Open the plan day sheet for a body part planned for Thursday.
   2. In the day chip pick Thursday, and try 29 days ahead.
   3. Tap a planned exercise in the future list.
   4. Try Add exercise from the plan day sheet on a future day.

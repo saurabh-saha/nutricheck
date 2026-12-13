@@ -207,8 +207,8 @@ export default function Workout() {
         {loaded && !isFuture && (otherCards.length > 0 || cards.length === 0) && <ExerciseFeed cards={otherCards} onAddSet={addSet} onAddPart={(part) => openSheet(part)} onHowTo={howTo.open} has={howTo.has} />}
 
         {!loaded ? <MuscleProgressSkeleton /> : plan && (
-          <MuscleProgress plan={plan} week={partsWeek} volumes={volumes} filter="all" weekLabel={weekLabel}
-            hint="Tap a body part to add sets" onFilter={(p) => p !== "all" && openSheet(p)} />
+          <MuscleProgress plan={plan} week={partsWeek} volumes={volumes} weekLabel={weekLabel}
+            hint="Sets and weight done this week against the plan" />
         )}
 
         {loaded ? <WorkoutWeekChart entries={exercises} selectedDate={date} onSelectDate={setDate} part={part} onPart={setPart} /> : <WeekChartSkeleton chart={110} chips={4} sub />}
