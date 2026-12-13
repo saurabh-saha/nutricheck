@@ -264,7 +264,7 @@ export function describeAmount(exercise, amount = {}) {
   }
   if (exercise.kind === "time") {
     const level = INTENSITIES.find((i) => i.key === amount.intensity)?.label.toLowerCase();
-    return `${amount.minutes} min${level && level !== "moderate" ? ` · ${level}` : ""}`;
+    return `${amount.minutes} min${amount.km > 0 ? ` · ${amount.km} km` : ""}${level && level !== "moderate" ? ` · ${level}` : ""}`;
   }
   if (exercise.kind === "distance") return `${amount.km} km`;
   if (exercise.kind === "steps") return `${Number(amount.steps).toLocaleString("en-IN")} steps`;

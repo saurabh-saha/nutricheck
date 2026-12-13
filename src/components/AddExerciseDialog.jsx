@@ -17,6 +17,8 @@ import {
   exerciseById, categoryLabel, caloriesBurned, describeAmount, setsOf, customExercises,
 } from "../utils/exercises"
 
+// Cardio logged by time that can also carry the distance (it is shown and kept; the calories come from the minutes).
+const OPTIONAL_DISTANCE = new Set(["walk", "run", "treadmill", "cycle", "bike", "swim", "rowing", "hiking"])
 const HINT = { reps: "sets × reps × kg", time: "minutes", distance: "kilometres", steps: "steps" }
 
 // A number you can nudge with - / + or type.
@@ -121,13 +123,14 @@ export default function AddExerciseDialog({ open, onOpenChange, date = null, wei
     }
   }, [prefill?.nonce, open]) // eslint-disable-line react-hooks/exhaustive-deps
 
-  // The picker is for gym work: chest, back, shoulders, arms, legs. Walking, running and the
-  // rest stay out of it (they only open from the "even it out" suggestions).
+  // Browsing the picker shows gym work: chest, back, shoulders, arms, legs. Searching looks at everything, so walking,
+  // running, cycling and the rest can be found (and logged) by name without the AI.
   const list = useMemo(() => {
     const gym = [...EXERCISES.filter((e) => e.category !== "other"), ...customExercises()]
+    const everything = [...EXERCISES, ...customExercises()]
     const inCategory = category === "all" ? gym : gym.filter((e) => e.category === category)
     const q = query.trim()
-    return q.length >= 2 ? fuzzyFilter(q, gym, (e) => e.name) : inCategory
+    return q.length >= 2 ? fuzzyFilter(q, everything, (e) => e.name) : inCategory
   }, [category, query, customTick]) // eslint-disable-line react-hooks/exhaustive-deps
 
   // Not in the list: ask the AI whether it's one we have under another name, or a new one.
@@ -339,6 +342,15 @@ export default function AddExerciseDialog({ open, onOpenChange, date = null, wei
             {exercise.kind === "reps" && <SetsEditor sets={sets} onChange={(next) => patch({ sets: next })} />}
             {exercise.kind === "time" && (
               <>
+                {OPTIONAL_DISTANCE.has(exercise.id) && (
+                  <label className="block text-sm text-gray-600 dark:text-gray-300">Distance (optional)
+                    <span className="mt-1 flex items-center gap-2">
+                      <input type="number" inputMode="decimal" min={0} max={300} step={0.1} value={amount.km ?? ""} aria-label="Distance in kilometres, optional"
+                        onChange={(e) => { const v = Number(e.target.value); patch({ km: e.target.value === "" || !(v > 0) ? undefined : Math.min(300, v) }) }}
+                        className="min-h-10 w-28 rounded-xl border border-gray-200 bg-white px-2 text-sm dark:border-gray-700 dark:bg-gray-900" /> km
+                    </span>
+                  </label>
+                )}
                 <Stepper label="Time" value={amount.minutes ?? 30} onChange={(v) => patch({ minutes: Math.round(v) })} step={5} max={600} suffix="min" quick={[10, 15, 20, 30, 45, 60]} />
                 <div className="grid grid-cols-3 gap-1 rounded-xl bg-gray-100 p-1 dark:bg-gray-800" role="radiogroup" aria-label="Intensity">
                   {INTENSITIES.map((i) => (
