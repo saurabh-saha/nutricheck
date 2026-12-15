@@ -103,7 +103,7 @@ export default function Workout() {
   // Moved away from today (and nothing logged): a rest day, not the next workout.
   const restMoved = isToday && shifted && schedule[weekdayOf(new Date())] === undefined && dayExercises.length === 0
   const adapted = useMemo(() => (isToday && !restMoved && plan?.sessions.length
-    ? adaptToday({ plan, todayIndex, entries: exercises, perDay: plannerAnswers(profile).perDay, daysOverride: shifted ? sessionDays(schedule, plan.sessions.length) : null })
+    ? adaptToday({ plan, todayIndex, entries: exercises, perDay: plannerAnswers(profile).perDay, override: profile?.gym?.todayOverride || null, daysOverride: shifted ? sessionDays(schedule, plan.sessions.length) : null })
     : { session: null, changes: [] }), [isToday, restMoved, plan, todayIndex, exercises, profile, shifted, schedule])
   // How-to (form cues and clips): from today's list, the logged exercises and the add sheet.
   const openPlannedRef = { current: null }

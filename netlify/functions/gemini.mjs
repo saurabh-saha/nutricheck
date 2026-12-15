@@ -7,6 +7,7 @@ import { cleanExtras, ALL_EXTRA_KEYS as EXTRA_KEYS } from '../../src/utils/nutri
 import { checkOrigin, verifyFirebaseUser, consumeQuota, readCache, writeCache, catalogPut } from '../lib/guard.mjs';
 import { generate, hasAI } from '../lib/ai.mjs';
 import { mealIdeas, missFixes, fixesRequest } from '../lib/advice.mjs';
+import { askRequest, askPrompt, cleanAnswer, rejectedPrompt } from '../lib/ask.mjs';
 import { sanitizeAiExercise } from '../../src/utils/customExercise.js';
 import { sanitizeAiPlan, AI_MAX_EXERCISES, AI_MAX_SETS } from '../../src/utils/aiPlan.js';
 import { EXERCISES } from '../../src/utils/exercises.js';
@@ -179,6 +180,24 @@ export default async (req, context) => {
     const { result, cached, blocked } = await (kind === 'ideas' ? mealIdeas : missFixes)(body, { beforeAI });
     if (blocked) return json(429, { error: blocked });
     return result ? json(200, { result, ...(cached ? { cached } : {}) }) : json(502, { error: 'AI service unavailable, please try again' });
+  }
+  // "Ask about your data": answered from the summary the browser sends (the person's own last two weeks). Not cached: it is personal and changes daily.
+  if (kind === 'ask') {
+    const asked = askRequest(body);
+    if (asked.question.length < 3) return json(400, { error: 'Type a question' });
+    const blocked = await beforeAI();
+    if (blocked) return json(429, { error: blocked });
+    const parsed = await generate({ parts: [{ text: askPrompt(asked) }], parse: (t) => cleanAnswer(extractJsonFromText(t), asked), label: 'ask', budgetMs: 9500 });
+    if (!parsed) return json(502, { error: 'AI service unavailable, please try again' });
+    // The AI suggested a plan change the planner rules refuse: tell it why and let it answer again, once.
+    let final = parsed;
+    if (parsed.rejected) {
+      const again = await generate({ parts: [{ text: askPrompt(asked) + rejectedPrompt(parsed.rejected) }], parse: (t) => cleanAnswer(extractJsonFromText(t), asked), label: 'ask-retry', budgetMs: 9500 });
+      final = again && (again.planOptions?.length || !parsed.planOptions?.length) ? again : parsed;
+    }
+    const result = { ...final };
+    delete result.rejected;
+    return json(200, { result });
   }
   if (kind === 'plan') {
     // Inputs are re-read and clamped here, so the prompt only ever holds short, plain values.

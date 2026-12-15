@@ -25,6 +25,6 @@ export function todayWorkout({ plan, profile, exercises, dayExercises, todayYmd,
   const restMoved = shifted && schedule[weekdayOf(today)] === undefined && dayExercises.length === 0;
   if (restMoved) return { session: null, name: null };
   const todayIndex = pickTodayIndex({ plan, dayExercises, exercises, schedule, today, todayYmd });
-  const { session } = adaptToday({ plan, todayIndex, entries: exercises, perDay: plannerAnswers(profile).perDay, daysOverride: shifted ? sessionDays(schedule, plan.sessions.length) : null });
+  const { session } = adaptToday({ plan, todayIndex, entries: exercises, perDay: plannerAnswers(profile).perDay, override: profile?.gym?.todayOverride || null, daysOverride: shifted ? sessionDays(schedule, plan.sessions.length) : null });
   return { session, name: plan.sessions[todayIndex].name };
 }

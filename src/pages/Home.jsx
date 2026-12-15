@@ -12,6 +12,7 @@ import { requestOnboarding } from "../utils/firstRun";
 import { Target } from "lucide-react";
 import { ROUTES } from "../routes";
 import InstallCard from "../components/InstallCard";
+import AskMyData from "../components/AskMyData";
 
 const greeting = (name) => {
   const h = new Date().getHours();
@@ -63,6 +64,7 @@ export default function Home() {
         </section>
       ))}
 
+      <AskMyData />
     </Layout>
   );
 }

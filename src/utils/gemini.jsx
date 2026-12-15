@@ -186,3 +186,18 @@ export const estimateExtrasFromGemini = async (dishes, { onAttempt } = {}) => {
     throw out;
   }
 };
+
+// "Ask about your data": `context` is buildAskContext(...) (src/utils/askData.js). Returns the answer text; throws like the other lookups.
+export const askAboutMyData = async (question, context, { onAttempt, history = [] } = {}) => {
+  try {
+    const r = await withRetries(() => callGemini({ kind: 'ask', question, context, history }, 22000), onAttempt);
+    return typeof r === 'string' ? { answer: r, log: null } : r; // { answer, log }
+  } catch (err) {
+    console.error('Gemini error:', err);
+    const transient = isTransient(err);
+    const out = new Error(isOffline(err) ? OFFLINE_MESSAGE : transient ? 'The AI is busy right now. Please try again in a moment.' : err.message);
+    out.transient = transient;
+    out.status = err.status;
+    throw out;
+  }
+};
