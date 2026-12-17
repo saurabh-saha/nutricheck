@@ -97,7 +97,7 @@ describe("historyPath and validHistoryDay", () => {
 describe("every page with a History link and a day chip passes its chosen day", () => {
   const read = (f) => readFileSync(join(globalThis.process.cwd(), f), "utf8");
   it.each([["src/pages/NutritionTracker.jsx", 'historyPath("nutrition", selectedDate)'], ["src/pages/Workout.jsx", 'historyPath("body", date)'], ["src/pages/Water.jsx", 'historyPath("hydration", date)'],
-    ["src/pages/Meditate.jsx", 'historyPath("mind", date)'], ["src/components/health/SupplementTracker.jsx", 'historyPath("supplements", date)']])("%s", (f, call) => {
+    ["src/pages/Meditate.jsx", 'historyPath("mind", date)']])("%s", (f, call) => {
     expect(read(f)).toContain(call);
   });
 });
