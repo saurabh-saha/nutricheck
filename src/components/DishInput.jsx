@@ -327,7 +327,7 @@ export default function DishInput({ onSelect, onSelectMany = null, onClose, sele
         let q = quantity;
         let u = unit;
         if (adoptAmount && item.baseUnit) { q = item.baseQuantity; u = item.baseUnit; }
-        else if (!amountTouched) u = item.defaultUnit || inferUnit(item.name) || unit;
+        else if (!amountTouched) u = parseFoodQuery(dish).unit || item.defaultUnit || inferUnit(item.name) || unit; // a unit typed in the box ("200 g rice") beats the dish's default
         if (!tracking) {
             if (amountLooksWrong(item, q, u, nutritionFor(item, q, u) || item.nutrition)) { toast({ title: AMOUNT_LOOKS_WRONG, variant: "destructive" }); return; }
             onSelect?.(item.name, q, u, nutritionFor(item, q, u) || item.nutrition, photos, null, null, item.imageUrl || null, portionData(item));
