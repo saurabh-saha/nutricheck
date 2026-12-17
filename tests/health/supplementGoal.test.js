@@ -3,7 +3,7 @@ import { describe, it, expect, vi } from "vitest";
 import { readFileSync } from "node:fs";
 import { cleanSupplement, withTaken } from "../../src/utils/health/supplements.js";
 import { supplementRows, nextDue, titleName, dueCount, adherence, applyPending } from "../../src/utils/health/supplementTracker.js";
-import { supplementCard, supplementDueCard, buildGoalTracker } from "../../src/utils/goalTracker.js";
+import { supplementCard, supplementDueCard, supplementWeekRows, buildGoalTracker } from "../../src/utils/goalTracker.js";
 import { setSupplementCache, getSupplementCache, clearSupplementCache, onSupplementCache, isFresh } from "../../src/utils/health/supplementCache.js";
 import { supplementEmailsEnabled, dueForEmail, buildSupplementEmail, runSupplementReminders, dailyCap } from "../../netlify/lib/supplementReminders.mjs";
 import { COPY } from "../../src/utils/health/copy.js";
@@ -37,15 +37,15 @@ describe("rows: every supplement, loggable any time", () => {
     expect(supplementRows([{ ...daily(), taken: { [WED]: true } }], WED)[0].next).toBe("Next: tomorrow");
     expect(nextDue(weeklyTue(), WED)).toMatchObject({ day: "Tuesday", date: "2026-12-15" });
   });
-  it("the card source: Take now on every row, Log a dose sheet for many, no add form here, Edit and History links, one empty-state button", () => {
+  it("the card source: I had it on every row, Log a dose sheet for many, no add form here, no Edit or History link, one empty-state button", () => {
     const card = read("src/components/health/SupplementTracker.jsx");
     expect(card).toMatch(/COPY\.tracker\.takeNow/);
     expect(card).toMatch(/const MANY = 4/);
     expect(card).toMatch(/function LogSheet/);
     expect(card).not.toMatch(/onAdd|Add supplement|SupplementSheet/);
-    expect(card).toMatch(/historyPath\("supplements", date\)/);
+    expect(card).not.toMatch(/historyPath/);
     expect(card).toMatch(/FOOD_SUPPLEMENTS_PATH/);
-    expect(card).toMatch(/COPY\.tracker\.edit/);
+    expect(card).not.toMatch(/COPY\.tracker\.edit/);
     expect(card).toMatch(/COPY\.tracker\.setUp/);
     expect(card).not.toMatch(/Dots: taken|legend|Nothing due today|Later this week|Manage/);
     const tiles = read("src/components/health/HealthTiles.jsx");
@@ -118,10 +118,11 @@ describe("adherence maths and the Supplements goal", () => {
     expect(adherence(missed, WED).doneWeeks).toBe(3);
     expect(adherence({ ...all, taken: { ...all.taken, [WED]: true } }, WED).scheduled).toBe(28); // ticked today counts
   });
-  it("weekly: one dose per block; a dose ticked on the wrong day does not count; nothing before it was added", () => {
+  it("weekly: one dose per block; a dose ticked late, before the next scheduled day, still counts; nothing before it was added", () => {
     const tueDates = every("2026-11-17", "2026-12-08", 7); // four Tuesdays
     expect(adherence(weeklyTue(ticks(tueDates)), WED)).toMatchObject({ doneWeeks: 4, countedWeeks: 4 });
-    expect(adherence(weeklyTue(ticks(tueDates.map((d) => addDays(d, 1)))), WED).doneWeeks).toBe(0);
+    expect(adherence(weeklyTue(ticks(tueDates.map((d) => addDays(d, 1)))), WED).doneWeeks).toBe(4); // a day late
+    expect(adherence(weeklyTue(ticks(tueDates.map((d) => addDays(d, 8)))), WED).doneWeeks).toBeLessThan(4); // past the next Tuesday
     const fresh = { ...daily(), createdAt: new Date("2026-12-07T10:00:00").getTime() };
     expect(adherence(fresh, WED)).toMatchObject({ scheduled: 2, countedWeeks: 1 }); // Mon, Tue only
   });
@@ -246,5 +247,14 @@ describe("email reminders: off by default, opt-in per supplement, plain", () => 
     expect(buildSupplementEmail().html).not.toMatch(/\d+\s?(mg|iu|µg)/i);
     for (const f of ["netlify/lib/supplementReminders.mjs"]) expect(read(f)).not.toMatch(/console\.(log|error)\([^)]*(email|name|to\b)/);
     expect(COPY.tracker.missedNote).toBe("Follow what your doctor told you.");
+  });
+});
+
+describe("the week circle counts a late dose", () => {
+  it("a Wednesday dose taken on Thursday makes the current week done", () => {
+    const thu = new Date(2026, 11, 17, 12, 0, 0);
+    const wed = mk("Vitamin D3", { type: "weekly", days: [3] });
+    expect(supplementWeekRows([wed], thu).at(-1)).toMatchObject({ scheduled: 1, taken: 0 });
+    expect(supplementWeekRows([{ ...wed, taken: { "2026-12-17": "10:19" } }], thu).at(-1)).toMatchObject({ scheduled: 1, taken: 1 });
   });
 });

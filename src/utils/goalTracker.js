@@ -38,7 +38,7 @@ import { fmtWater } from "./waterMath.js";
 import { fmtMinutes } from "./meditationMath.js";
 import { ROUTES, UPDATE_WEIGHT_PATH, GOAL_WEIGHT_PATH } from "../routes.js";
 import { sinceText, lockInfo } from "./weightLog.js";
-import { adherence, dueCount, titleName, createdDate } from "./health/supplementTracker.js";
+import { adherence, dueCount, titleName, createdDate, doseTaken } from "./health/supplementTracker.js";
 import { isDue, takenOn } from "./health/supplements.js";
 import { dayCircles, trainingCircles, supplementWeekCircles, weekCircles } from "./goalCircles.js";
 
@@ -335,7 +335,7 @@ export function supplementWeekRows(list, today) {
     for (let k = 0; k < 7; k += 1) {
       const date = ymd(new Date(start.getFullYear(), start.getMonth(), start.getDate() + k));
       if (date > todayKey) break;
-      (list || []).forEach((x) => { if (x?.schedule && date >= createdDate(x) && isDue(x, date)) { scheduled += 1; if (takenOn(x, date)) taken += 1; } });
+      (list || []).forEach((x) => { if (x?.schedule && date >= createdDate(x) && isDue(x, date)) { scheduled += 1; if (doseTaken(x, date)) taken += 1; } });
     }
     return { start: ymd(start), scheduled, taken, current: i === 6 };
   });
