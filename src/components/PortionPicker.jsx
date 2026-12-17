@@ -1,3 +1,4 @@
+import { useEffect, useState } from "react";
 import { Minus, Plus } from "lucide-react";
 import WeightEdit from "./WeightEdit";
 import { UNITS, unitInfo, isMeasure, convertAmount } from "../utils/units";
@@ -21,6 +22,10 @@ const roundBtn = "grid h-11 w-11 shrink-0 place-items-center rounded-full bg-whi
 
 // Inline amount editor: a quantity control and unit pills, no extra chrome.
 export default function PortionPicker({ quantity, setQuantity, unit, setUnit, item = null, setAmount = null }) {
+  // The box may be empty or below 1 mid-edit; only valid numbers reach quantity.
+  const [draft, setDraft] = useState(String(quantity));
+  useEffect(() => { setDraft(String(quantity)); }, [quantity]);
+
   const chooseUnit = (key) => {
     if (key === unit) return;
     // Keep the weight the same when the food's grams are known.
@@ -40,8 +45,13 @@ export default function PortionPicker({ quantity, setQuantity, unit, setUnit, it
               type="number"
               inputMode="numeric"
               min="1"
-              value={quantity}
-              onChange={(e) => setQuantity(Math.max(1, Number(e.target.value) || 1))}
+              value={draft}
+              onChange={(e) => {
+                const v = e.target.value;
+                setDraft(v);
+                if (v !== "" && Number(v) >= 1) setQuantity(Number(v));
+              }}
+              onBlur={() => setDraft(String(quantity))}
               className="w-14 bg-transparent text-base font-semibold text-gray-900 focus:outline-none dark:text-white"
               aria-label={`Amount in ${unit}`}
             />
