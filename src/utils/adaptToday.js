@@ -5,6 +5,7 @@
 //   - a body part you're behind on gets sets added today, so the week still adds up (never a muscle you
 //     trained hard yesterday, and never past the day's limits).
 import { exerciseById } from "./exercises.js";
+import { hydratePlan } from "./gymPlan.js";
 import { setsOf } from "./exercises.js";
 import { partOf, muscleOf, WEEKDAYS, COMPOUND, limitsFor } from "./planRules.js";
 
@@ -24,9 +25,14 @@ const setCount = (e) => setsOf(e.amount || {}).filter((x) => x.reps > 0).length;
  * todayIndex: which session is today's   entries: the exercise log   perDay: most exercises a day
  * -> { session (same shape, adjusted), changes: [plain sentences] }
  */
-export function adaptToday({ plan, todayIndex, entries = [], today = new Date(), perDay = 6, daysOverride = null }) {
+export function adaptToday({ plan, todayIndex, entries = [], today = new Date(), perDay = 6, daysOverride = null, override = null }) {
   const session = plan?.sessions?.[todayIndex];
   if (!session) return { session: null, changes: [] };
+  // A swap the person agreed to in the chat for today only ({ date, exercises: [{ id, sets: [{ reps, kg }] }] }): shown as it is, not adjusted again.
+  if (override?.date === ymd(today) && override.exercises?.length) {
+    const swapped = hydratePlan({ sessions: [{ name: session.name, exercises: override.exercises }] }).sessions[0];
+    if (swapped) return { session: swapped, changes: ["Swapped for today."] };
+  }
   const L = limitsFor(perDay);
   const todayYmd = ymd(today);
   const monday = new Date(today.getFullYear(), today.getMonth(), today.getDate() - ((today.getDay() + 6) % 7));

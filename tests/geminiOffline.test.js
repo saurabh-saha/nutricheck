@@ -38,3 +38,21 @@ describe('F-500: offline lookup message', () => {
   })
   test('isOffline ignores HTTP errors', () => { setOnline(true); expect(isOffline(Object.assign(new Error('x'), { status: 503 }))).toBe(false) })
 })
+
+describe('ask about your data retries', () => {
+  beforeEach(() => { vi.useFakeTimers(); vi.spyOn(console, 'error').mockImplementation(() => {}) })
+  afterEach(() => { vi.useRealTimers(); vi.unstubAllGlobals(); vi.restoreAllMocks() })
+  test('a busy AI (502) is tried again after a short wait and then answers', async () => {
+    const busy = { ok: false, status: 502, json: async () => ({ error: 'AI service unavailable' }) }
+    const fine = { ok: true, status: 200, json: async () => ({ result: 'You had dosa.' }) }
+    const fetchMock = vi.fn().mockResolvedValueOnce(busy).mockResolvedValueOnce(fine)
+    vi.stubGlobal('fetch', fetchMock)
+    const { askAboutMyData } = await import('../src/utils/gemini.jsx')
+    const attempts = []
+    const p = askAboutMyData('What did I have yesterday?', { days: [] }, { onAttempt: (n) => attempts.push(n) })
+    await vi.advanceTimersByTimeAsync(3000)
+    expect(await p).toEqual({ answer: 'You had dosa.', log: null })
+    expect(fetchMock).toHaveBeenCalledTimes(2)
+    expect(attempts).toEqual([1, 2])
+  })
+})
