@@ -15,6 +15,17 @@ export const dayName = (date) => DAY_NAMES[at(date).getDay()];
 export const nowTime = (d = new Date()) => `${pad(d.getHours())}:${pad(d.getMinutes())}`;
 export const createdDate = (supp) => (Number.isFinite(supp.createdAt) ? iso(new Date(supp.createdAt)) : "0000-00-00");
 
+/** A scheduled dose counts as taken when ticked that day, or late: ticked on a later day before the next scheduled day (a missed Wednesday taken on Thursday). */
+export function doseTaken(supp, date) {
+  if (takenOn(supp, date)) return true;
+  for (let i = 1; i <= 6; i++) {
+    const d = addDays(date, i);
+    if (isDue(supp, d)) return false;
+    if (takenOn(supp, d)) return true;
+  }
+  return false;
+}
+
 /** Today's scheduled doses: not ticked first, then ticked, each in the order they were added. -> [{ supp, taken, at }] */
 export function dueToday(supps, date) {
   const rows = (supps || []).filter((s) => isDue(s, date)).map((s) => ({ supp: s, taken: takenOn(s, date), at: takenAt(s, date) }));
@@ -40,7 +51,7 @@ export function missedDoses(supps, date) {
     for (let i = 1; i <= 6; i++) {
       const d = addDays(date, -i);
       if (d < createdDate(s)) break;
-      if (isDue(s, d)) { if (!takenOn(s, d)) out.push({ supp: s, date: d, day: dayName(d), line: `${s.name}: missed ${dayName(d)}` }); break; }
+      if (isDue(s, d)) { if (!doseTaken(s, d)) out.push({ supp: s, date: d, day: dayName(d), line: `${s.name}: missed ${dayName(d)}` }); break; }
     }
   }
   return out;
@@ -51,7 +62,7 @@ export function adherenceDots(supp, date) {
   const made = createdDate(supp);
   return Array.from({ length: 7 }, (_, k) => {
     const d = addDays(date, k - 6);
-    const state = d < made ? "before" : !isDue(supp, d) ? "notDue" : takenOn(supp, d) ? "done" : d === date ? "pending" : "missed";
+    const state = d < made ? "before" : !isDue(supp, d) ? "notDue" : doseTaken(supp, d) ? "done" : d === date ? "pending" : "missed";
     return { date: d, day: WEEKDAYS[at(d).getDay()], state };
   });
 }
@@ -198,7 +209,8 @@ export function supplementRows(supps, date) {
     const due = isDue(supp, date), taken = takenOn(supp, date);
     const nx = nextDue(supp, date);
     const next = due && !taken ? "Due today" : nx ? `Next: ${nx.date === addDays(date, 1) ? "tomorrow" : nx.day}` : "";
-    return { supp, name: titleName(supp.name), due, taken, at: takenAt(supp, date), unscheduled: taken && !due, next, dots: adherenceDots(supp, date) };
+    const c = !taken ? coveringTick(supp, date) : null; // a weekly or custom dose ticked earlier still covers today
+    return { supp, name: titleName(supp.name), due, taken, at: takenAt(supp, date), cover: c ? { date: c.date, day: dayName(c.date), at: takenAt(supp, c.date) } : null, unscheduled: taken && !due, next, dots: adherenceDots(supp, date) };
   });
   const rank = (r) => (r.due && !r.taken ? 0 : r.taken ? 1 : 2);
   return rows.map((r, i) => ({ r, i })).sort((a, b) => rank(a.r) - rank(b.r) || a.i - b.i).map(({ r }) => r);
@@ -220,7 +232,7 @@ export function adherence(supp, date) {
     for (let k = 0; k < 7; k++) {
       const d = addDays(date, -(27 - (w * 7 + k)));
       if (d < made || !isDue(supp, d)) continue;
-      const got = takenOn(supp, d);
+      const got = doseTaken(supp, d);
       if (d === date && !got) continue; // today is not over
       scheduled++; if (got) taken++;
     }

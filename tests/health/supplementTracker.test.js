@@ -2,7 +2,7 @@
 import { describe, it, expect } from "vitest";
 import { readFileSync } from "node:fs";
 import { cleanSupplement, withTaken, takenOn, takenAt, isDue } from "../../src/utils/health/supplements.js";
-import { windowDays, coveringTick, supplementShare, supplementBreakdown, addDays, dayName, dueToday, laterThisWeek, missedDoses, adherenceDots, dotsLabel, trackerSummary, ringSupplement, nowTime, readPending, writePending, addPending, dropPending, applyPending, PENDING_KEY } from "../../src/utils/health/supplementTracker.js";
+import { windowDays, coveringTick, supplementShare, supplementBreakdown, addDays, dayName, dueToday, laterThisWeek, missedDoses, doseTaken, adherenceDots, dotsLabel, trackerSummary, supplementRows, ringSupplement, nowTime, readPending, writePending, addPending, dropPending, applyPending, PENDING_KEY } from "../../src/utils/health/supplementTracker.js";
 import { microRings, ringSummary, ringOk, vitaminTiles } from "../../src/utils/health/micros.js";
 import { KEEP_LOCAL_KEYS } from "../../src/utils/deviceData.js";
 import { tilesFor, tileText } from "../../src/utils/health/tiles.js";
@@ -170,7 +170,7 @@ describe("the card", () => {
     expect(card).toMatch(/aria-pressed=\{taken\}/);
     expect(card).toMatch(/aria-expanded=\{open\}/);
     expect(card).toMatch(/FOOD_SUPPLEMENTS_PATH/);
-    expect(card).toMatch(/role="img" aria-label=\{dotsLabel/);
+    expect(card).not.toMatch(/MiniDays|Next:/); // just the capsule button, no dots or next-due line
   });
   it("the home and goal files are untouched, and the copy is plain", () => {
     expect(allCopy().some((t) => t === COPY.tracker.title)).toBe(true);
@@ -306,5 +306,51 @@ describe("the Vitamins & minerals card", () => {
     expect(src).toMatch(/Breakdown today/);
     expect(read("src/pages/NutritionTracker.jsx")).toMatch(/onLogFood=\{\(\) => openAdd\(\)\}/);
     expect(src).toMatch(/OPEN_KEY/); // the open state is still remembered
+  });
+});
+
+describe("a late dose counts for the scheduled day it makes up", () => {
+  const weeklyWed = mk("Vitamin D3", "vitaminD", 60000, "IU", { type: "weekly", days: [3] });
+  const THU = "2026-12-17"; // the Wednesday before it is 2026-12-16
+  it("a missed Wednesday taken on Thursday counts, and the missed note goes", () => {
+    const late = { ...weeklyWed, taken: { [THU]: "10:19" } };
+    expect(doseTaken(late, "2026-12-16")).toBe(true);
+    expect(missedDoses([weeklyWed], THU).map((m) => m.line)).toEqual(["Vitamin D3: missed Wednesday"]);
+    expect(missedDoses([late], THU)).toEqual([]);
+  });
+  it("a tick after the next scheduled day does not count for the earlier one", () => {
+    const next = { ...weeklyWed, taken: { "2026-12-17": true } };
+    expect(doseTaken(next, "2026-12-09")).toBe(false); // Wed 9 Dec: the 16th is due again before the 17th
+    expect(doseTaken(weeklyWed, "2026-12-16")).toBe(false);
+  });
+});
+
+describe("logging a missed dose against its scheduled day", () => {
+  it("ticking the missed date clears the note and counts for that day", () => {
+    const wed = mk("Vitamin D3", "vitaminD", 60000, "IU", { type: "weekly", days: [3] });
+    const logged = { ...wed, taken: withTaken(wed.taken, "2026-12-16", "10:19") };
+    expect(missedDoses([logged], "2026-12-17")).toEqual([]);
+    expect(adherenceDots(logged, "2026-12-17").at(-2).state).toBe("done");
+  });
+  it("the row button logs on the missed day when one is outstanding", () => {
+    expect(read("src/components/health/SupplementTracker.jsx")).toMatch(/onTick\(supp, missedDate, true\)/);
+  });
+});
+
+describe("the row shows a covering dose as taken", () => {
+  it("a weekly dose ticked on the missed Tuesday still reads as taken on Thursday, and not before it is ticked", () => {
+    const tue = mk("Vit d", "vitaminD", 60000, "IU", { type: "weekly", days: [2] });
+    const THU = "2026-12-17";
+    expect(supplementRows([tue], THU)[0].cover).toBeNull();
+    expect(supplementRows([{ ...tue, taken: { "2026-12-15": "10:19" } }], THU)[0].cover).toMatchObject({ date: "2026-12-15", day: "Tuesday" });
+    expect(supplementRows([{ ...tue, taken: { "2026-12-08": true } }], THU)[0].cover).toBeNull(); // 9 days back: past its week
+  });
+});
+
+describe("undoing a logged dose asks first", () => {
+  it("a tap on a taken row opens a confirm instead of removing the tick", () => {
+    const card = read("src/components/health/SupplementTracker.jsx");
+    expect(card).toMatch(/onClick=\{\(\) => setConfirming\(true\)\}/);
+    expect(card).toMatch(/COPY\.tracker\.undo\b/);
   });
 });
