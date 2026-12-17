@@ -28,6 +28,7 @@ import { effectiveIntake } from '../utils/health/targets'
 import { topAcross } from '../utils/health/suggestions'
 import { mealForHour } from '../utils/mealPlan'
 import WeekChart from '../components/WeekChart'
+import MacroSheet from '../components/MacroSheet'
 import { SummarySkeleton, MealsSkeleton, WeekChartSkeleton } from '../components/skeletons'
 import { useIntake } from "../context/ProfileContext"
 import { landingSearchFrom } from '../utils/landingSearch'
@@ -43,7 +44,8 @@ const MACROS = [
 ]
 
 // Calories left (big), then the four macros against their goals.
-export function DaySummary({ summary, intake, isDefault = false }) {
+export function DaySummary({ summary, intake, entries = [], isDefault = false }) {
+  const [openMacro, setOpenMacro] = useState(null)
   const eaten = Math.round(summary.calories || 0)
   const goal = Math.round(intake.calories)
   const left = goal - eaten
@@ -64,15 +66,17 @@ export function DaySummary({ summary, intake, isDefault = false }) {
         {MACROS.map((m) => {
           const v = Math.round(summary[m.key] || 0), g = Math.round(intake[m.key] || 0)
           return (
-            <div key={m.key}>
+            <button key={m.key} type="button" onClick={() => setOpenMacro(m)} aria-label={`${m.label}, ${v} of ${g} g. Details`}
+              className="block min-h-10 w-full text-left active:scale-[0.99]">
               <div className="flex justify-between text-xs"><span>{m.label}</span><span className="text-gray-500 dark:text-gray-400">{v} / {g} g</span></div>
               <div className="mt-0.5 h-1.5 overflow-hidden rounded-full bg-gray-200 dark:bg-gray-700">
                 <div className={`h-full rounded-full ${m.bar} transition-all`} style={{ width: `${g ? Math.min(100, (v / g) * 100) : 0}%` }} />
               </div>
-            </div>
+            </button>
           )
         })}
       </div>
+      {openMacro && <MacroSheet macro={openMacro} entries={entries} goal={Math.round(intake[openMacro.key] || 0)} onClose={() => setOpenMacro(null)} />}
     </section>
   )
 }
@@ -227,7 +231,7 @@ export default function NutritionTracker() {
 
         {loaded && intakeLoaded && goalKey && <GoalDayBanner goalKey={goalKey} date={selectedDate} entries={dayEntries} calories={Math.round(recommendedIntake?.calories || 0)} sex={health.person?.sex} markers={health.markers} onDismiss={dismissGoal} />}
 
-        {loaded && intakeLoaded ? <DaySummary summary={summary} intake={intake} isDefault={goalsSet.loaded && !goalsSet.set} /> : <SummarySkeleton />}
+        {loaded && intakeLoaded ? <DaySummary summary={summary} intake={intake} entries={dayEntries} isDefault={goalsSet.loaded && !goalsSet.set} /> : <SummarySkeleton />}
 
         {loaded && intakeLoaded && <HealthTiles health={health} entries={dayEntries} calories={intake.calories} sup={sup} onAddFix={addFix} onEstimate={estimateDay} onLogFood={() => openAdd()} />}
 
